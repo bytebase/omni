@@ -1,0 +1,380 @@
+# TiDB 7.1.6: each form of parser.y the release's parser reduced reading a case, and the first case that reached it.
+AlgorithmClause: "ALGORITHM" EqOpt "COPY"	col.add/algorithm=copy
+AlgorithmClause: "ALGORITHM" EqOpt "DEFAULT"	part.truncate.modifier
+AlgorithmClause: "ALGORITHM" EqOpt "INPLACE"	part.reorganize.algorithm
+AlgorithmClause: "ALGORITHM" EqOpt "INSTANT"	col.add/algorithm=instant
+AllOrPartitionNameList: "ALL"	part.truncate.all
+AllOrPartitionNameList: PartitionNameList	part.truncate
+AlterTableSpec: "ADD" "PARTITION" IfNotExists NoWriteToBinLogAliasOpt "PARTITIONS" NUM	part.add.list.count
+AlterTableSpec: "ADD" "PARTITION" IfNotExists NoWriteToBinLogAliasOpt PartitionDefinitionListOpt	part.add.list
+AlterTableSpec: "ADD" ColumnKeywordOpt IfNotExists '(' TableElementList ')'	col.add.list
+AlterTableSpec: "ADD" ColumnKeywordOpt IfNotExists ColumnDef ColumnPosition	col.add
+AlterTableSpec: "ADD" Constraint	col.add.index.same
+AlterTableSpec: "ALTER" CheckConstraintKeyword Identifier EnforcedOrNot	con.check.enforcement.off
+AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "DROP" "DEFAULT"	col.default.drop
+AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "SET" "DEFAULT" '(' Expression ')'	col.default.expr
+AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "SET" "DEFAULT" SignedLiteral	col.default.set
+AlterTableSpec: "CHANGE" ColumnKeywordOpt IfExists ColumnName ColumnDef ColumnPosition	col.change
+AlterTableSpec: "CHECK" "PARTITION" AllOrPartitionNameList	part.check
+AlterTableSpec: "COALESCE" "PARTITION" NoWriteToBinLogAliasOpt NUM	part.coalesce
+AlterTableSpec: "DISCARD" "PARTITION" AllOrPartitionNameList "TABLESPACE"	part.discard
+AlterTableSpec: "DROP" "FOREIGN" "KEY" IfExists Symbol	con.fk.drop
+AlterTableSpec: "DROP" "PARTITION" IfExists PartitionNameList	part.drop
+AlterTableSpec: "DROP" CheckConstraintKeyword Identifier	con.check.drop
+AlterTableSpec: "DROP" ColumnKeywordOpt IfExists ColumnName RestrictOrCascadeOpt	col.add.drop
+AlterTableSpec: "DROP" KeyOrIndex IfExists Identifier	con.fk.add.dropindex
+AlterTableSpec: "EXCHANGE" "PARTITION" Identifier "WITH" "TABLE" TableName WithValidationOpt	part.exchange
+AlterTableSpec: "FIRST" "PARTITION" "LESS" "THAN" '(' BitExpr ')' IfExists	part.first
+AlterTableSpec: "IMPORT" "PARTITION" AllOrPartitionNameList "TABLESPACE"	part.import
+AlterTableSpec: "LAST" "PARTITION" "LESS" "THAN" '(' BitExpr ')' NoWriteToBinLogAliasOpt	part.last
+AlterTableSpec: "MODIFY" ColumnKeywordOpt IfExists ColumnDef ColumnPosition	col.drop.same
+AlterTableSpec: "OPTIMIZE" "PARTITION" NoWriteToBinLogAliasOpt AllOrPartitionNameList	part.optimize
+AlterTableSpec: "REBUILD" "PARTITION" NoWriteToBinLogAliasOpt AllOrPartitionNameList	part.rebuild
+AlterTableSpec: "RENAME" "COLUMN" Identifier "TO" Identifier	col.rename
+AlterTableSpec: "REPAIR" "PARTITION" NoWriteToBinLogAliasOpt AllOrPartitionNameList	part.repair
+AlterTableSpec: "TRUNCATE" "PARTITION" AllOrPartitionNameList	part.truncate
+AlterTableSpec: AlgorithmClause	part.reorganize.algorithm
+AlterTableSpec: LockClause	col.add.lock.none
+AlterTableSpec: TableOptionList	col.add.comment.table
+AlterTableSpecList: AlterTableSpec	col.add
+AlterTableSpecList: AlterTableSpecList ',' AlterTableSpec	col.add.after.new
+AlterTableSpecListOpt: %empty	part.by.range
+AlterTableSpecListOpt: AlterTableSpecList	col.add
+AlterTableSpecSingleOpt: "MERGE" "FIRST" "PARTITION" "LESS" "THAN" '(' BitExpr ')'	part.mergefirst
+AlterTableSpecSingleOpt: "PARTITION" Identifier AttributesOpt	part.attributes
+AlterTableSpecSingleOpt: "PARTITION" Identifier PartDefOptionList	part.placement
+AlterTableSpecSingleOpt: "REMOVE" "PARTITIONING"	part.remove
+AlterTableSpecSingleOpt: "REORGANIZE" "PARTITION" NoWriteToBinLogAliasOpt ReorganizePartitionRuleOpt	part.reorganize.split
+AlterTableSpecSingleOpt: "SPLIT" "MAXVALUE" "PARTITION" "LESS" "THAN" '(' BitExpr ')'	part.splitlast
+AlterTableSpecSingleOpt: PartitionOpt	col.add
+AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName AlterTableSpecListOpt AlterTableSpecSingleOpt	col.add
+AttributesOpt: "ATTRIBUTES" EqOpt "DEFAULT"	part.attributes.default
+AttributesOpt: "ATTRIBUTES" EqOpt stringLit	part.attributes
+AutoRandomOpt: %empty	col.add.autorandom
+AutoRandomOpt: '(' LengthNum ')'	col.modify.autorandom.more
+BitExpr: BitExpr '*' BitExpr	col.modify.gen.storedtovirtual
+BitExpr: BitExpr '+' BitExpr	col.add.virtual
+BitExpr: SimpleExpr	col.add.virtual
+BitValueType: "BIT"	col.add.type.bitlength
+BoolPri: BoolPri CompareOp PredicateExpr	col.add.check
+BoolPri: PredicateExpr	col.add.virtual
+BuggyDefaultFalseDistinctOpt: DefaultFalseDistinctOpt	col.add.virtual.aggregate
+BuiltinFunction: '(' BuiltinFunction ')'	col.add.default.rand
+BuiltinFunction: identifier '(' ')'	col.add.default.rand
+BuiltinFunction: identifier '(' ExpressionList ')'	col.add.default.jsonarray
+ByItem: Expression	col.add.virtual.window
+ByList: ByItem	col.add.virtual.window
+Char: "CHAR"	col.add.type.charlength
+CharsetKw: "CHARACTER" "SET"	col.add.rowsize
+CharsetName: StringName	col.add.rowsize
+CheckConstraintKeyword: "CHECK"	con.check.drop
+CheckConstraintKeyword: "CONSTRAINT"	con.any.drop.check
+CollationName: StringName	col.add.charset
+ColumnDef: ColumnName Type ColumnOptionListOpt	col.add
+ColumnKeywordOpt: "COLUMN"	col.add
+ColumnKeywordOpt: %empty	col.add.nokeyword
+ColumnName: Identifier	col.add
+ColumnName: Identifier '.' Identifier '.' Identifier	col.modify.otherdb
+ColumnNameList: ColumnName	part.by.range.columns
+ColumnNameList: ColumnNameList ',' ColumnName	part.by.range.columns.two
+ColumnNameListOpt: %empty	part.by.key.empty
+ColumnNameListOpt: ColumnNameList	part.by.key
+ColumnOption: "AUTO_INCREMENT"	col.add.autoinc
+ColumnOption: "AUTO_RANDOM" AutoRandomOpt	col.add.autorandom
+ColumnOption: "COLLATE" CollationName	col.add.charset
+ColumnOption: "COMMENT" stringLit	col.add.comment
+ColumnOption: "DEFAULT" DefaultValueExpr	col.add.default
+ColumnOption: "NULL"	col.modify.pknull
+ColumnOption: "ON" "UPDATE" NowSymOptionFraction	col.add.onupdate
+ColumnOption: "UNIQUE"	col.add.unique
+ColumnOption: ConstraintKeywordOpt "CHECK" '(' Expression ')' EnforcedOrNotOrNotNullOpt	col.add.check
+ColumnOption: GeneratedAlways "AS" '(' Expression ')' VirtualOrStored	col.add.virtual
+ColumnOption: NotSym "NULL"	col.add.notnull
+ColumnOption: PrimaryOpt "KEY"	col.add.pk
+ColumnOption: ReferDef	col.add.references
+ColumnOptionList: ColumnOption	col.add.notnull
+ColumnOptionList: ColumnOptionList ColumnOption	col.add.default
+ColumnOptionListOpt: %empty	col.add
+ColumnOptionListOpt: ColumnOptionList	col.add.notnull
+ColumnPosition: "AFTER" ColumnName	col.add.after
+ColumnPosition: "FIRST"	col.add.first
+ColumnPosition: %empty	col.add
+CompareOp: '>'	col.add.check
+Constraint: ConstraintKeywordOpt ConstraintElem	col.add.index.same
+ConstraintElem: "CHECK" '(' Expression ')' EnforcedOrNotOpt	con.check.add
+ConstraintElem: "FOREIGN" "KEY" IfNotExists IndexName '(' IndexPartSpecificationList ')' ReferDef	con.fk.add
+ConstraintElem: "UNIQUE" KeyOrIndexOpt IndexNameAndTypeOpt '(' IndexPartSpecificationList ')' IndexOptionList	con.fk.add.withfailure
+ConstraintElem: KeyOrIndex IfNotExists IndexNameAndTypeOpt '(' IndexPartSpecificationList ')' IndexOptionList	col.add.index.same
+ConstraintKeywordOpt: "CONSTRAINT"	con.fk.add.constraint.noname
+ConstraintKeywordOpt: "CONSTRAINT" Symbol	con.fk.add
+ConstraintKeywordOpt: %empty	col.add.check
+DateAndTimeType: "DATE"	col.modify.type.baddate
+DateAndTimeType: "DATETIME" OptFieldLen	col.add.notnull.datetime
+DateAndTimeType: "TIMESTAMP" OptFieldLen	col.add.timestamp
+DateAndTimeType: Year OptFieldLen FieldOpts	col.modify.year2
+DefaultFalseDistinctOpt: %empty	col.add.virtual.aggregate
+DefaultValueExpr: BuiltinFunction	col.add.default.rand
+DefaultValueExpr: NextValueForSequenceParentheses	col.add.default.sequence
+DefaultValueExpr: NowSymOptionFractionParentheses	col.add.onupdate
+DefaultValueExpr: SignedLiteral	col.add.default
+EnforcedOrNot: "ENFORCED"	con.check.add.enforced
+EnforcedOrNot: NotSym "ENFORCED"	con.check.add.notenforced
+EnforcedOrNotOpt: %empty	col.add.check
+EnforcedOrNotOpt: EnforcedOrNot	con.check.add.enforced
+EnforcedOrNotOrNotNullOpt: EnforcedOrNotOpt	col.add.check
+EqOpt: %empty	part.by.range.interval.named.option
+EqOpt: eq	col.add.comment.table
+Expression: BoolPri	col.add.virtual
+ExpressionList: Expression	col.add.virtual.row
+ExpressionList: ExpressionList ',' Expression	col.add.virtual.badargs
+ExpressionListOpt: %empty	col.add.virtual.rand
+ExpressionListOpt: ExpressionList	col.add.virtual.badargs
+Field: Expression FieldAsNameOpt	col.add.virtual.subquery
+FieldAsNameOpt: %empty	col.add.virtual.subquery
+FieldLen: '(' LengthNum ')'	col.add.rowsize
+FieldList: Field	col.add.virtual.subquery
+FieldOpt: "UNSIGNED"	col.modify.unsigned
+FieldOpts: %empty	col.add
+FieldOpts: FieldOpts FieldOpt	col.modify.unsigned
+FieldsOrColumns: "COLUMNS"	part.by.range.columns
+FirstAndLastPartOpt: "FIRST" "PARTITION" "LESS" "THAN" '(' BitExpr ')' "LAST" "PARTITION" "LESS" "THAN" '(' BitExpr ')'	part.by.range.interval
+FirstAndLastPartOpt: %empty	part.by.range.interval.nofirst
+FixedPointType: "DECIMAL"	col.add.type.decimalprecision
+FloatOpt: %empty	col.add.default.rand
+FloatOpt: Precision	col.add.type.decimalprecision
+FloatingPointType: "DOUBLE"	col.add.default.rand
+FunctionCallGeneric: Identifier '.' Identifier '(' ExpressionListOpt ')'	col.default.expr.function
+FunctionCallGeneric: identifier '(' ExpressionListOpt ')'	col.add.virtual.rand
+FunctionCallKeyword: FunctionNameConflict '(' ExpressionListOpt ')'	part.by.hash.year.int
+FunctionCallNonKeyword: FunctionNameSequence	col.default.expr.sequence
+FunctionCallNonKeyword: builtinExtract '(' TimeUnit "FROM" Expression ')'	part.by.hash.extract.week
+FunctionNameConflict: "YEAR"	part.by.hash.year.int
+FunctionNameSequence: NextValueForSequence	col.default.expr.sequence
+GeneratedAlways: %empty	col.add.virtual
+HavingClause: %empty	col.add.virtual.subquery
+Identifier: NotKeywordToken	part.by.sub.named
+Identifier: UnReservedKeyword	col.add.lock.none
+Identifier: identifier	col.add
+IfExists: "IF" "EXISTS"	con.fk.drop.ifexists
+IfExists: %empty	col.add.drop
+IfNotExists: "IF" NotSym "EXISTS"	con.fk.add.ifnotexists
+IfNotExists: %empty	col.add
+IgnoreOptional: %empty	col.add
+IndexName: %empty	con.fk.add
+IndexName: Identifier	col.add.index.same
+IndexNameAndTypeOpt: IndexName	col.add.index.same
+IndexOptionList: %empty	col.add.index.same
+IndexPartSpecification: ColumnName OptFieldLen OptOrder	col.add.references
+IndexPartSpecificationList: IndexPartSpecification	col.add.references
+IndexPartSpecificationList: IndexPartSpecificationList ',' IndexPartSpecification	con.fk.add.count
+IndexPartSpecificationListOpt: %empty	con.fk.add.nocolumns
+IndexPartSpecificationListOpt: '(' IndexPartSpecificationList ')'	col.add.references
+IntegerType: "BIGINT"	col.add.autorandom
+IntegerType: "INT"	col.add
+IntegerType: "TINYINT"	col.modify.lossy
+IntervalExpr: BitExpr	part.by.range.interval
+IntervalExpr: BitExpr TimeUnit	part.by.range.interval.month
+KeyOrIndex: "INDEX"	col.add.index.same
+KeyOrIndex: "KEY"	con.fk.add.withfailure
+KeyOrIndexOpt: KeyOrIndex	con.fk.add.withfailure
+LengthNum: NUM	col.add.rowsize
+LinearOpt: "LINEAR"	part.by.hash.linear
+LinearOpt: %empty	part.by.hash
+Literal: "NULL"	col.add.default.nullnotnull
+Literal: StringLiteral	col.add.default.zerodate
+Literal: decLit	part.by.range.columns.type
+Literal: intLit	col.add.default
+LockClause: "LOCK" EqOpt Identifier	col.add.lock.none
+Match: "MATCH" "FULL"	con.fk.add.match
+Match: "MATCH" "PARTIAL"	con.fk.add.match.partial
+Match: "MATCH" "SIMPLE"	con.fk.add.match.simple
+MatchOpt: %empty	col.add.references
+MatchOpt: Match	con.fk.add.match
+MaxValPartOpt: "MAXVALUE" "PARTITION"	part.by.range.interval.nullmax
+MaxValPartOpt: %empty	part.by.range.interval
+MaxValueOrExpression: "MAXVALUE"	part.by.range.columns
+MaxValueOrExpression: BitExpr	part.by.range
+MaxValueOrExpressionList: MaxValueOrExpression	part.by.range
+MaxValueOrExpressionList: MaxValueOrExpressionList ',' MaxValueOrExpression	part.by.range.columns.two
+NUM: intLit	col.add.rowsize
+NextValueForSequence: "NEXT" "VALUE" forKwd TableName	col.add.default.sequence
+NextValueForSequenceParentheses: '(' NextValueForSequenceParentheses ')'	col.add.default.sequence
+NextValueForSequenceParentheses: NextValueForSequence	col.add.default.sequence
+NoWriteToBinLogAliasOpt: "LOCAL"	part.coalesce.local
+NoWriteToBinLogAliasOpt: "NO_WRITE_TO_BINLOG"	part.add.list.nowrite
+NoWriteToBinLogAliasOpt: %empty	part.add.list
+NotKeywordToken: "S3"	part.by.sub.named
+NotSym: not	col.add.notnull
+NowSym: "CURRENT_TIMESTAMP"	col.add.onupdate
+NowSymOptionFraction: NowSym	col.add.onupdate
+NowSymOptionFractionParentheses: NowSymOptionFraction	col.add.onupdate
+NullPartOpt: "NULL" "PARTITION"	part.by.range.interval.nullmax
+NullPartOpt: %empty	part.by.range.interval
+NumericType: BitValueType OptFieldLen	col.add.type.bitlength
+NumericType: FixedPointType FloatOpt FieldOpts	col.add.type.decimalprecision
+NumericType: FloatingPointType FloatOpt FieldOpts	col.add.default.rand
+NumericType: IntegerType OptFieldLen FieldOpts	col.add
+OnDelete: "ON" "DELETE" ReferOpt	con.fk.add.cascade
+OnDeleteUpdateOpt: %empty	col.add.references
+OnDeleteUpdateOpt: OnDelete	con.fk.add.setnull
+OnDeleteUpdateOpt: OnDelete OnUpdate	con.fk.add.cascade
+OnDeleteUpdateOpt: OnUpdate	con.fk.add.stored.setnull
+OnDeleteUpdateOpt: OnUpdate OnDelete	con.fk.add.updatefirst
+OnUpdate: "ON" "UPDATE" ReferOpt	con.fk.add.cascade
+OptBinMod: %empty	col.add.rowsize
+OptBinary: %empty	col.add.textdefault
+OptBinary: CharsetKw CharsetName OptBinMod	col.add.rowsize
+OptCharsetWithOptBinary: OptBinary	col.add.textdefault
+OptExistingWindowName: %empty	col.add.virtual.window
+OptFieldLen: %empty	col.add
+OptFieldLen: FieldLen	col.add.type.bitlength
+OptOrder: %empty	col.add.references
+OptPartitionClause: %empty	col.add.virtual.window
+OptWindowFrameClause: %empty	col.add.virtual.window
+OptWindowOrderByClause: "ORDER" "BY" ByList	col.add.virtual.window
+OptWindowingClause: %empty	col.add.virtual.aggregate
+OrderByOptional: %empty	col.add.virtual.subquery
+PartDefOption: "COMMENT" EqOpt stringLit	col.add.comment.table
+PartDefOption: "DATA" "DIRECTORY" EqOpt stringLit	part.option.datadirectory
+PartDefOption: "ENGINE" EqOpt StringName	part.by.options
+PartDefOption: "INDEX" "DIRECTORY" EqOpt stringLit	part.option.indexdirectory
+PartDefOption: "INSERT_METHOD" EqOpt StringName	part.option.insertmethod
+PartDefOption: "MAX_ROWS" EqOpt LengthNum	part.by.options
+PartDefOption: "MIN_ROWS" EqOpt LengthNum	part.by.options
+PartDefOption: "NODEGROUP" EqOpt LengthNum	part.option.nodegroup
+PartDefOption: "STORAGE" "ENGINE" EqOpt StringName	part.by.options
+PartDefOption: "TABLESPACE" EqOpt Identifier	part.by.tablespace
+PartDefOption: PlacementPolicyOption	part.by.placement
+PartDefOptionList: %empty	part.by.range
+PartDefOptionList: PartDefOptionList PartDefOption	part.by.range.interval.named.option
+PartDefValuesOpt: "CURRENT"	part.by.systemtime
+PartDefValuesOpt: "DEFAULT"	part.by.list.default
+PartDefValuesOpt: "HISTORY"	part.by.range.history
+PartDefValuesOpt: "VALUES" "IN" '(' MaxValueOrExpressionList ')'	part.by.range.values.in
+PartDefValuesOpt: "VALUES" "LESS" "THAN" "MAXVALUE"	part.by.range
+PartDefValuesOpt: "VALUES" "LESS" "THAN" '(' MaxValueOrExpressionList ')'	part.by.range
+PartDefValuesOpt: %empty	part.by.range.novalues
+PartitionDefinition: "PARTITION" Identifier PartDefValuesOpt PartDefOptionList SubPartDefinitionListOpt	part.by.range
+PartitionDefinitionList: PartitionDefinition	part.by.range
+PartitionDefinitionList: PartitionDefinitionList ',' PartitionDefinition	part.by.range
+PartitionDefinitionListOpt: %empty	part.by.range.nodefs
+PartitionDefinitionListOpt: '(' PartitionDefinitionList ')'	part.by.range
+PartitionIntervalOpt: "INTERVAL" '(' IntervalExpr ')' FirstAndLastPartOpt NullPartOpt MaxValPartOpt	part.by.range.interval
+PartitionIntervalOpt: %empty	part.by.range
+PartitionKeyAlgorithmOpt: "ALGORITHM" eq NUM	part.by.key.algorithm
+PartitionKeyAlgorithmOpt: %empty	part.by.key
+PartitionMethod: "LIST" '(' BitExpr ')'	part.by.list
+PartitionMethod: "LIST" FieldsOrColumns '(' ColumnNameList ')'	part.by.list.columns
+PartitionMethod: "RANGE" '(' BitExpr ')' PartitionIntervalOpt	part.by.range
+PartitionMethod: "RANGE" FieldsOrColumns '(' ColumnNameList ')' PartitionIntervalOpt	part.by.range.columns
+PartitionMethod: "SYSTEM_TIME"	part.by.systemtime
+PartitionMethod: SubPartitionMethod	part.by.hash
+PartitionNameList: Identifier	part.drop
+PartitionNameList: PartitionNameList ',' Identifier	part.drop.two
+PartitionNumOpt: "PARTITIONS" LengthNum	part.by.hash
+PartitionNumOpt: %empty	part.by.range
+PartitionOpt: "PARTITION" "BY" PartitionMethod PartitionNumOpt SubPartitionOpt PartitionDefinitionListOpt	part.by.range
+PartitionOpt: %empty	col.add
+PlacementPolicyOption: "PLACEMENT" "POLICY" EqOpt "DEFAULT"	part.placement.default
+PlacementPolicyOption: "PLACEMENT" "POLICY" EqOpt PolicyName	part.by.placement
+PolicyName: Identifier	part.by.placement
+Precision: '(' LengthNum ',' LengthNum ')'	col.add.type.decimalprecision
+PredicateExpr: BitExpr	col.add.virtual
+PrimaryOpt: "PRIMARY"	col.add.pk
+ReferDef: "REFERENCES" TableName IndexPartSpecificationListOpt MatchOpt OnDeleteUpdateOpt	col.add.references
+ReferOpt: "CASCADE"	con.fk.add.cascade
+ReferOpt: "NO" "ACTION"	con.fk.add.updatefirst
+ReferOpt: "RESTRICT"	con.fk.add.updatefirst
+ReferOpt: "SET" "DEFAULT"	con.fk.add.setdefault
+ReferOpt: "SET" "NULL"	con.fk.add.setnull
+ReorganizePartitionRuleOpt: %empty	part.reorganize.hash
+ReorganizePartitionRuleOpt: PartitionNameList "INTO" '(' PartitionDefinitionList ')'	part.reorganize.split
+RestrictOrCascadeOpt: "CASCADE"	col.drop.cascade
+RestrictOrCascadeOpt: %empty	col.add.drop
+SelectLockOpt: %empty	col.add.virtual.subquery
+SelectStmt: SelectStmtBasic WhereClauseOptional SelectStmtGroup OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	col.add.virtual.subquery
+SelectStmtBasic: "SELECT" SelectStmtOpts SelectStmtFieldList HavingClause	col.add.virtual.subquery
+SelectStmtFieldList: FieldList	col.add.virtual.subquery
+SelectStmtGroup: %empty	col.add.virtual.subquery
+SelectStmtIntoOption: %empty	col.add.virtual.subquery
+SelectStmtLimitOpt: %empty	col.add.virtual.subquery
+SelectStmtOpts: %empty	col.add.virtual.subquery
+SignedLiteral: Literal	col.add.default
+SimpleExpr: "DEFAULT" '(' SimpleIdent ')'	col.add.virtual.defaultself
+SimpleExpr: '(' ExpressionList ',' Expression ')'	col.add.virtual.row
+SimpleExpr: '-' SimpleExpr	part.add.range.unsigned.negative
+SimpleExpr: FunctionCallGeneric	col.add.virtual.rand
+SimpleExpr: FunctionCallKeyword	part.by.hash.year.int
+SimpleExpr: FunctionCallNonKeyword	col.default.expr.sequence
+SimpleExpr: Literal	col.add.virtual
+SimpleExpr: SimpleIdent	col.add.virtual
+SimpleExpr: SubSelect	col.add.virtual.subquery
+SimpleExpr: SumExpr	col.add.virtual.aggregate
+SimpleExpr: WindowFuncCall	col.add.virtual.window
+SimpleIdent: Identifier	col.add.virtual
+SimpleIdent: Identifier '.' Identifier '.' Identifier	part.by.hash.qualified
+Start: StatementList	col.add
+Statement: AlterTableStmt	col.add
+StatementList: Statement	col.add
+StringLiteral: stringLit	col.add.default.zerodate
+StringName: Identifier	col.add.rowsize
+StringType: "ENUM" '(' TextStringList ')' OptCharsetWithOptBinary	col.add.type.enumdup
+StringType: "JSON"	col.add.default.jsonarray
+StringType: "VARBINARY" FieldLen	col.add.type.binarylength
+StringType: Char FieldLen OptBinary	col.add.type.charlength
+StringType: TextType OptCharsetWithOptBinary	col.add.textdefault
+StringType: Varchar FieldLen OptBinary	col.add.rowsize
+SubPartDefinition: "SUBPARTITION" Identifier PartDefOptionList	part.by.sub.named
+SubPartDefinitionList: SubPartDefinition	part.by.sub.named
+SubPartDefinitionList: SubPartDefinitionList ',' SubPartDefinition	part.by.sub.named
+SubPartDefinitionListOpt: %empty	part.by.range
+SubPartDefinitionListOpt: '(' SubPartDefinitionList ')'	part.by.sub.named
+SubPartitionMethod: LinearOpt "HASH" '(' BitExpr ')'	part.by.hash
+SubPartitionMethod: LinearOpt "KEY" PartitionKeyAlgorithmOpt '(' ColumnNameListOpt ')'	part.by.key
+SubPartitionNumOpt: "SUBPARTITIONS" LengthNum	part.by.sub
+SubPartitionNumOpt: %empty	part.by.sub.named
+SubPartitionOpt: "SUBPARTITION" "BY" SubPartitionMethod SubPartitionNumOpt	part.by.sub
+SubPartitionOpt: %empty	part.by.range
+SubSelect: '(' SelectStmt ')'	col.add.virtual.subquery
+SumExpr: builtinSum '(' BuggyDefaultFalseDistinctOpt Expression ')' OptWindowingClause	col.add.virtual.aggregate
+Symbol: Identifier	con.fk.add
+TableElement: ColumnDef	col.add.list
+TableElement: Constraint	con.fk.add.incolumnlist
+TableElementList: TableElement	col.add.list
+TableElementList: TableElementList ',' TableElement	col.add.list
+TableName: Identifier	con.fk.add.unqualifiedparent
+TableName: Identifier '.' Identifier	col.add
+TableOption: PartDefOption	col.add.comment.table
+TableOptionList: TableOption	col.add.comment.table
+TextString: stringLit	col.add.type.enumdup
+TextStringList: TextString	col.add.type.enumdup
+TextStringList: TextStringList ',' TextString	col.add.type.enumdup
+TextType: "TEXT" OptFieldLen	col.add.textdefault
+TextType: "TINYTEXT"	col.modify.indexed.tinytext
+TimeUnit: "DAY_HOUR"	part.by.range.interval.unit
+TimeUnit: TimestampUnit	part.by.range.interval.month
+TimestampUnit: "MINUTE"	part.by.range.interval.minute
+TimestampUnit: "MONTH"	part.by.range.interval.month
+TimestampUnit: "WEEK"	part.by.hash.extract.week
+Type: DateAndTimeType	col.add.notnull.datetime
+Type: NumericType	col.add
+Type: StringType	col.add.rowsize
+UnReservedKeyword: "EXCLUSIVE"	col.add.lock.exclusive
+UnReservedKeyword: "LAST"	part.option.insertmethod
+UnReservedKeyword: "NONE"	col.add.lock.none
+UnReservedKeyword: "SHARED"	col.add.lock.shared
+Varchar: "VARCHAR"	col.add.rowsize
+VirtualOrStored: "STORED"	col.add.stored
+VirtualOrStored: "VIRTUAL"	col.add.virtual
+VirtualOrStored: %empty	col.add.virtual.aggregate
+WhereClauseOptional: %empty	col.add.virtual.subquery
+WindowFuncCall: "ROW_NUMBER" '(' ')' WindowingClause	col.add.virtual.window
+WindowNameOrSpec: WindowSpec	col.add.virtual.window
+WindowSpec: '(' WindowSpecDetails ')'	col.add.virtual.window
+WindowSpecDetails: OptExistingWindowName OptPartitionClause OptWindowOrderByClause OptWindowFrameClause	col.add.virtual.window
+WindowingClause: "OVER" WindowNameOrSpec	col.add.virtual.window
+WithValidation: "WITH" "VALIDATION"	part.exchange.validation
+WithValidation: "WITHOUT" "VALIDATION"	part.exchange.misfit.without
+WithValidationOpt: %empty	part.exchange
+WithValidationOpt: WithValidation	part.exchange.validation
+Year: "YEAR"	col.modify.year2

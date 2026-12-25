@@ -1,10 +1,50 @@
 id	releases	side	change
-(baseline)	6.5.12	omni	+ partitions  rel.t_part_key.p0
-(baseline)	6.5.12	omni	+ partitions  rel.t_part_key.p1
+(baseline)	6.5.12-7.5.8	omni	+ partitions  rel.t_part_key.p0
+(baseline)	6.5.12-7.5.8	omni	+ partitions  rel.t_part_key.p1
+(baseline)	7.1.6	omni	+ partitions  rel.t_part_sub.p0
+(baseline)	7.1.6	omni	+ partitions  rel.t_part_sub.p1
 (baseline)	6.5.12	omni	+ show create table  other.t_ref  text +   KEY `fk_other` (`b`)
-(baseline)	6.5.12	omni	+ show create table  rel.t_part_key  text + PARTITION BY KEY () PARTITIONS 2
+(baseline)	6.5.12-7.5.8	omni	+ show create table  rel.t_part_key  text + PARTITION BY KEY () PARTITIONS 2
+(baseline)	7.1.6	omni	+ show create table  rel.t_part_sub  text +  PARTITION `p1` VALUES LESS THAN (MAXVALUE))
+(baseline)	7.1.6	omni	+ show create table  rel.t_part_sub  text + (PARTITION `p0` VALUES LESS THAN (10)
+(baseline)	7.1.6	omni	+ show create table  rel.t_part_sub  text + PARTITION BY RANGE (`a`)
 (baseline)	6.5.12	omni	+ show create table  rel.t_self  text +   KEY `fk_self` (`b`)
+(baseline)	8.5.8	tidb	+ show create table  rel.t_partial
+(setup) ALTER TABLE rel.t_part AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+(setup) ALTER TABLE rel.t_part AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) ALTER TABLE rel.t_part_hash AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_hash  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+(setup) ALTER TABLE rel.t_part_hash AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_hash  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) ALTER TABLE rel.t_part_int AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_int  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+(setup) ALTER TABLE rel.t_part_int AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_int  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) ALTER TABLE rel.t_swap AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_swap  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+(setup) ALTER TABLE rel.t_swap AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_swap  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ partitions  rel.t_keyed.p0
+(setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ partitions  rel.t_keyed.p1
+(setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ show create table  rel.t_keyed  text + PARTITION BY KEY (`a`) PARTITIONS 2
+(setup) CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	6.5.12	omni	+ show create table  rel.t_c  text +   KEY `fk_c` (`c`)
 (setup) CREATE TABLE rel.t_sn (a INT, b INT, CONSTRAINT fk_sn FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL)	6.5.12	omni	+ show create table  rel.t_sn  text +   KEY `fk_sn` (`b`)
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0); ALTER TABLE rel.t_child ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)	7.5.8-8.1.2	omni	~ show create table  rel.t_child  text +   CONSTRAINT `c_same` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0); ALTER TABLE rel.t_child ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)	7.5.8-8.1.2	tidb	~ show create table  rel.t_child  text + CONSTRAINT `c_same` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a), CONSTRAINT chk_new CHECK (b > 100))	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `chk_new` CHECK ((`b` > 100))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a), CONSTRAINT chk_new CHECK (b > 100))	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `chk_new` CHECK ((`b` > 100))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT)	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0)); SET GLOBAL tidb_enable_check_constraint = OFF	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0)); SET GLOBAL tidb_enable_check_constraint = OFF	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0)); SET GLOBAL tidb_enable_check_constraint = OFF	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0)); SET GLOBAL tidb_enable_check_constraint = OFF	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_ab CHECK (a < b))	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_ab` CHECK ((`a` < `b`))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_ab CHECK (a < b))	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_ab` CHECK ((`a` < `b`))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED)	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
 col.add.drop	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
 col.add.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
 col.add.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
@@ -147,40 +187,40 @@ col.change.4byte	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
 col.change.4byte	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
 col.change.case/kind:rel.t_plain=fk-child	6.5.12-8.5.8	tidb	~ show create table  rel.t_child  text +   KEY `k_b` (`B`)
 col.change.case/kind:rel.t_plain=fk-child	6.5.12-8.5.8	tidb	~ show create table  rel.t_child  text -   KEY `k_b` (`b`)
-col.change.fkparent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/algorithm=copy	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent/algorithm=copy	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/algorithm=instant	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent/algorithm=instant	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.change.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.change.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.change.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
-col.change.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
+col.change.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/long64:a2	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
 col.change.fkparent/long64:a2	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.change.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
-col.change.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.change.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
+col.change.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.fkparent/long65:a2	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
 col.change.fkparent/long65:a2	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.change.nokeyword	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
@@ -941,40 +981,40 @@ col.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
 col.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
 col.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
 col.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
-col.rename.fkparent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent/algorithm=copy	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/algorithm=copy	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent/algorithm=copy	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent/algorithm=inplace	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent/algorithm=instant	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/algorithm=instant	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent/algorithm=instant	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent/case-db:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent/case:rel.t_parent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2`)
-col.rename.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
+col.rename.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2`)
 col.rename.fkparent/case:rel.t_parent.a	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
-col.rename.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
+col.rename.fkparent/long64:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/long64:a2	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
 col.rename.fkparent/long64:a2	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-col.rename.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
-col.rename.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+col.rename.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
+col.rename.fkparent/long65:a2	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.fkparent/long65:a2	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`)
 col.rename.fkparent/long65:a2	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 col.rename.ttl	6.5.12-8.5.8	tidb	~ show create table  rel.t_ttl  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
@@ -1233,3 +1273,294 @@ col.rename/long65:b2	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
 col.rename/long65:b2	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
 col.rename/long65:b2	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
 col.rename/long65:b2	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+con.any.drop.check.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.any.drop.check.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.any.enforcement.off.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.any.enforcement.off.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.any.enforcement.off.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.any.enforcement.off.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.add.and.violated.on	7.5.8-8.5.8	omni	~ show create table  rel.t_one  text +   CONSTRAINT `chk_new` CHECK (((`a` > 1) and (`b` > 0)))
+con.check.add.and.violated.on	8.5.8	tidb	~ show create table  rel.t_one  text +   CONSTRAINT `chk_new` CHECK ((`a` > 1 and `b` > 0))
+con.check.add.and.violated.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text + CONSTRAINT `chk_new` CHECK ((`a` > 1 and `b` > 0))
+con.check.add.boolean.on	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((true))
+con.check.add.boolean.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((true))
+con.check.add.fkcolumn.on	7.5.8-8.1.2	omni	~ show create table  rel.t_child  text +   CONSTRAINT `chk_new` CHECK ((`b` > 0))
+con.check.add.fkcolumn.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_child  text + CONSTRAINT `chk_new` CHECK ((`b` > 0))
+con.check.add.generated.on	7.5.8-8.1.2	omni	~ show create table  rel.t_gen  text +   CONSTRAINT `chk_new` CHECK ((`g` > 0))
+con.check.add.generated.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_gen  text + CONSTRAINT `chk_new` CHECK ((`g` > 0))
+con.check.add.noname.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text +   CONSTRAINT `t_one_chk_2` CHECK ((`a` < 100))
+con.check.add.noname.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text + CONSTRAINT `t_one_chk_2` CHECK ((`a` < 100))
+con.check.add.notenforced.on	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 1)) /*!80016 NOT ENFORCED */
+con.check.add.notenforced.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 1)) /*!80016 NOT ENFORCED */
+con.check.add.null.on	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`b` > 5))
+con.check.add.null.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`b` > 5))
+con.check.add.on	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/algorithm=copy	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/algorithm=copy	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/algorithm=inplace	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/algorithm=inplace	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/case-db:rel.t_plain	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/case-db:rel.t_plain	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/case:rel.t_plain	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/case:rel.t_plain	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/case:rel.t_plain.a	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`A` > 0))
+con.check.add.on/case:rel.t_plain.a	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`A` > 0))
+con.check.add.on/collision:chk_new=fk_child	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `fk_child` CHECK ((`a` > 0))
+con.check.add.on/collision:chk_new=fk_child	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `fk_child` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=fk-child	7.5.8-8.1.2	omni	~ show create table  rel.t_child  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=fk-child	7.5.8-8.1.2	tidb	~ show create table  rel.t_child  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=fk-parent	7.5.8-8.1.2	omni	~ show create table  rel.t_parent  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=fk-parent	7.5.8-8.1.2	tidb	~ show create table  rel.t_parent  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=global-temporary	7.5.8-8.1.2	omni	~ show create table  rel.t_gtemp  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=global-temporary	7.5.8-8.1.2	tidb	~ show create table  rel.t_gtemp  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=mixed-case	7.5.8-8.1.2	omni	~ show create table  rel.T_Mixed  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=mixed-case	7.5.8-8.1.2	tidb	~ show create table  rel.T_Mixed  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=nonclustered	7.5.8-8.1.2	omni	~ show create table  rel.t_nonclustered  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=nonclustered	7.5.8-8.1.2	tidb	~ show create table  rel.t_nonclustered  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=other-db	7.5.8-8.1.2	omni	~ show create table  other.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=other-db	7.5.8-8.1.2	tidb	~ show create table  other.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=partitioned	7.5.8-8.1.2	omni	~ show create table  rel.t_part  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/kind:rel.t_plain=partitioned	7.5.8-8.1.2	tidb	~ show create table  rel.t_part  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.on/long64:chk_new	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` CHECK ((`a` > 0))
+con.check.add.on/long64:chk_new	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` CHECK ((`a` > 0))
+con.check.add.or.parentheses.on	7.5.8-8.5.8	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (((`a` < `b`) or (`b` is null)))
+con.check.add.or.parentheses.on	8.5.8	tidb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (((`a` < `b` or `b` is null)))
+con.check.add.or.parentheses.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK (((`a` < `b` or `b` is null)))
+con.check.add.qualified.on	7.5.8-8.5.8	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`rel`.`t_plain`.`a` > 0))
+con.check.add.qualified.on	8.5.8	tidb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.add.qualified.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_new` CHECK ((`a` > 0))
+con.check.drop.columnown.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text -   CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+con.check.drop.columnown.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text - CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
+con.check.enforcement.off.on	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/algorithm=copy	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/algorithm=copy	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/algorithm=copy	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/algorithm=copy	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/algorithm=inplace	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/algorithm=inplace	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/algorithm=inplace	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/algorithm=inplace	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/algorithm=instant	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/algorithm=instant	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/algorithm=instant	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/algorithm=instant	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/case-db:rel.t_plain	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/case-db:rel.t_plain	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/case-db:rel.t_plain	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/case-db:rel.t_plain	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/case:rel.t_plain	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/case:rel.t_plain	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.off.on/case:rel.t_plain	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.off.on/case:rel.t_plain	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text - CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.on.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.on.on	7.5.8-8.1.2	omni	~ show create table  rel.t_one  text -   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.check.enforcement.on.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0))
+con.check.enforcement.on.on	7.5.8-8.1.2	tidb	~ show create table  rel.t_one  text - CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+con.fk.add.dropcolumn	7.1.6-8.5.8	tidb	~ show create table  rel.t_new  text +   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.prefix	6.5.12-8.5.8	omni	~ show create table  rel.t_empty  text +   KEY `fk_1` (`c`(5))
+con.fk.add.prefix	6.5.12-8.5.8	tidb	~ show create table  rel.t_empty  text +   KEY `fk_1` (`c`)
+con.fk.add.two.samename	6.5.12-8.5.8	tidb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/case-db:rel.t_parent	6.5.12-7.5.8	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/case-db:rel.t_parent	6.5.12-7.5.8	tidb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `REL`.`t_parent` (`a`)
+con.fk.add/case:rel.t_empty.b	6.5.12-8.5.8	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add/case:rel.t_empty.b	6.5.12-8.5.8	tidb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.drop.twice	8.5.8	tidb	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+part.add.list.columns.int	8.1.2-8.5.8	omni	~ show create table  rel.t_part_lcols  text +  PARTITION `p2` VALUES IN (5))
+part.add.list.columns.int	8.1.2-8.5.8	tidb	~ show create table  rel.t_part_lcols  text +  PARTITION `p2` VALUES IN ('5'))
+part.add.list.default	6.5.12-7.1.6	omni	~ show create table  rel.t_part_list  text +  PARTITION `pd` DEFAULT)
+part.add.list.default	6.5.12-7.1.6	tidb	~ show create table  rel.t_part_list  text +  PARTITION `pd` VALUES IN ())
+part.add.range.expr	6.5.12-8.5.8	omni	~ show create table  rel.t_part_int  text +  PARTITION `p5` VALUES LESS THAN ((25 * 2)))
+part.add.range.expr	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `p5` VALUES LESS THAN (50))
+part.add.range.todays	6.5.12-8.5.8	omni	~ show create table  rel.t_part_int  text +  PARTITION `p5` VALUES LESS THAN (to_days('2024-01-01')))
+part.add.range.todays	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `p5` VALUES LESS THAN (739251))
+part.by.hash.qualified	7.5.8-8.5.8	omni	~ show create table  rel.t_pk  text + PARTITION BY HASH (`rel`.`t_pk`.`a`) PARTITIONS 3
+part.by.hash.qualified	7.5.8-8.5.8	tidb	~ show create table  rel.t_pk  text + PARTITION BY HASH (`a`) PARTITIONS 3
+part.by.key.empty	7.5.8	omni	+ partitions  rel.t_pk.p0
+part.by.key.empty	7.5.8	omni	+ partitions  rel.t_pk.p1
+part.by.key.empty	7.5.8	omni	~ show create table  rel.t_pk  text + PARTITION BY KEY (`a`) PARTITIONS 2
+part.by.key.empty	7.5.8	tidb	+ partitions  rel.t_pk.pFullTable
+part.by.key.empty	7.5.8	tidb	~ show create table  rel.t_pk  text + (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...')
+part.by.key.empty	7.5.8	tidb	~ show create table  rel.t_pk  text + PARTITION BY NONE ()
+part.by.key.empty.twocolumns	7.5.8	omni	+ partitions  rel.t_clustered2.p0
+part.by.key.empty.twocolumns	7.5.8	omni	+ partitions  rel.t_clustered2.p1
+part.by.key.empty.twocolumns	7.5.8	omni	~ show create table  rel.t_clustered2  text + PARTITION BY KEY (`c`,`a`) PARTITIONS 2
+part.by.key.empty.twocolumns	7.5.8	tidb	+ partitions  rel.t_clustered2.pFullTable
+part.by.key.empty.twocolumns	7.5.8	tidb	~ show create table  rel.t_clustered2  text + (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...')
+part.by.key.empty.twocolumns	7.5.8	tidb	~ show create table  rel.t_clustered2  text + PARTITION BY NONE ()
+part.by.list.off	7.5.8-8.1.2	omni	+ partitions  rel.t_plain.p0
+part.by.list.off	7.5.8-8.1.2	omni	+ partitions  rel.t_plain.p1
+part.by.list.off	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +  PARTITION `p1` VALUES IN (NULL))
+part.by.list.off	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text + (PARTITION `p0` VALUES IN (10,20)
+part.by.list.off	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text + PARTITION BY LIST (`b`)
+part.by.list.off	7.5.8-8.1.2	tidb	+ partitions  rel.t_plain.pFullTable
+part.by.list.off	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...')
+part.by.list.off	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + PARTITION BY NONE ()
+part.by.off	7.5.8-8.1.2	omni	+ partitions  rel.t_plain.p0
+part.by.off	7.5.8-8.1.2	omni	+ partitions  rel.t_plain.p1
+part.by.off	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text + PARTITION BY HASH (`a`) PARTITIONS 2
+part.by.off	7.5.8-8.1.2	tidb	+ partitions  rel.t_plain.pFullTable
+part.by.off	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...')
+part.by.off	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + PARTITION BY NONE ()
+part.by.range.unixtimestamp	7.5.8-8.5.8	omni	~ show create table  rel.t_types  text + (PARTITION `p0` VALUES LESS THAN (unix_timestamp('2024-01-01 00:00:00'))
+part.by.range.unixtimestamp	7.5.8-8.5.8	tidb	~ show create table  rel.t_types  text + (PARTITION `p0` VALUES LESS THAN (1704067200)
+part.by.systemtime	7.5.8-8.5.8	tidb	+ partitions  rel.t_plain.pFullTable
+part.by.systemtime	7.5.8-8.5.8	tidb	~ show create table  rel.t_plain  text + (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...')
+part.by.systemtime	7.5.8-8.5.8	tidb	~ show create table  rel.t_plain  text + PARTITION BY NONE ()
+part.by.updateindexes	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes.nonunique	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_b` (`b`) /*T![global_index] GLOBAL */,
+part.by.updateindexes.nonunique	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes.nonunique	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_b` (`b`) /*T![global_index] GLOBAL */
+part.by.updateindexes.nonunique	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/algorithm=copy	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/algorithm=copy	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/algorithm=copy	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/algorithm=copy	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes/algorithm=inplace	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/algorithm=inplace	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/algorithm=inplace	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/algorithm=inplace	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes/algorithm=instant	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/algorithm=instant	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/algorithm=instant	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/algorithm=instant	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes/case-db:rel.t_idx	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/case-db:rel.t_idx	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/case-db:rel.t_idx	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/case-db:rel.t_idx	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes/case:rel.t_idx	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/case:rel.t_idx	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/case:rel.t_idx	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/case:rel.t_idx	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes/case:rel.t_idx.a	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/case:rel.t_idx.a	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/case:rel.t_idx.a	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/case:rel.t_idx.a	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.by.updateindexes/case:rel.t_idx.u_c	8.5.8	omni	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5))
+part.by.updateindexes/case:rel.t_idx.u_c	8.5.8	omni	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */,
+part.by.updateindexes/case:rel.t_idx.u_c	8.5.8	tidb	~ show create table  rel.t_idx  text ~   KEY `k_prefix` (`c`(5)),
+part.by.updateindexes/case:rel.t_idx.u_c	8.5.8	tidb	~ show create table  rel.t_idx  text ~   UNIQUE KEY `u_c` (`c`) /*T![global_index] GLOBAL */
+part.drop.ifexists.one	6.5.12-8.5.8	omni	- partitions  rel.t_part.p0
+part.drop.ifexists.one	6.5.12-8.5.8	omni	~ show create table  rel.t_part  text + (PARTITION `p1` VALUES LESS THAN (100)
+part.drop.ifexists.one	6.5.12-8.5.8	omni	~ show create table  rel.t_part  text -  PARTITION `p1` VALUES LESS THAN (100)
+part.drop.ifexists.one	6.5.12-8.5.8	omni	~ show create table  rel.t_part  text - (PARTITION `p0` VALUES LESS THAN (10)
+part.first	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first.gbk	6.5.12-8.1.2	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first.gbk	6.5.12-8.1.2	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first.ifexists	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first.ifexists	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first.ifexists	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first.ifexists	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first.ifexists	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first.ifexists	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first.notwritten	6.5.12-8.5.8	tidb	- partitions  rel.t_part.p0
+part.first.notwritten	6.5.12-8.5.8	tidb	~ show create table  rel.t_part  text + (PARTITION `p1` VALUES LESS THAN (100)
+part.first.notwritten	6.5.12-8.5.8	tidb	~ show create table  rel.t_part  text -  PARTITION `p1` VALUES LESS THAN (100)
+part.first.notwritten	6.5.12-8.5.8	tidb	~ show create table  rel.t_part  text - (PARTITION `p0` VALUES LESS THAN (10)
+part.first/algorithm=copy	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first/algorithm=copy	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first/algorithm=inplace	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first/algorithm=inplace	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first/algorithm=instant	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first/algorithm=instant	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.first/case:rel.t_part_int	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_10
+part.first/case:rel.t_part_int	6.5.12-8.5.8	tidb	- partitions  rel.t_part_int.P_LT_20
+part.first/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text + (PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_20` VALUES LESS THAN (20)
+part.first/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_30` VALUES LESS THAN (30)
+part.first/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text - (PARTITION `P_LT_10` VALUES LESS THAN (10)
+part.last	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last.day	7.1.6-8.5.8	tidb	+ partitions  rel.t_idate.P_LT_2024-01-05
+part.last.day	7.1.6-8.5.8	tidb	+ partitions  rel.t_idate.P_LT_2024-01-06
+part.last.day	7.1.6-8.5.8	tidb	~ show create table  rel.t_idate  text +  PARTITION `P_LT_2024-01-04` VALUES LESS THAN ('2024-01-04')
+part.last.day	7.1.6-8.5.8	tidb	~ show create table  rel.t_idate  text +  PARTITION `P_LT_2024-01-05` VALUES LESS THAN ('2024-01-05')
+part.last.day	7.1.6-8.5.8	tidb	~ show create table  rel.t_idate  text +  PARTITION `P_LT_2024-01-06` VALUES LESS THAN ('2024-01-06'))
+part.last.day	7.1.6-8.5.8	tidb	~ show create table  rel.t_idate  text -  PARTITION `P_LT_2024-01-04` VALUES LESS THAN ('2024-01-04'))
+part.last.gbk	6.5.12-8.1.2	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last.gbk	6.5.12-8.1.2	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last.gbk	6.5.12-8.1.2	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last.month	6.5.12-8.5.8	tidb	+ partitions  rel.t_idate.P_LT_2024-05-01
+part.last.month	6.5.12-8.5.8	tidb	+ partitions  rel.t_idate.P_LT_2024-06-01
+part.last.month	6.5.12-8.5.8	tidb	~ show create table  rel.t_idate  text +  PARTITION `P_LT_2024-04-01` VALUES LESS THAN ('2024-04-01')
+part.last.month	6.5.12-8.5.8	tidb	~ show create table  rel.t_idate  text +  PARTITION `P_LT_2024-05-01` VALUES LESS THAN ('2024-05-01')
+part.last.month	6.5.12-8.5.8	tidb	~ show create table  rel.t_idate  text +  PARTITION `P_LT_2024-06-01` VALUES LESS THAN ('2024-06-01'))
+part.last.month	6.5.12-8.5.8	tidb	~ show create table  rel.t_idate  text -  PARTITION `P_LT_2024-04-01` VALUES LESS THAN ('2024-04-01'))
+part.last.nowrite	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last.nowrite	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last.nowrite	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last.nowrite	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last.nowrite	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last.nowrite	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last/algorithm=copy	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last/algorithm=copy	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last/algorithm=copy	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last/algorithm=inplace	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last/algorithm=inplace	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last/algorithm=inplace	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last/algorithm=instant	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last/algorithm=instant	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last/algorithm=instant	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last/case-db:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_50
+part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	+ partitions  rel.t_part_int.P_LT_60
+part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_40` VALUES LESS THAN (40)
+part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_50` VALUES LESS THAN (50)
+part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text +  PARTITION `P_LT_60` VALUES LESS THAN (60))
+part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
+part.remove.globalindex	8.5.8	tidb	~ show create table  rel.t_global  text +   UNIQUE KEY `u_b` (`b`)
+part.remove.globalindex	8.5.8	tidb	~ show create table  rel.t_global  text -   UNIQUE KEY `u_b` (`b`) /*T![global_index] GLOBAL */

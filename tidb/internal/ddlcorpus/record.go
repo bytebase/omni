@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +34,27 @@ type Options struct {
 	// LogDir is a host directory the servers write their logs under, a
 	// directory each.
 	LogDir string
+	// Part says that Only keeps a part of a recording made in several, whose
+	// forms file is still every case's.
+	Part bool
+}
+
+// InFamilies accepts the ids of the cases of families, mutations among them.
+func InFamilies(c *ddlcorpus.Corpus, families []string) (func(id string) bool, error) {
+	in := map[string]bool{}
+	for _, name := range families {
+		i := slices.IndexFunc(c.Families, func(f *ddlcorpus.Family) bool { return f.Name == name })
+		if i < 0 {
+			return nil, fmt.Errorf("the corpus has no family %s", name)
+		}
+		for _, cs := range c.Families[i].Cases {
+			in[cs.ID] = true
+		}
+	}
+	return func(id string) bool {
+		written, _, _ := strings.Cut(id, "/")
+		return in[written]
+	}, nil
 }
 
 // Record records a target (ddlcorpus.Record) on servers of pin.
@@ -48,13 +70,13 @@ func Record(ctx context.Context, c *ddlcorpus.Corpus, pin enginetest.Pin, t ddlc
 	}
 	e := engine{pin: pin, target: t, fixture: fixture, opts: opts}
 	var eng ddlcorpus.Engine = &e
+	var forms *formReader
 	if opts.Source != "" {
 		r, err := releaseOf(t.Release)
 		if err != nil {
 			return nil, err
 		}
-		forms, err := newFormReader(ctx, opts.Source, r.parser)
-		if err != nil {
+		if forms, err = newFormReader(ctx, opts.Source, r.parser); err != nil {
 			return nil, err
 		}
 		defer forms.Close()
@@ -65,7 +87,31 @@ func Record(ctx context.Context, c *ddlcorpus.Corpus, pin enginetest.Pin, t ddlc
 		return nil, err
 	}
 	rec.Pin = pin
+	if opts.Part && forms != nil {
+		cases, err := c.Generate(t, rec.Objects)
+		if err != nil {
+			return nil, err
+		}
+		for _, g := range cases {
+			if _, ok := rec.Forms[g.ID]; ok {
+				continue
+			}
+			if rec.Forms[g.ID], err = forms.Forms(ctx, g); err != nil {
+				return nil, fmt.Errorf("%s: read its forms: %w", g.ID, err)
+			}
+		}
+	}
 	return rec, nil
+}
+
+// FormsText is the target's forms file: each form its cases take, those a part
+// did not run among them, and the first case that takes it.
+func FormsText(c *ddlcorpus.Corpus, rec *ddlcorpus.Recording) (string, error) {
+	cases, err := c.Generate(rec.Target, rec.Objects)
+	if err != nil {
+		return "", err
+	}
+	return ddlcorpus.FormsText(&ddlcorpus.Recording{Cases: cases, Forms: rec.Forms}), nil
 }
 
 // An engine is what recording one target asks of TiDB.

@@ -5,67 +5,56 @@
 # row of rewrites.tsv or changes.tsv.
 #
 # releases  real | rendering | baseline | wording | representation | new column | renamed column | release change | setup
-# 6.5.12 → 8.5.8  95 | 54 | 21 | 144 | 0 | 163 | 0 | 2642 | 1
+# 6.5.12 → 7.1.6  173 | 9 | 14 | 4 | 0 | 0 | 0 | 134 | 1
+# 7.1.6 → 7.5.8  103 | 2 | 9 | 23 | 0 | 0 | 0 | 69 | 0
+# 7.5.8 → 8.1.2  23 | 5 | 2 | 6 | 0 | 0 | 0 | 197 | 10
+# 8.1.2 → 8.5.8  36 | 0 | 32 | 414 | 0 | 763 | 0 | 3158 | 0
 #
 # release changes
-# 6.5.12 → 8.5.8  changes.tsv:6  22 lines
-# 6.5.12 → 8.5.8  changes.tsv:7  14 lines
-# 6.5.12 → 8.5.8  rewrites.tsv:6  1595 lines
-# 6.5.12 → 8.5.8  rewrites.tsv:7  253 lines
-# 6.5.12 → 8.5.8  rewrites.tsv:8  756 lines
-# 6.5.12 → 8.5.8  rewrites.tsv:9  2 lines
+# 6.5.12 → 7.1.6  rewrites.tsv:10  10 lines
+# 6.5.12 → 7.1.6  rewrites.tsv:11  103 lines
+# 6.5.12 → 7.1.6  rewrites.tsv:12  21 lines
+# 7.1.6 → 7.5.8  changes.tsv:7  69 lines
+# 7.5.8 → 8.1.2  changes.tsv:6  22 lines
+# 7.5.8 → 8.1.2  changes.tsv:9  35 lines
+# 7.5.8 → 8.1.2  rewrites.tsv:13  140 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:6  1668 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:7  253 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:8  1232 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:9  5 lines
 
-== (baseline)  6.5.12 → 8.5.8
-baseline: + columns  rel.t_global.a
-baseline: + columns  rel.t_global.b
-baseline: + columns  rel.t_global.c
-real: key_column_usage  other.t_ref.fk_other.1: REFERENCED_TABLE_SCHEMA: other → rel
-baseline: + key_column_usage  rel.t_global.PRIMARY.1
-baseline: + key_column_usage  rel.t_global.u_b.1
-baseline: + partitions  rel.t_global.p0
-baseline: + partitions  rel.t_global.p1
-real: partitions  rel.t_part_cols.p0: PARTITION_EXPRESSION: c → `c`
-real: partitions  rel.t_part_cols.p1: PARTITION_EXPRESSION: c → `c`
-baseline: + partitions  rel.t_part_key.p0
-baseline: + partitions  rel.t_part_key.p1
+== (baseline)  6.5.12 → 7.1.6
+baseline: - partitions  rel.t_part_sub.p0
+baseline: - partitions  rel.t_part_sub.p1
+baseline: + columns  rel.t_mv.a
+baseline: + columns  rel.t_mv.b
+baseline: + columns  rel.t_mv.c
+baseline: + columns  rel.t_mv.j
 rendering: show create table  other.t_ref: text: CREATE TABLE `t_ref` (
     `a` int(11) DEFAULT NULL,
     `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
     CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
     KEY `fk_other` (`b`),
     CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-baseline: + show create table  rel.t_global
-rendering: show create table  rel.t_part_key: text: CREATE TABLE `t_part_key` (
+baseline: + show create table  rel.t_mv
+rendering: show create table  rel.t_part_sub: text: CREATE TABLE `t_part_sub` (
     `a` int(11) NOT NULL,
     `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_part_key` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    `c` varchar(20) DEFAULT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-    PARTITION BY KEY () PARTITIONS 2
+    PARTITION BY RANGE (`a`)
+    (PARTITION `p0` VALUES LESS THAN (10),
+    PARTITION `p1` VALUES LESS THAN (MAXVALUE)) → CREATE TABLE `t_part_sub` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 rendering: show create table  rel.t_self: text: CREATE TABLE `t_self` (
     `a` int(11) NOT NULL,
     `b` int(11) DEFAULT NULL,
@@ -73,1078 +62,241 @@ rendering: show create table  rel.t_self: text: CREATE TABLE `t_self` (
     PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
     CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `rel`.`t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL /* FOREIGN KEY INVALID */
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_self` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
     PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
     KEY `fk_self` (`b`),
-    CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
+    CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `rel`.`t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 baseline: + statistics  other.t_ref.fk_other.1
-baseline: + statistics  rel.t_global.PRIMARY.1
-baseline: + statistics  rel.t_global.u_b.1
+baseline: + statistics  rel.t_mv.k_mv.1
 baseline: + statistics  rel.t_self.fk_self.1
-baseline: + table_constraints  rel.t_global.PRIMARY KEY.PRIMARY
-baseline: + table_constraints  rel.t_global.UNIQUE.u_b
-baseline: + tables  rel.t_global
-real: tables  rel.t_part_key: CREATE_OPTIONS:  → partitioned
+baseline: + tables  rel.t_mv
+real: tables  rel.t_part_sub: CREATE_OPTIONS: partitioned → 
 baseline: + tidb_indexes  other.t_ref.fk_other.1
-baseline: + tidb_indexes  rel.t_global.PRIMARY.1
-baseline: + tidb_indexes  rel.t_global.u_b.1
+baseline: + tidb_indexes  rel.t_mv.k_mv.1
 baseline: + tidb_indexes  rel.t_self.fk_self.1
 
-== (setup) CREATE TABLE rel.n (a BIGINT PRIMARY KEY AUTO_INCREMENT, b INT); SET SESSION tidb_allow_remove_auto_inc = ON  6.5.12 → 8.5.8
-real: tables  rel.n: AUTO_INCREMENT: 1 → 0
+== (baseline)  7.1.6 → 7.5.8
+baseline: + columns  rel.t_part_default.a
+baseline: + columns  rel.t_part_default.b
+baseline: + columns  rel.t_part_default.c
+baseline: + partitions  rel.t_part_default.p0
+baseline: + partitions  rel.t_part_default.pd
+baseline: + partitions  rel.t_part_sub.p0
+baseline: + partitions  rel.t_part_sub.p1
+baseline: + show create table  rel.t_part_default
+rendering: show create table  rel.t_part_sub: text: CREATE TABLE `t_part_sub` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_part_sub` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY RANGE (`a`)
+    (PARTITION `p0` VALUES LESS THAN (10),
+    PARTITION `p1` VALUES LESS THAN (MAXVALUE))
+baseline: + tables  rel.t_part_default
+real: tables  rel.t_part_sub: CREATE_OPTIONS:  → partitioned
 
-== (setup) CREATE TABLE rel.t_sn (a INT, b INT, CONSTRAINT fk_sn FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL)  6.5.12 → 8.5.8
+== (baseline)  7.5.8 → 8.1.2
+baseline: + partitions  rel.t_part_key.p0
+baseline: + partitions  rel.t_part_key.p1
+rendering: show create table  rel.t_part_key: text: CREATE TABLE `t_part_key` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_part_key` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY KEY () PARTITIONS 2
+real: tables  rel.t_part_key: CREATE_OPTIONS:  → partitioned
+
+== (baseline)  8.1.2 → 8.5.8
+baseline: + columns  rel.t_global.a
+baseline: + columns  rel.t_global.b
+baseline: + columns  rel.t_global.c
+baseline: + columns  rel.t_partial.a
+baseline: + columns  rel.t_partial.b
+baseline: + columns  rel.t_partial.c
+baseline: + columns  rel.t_vec.a
+baseline: + columns  rel.t_vec.b
+baseline: + columns  rel.t_vec.c
+baseline: + columns  rel.t_vec.v
+real: key_column_usage  other.t_ref.fk_other.1: REFERENCED_TABLE_SCHEMA: other → rel
+baseline: + key_column_usage  rel.t_global.PRIMARY.1
+baseline: + key_column_usage  rel.t_global.u_b.1
+baseline: + key_column_usage  rel.t_vec.PRIMARY.1
+baseline: + partitions  rel.t_global.p0
+baseline: + partitions  rel.t_global.p1
+baseline: + show create table  rel.t_global
+baseline: + show create table  rel.t_partial
+baseline: + show create table  rel.t_vec
+baseline: + statistics  rel.t_global.PRIMARY.1
+baseline: + statistics  rel.t_global.u_b.1
+baseline: + statistics  rel.t_partial.k_some.1
+baseline: + statistics  rel.t_vec.PRIMARY.1
+baseline: + table_constraints  rel.t_global.PRIMARY KEY.PRIMARY
+baseline: + table_constraints  rel.t_global.UNIQUE.u_b
+baseline: + table_constraints  rel.t_vec.PRIMARY KEY.PRIMARY
+baseline: + tables  rel.t_global
+baseline: + tables  rel.t_partial
+baseline: + tables  rel.t_vec
+baseline: + tidb_indexes  rel.t_global.PRIMARY.1
+baseline: + tidb_indexes  rel.t_global.u_b.1
+baseline: + tidb_indexes  rel.t_partial.k_some.1
+baseline: + tidb_indexes  rel.t_vec.PRIMARY.1
+
+== (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2  6.5.12 → 7.1.6
+real: + partitions  rel.t_keyed.p0 (only on 7.1.6)
+real: + partitions  rel.t_keyed.p1 (only on 7.1.6)
+rendering: show create table  rel.t_keyed: text: CREATE TABLE `t_keyed` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_keyed` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY KEY (`a`) PARTITIONS 2
+real: tables  rel.t_keyed: CREATE_OPTIONS:  → partitioned
+
+== (setup) CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))  6.5.12 → 7.1.6
+rendering: show create table  rel.t_c: text: CREATE TABLE `t_c` (
+    `c` varchar(20) DEFAULT NULL,
+    CONSTRAINT `fk_c` FOREIGN KEY (`c`) REFERENCES `rel`.`t_p` (`c`) /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_c` (
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_c` (`c`),
+    CONSTRAINT `fk_c` FOREIGN KEY (`c`) REFERENCES `rel`.`t_p` (`c`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+real: + statistics  rel.t_c.fk_c.1 (only on 7.1.6)
+real: + tidb_indexes  rel.t_c.fk_c.1 (only on 7.1.6)
+
+== (setup) CREATE TABLE rel.t_sn (a INT, b INT, CONSTRAINT fk_sn FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL)  6.5.12 → 7.1.6
 rendering: show create table  rel.t_sn: text: CREATE TABLE `t_sn` (
     `a` int(11) DEFAULT NULL,
     `b` int(11) DEFAULT NULL,
     CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL /* FOREIGN KEY INVALID */
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_sn` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
     KEY `fk_sn` (`b`),
-    CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+    CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-real: + statistics  rel.t_sn.fk_sn.1 (only on 8.5.8)
-real: + tidb_indexes  rel.t_sn.fk_sn.1 (only on 8.5.8)
+real: + statistics  rel.t_sn.fk_sn.1 (only on 7.1.6)
+real: + tidb_indexes  rel.t_sn.fk_sn.1 (only on 7.1.6)
 
-== col.add.after/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.add.default.jsonarray  8.1.2 → 8.5.8
+real: result: ERROR 3770 at ddl.getFuncCallDefaultValue → ERROR 1674 at ddl.generateOriginDefaultValue
 
-== col.add.charset/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.check/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.comment.table/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='x' → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='x'
-
-== col.add.comment/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL COMMENT 'note',
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL COMMENT 'note',
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.default/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) NOT NULL DEFAULT '5',
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int NOT NULL DEFAULT '5',
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.first/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `x` int(11) DEFAULT NULL,
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `x` int DEFAULT NULL,
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.list/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    `y` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    `y` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.nokeyword/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.notnull/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) NOT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int NOT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.onupdate/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.timestamp/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` timestamp NULL DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` timestamp NULL DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.two/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    `y` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    `y` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.add.vector  6.5.12 → 8.5.8
+== col.add.vector  8.1.2 → 8.5.8
 real: result: ERROR 1064 → ok
 
-== col.add.virtual/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) GENERATED ALWAYS AS (`a` + 1) VIRTUAL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int GENERATED ALWAYS AS (`a` + 1) VIRTUAL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.change.fkparent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.add/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `x` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.change.fkparent/algorithm=copy  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.case/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `B` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`B`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `B` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`B`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.change.fkparent/algorithm=inplace  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
+== col.change.fkparent/algorithm=instant  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent/algorithm=copy  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
+== col.change.fkparent/case-db:rel.t_parent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent/algorithm=inplace  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
+== col.change.fkparent/case:rel.t_parent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent/algorithm=instant  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
+== col.change.fkparent/case:rel.t_parent.a  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent/case-db:rel.t_parent  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
+== col.change.fkparent/long64:a2  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent/case:rel.t_parent  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
+== col.change.fkparent/long65:a2  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.change.fkparent/case:rel.t_parent.a  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.change.fkparent/kind:rel.t_parent=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a2` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a2` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.change.fkparent/kind:rel.t_parent=partitioned  6.5.12 → 8.5.8
+== col.change.partkey  6.5.12 → 7.1.6
 real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERROR 3855 at ddl.GetModifiableColumnJob
 
-== col.change.fkparent/long64:a2  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.change.fkparent/long65:a2  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.change.nokeyword/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.change/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.default.drop/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11),
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.default.expr.function  6.5.12 → 8.5.8
+== col.default.expr.function  7.1.6 → 7.5.8
 real: result: ERROR 3770 at ddl.getFuncCallDefaultValue → ERROR 1305 at planner/core.(*preprocessor).Enter
 
-== col.default.expr.sequence/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT (nextval(`rel`.`s_plain`)),
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT (nextval(`rel`.`s_plain`)),
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.default.nokeyword/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT '7',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT '7',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.default.set/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT '7',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT '7',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.drop.cascade/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.drop.checkcol/kind:rel.t_check=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.drop.checkcol/kind:rel.t_check=partitioned  6.5.12 → 8.5.8
+== col.drop.checkcol/kind:rel.t_check=partitioned  6.5.12 → 7.1.6
 real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 3855 at ddl.checkDropColumnWithPartitionConstraint
 
-== col.drop.fkparent  6.5.12 → 8.5.8
+== col.drop.fkparent  6.5.12 → 7.1.6
 real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1829 at ddl.checkDropColumnWithForeignKeyConstraint
 
-== col.drop.nokeyword/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.drop.partkey  6.5.12 → 8.5.8
+== col.drop.partkey  6.5.12 → 7.1.6
 real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERROR 3855 at ddl.checkDropColumnWithPartitionConstraint
 
-== col.drop.partkey.columns  6.5.12 → 8.5.8
+== col.drop.partkey.columns  6.5.12 → 7.1.6
 real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERROR 3855 at ddl.checkDropColumnWithPartitionConstraint
 
-== col.drop/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.modify.autoinc.default  7.1.6 → 7.5.8
+real: result: ok → ERROR 1067 at ddl.GetModifiableColumnJob
 
-== col.modify.after/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.autorandom.fromautoinc  6.5.12 → 8.5.8
-real: tables  rel.n: AUTO_INCREMENT: 1 → ∅ → 0 → ∅
-
-== col.modify.collation/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.comment/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL COMMENT 'note',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL COMMENT 'note',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.default/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT '7',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT '7',
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.first/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `b` int(11) DEFAULT NULL,
-    `a` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `b` int DEFAULT NULL,
-    `a` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.fkparent  6.5.12 → 8.5.8
+== col.modify.fkparent  6.5.12 → 7.1.6
 real: result: ok → ERROR 3780 at ddl.checkModifyColumnWithForeignKeyConstraint
 
-== col.modify.lossy.range  6.5.12 → 8.5.8
+== col.modify.fkparent.shorter  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.checkModifyTypes → ERROR 1833 at ddl.checkModifyColumnWithForeignKeyConstraint
+
+== col.modify.genbase.comment  7.1.6 → 7.5.8
+real: result: ok → ERROR 3106 at ddl.GetModifiableColumnJob
+
+== col.modify.lossy.range  8.1.2 → 8.5.8
 real: result: ERROR 1690 at ddl.(*updateColumnWorker).fetchRowColVals.func1 → ERROR 1265 at ddl.checkModifyColumnData
 
-== col.modify.lossy/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` tinyint(4) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` tinyint DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.lossy/kind:rel.t_plain=fk-parent  6.5.12 → 8.5.8
+== col.modify.lossy/kind:rel.t_plain=fk-parent  6.5.12 → 7.1.6
 real: result: ERROR 8200 at ddl.checkModifyTypes → ERROR 3780 at ddl.checkModifyColumnWithForeignKeyConstraint
 
-== col.modify.notnull.empty/kind:rel.t_empty=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) NOT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int NOT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.notnull.empty/kind:rel.t_empty=partitioned  6.5.12 → 8.5.8
+== col.modify.notnull.empty/kind:rel.t_empty=partitioned  7.5.8 → 8.1.2
 real: notices: warning: 1105 disable dynamic pruning due to t_part has no global stats → ∅
 
-== col.modify.notnull.fksetnull  6.5.12 → 8.5.8
+== col.modify.notnull.fksetnull  6.5.12 → 7.1.6
 rendering: show create table  rel.t_sn: text: CREATE TABLE `t_sn` (
     `a` int(11) DEFAULT NULL,
     `b` int(11) DEFAULT NULL,
@@ -1154,457 +306,945 @@ rendering: show create table  rel.t_sn: text: CREATE TABLE `t_sn` (
     `b` int(11) NOT NULL,
     CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL /* FOREIGN KEY INVALID */
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_sn` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    KEY `fk_sn` (`b`),
-    CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_sn` (
-    `a` int DEFAULT NULL,
-    `b` int NOT NULL,
-    KEY `fk_sn` (`b`),
-    CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-
-== col.modify.pk/kind:rel.t_pk=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
     `a` int(11) DEFAULT NULL,
     `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` bigint(20) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` bigint NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+    KEY `fk_sn` (`b`),
+    CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_sn` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) NOT NULL,
+    KEY `fk_sn` (`b`),
+    CONSTRAINT `fk_sn` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 
-== col.modify.two/kind:rel.t_plain=fk-parent  6.5.12 → 8.5.8
+== col.modify.partkey.longer/kind:rel.t_part_cols=partitioned  7.5.8 → 8.1.2
+real: notices: warning: 1105 disable dynamic pruning due to t_part has no global stats → ∅
+
+== col.modify.two/kind:rel.t_plain=fk-parent  6.5.12 → 7.1.6
 real: result: ok → ERROR 3780 at ddl.checkModifyColumnWithForeignKeyConstraint
 
-== col.modify.type/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` varchar(10) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` varchar(10) DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.modify.type.baddate  8.1.2 → 8.5.8
+real: site: ddl.(*updateColumnWorker).fetchRowColVals.func1 → table.handleZeroDatetime
 
-== col.modify.type/kind:rel.t_plain=fk-parent  6.5.12 → 8.5.8
+== col.modify.type/kind:rel.t_plain=fk-parent  6.5.12 → 7.1.6
 real: result: ERROR 8200 at ddl.checkModifyTypes → ERROR 3780 at ddl.checkModifyColumnWithForeignKeyConstraint
 
-== col.modify.unsigned/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(10) unsigned DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int unsigned DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.modify.unsigned/kind:rel.t_plain=fk-parent  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.checkModifyTypes → ERROR 1833 at ddl.checkModifyColumnWithForeignKeyConstraint
 
-== col.modify.widen/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(50) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(50) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.modify.unsigned/kind:rel.t_plain=fk-parent  7.5.8 → 8.1.2
+real: result: ERROR 1833 at ddl.checkModifyColumnWithForeignKeyConstraint → ERROR 8200 at ddl.checkModifyTypes
 
-== col.rename.fkchild  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/algorithm=copy  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/algorithm=copy  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/algorithm=inplace  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/algorithm=inplace  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/algorithm=instant  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/algorithm=instant  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/case-db:rel.t_child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/case-db:rel.t_parent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/case:rel.t_child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/case:rel.t_parent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/case:rel.t_child.b  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/case:rel.t_parent.a  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/long64:b2  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/long64:a2  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkchild/long65:b2  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int(11) DEFAULT NULL,
-    `b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+== col.rename.fkparent/long65:a2  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
 
-== col.rename.fkparent  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/algorithm=copy  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/algorithm=inplace  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/algorithm=instant  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/case-db:rel.t_parent  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/case:rel.t_parent  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/case:rel.t_parent.a  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/long64:a2  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.fkparent/long65:a2  6.5.12 → 8.5.8
-real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 8.5.8)
-real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
-real: ~ show create table  other.t_ref (only on 8.5.8)
-real: ~ show create table  rel.t_child (only on 8.5.8)
-
-== col.rename.partkey  6.5.12 → 8.5.8
+== col.rename.partkey  6.5.12 → 7.1.6
 real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERROR 3855 at ddl.checkDropColumnWithPartitionConstraint
 
-== col.rename.partkey.columns  6.5.12 → 8.5.8
+== col.rename.partkey.columns  6.5.12 → 7.1.6
 real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERROR 3855 at ddl.checkDropColumnWithPartitionConstraint
 
-== col.rename.viewcol/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
-rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (
+== con.check.add.dupname.othertable.on  7.5.8 → 8.1.2
+real: result: ok → ERROR 3822 at ddl.checkConstraintNamesNotExists
+
+== con.check.add.storedfunction  7.1.6 → 7.5.8
+real: result: ok → ERROR 1305 at planner/core.(*preprocessor).Enter
+
+== con.fk.add.composite  6.5.12 → 7.1.6
+real: key_column_usage  rel.t_empty.fk_1.2: REFERENCED_COLUMN_NAME: x → y
+
+== con.fk.add.crossdb  8.1.2 → 8.5.8
+real: key_column_usage  other.t_plain.fk_new.1: REFERENCED_TABLE_SCHEMA: other → rel
+
+== con.fk.add.dropindex  6.5.12 → 7.1.6
+real: result: ok → ERROR 1553 at ddl.checkOperateDropIndexUseByForeignKey
+
+== con.fk.add.missingparent  6.5.12 → 7.1.6
+real: result: ok → ERROR 1824 at ddl.checkTableForeignKeyValid
+
+== con.fk.add.missingparentcolumn  6.5.12 → 7.1.6
+real: result: ok → ERROR 3734 at ddl.checkTableForeignKey
+
+== con.fk.add.parent.emptyname  6.5.12 → 7.1.6
+real: result: ok → ERROR 1824 at ddl.checkTableForeignKeyValid
+
+== con.fk.add.parent.globaltemporary  6.5.12 → 7.1.6
+real: result: ok → ERROR 1215 at ddl.(*ddl).AlterTable
+
+== con.fk.add.parent.partitioned  6.5.12 → 7.1.6
+real: result: ok → ERROR 1506 at ddl.(*ddl).AlterTable
+
+== con.fk.add.parent.temporary  6.5.12 → 7.1.6
+real: result: ok → ERROR 1824 at ddl.checkTableForeignKeyValid
+
+== con.fk.add.parent.ttl  6.5.12 → 7.1.6
+real: result: ok → ERROR 8152 at ddl.(*ddl).AlterTable
+
+== con.fk.add.parent.virtual  6.5.12 → 7.1.6
+real: result: ok → ERROR 3733 at ddl.checkTableForeignKey
+
+== con.fk.add.parentindex.prefix  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add.parentindex.second  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add.parentnoindex  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add.parentnoindex.checksoff  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add.partitioned  6.5.12 → 7.1.6
+real: result: ok → ERROR 1506 at ddl.(*ddl).AlterTable
+
+== con.fk.add.rows  6.5.12 → 7.1.6
+real: result: ok → ERROR 1452 at ddl.checkForeignKeyConstrain
+
+== con.fk.add.self.samecolumn  6.5.12 → 7.1.6
+real: result: ok → ERROR 1215 at ddl.(*ddl).AlterTable
+
+== con.fk.add.two.noname  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.checkOperateSameColAndIdx.func2 → ok
+
+== con.fk.add.types  6.5.12 → 7.1.6
+real: result: ok → ERROR 3780 at ddl.checkTableForeignKey
+
+== con.fk.add.types.charset  6.5.12 → 7.1.6
+real: result: ok → ERROR 3780 at ddl.checkTableForeignKey
+
+== con.fk.add.types.unsigned  6.5.12 → 7.1.6
+real: result: ok → ERROR 3780 at ddl.checkTableForeignKey
+
+== con.fk.add/case-db:rel.t_parent  7.5.8 → 8.1.2
+rendering: show create table  rel.t_empty: text: CREATE TABLE `t_empty` (
     `a` int(11) DEFAULT NULL,
     `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a2` int(11) DEFAULT NULL,
+    `d` text DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_empty` (
+    `a` int(11) DEFAULT NULL,
     `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
+    `d` text DEFAULT NULL,
+    KEY `fk_new` (`b`),
+    CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `REL`.`t_parent` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_empty` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
-    `a2` int DEFAULT NULL,
-    `b` int DEFAULT NULL,
+    `d` text DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_empty` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL,
-    KEY `k_b` (`b`),
-    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+    `d` text DEFAULT NULL,
+    KEY `fk_new` (`b`),
+    CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== con.fk.add/case-db:rel.t_parent  8.1.2 → 8.5.8
+real: key_column_usage  rel.t_empty.fk_new.1: REFERENCED_TABLE_SCHEMA: rel → REL
+
+== con.fk.add/kind:rel.t_empty=fk-parent  6.5.12 → 7.1.6
+real: result: ok → ERROR 1452 at ddl.checkForeignKeyConstrain
+
+== con.fk.add/kind:rel.t_empty=mixed-case  6.5.12 → 7.1.6
+real: result: ok → ERROR 1452 at ddl.checkForeignKeyConstrain
+
+== con.fk.add/kind:rel.t_empty=nonclustered  6.5.12 → 7.1.6
+real: result: ok → ERROR 1452 at ddl.checkForeignKeyConstrain
+
+== con.fk.add/kind:rel.t_empty=partitioned  6.5.12 → 7.1.6
+real: result: ok → ERROR 1506 at ddl.(*ddl).AlterTable
+
+== con.fk.add/kind:rel.t_parent=cached  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add/kind:rel.t_parent=fk-child  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add/kind:rel.t_parent=global-temporary  6.5.12 → 7.1.6
+real: result: ok → ERROR 1215 at ddl.(*ddl).AlterTable
+
+== con.fk.add/kind:rel.t_parent=mixed-case  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add/kind:rel.t_parent=other-db  6.5.12 → 7.1.6
+real: result: ok → ERROR 1822 at ddl.checkTableForeignKey
+
+== con.fk.add/kind:rel.t_parent=partitioned  6.5.12 → 7.1.6
+real: result: ok → ERROR 1506 at ddl.(*ddl).AlterTable
+
+== con.fk.add/kind:rel.t_parent=sequence  6.5.12 → 7.1.6
+real: result: ok → ERROR 3734 at ddl.checkTableForeignKey
+
+== con.fk.add/kind:rel.t_parent=view  6.5.12 → 7.1.6
+real: result: ok → ERROR 3780 at ddl.checkTableForeignKey
+
+== con.fk.add/missing-db:rel.t_parent  6.5.12 → 7.1.6
+real: result: ok → ERROR 1824 at ddl.checkTableForeignKeyValid
+
+== con.fk.add/missing:rel.t_parent  6.5.12 → 7.1.6
+real: result: ok → ERROR 1824 at ddl.checkTableForeignKeyValid
+
+== con.fk.drop.andcolumn  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.(*ddl).DropForeignKey → ERROR 1828 at ddl.checkDropColumnWithForeignKeyConstraint
+
+== con.fk.drop.andindex  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.(*ddl).DropForeignKey → ERROR 1553 at ddl.checkIndexNeededInForeignKey.func1
+
+== con.fk.drop.crossdb  6.5.12 → 7.1.6
+rendering: show create table  other.t_ref: text: CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_other` (`b`),
+    CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_other` (`b`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== con.fk.drop.ifexists  8.1.2 → 8.5.8
+real: result: ok → ERROR 1064
+
+== con.fk.drop.ifexists.missing  8.1.2 → 8.5.8
+real: result: ERROR 1091 at ddl.dropForeignKey → ERROR 1064
+
+== con.fk.drop.indexname  8.1.2 → 8.5.8
+real: site: ddl.dropForeignKey → ddl.(*executor).DropForeignKey
+
+== con.fk.drop.readd  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.(*ddl).DropForeignKey → ERROR 1826 at ddl.checkFKDupName
+
+== con.fk.drop.replace  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.(*ddl).DropForeignKey → ok
+
+== con.fk.drop.self  6.5.12 → 7.1.6
+rendering: show create table  rel.t_self: text: CREATE TABLE `t_self` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+    CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `rel`.`t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_self` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_self` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+    KEY `fk_self` (`b`),
+    CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `rel`.`t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_self` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+    KEY `fk_self` (`b`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== con.fk.drop.twice  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.(*ddl).DropForeignKey → ERROR 1091 at ddl.dropForeignKey
+real: - key_column_usage  rel.t_child.fk_child.1 (only on 8.5.8)
+real: - referential_constraints  rel.t_child.fk_child (only on 8.5.8)
+real: ~ show create table  rel.t_child (only on 8.5.8)
+real: - table_constraints  rel.t_child.FOREIGN KEY.fk_child (only on 8.5.8)
+
+== con.fk.drop.two  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.(*ddl).DropForeignKey → ok
+
+== con.fk.drop/missing:rel.t_child.fk_child  8.1.2 → 8.5.8
+real: site: ddl.dropForeignKey → ddl.(*executor).DropForeignKey
+
+== con.fk.modify.missingparent  8.1.2 → 8.5.8
+real: result: ok → ERROR 1146 at none
+
+== con.fk.modify.missingparentcolumn  8.1.2 → 8.5.8
+real: result: ok → ERROR 1054 at ddl.checkModifyColumnWithForeignKeyConstraint
+
+== part.add.empty  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ok
+
+== part.add.hash.count  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ok
+
+== part.add.hash.named  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ok
+
+== part.add.hash.toomany  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ERROR 1499 at ddl.checkAddPartitionTooManyPartitions
+
+== part.add.hash.values  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ERROR 1480 at none
+
+== part.add.key.count  7.5.8 → 8.1.2
+real: result: ERROR 1505 at ddl.(*ddl).AddTablePartitions → ok
+
+== part.add.list.columns.int  7.5.8 → 8.1.2
+real: partitions  rel.t_part_lcols.p2: PARTITION_DESCRIPTION: 5 → '5'
+rendering: show create table  rel.t_part_lcols: text: CREATE TABLE `t_part_lcols` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST COLUMNS(`c`)
+    (PARTITION `p0` VALUES IN ('x','y'),
+    PARTITION `p1` VALUES IN ('z')) → CREATE TABLE `t_part_lcols` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST COLUMNS(`c`)
+    (PARTITION `p0` VALUES IN ('x','y'),
+    PARTITION `p1` VALUES IN ('z'),
+    PARTITION `p2` VALUES IN (5)) → CREATE TABLE `t_part_lcols` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST COLUMNS(`c`)
+    (PARTITION `p0` VALUES IN ('x','y'),
+    PARTITION `p1` VALUES IN ('z')) → CREATE TABLE `t_part_lcols` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST COLUMNS(`c`)
+    (PARTITION `p0` VALUES IN ('x','y'),
+    PARTITION `p1` VALUES IN ('z'),
+    PARTITION `p2` VALUES IN ('5'))
+
+== part.add.list.default  7.1.6 → 7.5.8
+real: partitions  rel.t_part_list.pd: PARTITION_DESCRIPTION:  → DEFAULT
+rendering: show create table  rel.t_part_list: text: CREATE TABLE `t_part_list` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST (`a`)
+    (PARTITION `p0` VALUES IN (1,2,3),
+    PARTITION `p1` VALUES IN (4,5,6)) → CREATE TABLE `t_part_list` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST (`a`)
+    (PARTITION `p0` VALUES IN (1,2,3),
+    PARTITION `p1` VALUES IN (4,5,6),
+    PARTITION `pd` VALUES IN ()) → CREATE TABLE `t_part_list` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST (`a`)
+    (PARTITION `p0` VALUES IN (1,2,3),
+    PARTITION `p1` VALUES IN (4,5,6)) → CREATE TABLE `t_part_list` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY LIST (`a`)
+    (PARTITION `p0` VALUES IN (1,2,3),
+    PARTITION `p1` VALUES IN (4,5,6),
+    PARTITION `pd` DEFAULT)
+
+== part.add.list.default.twice  7.1.6 → 7.5.8
+real: result: ok → ERROR 1495 at ddl.checkListPartitionValue
+
+== part.add.list.default.values  7.1.6 → 7.5.8
+real: result: ERROR 1064 → ok
+
+== part.add.list.values.history  7.1.6 → 7.5.8
+real: result: ERROR 4113 at ddl.(*ddl).AddTablePartitions → ERROR 8200 at ddl.checkListPartitions
+
+== part.add.range.columns.null  7.5.8 → 8.1.2
+real: result: ERROR 1493 at ddl.checkRangeColumnsPartitionValue → ERROR 1566 at ddl.(*ddl).AddTablePartitions
+
+== part.add.zero  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ok
+
+== part.by.again  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.engine.other  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.fkchild  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.fkparent  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.fulltext  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.globaltemporary  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1562 at ddl.checkReorgPartitionDefs
+
+== part.by.hash  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.constant  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1486 at ddl.checkPartitionFuncValid
+
+== part.by.hash.decimal  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.decimal  8.1.2 → 8.5.8
+real: result: ok → ERROR 1491 at ddl.checkPartitionFuncType
+
+== part.by.hash.extract.week  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1486 at ddl.checkPartitionExprArgs
+
+== part.by.hash.linear  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.missing  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1054 at ddl.(*partitionExprChecker).extractColumns
+
+== part.by.hash.missing.argument  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1054 at ddl.collectArgsType
+
+== part.by.hash.named  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.nocount  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.qualified  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.rand  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1564 at ddl.checkPartitionExprAllowed
+
+== part.by.hash.stored  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.timestamp.abs  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1486 at ddl.checkPartitionExprArgs
+
+== part.by.hash.timestamp.plus  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1486 at ddl.checkNoTimestampArgs
+
+== part.by.hash.toomany  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1499 at ddl.checkAddPartitionTooManyPartitions
+
+== part.by.hash.varchar  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1292 at types.getValidFloatPrefix
+
+== part.by.hash.varchar  8.1.2 → 8.5.8
+real: result: ERROR 1292 at types.getValidFloatPrefix → ERROR 1659 at ddl.checkPartitionFuncType
+
+== part.by.hash.varchar.norows  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.hash.varchar.norows  8.1.2 → 8.5.8
+real: result: ok → ERROR 1659 at ddl.checkPartitionFuncType
+
+== part.by.hash.virtual  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.(*reorgPartitionWorker).fetchRowColVals.func1
+
+== part.by.hash.year.int  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1486 at ddl.checkResultOK
+
+== part.by.key  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.key.algorithm  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.key.empty  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.key.empty  7.5.8 → 8.1.2
+real: notices: warning: 8200 Unsupported partition type KEY, treat as normal table; warning: 1105 The statistics of new partitions will be outdated after reorganizing partitions. Please use 'ANALYZE TABLE' statement if you want to update it now → warning: 1105 The statistics of new partitions will be outdated after reorganizing partitions. Please use 'ANALYZE TABLE' statement if you want to update it now
+real: + partitions  rel.t_pk.p0 (only on 8.1.2)
+real: + partitions  rel.t_pk.p1 (only on 8.1.2)
+real: + partitions  rel.t_pk.pFullTable (only on 7.5.8)
+rendering: show create table  rel.t_pk: text: CREATE TABLE `t_pk` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_pk` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY NONE ()
+    (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...') → CREATE TABLE `t_pk` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_pk` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY KEY (`a`) PARTITIONS 2
+
+== part.by.key.empty.nokey  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.key.empty.nokey  7.5.8 → 8.1.2
+real: result: ok → ERROR 1105 at ddl.getPartitionColSlices
+
+== part.by.key.empty.nokey  8.1.2 → 8.5.8
+real: site: ddl.getPartitionColSlices → table/tables.extractPartitionExprColumns
+
+== part.by.key.empty.twocolumns  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.key.empty.twocolumns  7.5.8 → 8.1.2
+real: notices: warning: 8200 Unsupported partition type KEY, treat as normal table; warning: 1105 The statistics of new partitions will be outdated after reorganizing partitions. Please use 'ANALYZE TABLE' statement if you want to update it now → warning: 1105 The statistics of new partitions will be outdated after reorganizing partitions. Please use 'ANALYZE TABLE' statement if you want to update it now
+real: + partitions  rel.t_clustered2.p0 (only on 8.1.2)
+real: + partitions  rel.t_clustered2.p1 (only on 8.1.2)
+real: + partitions  rel.t_clustered2.pFullTable (only on 7.5.8)
+rendering: show create table  rel.t_clustered2: text: CREATE TABLE `t_clustered2` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL,
+    PRIMARY KEY (`c`,`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_clustered2` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL,
+    PRIMARY KEY (`c`,`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY NONE ()
+    (PARTITION `pFullTable` COMMENT 'Intermediate partition during ALTER TABLE ... PARTITION BY ...') → CREATE TABLE `t_clustered2` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL,
+    PRIMARY KEY (`c`,`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_clustered2` (
+    `a` int(11) NOT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) NOT NULL,
+    PRIMARY KEY (`c`,`a`) /*T![clustered_index] CLUSTERED */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+    PARTITION BY KEY (`c`,`a`) PARTITIONS 2
+
+== part.by.key.text  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1659 at ddl.checkColumnsPartitionType
+
+== part.by.key.varchar  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.list  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.list.columns  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.list.columns.default  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.list.columns.multi  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.list.default  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.list.duplicate  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1495 at ddl.checkListPartitionValue
+
+== part.by.list.missing  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*ForListPruning).locateListPartitionByRow
+
+== part.by.list.null  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.notinkey  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1503 at ddl.buildTablePartitionInfo
+
+== part.by.notinkey  7.5.8 → 8.1.2
+real: site: ddl.buildTablePartitionInfo → ddl.(*ddl).AlterTablePartitioning
+
+== part.by.notinkey  8.1.2 → 8.5.8
+real: site: ddl.(*ddl).AlterTablePartitioning → ddl.buildTablePartitionInfo
+
+== part.by.notinkey.twocolumns  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1503 at ddl.buildTablePartitionInfo
+
+== part.by.notinkey.twocolumns  7.5.8 → 8.1.2
+real: site: ddl.buildTablePartitionInfo → ddl.(*ddl).AlterTablePartitioning
+
+== part.by.notinkey.twocolumns  8.1.2 → 8.5.8
+real: site: ddl.(*ddl).AlterTablePartitioning → ddl.buildTablePartitionInfo
+
+== part.by.notinunique  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1503 at ddl.buildTablePartitionInfo
+
+== part.by.notinunique  7.5.8 → 8.1.2
+real: site: ddl.buildTablePartitionInfo → ddl.(*ddl).AlterTablePartitioning
+
+== part.by.notinunique  8.1.2 → 8.5.8
+real: result: ERROR 1503 at ddl.(*ddl).AlterTablePartitioning → ERROR 8264 at ddl.buildTablePartitionInfo
+
+== part.by.options  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.placement  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8239 at ddl.getPolicyInfo
+
+== part.by.placement  7.5.8 → 8.1.2
+real: result: ERROR 8239 at ddl.getPolicyInfo → ok
+
+== part.by.range  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.columns  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.columns.missing  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1488 at ddl.checkColumnsPartitionType
+
+== part.by.range.columns.same  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1652 at ddl.checkPartitionColumnsUnique
+
+== part.by.range.columns.two  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.columns.type  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1659 at ddl.checkColumnsPartitionType
+
+== part.by.range.expr  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.interval  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.interval.gbk  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.interval.gbk  8.1.2 → 8.5.8
+real: result: ok → ERROR 1105 at ddl.rewritePartitionQueryString
+
+== part.by.range.interval.minute  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.generatePartitionDefinitionsFromInterval
+
+== part.by.range.interval.minute  8.1.2 → 8.5.8
+real: result: ERROR 8200 at ddl.generatePartitionDefinitionsFromInterval → ok
+
+== part.by.range.interval.month  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.interval.named  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.interval.named.count  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.comparePartitionDefinitions
+
+== part.by.range.interval.named.max  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.comparePartitionDefinitions
+
+== part.by.range.interval.named.option  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.comparePartitionDefinitions
+
+== part.by.range.interval.named.value  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.comparePartitionDefinitions
+
+== part.by.range.interval.nofirst  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.generatePartitionDefinitionsFromInterval
+
+== part.by.range.interval.nullmax  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.range.interval.twocolumns  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.generatePartitionDefinitionsFromInterval
+
+== part.by.range.interval.type  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.generatePartitionDefinitionsFromInterval
+
+== part.by.range.interval.uneven  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.GeneratePartDefsFromInterval
+
+== part.by.range.interval.unit  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.generatePartitionDefinitionsFromInterval
+
+== part.by.range.interval.zero  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.GeneratePartDefsFromInterval
+
+== part.by.range.maxvaluefirst  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1481 at ddl.checkRangePartitionValue
+
+== part.by.range.norows  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*partitionedTable).locateRangePartition
+
+== part.by.range.order  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1493 at ddl.checkRangePartitionValue
+
+== part.by.range.samename  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1517 at ddl.checkReorgPartitionNames
+
+== part.by.range.timestamp  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1486 at ddl.checkResultOK
+
+== part.by.range.unixtimestamp  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.sub  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.sub.hash  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 1500 at ddl.(*ddl).AlterTable
+
+== part.by.sub.key  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.sub.named  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.systemtime  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.tablespace  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.by.withcolumn  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ERROR 8200 at ddl.(*ddl).AlterTablePartitioning
+
+== part.coalesce  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).CoalescePartitions → ok
+
+== part.coalesce.all  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).CoalescePartitions → ERROR 1508 at ddl.(*ddl).AlterTable
+
+== part.coalesce.key  7.5.8 → 8.1.2
+real: result: ERROR 1505 at ddl.(*ddl).CoalescePartitions → ok
+
+== part.coalesce.local  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).CoalescePartitions → ok
+
+== part.coalesce.named  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).CoalescePartitions → ok
+
+== part.coalesce.zero  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).CoalescePartitions → ERROR 1515 at ddl.(*ddl).AlterTable
+
+== part.drop.sub  6.5.12 → 7.1.6
+real: result: ok → ERROR 1505 at ddl.(*ddl).DropTablePartition
+
+== part.drop.sub  7.1.6 → 7.5.8
+real: result: ERROR 1505 at ddl.(*ddl).DropTablePartition → ok
+
+== part.exchange.clustered  7.1.6 → 7.5.8
+real: result: ok → ERROR 1736 at ddl.checkTableDefCompatible
+
+== part.exchange.clustered  7.5.8 → 8.1.2
+real: result: ERROR 1736 at ddl.checkTableDefCompatible → ok
+
+== part.exchange.clustered  8.1.2 → 8.5.8
+real: result: ok → ERROR 1736 at ddl.checkTableDefCompatible
+
+== part.exchange.key  6.5.12 → 7.1.6
+real: result: ERROR 1505 at ddl.checkExchangePartition → ERROR 8200 at ddl.checkExchangePartitionRecordValidation
+
+== part.exchange.key.without  6.5.12 → 7.1.6
+real: result: ERROR 1505 at ddl.checkExchangePartition → ok
+
+== part.first.gbk  8.1.2 → 8.5.8
+real: result: ok → ERROR 1105 at ddl.(*executor).DropTablePartition
+
+== part.last.day  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.buildAddedPartitionDefs → ok
+
+== part.last.gbk  8.1.2 → 8.5.8
+real: result: ok → ERROR 1105 at ddl.(*executor).AddTablePartitions
+
+== part.last.hash  6.5.12 → 7.1.6
+real: site: ddl.BuildAddedPartitionInfo → ddl.(*ddl).AddTablePartitions
+
+== part.option.datadirectory  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.option.indexdirectory  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.option.insertmethod  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.option.nodegroup  7.1.6 → 7.5.8
+real: result: ERROR 1105 at ddl.(*ddl).AlterTable → ok
+
+== part.remove  7.1.6 → 7.5.8
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.remove.hash  7.1.6 → 7.5.8
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.remove.none  7.1.6 → 7.5.8
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1505 at ddl.(*ddl).AlterTable
+
+== part.remove.placement  7.1.6 → 7.5.8
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.remove.withcolumn  7.1.6 → 7.5.8
+real: site: ddl.(*ddl).AlterTable → ddl.(*ddl).RemovePartitioning
+
+== part.reorganize.algorithm  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.columns.grow  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1493 at ddl.checkReorgPartitionDefs
+
+== part.reorganize.columns.lose  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*partitionedTable).locateRangeColumnPartition
+
+== part.reorganize.columns.shrink  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1493 at ddl.checkReorgPartitionDefs
+
+== part.reorganize.dup  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1517 at ddl.checkPartitionNameUnique
+
+== part.reorganize.hash  6.5.12 → 7.1.6
+real: site: ddl.(*ddl).AlterTable → ddl.(*ddl).ReorganizePartitions
+
+== part.reorganize.hash.into  6.5.12 → 7.1.6
+real: site: ddl.(*ddl).AlterTable → ddl.(*ddl).ReorganizePartitions
+
+== part.reorganize.last.extend  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.last.max  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.list  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.list.lose  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*ForListPruning).locateListPartitionByRow
+
+== part.reorganize.list.narrow  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.list.overlap  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1495 at ddl.checkListPartitionValue
+
+== part.reorganize.list.todefault  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*ForListPruning).locateListPartitionByRow
+
+== part.reorganize.list.todefault  7.1.6 → 7.5.8
+real: result: ERROR 1526 at table/tables.(*ForListPruning).locateListPartitionByRow → ok
+
+== part.reorganize.listcolumns.lose  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*ForListPruning).locateListColumnsPartitionByRow
+
+== part.reorganize.merge  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.name.space  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.notadjacent  6.5.12 → 7.1.6
+real: site: ddl.(*ddl).AlterTable → ddl.getReplacedPartitionIDs
+
+== part.reorganize.notpartitioned  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1505 at ddl.(*ddl).AlterTable
+
+== part.reorganize.placement  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.range.lose  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1526 at table/tables.(*partitionedTable).locateRangePartition
+
+== part.reorganize.range.nolist  6.5.12 → 7.1.6
+real: site: ddl.(*ddl).AlterTable → ddl.getReplacedPartitionIDs
+
+== part.reorganize.rename  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.samerowid  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.samerowid  8.1.2 → 8.5.8
+real: result: ok → ERROR 8200 at ddl.(*reorgPartitionWorker).BackfillData.func1
+
+== part.reorganize.shrink  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1493 at ddl.checkReorgPartitionDefs
+
+== part.reorganize.split  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.sub  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1505 at ddl.(*ddl).AlterTable
+
+== part.reorganize.sub  7.1.6 → 7.5.8
+real: result: ERROR 1505 at ddl.(*ddl).AlterTable → ok
+
+== part.reorganize.toomany  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1567 at ddl.getReplacedPartitionIDs
+
+== part.reorganize.twice  6.5.12 → 7.1.6
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1517 at ddl.getReplacedPartitionIDs

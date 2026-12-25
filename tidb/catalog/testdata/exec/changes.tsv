@@ -3,6 +3,7 @@
 # accounts for is counted under it, and any other stays real. A row that accounts for no line fails.
 # The columns are those of mysql/catalog/testdata/exec/changes.tsv.
 # columns: first release, relation, header, where, column, note
-8.5	columns	.	COLUMN_DEFAULT ~ nextval\(	EXTRA	a column whose default is an expression has DEFAULT_GENERATED in EXTRA (8.5.8 pkg/table/column.go:454; 6.5.12 table/column.go has no such branch). The release that began it is not recorded yet
-7.2	notices	^warning: 8231 CONSTRAINT CHECK is not supported → ∅$			a CHECK that is dropped warns 1105, that tidb_enable_check_constraint is off, a variable 7.2.0 adds, where earlier releases warned 8231
-7.2	notices	^∅ → warning: 1105 tidb_enable_check_constraint is off$			the same
+8.0	columns	.	COLUMN_DEFAULT ~ nextval\(	EXTRA	a column whose default is an expression has DEFAULT_GENERATED in EXTRA (8.1.2 pkg/table/column.go:441; 7.5.8 pkg/table/column.go has no such branch)
+7.2	notices	^warning: 8231 (?:CONSTRAINT|ADD CONSTRAINT|ALTER|DROP) CHECK is not supported → ∅$			a CHECK that is not added, altered or dropped warns 1105, that the switch of CHECK constraints is off, a variable 7.2.0 adds, where earlier releases warned 8231 (7.1.6 ddl/ddl_api.go; 7.5.8 pkg/ddl/ddl_api.go:3786)
+7.2	notices	^∅ → warning: 1105 the switch of check constraint is off$			the same
+7.6	tidb_check_constraints	.			7.6.0 adds INFORMATION_SCHEMA.TIDB_CHECK_CONSTRAINTS (pkg/infoschema/tables.go:213), which names the table of a constraint; 7.5 has CHECK_CONSTRAINTS alone

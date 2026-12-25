@@ -70,4 +70,18 @@ CREATE TABLE rel.t_cached (a INT, b INT, c VARCHAR(20));
 INSERT INTO rel.t_cached VALUES (1, 10, 'x'), (2, 20, 'y');
 ALTER TABLE rel.t_cached CACHE;
 CREATE SEQUENCE rel.s_plain;
+CREATE SEQUENCE rel.s_opts START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE COMMENT 'options';
 CREATE TABLE rel.t_seq (a INT, b INT DEFAULT (NEXT VALUE FOR rel.s_plain), c VARCHAR(20));
+CREATE TABLE rel.t_shard (a INT, b INT, c VARCHAR(20)) SHARD_ROW_ID_BITS = 4 PRE_SPLIT_REGIONS = 2;
+INSERT INTO rel.t_shard VALUES (1, 10, 'x'), (2, 20, 'y');
+-- Ranges written as an interval, with no MAXVALUE partition.
+CREATE TABLE rel.t_part_int (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a))
+  PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (40);
+INSERT INTO rel.t_part_int VALUES (1, 10, 'x'), (15, 20, 'y');
+CREATE TABLE rel.t_part_lcols (a INT NOT NULL, b INT, c VARCHAR(20) NOT NULL)
+  PARTITION BY LIST COLUMNS (c) (PARTITION p0 VALUES IN ('x', 'y'), PARTITION p1 VALUES IN ('z'));
+INSERT INTO rel.t_part_lcols VALUES (1, 10, 'x'), (2, 20, 'z');
+-- A partition with a placement policy.
+CREATE TABLE rel.t_part_policy (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a))
+  PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p_two, PARTITION p1 VALUES LESS THAN (100));
+INSERT INTO rel.t_part_policy VALUES (1, 10, 'x'), (50, 20, 'y');

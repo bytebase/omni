@@ -1259,6 +1259,60 @@ columns  rel.t_part_hash.c
       NUMERIC_SCALE = ∅
       ORDINAL_POSITION = 3
       PRIVILEGES = select,insert,update,references
+columns  rel.t_part_int.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_int.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_int.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
 columns  rel.t_part_key.a
       CHARACTER_MAXIMUM_LENGTH = ∅
       CHARACTER_OCTET_LENGTH = ∅
@@ -1313,6 +1367,60 @@ columns  rel.t_part_key.c
       NUMERIC_SCALE = ∅
       ORDINAL_POSITION = 3
       PRIVILEGES = select,insert,update,references
+columns  rel.t_part_lcols.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_lcols.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_lcols.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
 columns  rel.t_part_list.a
       CHARACTER_MAXIMUM_LENGTH = ∅
       CHARACTER_OCTET_LENGTH = ∅
@@ -1350,6 +1458,60 @@ columns  rel.t_part_list.b
       ORDINAL_POSITION = 2
       PRIVILEGES = select,insert,update,references
 columns  rel.t_part_list.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_policy.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_policy.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_part_policy.c
       CHARACTER_MAXIMUM_LENGTH = 20
       CHARACTER_OCTET_LENGTH = 80
       CHARACTER_SET_NAME = utf8mb4
@@ -1763,6 +1925,60 @@ columns  rel.t_seq.c
       NUMERIC_SCALE = ∅
       ORDINAL_POSITION = 3
       PRIVILEGES = select,insert,update,references
+columns  rel.t_shard.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_shard.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
+columns  rel.t_shard.c
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 80
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
 columns  rel.t_swap.a
       CHARACTER_MAXIMUM_LENGTH = ∅
       CHARACTER_OCTET_LENGTH = ∅
@@ -2153,7 +2369,21 @@ key_column_usage  rel.t_part_hash.PRIMARY.1
       REFERENCED_COLUMN_NAME = ∅
       REFERENCED_TABLE_NAME = ∅
       REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_part_int.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
 key_column_usage  rel.t_part_key.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+key_column_usage  rel.t_part_policy.PRIMARY.1
       COLUMN_NAME = a
       CONSTRAINT_SCHEMA = rel
       POSITION_IN_UNIQUE_CONSTRAINT = 1
@@ -2319,6 +2549,84 @@ partitions  rel.t_part_hash.p3
       SUBPARTITION_ORDINAL_POSITION = ∅
       TABLESPACE_NAME = ∅
       TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_int.P_LT_10
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 10
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_int.P_LT_20
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 20
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_int.P_LT_30
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 30
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 3
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_int.P_LT_40
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 40
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 4
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_lcols.p0
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'x','y'
+      PARTITION_EXPRESSION = c
+      PARTITION_METHOD = LIST COLUMNS
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_lcols.p1
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 'z'
+      PARTITION_EXPRESSION = c
+      PARTITION_METHOD = LIST COLUMNS
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
 partitions  rel.t_part_list.p0
       NODEGROUP = ∅
       PARTITION_COMMENT = 
@@ -2338,6 +2646,32 @@ partitions  rel.t_part_list.p1
       PARTITION_DESCRIPTION = 4,5,6
       PARTITION_EXPRESSION = `a`
       PARTITION_METHOD = LIST
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+partitions  rel.t_part_policy.p0
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 10
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = p_two
+partitions  rel.t_part_policy.p1
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 100
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = RANGE
       PARTITION_ORDINAL_POSITION = 2
       SUBPARTITION_EXPRESSION = ∅
       SUBPARTITION_METHOD = ∅
@@ -2371,6 +2705,16 @@ partitions  rel.t_part_sub.p1
       SUBPARTITION_ORDINAL_POSITION = ∅
       TABLESPACE_NAME = ∅
       TIDB_PLACEMENT_POLICY_NAME = ∅
+placement_policies  p_opts
+      CONSTRAINTS = 
+      FOLLOWERS = 4
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = r1
+      REGIONS = r1,r2
+      SCHEDULE = 
 placement_policies  p_two
       CONSTRAINTS = 
       FOLLOWERS = 2
@@ -2414,6 +2758,15 @@ schemata  rel
       DEFAULT_CHARACTER_SET_NAME = utf8mb4
       DEFAULT_COLLATION_NAME = utf8mb4_bin
       TIDB_PLACEMENT_POLICY_NAME = ∅
+sequences  rel.s_opts
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = options
+      CYCLE = 1
+      INCREMENT = 2
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 5
 sequences  rel.s_plain
       CACHE = 1
       CACHE_VALUE = 1000
@@ -2429,8 +2782,12 @@ show create database  other
       text = CREATE DATABASE `other` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
 show create database  rel
       text = CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+show create placement policy  p_opts
+      text = CREATE PLACEMENT POLICY `p_opts` PRIMARY_REGION="r1" REGIONS="r1,r2" FOLLOWERS=4
 show create placement policy  p_two
       text = CREATE PLACEMENT POLICY `p_two` FOLLOWERS=2
+show create sequence  rel.s_opts
+      text = CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options'
 show create sequence  rel.s_plain
       text = CREATE SEQUENCE `s_plain` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
 show create table  other.t_plain
@@ -2596,6 +2953,18 @@ show create table  rel.t_part_hash
           PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
         PARTITION BY HASH (`a`) PARTITIONS 4
+show create table  rel.t_part_int
+      text = CREATE TABLE `t_part_int` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `P_LT_10` VALUES LESS THAN (10),
+         PARTITION `P_LT_20` VALUES LESS THAN (20),
+         PARTITION `P_LT_30` VALUES LESS THAN (30),
+         PARTITION `P_LT_40` VALUES LESS THAN (40))
 show create table  rel.t_part_key
       text = CREATE TABLE `t_part_key` (
           `a` int(11) NOT NULL,
@@ -2603,6 +2972,15 @@ show create table  rel.t_part_key
           `c` varchar(20) DEFAULT NULL,
           PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+show create table  rel.t_part_lcols
+      text = CREATE TABLE `t_part_lcols` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY LIST COLUMNS(`c`)
+        (PARTITION `p0` VALUES IN ('x','y'),
+         PARTITION `p1` VALUES IN ('z'))
 show create table  rel.t_part_list
       text = CREATE TABLE `t_part_list` (
           `a` int(11) NOT NULL,
@@ -2612,6 +2990,16 @@ show create table  rel.t_part_list
         PARTITION BY LIST (`a`)
         (PARTITION `p0` VALUES IN (1,2,3),
          PARTITION `p1` VALUES IN (4,5,6))
+show create table  rel.t_part_policy
+      text = CREATE TABLE `t_part_policy` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10) /*T![placement] PLACEMENT POLICY=`p_two` */,
+         PARTITION `p1` VALUES LESS THAN (100))
 show create table  rel.t_part_sub
       text = CREATE TABLE `t_part_sub` (
           `a` int(11) NOT NULL,
@@ -2662,6 +3050,12 @@ show create table  rel.t_seq
           `b` int(11) DEFAULT (nextval(`rel`.`s_plain`)),
           `c` varchar(20) DEFAULT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+show create table  rel.t_shard
+      text = CREATE TABLE `t_shard` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
 show create table  rel.t_swap
       text = CREATE TABLE `t_swap` (
           `a` int(11) NOT NULL,
@@ -2940,7 +3334,31 @@ statistics  rel.t_part_hash.PRIMARY.1
       NULLABLE = 
       PACKED = ∅
       SUB_PART = ∅
+statistics  rel.t_part_int.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
 statistics  rel.t_part_key.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
+statistics  rel.t_part_policy.PRIMARY.1
       COLLATION = A
       COLUMN_NAME = a
       COMMENT = 
@@ -3034,7 +3452,11 @@ table_constraints  rel.t_part.PRIMARY KEY.PRIMARY
       CONSTRAINT_SCHEMA = rel
 table_constraints  rel.t_part_hash.PRIMARY KEY.PRIMARY
       CONSTRAINT_SCHEMA = rel
+table_constraints  rel.t_part_int.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
 table_constraints  rel.t_part_key.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
+table_constraints  rel.t_part_policy.PRIMARY KEY.PRIMARY
       CONSTRAINT_SCHEMA = rel
 table_constraints  rel.t_pk.PRIMARY KEY.PRIMARY
       CONSTRAINT_SCHEMA = rel
@@ -3049,7 +3471,6 @@ table_constraints  rel.t_swap.PRIMARY KEY.PRIMARY
 table_constraints  rel.t_ttl.PRIMARY KEY.PRIMARY
       CONSTRAINT_SCHEMA = rel
 tables  other.t_plain
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3060,7 +3481,6 @@ tables  other.t_plain
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  other.t_ref
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3071,7 +3491,6 @@ tables  other.t_ref
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  other.v_cross
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = ∅
       ENGINE = ∅
       ROW_FORMAT = ∅
@@ -3082,7 +3501,6 @@ tables  other.v_cross
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = ∅
 tables  rel.T_Mixed
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3092,8 +3510,17 @@ tables  rel.T_Mixed
       TIDB_PK_TYPE = NONCLUSTERED
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+tables  rel.s_opts
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.s_plain
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3104,7 +3531,6 @@ tables  rel.s_plain
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_ai
-      AUTO_INCREMENT = 3
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3115,7 +3541,6 @@ tables  rel.t_ai
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_cached
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = cached=on
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3126,7 +3551,6 @@ tables  rel.t_cached
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_check
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3137,7 +3561,6 @@ tables  rel.t_check
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_child
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3148,7 +3571,6 @@ tables  rel.t_child
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_clustered2
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3159,7 +3581,6 @@ tables  rel.t_clustered2
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_empty
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3170,7 +3591,6 @@ tables  rel.t_empty
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_fidx
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3181,7 +3601,6 @@ tables  rel.t_fidx
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_ft
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3192,7 +3611,6 @@ tables  rel.t_ft
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_gen
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3203,7 +3621,6 @@ tables  rel.t_gen
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_gtemp
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3214,7 +3631,6 @@ tables  rel.t_gtemp
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_idx
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3225,7 +3641,6 @@ tables  rel.t_idx
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_memory
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3236,7 +3651,6 @@ tables  rel.t_memory
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_myisam
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3247,7 +3661,6 @@ tables  rel.t_myisam
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_nonclustered
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3258,7 +3671,6 @@ tables  rel.t_nonclustered
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_opts
-      AUTO_INCREMENT = 101
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3269,7 +3681,6 @@ tables  rel.t_opts
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_parent
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3280,7 +3691,6 @@ tables  rel.t_parent
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_part
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = partitioned
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3291,7 +3701,6 @@ tables  rel.t_part
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_part_cols
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = partitioned
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3302,7 +3711,16 @@ tables  rel.t_part_cols
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_part_hash
-      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
+tables  rel.t_part_int
       CREATE_OPTIONS = partitioned
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3313,7 +3731,6 @@ tables  rel.t_part_hash
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_part_key
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3323,8 +3740,7 @@ tables  rel.t_part_key
       TIDB_PK_TYPE = CLUSTERED
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
-tables  rel.t_part_list
-      AUTO_INCREMENT = ∅
+tables  rel.t_part_lcols
       CREATE_OPTIONS = partitioned
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3334,8 +3750,27 @@ tables  rel.t_part_list
       TIDB_PK_TYPE = NONCLUSTERED
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+tables  rel.t_part_list
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+tables  rel.t_part_policy
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_part_sub
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = partitioned
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3346,7 +3781,6 @@ tables  rel.t_part_sub
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_pk
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3357,7 +3791,6 @@ tables  rel.t_pk
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_plain
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3368,7 +3801,6 @@ tables  rel.t_plain
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_policy
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3379,7 +3811,6 @@ tables  rel.t_policy
       TIDB_PLACEMENT_POLICY_NAME = p_two
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.t_random
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3390,7 +3821,6 @@ tables  rel.t_random
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = PK_AUTO_RANDOM_BITS=5
 tables  rel.t_self
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3401,7 +3831,6 @@ tables  rel.t_self
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_seq
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3411,8 +3840,17 @@ tables  rel.t_seq
       TIDB_PK_TYPE = NONCLUSTERED
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+tables  rel.t_shard
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = SHARD_BITS=4
 tables  rel.t_swap
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3423,7 +3861,6 @@ tables  rel.t_swap
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_ttl
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3434,7 +3871,6 @@ tables  rel.t_ttl
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
 tables  rel.t_types
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = 
       ENGINE = InnoDB
       ROW_FORMAT = Compact
@@ -3445,7 +3881,6 @@ tables  rel.t_types
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
 tables  rel.v_check
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = ∅
       ENGINE = ∅
       ROW_FORMAT = ∅
@@ -3456,7 +3891,6 @@ tables  rel.v_check
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = ∅
 tables  rel.v_nested
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = ∅
       ENGINE = ∅
       ROW_FORMAT = ∅
@@ -3467,7 +3901,6 @@ tables  rel.v_nested
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = ∅
 tables  rel.v_plain
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = ∅
       ENGINE = ∅
       ROW_FORMAT = ∅
@@ -3478,7 +3911,6 @@ tables  rel.v_plain
       TIDB_PLACEMENT_POLICY_NAME = ∅
       TIDB_ROW_ID_SHARDING_INFO = ∅
 tables  rel.v_star
-      AUTO_INCREMENT = ∅
       CREATE_OPTIONS = ∅
       ENGINE = ∅
       ROW_FORMAT = ∅
@@ -3648,7 +4080,23 @@ tidb_indexes  rel.t_part_hash.PRIMARY.1
       IS_VISIBLE = YES
       NON_UNIQUE = 0
       SUB_PART = ∅
+tidb_indexes  rel.t_part_int.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
 tidb_indexes  rel.t_part_key.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+tidb_indexes  rel.t_part_policy.PRIMARY.1
       CLUSTERED = YES
       COLUMN_NAME = a
       EXPRESSION = ∅
