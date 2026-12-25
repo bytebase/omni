@@ -200,10 +200,15 @@ func (n *namer) classValues(rel *Relation) map[string]string {
 			checks++
 		}
 	}
+	// A partitioned table has an access method only when one is given (17).
 	am := "-"
 	switch rel.RelKind {
 	case 'r', 'm', 't':
 		am = "access method heap"
+		if rel.AccessMethod != "" {
+			am = "access method " + quoteIdentifier(rel.AccessMethod)
+		}
+	case 'p':
 		if rel.AccessMethod != "" {
 			am = "access method " + quoteIdentifier(rel.AccessMethod)
 		}
@@ -219,6 +224,12 @@ func (n *namer) classValues(rel *Relation) map[string]string {
 			continue
 		}
 		options = append(options, o)
+	}
+	if rel.SecurityBarrier {
+		options = append(options, "security_barrier=true")
+	}
+	if rel.SecurityInvoker {
+		options = append(options, "security_invoker=true")
 	}
 	switch rel.CheckOption {
 	case 'l':
@@ -437,6 +448,17 @@ func (n *namer) indexAttributeValues(idx *Index, i int) map[string]string {
 	if i < len(idx.UserCollationOIDs) {
 		collation = idx.UserCollationOIDs[i]
 	}
+	// A built-in collation a key names is kept by its name.
+	if collation == 0 && i < len(idx.Collations) && len(idx.Collations[i]) > 0 {
+		switch name := idx.Collations[i][len(idx.Collations[i])-1]; name {
+		case "default":
+			collation = DEFAULT_COLLATION_OID
+		case "C":
+			collation = C_COLLATION_OID
+		case "POSIX":
+			collation = 951
+		}
+	}
 	if a := idx.Columns[i]; a > 0 && rel != nil {
 		for _, col := range rel.Columns {
 			if col.AttNum != a {
@@ -627,7 +649,11 @@ func (n *namer) constraintValues(con *Constraint) map[string]string {
 		if con.ConNoInherit {
 			conbin += " NO INHERIT"
 		}
-		if !con.Validated {
+		// pg: src/backend/utils/adt/ruleutils.c — pg_get_constraintdef_worker
+		switch {
+		case con.NotEnforced:
+			conbin += " NOT ENFORCED"
+		case !con.Validated:
 			conbin += " NOT VALID"
 		}
 	}
@@ -648,7 +674,7 @@ func (n *namer) constraintValues(con *Constraint) map[string]string {
 	index := con.IndexOID
 	if fk && index == 0 {
 		for _, d := range n.c.deps {
-			if d.ObjType == 'c' && d.ObjOID == con.OID && d.RefType == 'i' {
+			if d.ObjType == 'c' && d.ObjOID == con.OID && (d.RefType == 'i' || d.RefType == 'r') && n.c.indexes[d.RefOID] != nil {
 				index = d.RefOID
 				break
 			}
