@@ -42,6 +42,12 @@ type Catalog struct {
 	// orphanedTemporary holds the session's temporary tables by the key of
 	// their database's name, once that is dropped: they outlive it.
 	orphanedTemporary map[string]map[string]*Table
+	// droppedDatabases holds the name of each database DROP DATABASE has
+	// dropped in this session, by its key, until one of the name is created
+	// again. A view's body that reads one is invalid; a database the
+	// catalog never held is not taken for missing, since a catalog may be
+	// loaded with one database alone (analyzeViewBodyFor).
+	droppedDatabases map[string]string
 
 	databases                        map[string]*Database      // databaseKey -> Database
 	lowerCaseTableNames              int                       // the server's lower_case_table_names (names.go)

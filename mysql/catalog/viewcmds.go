@@ -136,6 +136,13 @@ func (c *Catalog) analyzeViewBodyFor(sel *nodes.SelectStmt, source string, viewD
 			if refusal.Code == ErrNoSuchTable && !isSystemDatabaseTableErr(refusal) {
 				return nil, refusal
 			}
+			// A relation of a database this session dropped: mysql:8.0.46
+			// answers 1049 for CREATE VIEW, and a view reading one is
+			// invalid. One the catalog never held may be one it was not
+			// loaded with, so it is not taken for missing.
+			if refusal.Code == ErrUnknownDatabase && c.droppedDatabase(refusal) {
+				return nil, refusal
+			}
 			// A stored function's arguments are columns of the query, as a
 			// builtin's are: mysql:8.0.46 answers 1054 for
 			// SELECT db.f(nosuch) FROM t, and a view whose function reads a
@@ -164,6 +171,21 @@ func isAliasBearingColumnErr(ce *Error) bool {
 	return strings.HasSuffix(ce.Message, "in 'group statement'") ||
 		strings.HasSuffix(ce.Message, "in 'having clause'") ||
 		strings.HasSuffix(ce.Message, "in 'order clause'")
+}
+
+// droppedDatabase reports whether an unknown database error names a database
+// this session dropped (droppedDatabases).
+func (c *Catalog) droppedDatabase(ce *Error) bool {
+	rest, ok := strings.CutPrefix(ce.Message, "Unknown database '")
+	if !ok {
+		return false
+	}
+	name, ok := strings.CutSuffix(rest, "'")
+	if !ok {
+		return false
+	}
+	_, dropped := c.droppedDatabases[c.databaseKey(name)]
+	return dropped
 }
 
 func isSystemDatabaseTableErr(ce *Error) bool {
