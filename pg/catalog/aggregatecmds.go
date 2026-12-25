@@ -390,9 +390,14 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 			}
 			mfinalKnown = !c.isSignatureStandIn(mfinalfn.OID)
 		}
-		if mfinalType != finalType && finalKnown && mfinalKnown {
+		switch {
+		case finalKnown && mfinalKnown && mfinalType != finalType:
 			return errInvalidFunctionDefinition(fmt.Sprintf("moving-aggregate implementation returns type %s, but plain implementation returns type %s",
 				c.formatType(mfinalType, -1), c.formatType(finalType, -1)))
+		case !finalKnown && mfinalKnown:
+			// The plain implementation returns what the moving one does,
+			// which a final function that is a stand-in does not tell.
+			finalType, finalKnown = mfinalType, true
 		}
 	}
 

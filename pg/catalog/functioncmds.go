@@ -107,6 +107,19 @@ func (c *Catalog) mayReturn(proc *BuiltinProc, typ uint32) bool {
 	return proc.RetType == typ || c.isSignatureStandIn(proc.OID)
 }
 
+// refreshOperatorResults gives the operators that call fn, a stand-in built
+// from a signature that CREATE OR REPLACE has just defined, the result fn
+// now returns, which each took from the stand-in's.
+func (c *Catalog) refreshOperatorResults(fn, result uint32) {
+	for _, op := range c.operByOID {
+		if op.Code == fn && op.Result != result {
+			op.Result = result
+			c.removeDepsOf('O', op.OID)
+			c.recordOperatorDependencies(op)
+		}
+	}
+}
+
 // operatorMayReturn reports whether op returns typ, or may: an operator
 // whose function is a stand-in built from a signature takes its result from
 // the stand-in's, which is not the server's.
@@ -954,6 +967,9 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		}
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		existing.RetType, existing.RetSet = retOID, returnSet
+		if standIn {
+			c.refreshOperatorResults(existing.OID, retOID)
+		}
 		existing.Volatile = volatile
 		existing.Parallel = parallel
 		existing.IsStrict = isStrict

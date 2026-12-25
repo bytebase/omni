@@ -133,6 +133,19 @@ CREATE FUNCTION text_trg() RETURNS text LANGUAGE plpgsql AS 'begin return ''x'';
 	}
 }
 
+// execScripts runs each line of sql on c as a script of its own, as Exec
+// declares a script's CREATE OR REPLACE FUNCTION ahead of the statements
+// before it, and returns the SQLSTATE of the first error, or "".
+func execScripts(t *testing.T, c *Catalog, sql string) string {
+	t.Helper()
+	for _, script := range strings.Split(sql, "\n") {
+		if code := execState(t, c, script); code != "" {
+			return code
+		}
+	}
+	return ""
+}
+
 // execState runs sql on c and returns the SQLSTATE of its first error, or ""
 // when every statement succeeds.
 func execState(t *testing.T, c *Catalog, sql string) string {
@@ -249,6 +262,7 @@ func TestLoadMetadataSignatureStandIn(t *testing.T) {
 		{"restriction of an operator", "CREATE OPERATOR === (LEFTARG = integer, RIGHTARG = integer, FUNCTION = fb_eq, RESTRICT = eqsel)", "", "42P13", "42P13"},
 		{"altered restriction of an operator", "CREATE OPERATOR === (LEFTARG = integer, RIGHTARG = integer, FUNCTION = fb_eq); ALTER OPERATOR === (integer, integer) SET (RESTRICT = eqsel)", "", "42P13", "42P13"},
 		// pg: src/backend/commands/operatorcmds.c — ValidateRestrictionEstimator, ValidateJoinEstimator
+		{"operator over a replaced function", "CREATE OPERATOR === (LEFTARG = integer, RIGHTARG = integer, FUNCTION = fb_eq)\nCREATE OR REPLACE FUNCTION fb_eq(integer, integer) RETURNS boolean LANGUAGE sql IMMUTABLE AS 'SELECT true'; ALTER OPERATOR === (integer, integer) SET (RESTRICT = eqsel)", "", "42P13", "42P13"},
 		{"restriction estimator", "CREATE OPERATOR === (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, RESTRICT = fb_restrict)", "", "42P17", "42P17"},
 		{"join estimator", "CREATE OPERATOR === (LEFTARG = integer, RIGHTARG = integer, FUNCTION = int4eq, JOIN = fb_join)", "", "42P17", "42P17"},
 		// pg: src/backend/catalog/pg_operator.c — OperatorUpd (12), UpdateOperatorLinks (18)
@@ -266,6 +280,8 @@ func TestLoadMetadataSignatureStandIn(t *testing.T) {
 		{"inverse transition function made not strict", "ALTER FUNCTION fb_minv(integer, integer) CALLED ON NULL INPUT; CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = fb_minv, MSTYPE = integer)", "42P13", "42P13", "42P13"},
 		{"replacement of a final function, then a drop of the result type", "CREATE TYPE mood2 AS ENUM ('a'); CREATE FUNCTION mfin(integer) RETURNS mood2 LANGUAGE sql AS 'SELECT ''a''::mood2'; CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = mfin); CREATE OR REPLACE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = fb_final); DROP FUNCTION mfin(integer); DROP TYPE mood2", "2BP01", "42P13", "42P13"},
 		{"final function against the moving one", "CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = fb_final, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = integer)", "", "42P13", "42P13"},
+		{"result of the moving implementation", "CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = fb_final, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = integer); CREATE VIEW va AS SELECT ag(id) + 1 AS x FROM u", "", "42P13", "42P13"},
+		{"replacement of another moving result", "CREATE FUNCTION mtext(integer) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT ''x'''; CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer); CREATE OR REPLACE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = fb_final, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = integer, MFINALFUNC = mtext)", "42P13", "42P13", "42P13"},
 		{"serialization function", "CREATE AGGREGATE ag(integer) (SFUNC = fb_isfunc, STYPE = internal, FINALFUNC = fb_ifinal, COMBINEFUNC = fb_icomb, SERIALFUNC = fb_ser, DESERIALFUNC = fb_deser)", "", "42804", "42804"},
 		{"deserialization function", "CREATE AGGREGATE ag(integer) (SFUNC = fb_isfunc, STYPE = internal, FINALFUNC = fb_ifinal, COMBINEFUNC = fb_icomb, SERIALFUNC = fb_bser, DESERIALFUNC = fb_deser)", "", "42804", "42804"},
 		// pg: src/backend/commands/functioncmds.c — CreateTransform, check_transform_function
@@ -333,14 +349,18 @@ func TestLoadMetadataSignatureStandIn(t *testing.T) {
 					t.Fatalf("PG%d: %s must be a stand-in, degraded %v, missing %v", v, key, report.Degraded, report.Missing)
 				}
 			}
-			if got := execState(t, c, tt.sql); got != tt.standIn {
+			if got := execScripts(t, c, tt.sql); got != tt.standIn {
 				t.Errorf("PG%d %s on the stand-in: %s = %q, want %q", v, tt.name, tt.sql, got, tt.standIn)
 			}
 			fresh := tt.fresh18
 			if v == PG12 {
 				fresh = tt.fresh12
 			}
-			if got, _ := execCodeVersion(t, v, setup, tt.sql); got != fresh {
+			defined, err := LoadSQLWithVersion(setup, v)
+			if err != nil {
+				t.Fatalf("PG%d setup: %v", v, err)
+			}
+			if got := execScripts(t, defined, tt.sql); got != fresh {
 				t.Errorf("PG%d %s on a defined function: %s = %q, want %q", v, tt.name, tt.sql, got, fresh)
 			}
 		}
