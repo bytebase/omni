@@ -2530,7 +2530,11 @@ func hasDroppableColumns(rel *Relation) bool {
 // pg: src/backend/catalog/dependency.c — doDeletion (RemoveAttributeById)
 func (c *Catalog) cascadeDropColumns(cols []columnRef) {
 	// A parent's column goes first and takes its children's copies; the
-	// second pass takes the rest, such as a child's local copy.
+	// second pass takes the rest, such as a child's local copy. A column
+	// still inherited then has a parent column the drop leaves, as a child
+	// generates one under a plain parent's before 16: the column itself
+	// depends on the object, and RemoveAttributeById removes it all the
+	// same, inherited or not.
 	for _, rootsOnly := range []bool{true, false} {
 		for _, ref := range cols {
 			rel := c.relationByOID[ref.relOID]
@@ -2541,6 +2545,7 @@ func (c *Catalog) cascadeDropColumns(cols []columnRef) {
 			if !ok || rootsOnly && rel.Columns[idx].InhCount != 0 {
 				continue
 			}
+			rel.Columns[idx].InhCount = 0
 			if !c.dropPartitionedBy(rel, ref.name) {
 				_ = c.atDropColumn(rel.Schema, rel, ref.name, true, true, true)
 			}
