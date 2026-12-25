@@ -378,11 +378,17 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		}
 	}
 
-	if !c.polymorphicResultSettles(finalType, argTypes) {
-		return errDatatypeMismatch("cannot determine result data type")
+	checkResult := func() error {
+		if !c.polymorphicResultSettles(finalType, argTypes) {
+			return errDatatypeMismatch("cannot determine result data type")
+		}
+		if finalType == INTERNALOID && !slices.Contains(argTypes, INTERNALOID) {
+			return errInvalidFunctionDefinition(`unsafe use of pseudo-type "internal"`)
+		}
+		return nil
 	}
-	if finalType == INTERNALOID && !slices.Contains(argTypes, INTERNALOID) {
-		return errInvalidFunctionDefinition(`unsafe use of pseudo-type "internal"`)
+	if err := checkResult(); err != nil {
+		return err
 	}
 
 	// A moving-aggregate implementation returns what the plain one does.
@@ -402,8 +408,12 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 				c.formatType(mfinalType, -1), c.formatType(finalType, -1)))
 		case !finalKnown && mfinalKnown:
 			// The plain implementation returns what the moving one does,
-			// which a final function that is a stand-in does not tell.
+			// which a final function that is a stand-in does not tell, and
+			// that result is checked as the final function's would be.
 			finalType, finalKnown = mfinalType, true
+			if err := checkResult(); err != nil {
+				return err
+			}
 		}
 	}
 
