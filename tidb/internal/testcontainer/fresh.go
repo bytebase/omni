@@ -99,9 +99,11 @@ func StartFresh(ctx context.Context, pin enginetest.Pin, logDir string) (f *Fres
 		Started: true,
 	})
 	f = &Fresh{Pin: pin, LogDir: logDir, container: c}
+	// A return of nil clears f before the deferred call runs.
+	started := f
 	defer func() {
 		if err != nil {
-			f.Terminate()
+			started.Terminate()
 			f = nil
 		}
 	}()
