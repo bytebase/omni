@@ -39,17 +39,35 @@ func isCurrentUser(account string) bool {
 }
 
 // splitAccount splits an account as the parser writes a DEFINER: each part
-// a quoted string, its quotes kept, or a bare name, the host after an '@'.
+// a quoted string, its quotes kept and its text unescaped, or a bare name,
+// the host after an '@'. A quoted user name may hold an '@' itself, so the
+// account is split only at an '@' with a whole part on each side, and one
+// without is a user name alone: mysql:8.0.46 stores DEFINER =
+// 'alice@example.com' as `alice@example.com`@`%`, and 'alice@x'@localhost
+// as `alice@x`@`localhost`.
 func splitAccount(account string) (user, host string) {
-	at := strings.LastIndex(account, "@'")
-	if at < 0 || !strings.HasSuffix(account, "'") {
-		at = strings.LastIndex(account, "@")
+	for at := strings.LastIndexByte(account, '@'); at >= 0; at = strings.LastIndexByte(account[:at], '@') {
+		if wholeAccountPart(account[:at]) && wholeAccountPart(account[at+1:]) {
+			return unquoteAccountPart(account[:at]), unquoteAccountPart(account[at+1:])
+		}
 	}
-	if at < 0 {
-		return unquoteAccountPart(account), "%"
-	}
-	return unquoteAccountPart(account[:at]), unquoteAccountPart(account[at+1:])
+	return unquoteAccountPart(account), "%"
 }
+
+// wholeAccountPart reports whether part is one part of an account: a string
+// in matching quotes, or a bare name, which starts and ends with no quote.
+func wholeAccountPart(part string) bool {
+	if part == "" {
+		return false
+	}
+	first, last := part[0], part[len(part)-1]
+	if isAccountQuote(first) || isAccountQuote(last) {
+		return len(part) >= 2 && first == last
+	}
+	return true
+}
+
+func isAccountQuote(b byte) bool { return b == '\'' || b == '"' || b == '`' }
 
 // unquoteAccountPart removes the quotes around one part of an account. A
 // string the parser quoted holds its text as written; a part quoted with

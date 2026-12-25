@@ -38,6 +38,11 @@ func TestDefinerStoredAsMySQLStoresIt(t *testing.T) {
 		ALTER DEFINER = CURRENT_USER EVENT e1 COMMENT 'c';
 		CREATE DEFINER = 'nobody'@'%' EVENT e2 ON SCHEDULE AT '2035-06-01 00:00:00' DO SET @z = 1;
 		ALTER EVENT e2 COMMENT 'c';
+		CREATE DEFINER = 'alice@example.com' VIEW q1 AS SELECT 1;
+		CREATE DEFINER = 'user@' VIEW q2 AS SELECT 1;
+		CREATE DEFINER = 'alice@x'@localhost VIEW q3 AS SELECT 1;
+		CREATE DEFINER = `+"`a@b`@`%`"+` VIEW q4 AS SELECT 1;
+		CREATE DEFINER = 'alice@x'@'H' VIEW q5 AS SELECT 1;
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
@@ -72,6 +77,12 @@ func TestDefinerStoredAsMySQLStoresIt(t *testing.T) {
 		"v3": "`root`@`localhost`",
 		"e1": "`root`@`localhost`",
 		"e2": "`root`@`localhost`",
+		// A quoted user name holds an '@' of its own.
+		"q1": "`alice@example.com`@`%`",
+		"q2": "`user@`@`%`",
+		"q3": "`alice@x`@`localhost`",
+		"q4": "`a@b`@`%`",
+		"q5": "`alice@x`@`h`",
 	}, got)
 	require.Equal(t, "CREATE DEFINER=`a``b`@`%` TRIGGER `t4` AFTER INSERT ON `t` FOR EACH ROW SET @x = 1", c.ShowCreateTrigger("p", "t4"))
 	require.Contains(t, c.ShowCreateView("p", "v1"), "DEFINER=`nobody`@`%` SQL SECURITY DEFINER VIEW")
