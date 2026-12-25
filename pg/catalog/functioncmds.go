@@ -76,8 +76,10 @@ type UserProc struct {
 	alteredVolatility, alteredStrictness bool
 	// resultStandIn is, for an aggregate whose result a final function
 	// that is a signature stand-in gave it, that function, until CREATE
-	// OR REPLACE defines it (refreshStandInResults).
-	resultStandIn uint32
+	// OR REPLACE defines it (refreshStandInResults), and resultStandInArgs
+	// the types the aggregate passes it, which settle a polymorphic result.
+	resultStandIn     uint32
+	resultStandInArgs []uint32
 }
 
 // isSignatureStandIn reports whether fn is a function a snapshot's load
@@ -114,8 +116,8 @@ func (c *Catalog) mayReturn(proc *BuiltinProc, typ uint32) bool {
 // refreshStandInResults gives what took its result from fn, a stand-in
 // built from a signature that CREATE OR REPLACE has just defined, the result
 // fn now returns: the operators that call it, and the aggregates whose final
-// function it is (UserProc.resultStandIn), but for a polymorphic result,
-// which an aggregate settles from its own arguments.
+// function it is (UserProc.resultStandIn), which settle a polymorphic one
+// from the types they pass it.
 func (c *Catalog) refreshStandInResults(fn, result uint32) {
 	for _, op := range c.operByOID {
 		if op.Code == fn && op.Result != result {
@@ -124,13 +126,23 @@ func (c *Catalog) refreshStandInResults(fn, result uint32) {
 			c.recordOperatorDependencies(op)
 		}
 	}
+	var declared []uint32
+	if f := c.userProcs[fn]; f != nil {
+		declared = f.ArgTypes
+	}
 	for _, up := range c.userProcs {
 		if up.resultStandIn != fn {
 			continue
 		}
-		up.resultStandIn = 0
+		inputs := up.resultStandInArgs
+		up.resultStandIn, up.resultStandInArgs = 0, nil
+		result := result
 		if isPolymorphicType(result) {
-			continue
+			settled, err := c.enforceGenericTypeConsistency(inputs, slices.Clone(declared), result, true)
+			if err != nil || isPolymorphicType(settled) {
+				continue
+			}
+			result = settled
 		}
 		up.RetType = result
 		if bp := c.procByOID[up.OID]; bp != nil {

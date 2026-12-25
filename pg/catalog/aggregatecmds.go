@@ -479,8 +479,13 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = args.names, args.modes, args.allTypes()
 		up.Parallel = parallel
 		up.ArgNames, up.ArgModes, up.AllArgTypes = args.names, args.modes, args.allTypes()
-		if finalKnown {
-			up.resultStandIn = 0
+		// A result still to come from a stand-in now comes from this one.
+		switch {
+		case finalKnown:
+			up.resultStandIn, up.resultStandInArgs = 0, nil
+		case up.resultStandIn != 0:
+			up.resultStandIn = finalfn.OID
+			up.resultStandInArgs, _ = finalFunctionArgs(transType, args, numDirectArgs, def.finalExtra)
 		}
 		c.removeDepsOf('f', existing.OID)
 		// The aggregate keeps its result, which a final function that is a
@@ -531,6 +536,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 	}
 	if !finalKnown {
 		up.resultStandIn = finalfn.OID
+		up.resultStandInArgs, _ = finalFunctionArgs(transType, args, numDirectArgs, def.finalExtra)
 	}
 	c.userProcs[procOID] = up
 	c.recordAggregateDependencies(procOID, argTypes, finalType, support, sortop)
@@ -677,12 +683,10 @@ func (c *Catalog) aggregateStateType(tn *nodes.TypeName) (uint32, error) {
 	return t, nil
 }
 
-// lookupFinalFunction finds a final function, which takes the state and the
-// direct arguments, or with FINALFUNC_EXTRA every argument, and may not be
-// strict then. It returns the function and the aggregate's result type.
-//
-// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (finalfn, mfinalfn)
-func (c *Catalog) lookupFinalFunction(name []nodes.Node, stateType uint32, args aggregateArgs, numDirectArgs int, extra bool) (*BuiltinProc, uint32, error) {
+// finalFunctionArgs returns the types an aggregate passes its final
+// function, the state and the direct arguments or with FINALFUNC_EXTRA
+// every argument, and the VARIADIC type among them.
+func finalFunctionArgs(stateType uint32, args aggregateArgs, numDirectArgs int, extra bool) ([]uint32, uint32) {
 	fnArgs := append([]uint32{stateType}, args.types...)
 	variadic := args.variadic
 	if extra {
@@ -694,6 +698,16 @@ func (c *Catalog) lookupFinalFunction(name []nodes.Node, stateType uint32, args 
 			variadic = 0
 		}
 	}
+	return fnArgs, variadic
+}
+
+// lookupFinalFunction finds a final function, which takes the state and the
+// direct arguments, or with FINALFUNC_EXTRA every argument, and may not be
+// strict then. It returns the function and the aggregate's result type.
+//
+// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (finalfn, mfinalfn)
+func (c *Catalog) lookupFinalFunction(name []nodes.Node, stateType uint32, args aggregateArgs, numDirectArgs int, extra bool) (*BuiltinProc, uint32, error) {
+	fnArgs, variadic := finalFunctionArgs(stateType, args, numDirectArgs, extra)
 	fn, rettype, err := c.lookupAggFunction(name, fnArgs, variadic)
 	if err != nil {
 		return nil, 0, err
