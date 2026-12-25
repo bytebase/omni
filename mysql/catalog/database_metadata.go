@@ -364,9 +364,13 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 			}
 		}
 		if meta.charset == "" {
+			lit, _ := te.Expr.(*ConstExprQ)
 			if op, ok := te.Expr.(*OpExprQ); ok && op.Op == "->>" {
 				meta.charset = "utf8mb4"
 				meta.collation = "utf8mb4_bin"
+			} else if lit != nil && lit.IsString && lit.collation.valid && isStringColumnType(meta.colType) {
+				meta.charset = lit.collation.charset
+				meta.collation = lit.collation.collation
 			} else if isStringColumnType(meta.colType) && db != nil && db.Charset != "" {
 				meta.charset = db.Charset
 				meta.collation = db.Collation

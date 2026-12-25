@@ -1862,6 +1862,99 @@ func TestDatabaseMetadataCollateViewColumns(t *testing.T) {
 	require.Equal(t, "utf8mb4_bin", cols[1].Collation)
 }
 
+// TestDatabaseMetadataLiteralViewColumnsTakeConnectionCollation pins a view
+// column of a string literal as mysql:8.0.46's information_schema.COLUMNS
+// reports it: the literal takes the collation_connection of the session that
+// created the view, through a derived table and a UNION too, and an
+// introducer keeps its own character set.
+func TestDatabaseMetadataLiteralViewColumnsTakeConnectionCollation(t *testing.T) {
+	c := New()
+	_, err := c.Exec(`
+		CREATE DATABASE app;
+		USE app;
+		CREATE TABLE t (a VARCHAR(5) CHARACTER SET latin1);
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v1 AS SELECT 'x' AS c, _latin1'y' AS d, CONCAT('a','b') AS e, a FROM t;
+		CREATE VIEW v1u AS SELECT 'x' AS c UNION SELECT 'yy';
+		CREATE VIEW v1d AS SELECT c FROM (SELECT 'x' AS c) d;
+		SET NAMES utf8mb4;
+		CREATE VIEW v2 AS SELECT 'x' AS c;
+		SET NAMES latin1;
+		CREATE VIEW v3 AS SELECT 'x' AS c;
+	`, &ExecOptions{ContinueOnError: false})
+	require.NoError(t, err)
+
+	want := map[string]string{
+		"v1.c":  "utf8mb4 utf8mb4_general_ci",
+		"v1.d":  "latin1 latin1_swedish_ci",
+		"v1.e":  "utf8mb4 utf8mb4_general_ci",
+		"v1.a":  "latin1 latin1_swedish_ci",
+		"v1u.c": "utf8mb4 utf8mb4_general_ci",
+		"v1d.c": "utf8mb4 utf8mb4_general_ci",
+		"v2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"v3.c":  "latin1 latin1_swedish_ci",
+	}
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("app").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	require.Equal(t, want, got)
+
+	// The view's own column metadata leaves a UNION's and a derived
+	// table's columns unset.
+	for _, name := range []string{"v1", "v2", "v3"} {
+		for _, col := range c.GetDatabase("app").Views[name].ColumnMetadata {
+			require.Equal(t, want[name+"."+col.Name], col.Charset+" "+col.Collation, "%s.%s", name, col.Name)
+		}
+	}
+}
+
+// TestDatabaseMetadataViewOverViewColumnCollation pins, as mysql:8.0.46
+// reports them, a view's column over another view's: it takes the column's
+// collation over a literal's, and a column the other view made of a literal
+// stays coercible, so comparing it to a table's column is no illegal mix.
+func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
+	c := New()
+	_, err := c.Exec(`
+		CREATE DATABASE app;
+		USE app;
+		CREATE TABLE t (c VARCHAR(5));
+		CREATE VIEW v0 AS SELECT c FROM t;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v0l AS SELECT 'x' AS c;
+		CREATE ALGORITHM=TEMPTABLE VIEW v0t AS SELECT 'x' AS c;
+		CREATE VIEW v1 AS SELECT CONCAT(c, 'x') AS k FROM v0;
+		CREATE VIEW v2 AS SELECT v0l.c AS k FROM v0l JOIN t WHERE v0l.c = t.c;
+		CREATE VIEW v3 AS SELECT v0t.c AS k FROM v0t JOIN t WHERE v0t.c = t.c;
+	`, &ExecOptions{ContinueOnError: false})
+	require.NoError(t, err)
+
+	want := map[string]string{
+		"t.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"v0.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"v0l.c": "utf8mb4 utf8mb4_general_ci",
+		"v0t.c": "utf8mb4 utf8mb4_general_ci",
+		"v1.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"v2.k":  "utf8mb4 utf8mb4_general_ci",
+		"v3.k":  "utf8mb4 utf8mb4_general_ci",
+	}
+	got := map[string]string{}
+	schema := c.DatabaseMetadata("app").GetSchemas()[0]
+	for _, tbl := range schema.GetTables() {
+		for _, col := range tbl.GetColumns() {
+			got[tbl.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	for _, v := range schema.GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	require.Equal(t, want, got)
+}
+
 // TestDatabaseMetadataQuotesPartitionColumns pins a KEY or COLUMNS
 // partitioning's column list as mysql:8.0.46's information_schema.PARTITIONS reports
 // it, each name quoted, and that it reloads and renders as one column named a,b.

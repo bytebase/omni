@@ -224,6 +224,10 @@ type ViewColumn struct {
 	ColumnType string
 	Charset    string
 	Collation  string
+	// exprCollation is Collation with the derivation the select expression gave
+	// it, which an expression over the view's column takes: a literal's
+	// stays coercible. It is unset for a view loaded from metadata.
+	exprCollation viewCollationInfo
 }
 
 // Routine represents a stored function or procedure in the catalog.

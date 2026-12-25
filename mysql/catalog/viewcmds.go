@@ -71,7 +71,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 			return err
 		}
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames())
+	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames(), c.literalCollation())
 	if err != nil {
 		return err
 	}
@@ -971,7 +971,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	if err := checkDuplicateViewColumns(viewCols); err != nil {
 		return err
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames())
+	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames(), c.literalCollation())
 	if err != nil {
 		return err
 	}
@@ -1003,15 +1003,37 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 }
 
 type viewRelationInfo struct {
-	table    *Table
+	table *Table
+	// view is a view the query reads in place of a table. Only the
+	// collations of its columns are read.
+	view     *View
 	optional bool
 }
 
-// viewRelations is the base tables a view's select list reads, by the name
-// the query gives each, compared as the query compares them.
+// columnCollation returns the collation of the relation's column of a name.
+func (r viewRelationInfo) columnCollation(name string) viewCollationInfo {
+	if r.table != nil {
+		return viewColumnCollation(r.table.GetColumn(name))
+	}
+	for _, col := range r.view.ColumnMetadata {
+		if strings.EqualFold(col.Name, name) {
+			if col.exprCollation.valid {
+				return col.exprCollation
+			}
+			return newViewCollation(col.Charset, col.Collation, viewDerivationImplicit)
+		}
+	}
+	return viewCollationInfo{}
+}
+
+// viewRelations is the base tables and views a view's select list reads, by
+// the name the query gives each, compared as the query compares them.
 type viewRelations struct {
 	names  queryNames
 	byName map[string]viewRelationInfo
+	// literal is the collation of a string literal written without a
+	// character set introducer.
+	literal viewCollationInfo
 }
 
 // get returns the relation a select list's qualifier names.
@@ -1035,7 +1057,10 @@ type viewCollationInfo struct {
 	valid      bool
 }
 
-func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Database, names queryNames) ([]ViewColumn, error) {
+// inferViewColumnMetadata infers a view body's column nullability and
+// collations. literal is the collation a string literal without a character
+// set introducer takes: the session's collation_connection.
+func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Database, names queryNames, literal viewCollationInfo) ([]ViewColumn, error) {
 	cols := make([]ViewColumn, len(columns))
 	for i, name := range columns {
 		cols[i].Name = name
@@ -1043,7 +1068,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 	if sel == nil {
 		return cols, nil
 	}
-	relations := viewRelations{names: names, byName: map[string]viewRelationInfo{}}
+	relations := viewRelations{names: names, byName: map[string]viewRelationInfo{}, literal: literal}
 	for _, from := range sel.From {
 		collectViewRelations(from, db, false, relations)
 	}
@@ -1061,6 +1086,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 		} else if ci.valid {
 			cols[i].Charset = ci.charset
 			cols[i].Collation = ci.collation
+			cols[i].exprCollation = ci
 		}
 	}
 	if err := validateViewSelectCollations(sel, relations); err != nil {
@@ -1075,15 +1101,18 @@ func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out v
 		if db == nil {
 			return
 		}
-		tbl := db.GetTable(n.Name)
-		if tbl == nil {
-			return
+		rel := viewRelationInfo{table: db.GetTable(n.Name), optional: optional}
+		if rel.table == nil {
+			rel.view = db.Views[db.relationKey(n.Name)]
+			if rel.view == nil {
+				return
+			}
 		}
 		key := n.Name
 		if n.Alias != "" {
 			key = n.Alias
 		}
-		out.byName[out.names.key(key)] = viewRelationInfo{table: tbl, optional: optional}
+		out.byName[out.names.key(key)] = rel
 	case *nodes.JoinClause:
 		leftOptional := optional
 		rightOptional := optional
@@ -1214,7 +1243,7 @@ func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations viewRelations) bo
 		return true
 	}
 	if cr.Table != "" {
-		if rel, ok := relations.get(cr.Table); ok {
+		if rel, ok := relations.get(cr.Table); ok && rel.table != nil {
 			if col := rel.table.GetColumn(cr.Column); col != nil {
 				return rel.optional || col.Nullable
 			}
@@ -1224,6 +1253,9 @@ func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations viewRelations) bo
 	found := false
 	nullable := true
 	for _, rel := range relations.byName {
+		if rel.table == nil {
+			continue
+		}
 		col := rel.table.GetColumn(cr.Column)
 		if col == nil {
 			continue
@@ -1271,6 +1303,9 @@ func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewC
 		return inferViewColumnRefCollation(e, relations), nil
 	case *nodes.StringLit:
 		charset := normalizeCharsetName(strings.TrimPrefix(toLower(e.Charset), "_"))
+		if charset == "" && relations.literal.valid {
+			return relations.literal, nil
+		}
 		if charset == "" {
 			charset = "utf8mb4"
 		}
@@ -1376,14 +1411,14 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 	}
 	if cr.Table != "" {
 		if rel, ok := relations.get(cr.Table); ok {
-			return viewColumnCollation(rel.table.GetColumn(cr.Column))
+			return rel.columnCollation(cr.Column)
 		}
 		return viewCollationInfo{}
 	}
 	var out viewCollationInfo
 	found := false
 	for _, rel := range relations.byName {
-		ci := viewColumnCollation(rel.table.GetColumn(cr.Column))
+		ci := rel.columnCollation(cr.Column)
 		if !ci.valid {
 			continue
 		}
@@ -1394,6 +1429,13 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 		out = ci
 	}
 	return out
+}
+
+// literalCollation is the collation a string literal without a character set
+// introducer takes: the session's collation_connection, as mysql:8.0.46 types
+// `SELECT 'x'` under SET NAMES utf8mb4 COLLATE utf8mb4_general_ci.
+func (c *Catalog) literalCollation() viewCollationInfo {
+	return newViewCollation(c.effectiveConnCharset(), c.effectiveSessionCollationConn(), viewDerivationCoercible)
 }
 
 func viewColumnCollation(col *Column) viewCollationInfo {

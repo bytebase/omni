@@ -26,12 +26,16 @@ func analyzeExpr(c *Catalog, expr nodes.ExprNode, scope *analyzerScope) (Analyze
 		if isBinaryIntroducer(n.Charset) {
 			rt = &ResolvedType{BaseType: BaseTypeVarBinary, Length: len(n.Value)}
 		}
-		return &ConstExprQ{
+		lit := &ConstExprQ{
 			Value:      n.Value,
 			IsString:   true,
 			Introducer: n.Charset,
 			Type:       rt,
-		}, nil
+		}
+		if n.Charset == "" {
+			lit.collation = c.literalCollation()
+		}
+		return lit, nil
 	case *nodes.FloatLit:
 		return &ConstExprQ{Value: n.Value, Type: floatLitResolvedType(n.Value)}, nil
 	case *nodes.NullLit:
