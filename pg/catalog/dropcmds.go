@@ -1192,17 +1192,40 @@ func (c *Catalog) removeRuleObjects(stmt *nodes.DropStmt) error {
 	return nil
 }
 
+// findRuleTargetRelation finds the relation a rule is named on, as
+// get_object_address_relobject opens it: the first relation of the name on
+// the search path. An index or a composite type is not one to open (42809),
+// and a sequence opens but holds no rule (otherRelExists).
+//
+// pg: src/backend/catalog/objectaddress.c — get_object_address_relobject
+// pg: src/backend/access/table/table.c — table_openrv_extended (validate_relation_kind)
 func (c *Catalog) findRuleTargetRelation(schemaName, relName string) (*Relation, bool, error) {
+	find := func(s *Schema) (*Relation, bool, error) {
+		if r := s.Relations[relName]; r != nil {
+			if r.RelKind == 'c' {
+				return nil, false, errCannotOpenRelation(relName, "composite types")
+			}
+			return r, false, nil
+		}
+		if idx := s.Indexes[relName]; idx != nil {
+			kind := "indexes"
+			if rel := c.relationByOID[idx.RelOID]; rel != nil && rel.RelKind == 'p' {
+				kind = "partitioned indexes"
+			}
+			return nil, false, errCannotOpenRelation(relName, kind)
+		}
+		if s.Sequences[relName] != nil {
+			return nil, true, nil
+		}
+		return nil, false, nil
+	}
 	if schemaName != "" {
 		s := c.schemaByName[schemaName]
 		if s == nil {
 			return nil, false, errUndefinedSchema(schemaName)
 		}
-		if r := s.Relations[relName]; r != nil && r.RelKind != 'c' {
-			return r, false, nil
-		}
-		if s.Sequences[relName] != nil || s.Indexes[relName] != nil {
-			return nil, true, nil
+		if r, other, err := find(s); r != nil || other || err != nil {
+			return r, other, err
 		}
 		return nil, false, errUndefinedTable(relName)
 	}
@@ -1211,14 +1234,20 @@ func (c *Catalog) findRuleTargetRelation(schemaName, relName string) (*Relation,
 		if s == nil {
 			continue
 		}
-		if r := s.Relations[relName]; r != nil && r.RelKind != 'c' {
-			return r, false, nil
-		}
-		if s.Sequences[relName] != nil || s.Indexes[relName] != nil {
-			return nil, true, nil
+		if r, other, err := find(s); r != nil || other || err != nil {
+			return r, other, err
 		}
 	}
 	return nil, false, errUndefinedTable(relName)
+}
+
+// errCannotOpenRelation is table_open's refusal of a relation of a kind it
+// does not open: an index, a partitioned index or a composite type.
+//
+// pg: src/backend/access/table/table.c — validate_relation_kind
+func errCannotOpenRelation(name, kinds string) error {
+	return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
+		"cannot open relation %q\nDetail: This operation is not supported for %s.", name, kinds)}
 }
 
 func (c *Catalog) removeOperatorObjects(stmt *nodes.DropStmt) error {

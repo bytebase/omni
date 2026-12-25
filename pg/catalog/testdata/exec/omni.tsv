@@ -10516,7 +10516,7 @@ dr.drop_routine/missing:fn.f_plain	12-18	42883	42883
 dr.drop_routine/missing:fn.f_plain+if_exists	12-18	ok	ok
 dr.drop_routine/system:fn.f_plain=pg_catalog.now()	12-18	2BP01	2BP01
 dr.drop_rule	12-18	ok	ok
-dr.drop_rule.on_index	12-18	42809	42704
+dr.drop_rule.on_index	12-18	42809	42809
 dr.drop_rule.view	12-18	ok	ok
 dr.drop_rule.view_select	12-18	2BP01	2BP01
 dr.drop_rule/clauses_on	12-18	ok	ok
