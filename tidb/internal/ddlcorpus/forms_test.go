@@ -1,6 +1,9 @@
 package ddlcorpus
 
 import (
+	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -8,6 +11,24 @@ import (
 	"github.com/bytebase/omni/enginetest"
 	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
+
+// TestFormReaderFails holds a reader that cannot start to its error, with its
+// temporary directory removed.
+func TestFormReaderFails(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	r, err := newFormReader(t.Context(), filepath.Join(tmp, "none.tar.gz"), "parser")
+	if r != nil || !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("got %v, %v", r, err)
+	}
+	left, err := os.ReadDir(tmp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(left) > 0 {
+		t.Errorf("%s is left", left[0].Name())
+	}
+}
 
 // TestFormReader holds the numbers a release's generated parser prints to the
 // alternatives of its parser.y: newFormReader fails unless each rule has as

@@ -69,9 +69,11 @@ func newFormReader(ctx context.Context, tarball, module string) (r *formReader, 
 		return nil, err
 	}
 	r = &formReader{dir: dir}
+	// A return of nil clears r before the deferred call runs.
+	made := r
 	defer func() {
 		if err != nil {
-			r.Close()
+			made.Close()
 			r = nil
 		}
 	}()
