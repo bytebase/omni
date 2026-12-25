@@ -433,6 +433,13 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 	}
 
 	combinedType := combineSetOpColumnTypes(leftMeta.colType, leftMeta.expr, rightMeta.colType, rightMeta.expr, false)
+	// An integer literal is a BIGINT to a set operation, which takes Item_int's
+	// data type (Item_type_holder, sql/item.cc): mysql:8.0.46 makes a bigint
+	// of `SELECT 1 UNION SELECT 2`, of `SELECT a UNION SELECT 1` over an INT a,
+	// and of a VALUES of two rows, and an int of `SELECT 1` alone.
+	if isIntegerType(combinedType) && !strings.Contains(combinedType, "unsigned") && (isIntLiteral(leftMeta.expr) || isIntLiteral(rightMeta.expr)) {
+		combinedType = "bigint"
+	}
 	var nullable bool
 	switch q.SetOp {
 	case SetOpUnion:
@@ -464,6 +471,19 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 		coercible: leftMeta.coercible && rightMeta.coercible,
 		guessed:   leftMeta.guessed && rightMeta.guessed,
 	}, true
+}
+
+// isIntLiteral reports whether an expression is an integer literal, negated
+// or not.
+func isIntLiteral(expr AnalyzedExpr) bool {
+	switch e := expr.(type) {
+	case *ConstExprQ:
+		return !e.IsString && !e.IsNull && !e.Keyword && e.Value != "TRUE" && e.Value != "FALSE" && e.Type != nil &&
+			(e.Type.BaseType == BaseTypeInt || e.Type.BaseType == BaseTypeBigInt)
+	case *OpExprQ:
+		return e.Op == "-" && e.Left == nil && isIntLiteral(e.Right)
+	}
+	return false
 }
 
 func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool, expr AnalyzedExpr, widenOptionalJoin bool) bool {
@@ -1044,16 +1064,69 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 				return viewTargetMeta{colType: resolvedTypeToColumnType(cm.Type), nullable: cm.Nullable || opt, charset: cm.Charset, collation: cm.Collation}, true
 			}
 		}
-	case RTESubquery:
-		if rte.Subquery != nil {
-			if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, ve.AttNum-1, widenOptionalJoin); ok {
-				meta.nullable = meta.nullable || opt
+	case RTESubquery, RTECTE:
+		// A CTE's reference mirrors the CTE's body in Subquery.
+		if rte.Subquery == nil {
+			break
+		}
+		if anchor, ok := recursiveCTEAnchor(rte); ok {
+			// A CTE that reads itself takes its columns' types from the
+			// part that does not, as a member of its UNION, and every column
+			// is nullable: mysql:8.0.46 makes `WITH RECURSIVE r(n) AS (SELECT
+			// 1 UNION ALL SELECT n+1 FROM r ...) SELECT n FROM r` a nullable
+			// bigint, and r(x) over SELECT a FROM t, an INT NOT NULL a, a
+			// nullable int, whatever x+1 is.
+			if meta, ok := resolveQueryTargetMeta(c, db, anchor, ve.AttNum-1, widenOptionalJoin); ok {
+				if anchor.SetOp == SetOpNone && isIntegerType(meta.colType) && !strings.Contains(meta.colType, "unsigned") && isIntLiteral(meta.expr) {
+					meta.colType = "bigint"
+				}
+				meta.nullable = true
 				meta.expr = nil
 				return meta, true
 			}
+			break
+		}
+		if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, ve.AttNum-1, widenOptionalJoin); ok {
+			meta.nullable = meta.nullable || opt
+			meta.expr = nil
+			return meta, true
 		}
 	}
 	return viewTargetMeta{}, false
+}
+
+// recursiveCTEAnchor returns the part of a CTE's body that does not read the
+// CTE, for a reference to a CTE that reads itself, and false for any other
+// reference.
+func recursiveCTEAnchor(rte *RangeTableEntryQ) (*Query, bool) {
+	if rte.Kind != RTECTE || rte.Subquery == nil || !queryReadsCTE(rte.Subquery, rte.CTEName) {
+		return nil, false
+	}
+	q := rte.Subquery
+	for q.SetOp != SetOpNone && q.LArg != nil && queryReadsCTE(q, rte.CTEName) {
+		if !queryReadsCTE(q.LArg, rte.CTEName) {
+			return q.LArg, true
+		}
+		q = q.LArg
+	}
+	return nil, false
+}
+
+// queryReadsCTE reports whether a query, or a branch of its set operation,
+// reads the CTE named name in its FROM.
+func queryReadsCTE(q *Query, name string) bool {
+	if q == nil {
+		return false
+	}
+	if q.SetOp != SetOpNone {
+		return queryReadsCTE(q.LArg, name) || queryReadsCTE(q.RArg, name)
+	}
+	for _, rte := range q.RangeTable {
+		if rte != nil && rte.Kind == RTECTE && strings.EqualFold(rte.CTEName, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // viewColumnCollations resolves the collations of the columns of views and
