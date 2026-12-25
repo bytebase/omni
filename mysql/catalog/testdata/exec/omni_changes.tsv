@@ -18594,21 +18594,18 @@ view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  CO
 view.create.expr	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`t_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_plain`
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
@@ -18617,7 +18614,6 @@ view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  re
 view.create.expr/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`REL`.`t_plain`.`a` + 1) AS `a + 1`,concat(`REL`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `REL`.`t_plain`
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
@@ -18626,21 +18622,18 @@ view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.1 
 view.create.expr/case:rel	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/case:rel	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`t_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_plain`
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
@@ -18649,7 +18642,6 @@ view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v
 view.create.expr/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`T_PLAIN`.`a` + 1) AS `a + 1`,concat(`rel`.`T_PLAIN`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`T_PLAIN`
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
@@ -18658,7 +18650,6 @@ view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.1  COL
 view.create.expr/case:v_new	5.7.16-5.7.44/lctn0	mysql	+ columns  rel.V_NEW.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case:v_new	8.4.13-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case:v_new	8.4.13-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.NULL  DATA_TYPE = varbinary
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.lit  COLUMN_DEFAULT = 
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.1
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
@@ -18669,7 +18660,6 @@ view.create.expr/case:v_new	8.4.13-9.7.4/lctn1	mysql	+ columns  rel.v_new.NULL  
 view.create.expr/case:v_new	8.4.13-9.7.4/lctn1	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.a + 1
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.lit
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ tables  rel.v_new
@@ -18685,13 +18675,11 @@ view.create.expr/case:v_new	8.4.13-9.7.4/lctn0	omni	+ columns  rel.V_NEW.NULL  C
 view.create.expr/case:v_new	8.4.13-9.7.4/lctn0	omni	+ columns  rel.V_NEW.NULL  DATA_TYPE = binary
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.a + 1
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.lit
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	omni	+ columns  rel.V_NEW.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	omni	+ columns  rel.V_NEW.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/case:v_new	5.7.16-5.7.44/lctn1	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/case:v_new	8.4.13-9.7.4/lctn1	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/case:v_new	8.4.13-9.7.4/lctn1	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ tables  rel.V_NEW
@@ -18702,14 +18690,12 @@ view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
@@ -18717,7 +18703,6 @@ view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysq
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = 0
-view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
@@ -18725,28 +18710,24 @@ view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`t_mixed`.`a` + 1) AS `a + 1`,concat(`rel`.`t_mixed`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_mixed`
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
@@ -18755,7 +18736,6 @@ view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`T_Mixed`.`a` + 1) AS `a + 1`,concat(`rel`.`T_Mixed`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`T_Mixed`
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
@@ -18764,28 +18744,24 @@ view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ 
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
@@ -18793,7 +18769,6 @@ view.create.expr/kind:rel.t_plain=partitioned	5.7.16-5.7.44/lctn0,lctn1,lctn2	my
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = 0
-view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
@@ -18801,14 +18776,12 @@ view.create.expr/kind:rel.t_plain=partitioned	5.7.16-5.7.44/lctn0,lctn1,lctn2	om
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
-view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`v_plain`.`a` + 1) AS `a + 1`,concat(`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`v_plain`.`a` + 1) AS `a + 1`,concat(`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
@@ -18819,7 +18792,6 @@ view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ col
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
-view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`v_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`v_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
@@ -18830,14 +18802,12 @@ view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  re
 view.create.expr/long64:v_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  DATA_TYPE = varbinary
-view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lit  COLLATION_NAME = utf8mb4_general_ci
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lit  COLUMN_DEFAULT = 
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1  COLUMN_DEFAULT = ∅
 view.create.expr/long64:v_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  DATA_TYPE = binary
-view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lit  COLLATION_NAME = utf8mb4_0900_ai_ci
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lit  COLUMN_DEFAULT = ∅
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.forshare.nowait	8.0.11-9.7.4/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`

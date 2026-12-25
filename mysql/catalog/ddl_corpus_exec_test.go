@@ -174,11 +174,23 @@ func judgeCorpus(c *enginecorpus.Corpus, judge *enginecorpus.Judge) ([]*engineco
 // newCorpusCatalog is a catalog of cfg's version and
 // lower_case_table_names holding the fixture.
 func newCorpusCatalog(cfg execConfig, fixture []enginecorpus.FixtureFile) *Catalog {
+	c := newCorpusSession(cfg)
+	for _, f := range fixture {
+		_, _ = c.Exec(f.Text, &ExecOptions{ContinueOnError: true})
+	}
+	return c
+}
+
+// newCorpusSession is an empty catalog of cfg's version and
+// lower_case_table_names, in the session the recording ran its statements in:
+// its client connects with collation utf8mb4_general_ci, which a string
+// literal takes (the answers' COLLATION_CONNECTION).
+func newCorpusSession(cfg execConfig) *Catalog {
 	c := New()
 	c.SetVersion(cfg.version)
 	c.SetLowerCaseTableNames(cfg.lowerCaseTableNames)
-	for _, f := range fixture {
-		_, _ = c.Exec(f.Text, &ExecOptions{ContinueOnError: true})
+	if _, err := c.Exec("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci", nil); err != nil {
+		panic(err)
 	}
 	return c
 }
@@ -187,9 +199,7 @@ func newCorpusCatalog(cfg execConfig, fixture []enginecorpus.FixtureFile) *Catal
 // refuses, by file and line.
 func fixtureRefusals(cfg execConfig, fixture []enginecorpus.FixtureFile) map[string]string {
 	out := map[string]string{}
-	c := New()
-	c.SetVersion(cfg.version)
-	c.SetLowerCaseTableNames(cfg.lowerCaseTableNames)
+	c := newCorpusSession(cfg)
 	for _, f := range fixture {
 		res, err := c.Exec(f.Text, &ExecOptions{ContinueOnError: true})
 		if err != nil {

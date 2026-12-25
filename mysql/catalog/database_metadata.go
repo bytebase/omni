@@ -199,11 +199,17 @@ func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMe
 		}
 		return ""
 	}
-	resolveSourceAttrs := func(i int) (colType string, nullable bool, charset, collation string, ok bool) {
+	resolveSourceAttrs := func(i int) (viewTargetMeta, bool) {
 		if i < 0 || i >= len(nonJunkTargets) {
-			return "", false, "", "", false
+			return viewTargetMeta{}, false
 		}
 		return resolveTargetColumnMetadata(c, db, leftQ, optionalRT, nonJunkTargets[i], true)
+	}
+	// keepsCollation reports whether a column keeps the collation it holds
+	// over one the database's default guessed: a synced view's column holds
+	// the snapshot's.
+	keepsCollation := func(col *metadata.ColumnMetadata, meta viewTargetMeta) bool {
+		return meta.guessed && col.Collation != ""
 	}
 	fillTargetCol := func(col *metadata.ColumnMetadata, i int, te *TargetEntryQ) {
 		if v.AnalyzedQuery != nil && v.AnalyzedQuery.SetOp != SetOpNone {
@@ -212,24 +218,28 @@ func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMe
 					col.Type = meta.colType
 				}
 				col.Nullable = meta.nullable
-				col.CharacterSet = meta.charset
-				col.Collation = meta.collation
+				if !keepsCollation(col, meta) {
+					col.CharacterSet = meta.charset
+					col.Collation = meta.collation
+				}
 				if te != nil && (col.Name == "" || col.Name == "*" || strings.HasSuffix(col.Name, ".*")) && te.ResName != "" {
 					col.Name = te.ResName
 				}
 				return
 			}
 		}
-		if colType, nullable, charset, collation, ok := resolveSourceAttrs(i); ok {
+		if meta, ok := resolveSourceAttrs(i); ok {
 			if col.Type == "" {
-				col.Type = colType
+				col.Type = meta.colType
 			}
-			col.Nullable = nullable
-			if charset != "" {
-				col.CharacterSet = charset
-			}
-			if collation != "" {
-				col.Collation = collation
+			col.Nullable = meta.nullable
+			if !keepsCollation(col, meta) {
+				if meta.charset != "" {
+					col.CharacterSet = meta.charset
+				}
+				if meta.collation != "" {
+					col.Collation = meta.collation
+				}
 			}
 		} else if !col.Nullable && te != nil && te.Expr != nil && isAnalyzedExprNullable(c, db, leftQ, optionalRT, te.Expr, true) {
 			col.Nullable = true
@@ -323,10 +333,35 @@ type viewTargetMeta struct {
 	nullable  bool
 	charset   string
 	collation string
+	// guessed is a collation taken from the database's default, as no source
+	// gave the column one.
+	guessed bool
+	// coercible is a collation a string literal gave the column, directly or
+	// through a view, a derived table or a string function over literals,
+	// which a set operation's other side outweighs when a column gave it its
+	// own.
+	coercible bool
 	expr      AnalyzedExpr
 }
 
+// resolveQueryTargetMeta resolves q's idx-th column: its type, nullability
+// and collation.
 func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOptionalJoin bool) (viewTargetMeta, bool) {
+	return resolveQueryTargetMetaWith(c, db, q, idx, widenOptionalJoin, newViewColumnCollations(c))
+}
+
+// resolveQueryTargetShape resolves q's idx-th column's type and nullability,
+// for a caller that reads no collation: inferring one there would walk the
+// column's sources a second time for each view in a chain.
+func resolveQueryTargetShape(c *Catalog, db *Database, q *Query, idx int, widenOptionalJoin bool) (viewTargetMeta, bool) {
+	return resolveQueryTargetMetaWith(c, db, q, idx, widenOptionalJoin, nil)
+}
+
+// resolveQueryTargetMetaWith infers the collations of the columns it has no
+// source for through cols, nil for none, so that a set operation's branches
+// share the memo and the columns being resolved of the resolution they are
+// part of.
+func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, widenOptionalJoin bool, cols *viewColumnCollations) (viewTargetMeta, bool) {
 	if q == nil {
 		return viewTargetMeta{}, false
 	}
@@ -339,13 +374,9 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 		if widenOptionalJoin {
 			opt = optionalJoinRangeIndices(q)
 		}
-		meta := viewTargetMeta{expr: te.Expr}
-		if ct, nl, cs, cl, ok := resolveTargetColumnMetadata(c, db, q, opt, te, widenOptionalJoin); ok {
-			meta.colType = ct
-			meta.nullable = nl
-			meta.charset = cs
-			meta.collation = cl
-		} else {
+		meta, sourced := resolveTargetColumnMetadata(c, db, q, opt, te, widenOptionalJoin)
+		meta.expr = te.Expr
+		if !sourced {
 			meta.nullable = isAnalyzedExprNullable(c, db, q, opt, te.Expr, widenOptionalJoin)
 		}
 		if meta.colType == "" {
@@ -367,19 +398,30 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 			}
 		}
 		if meta.charset == "" {
+			// A target its column source resolved keeps what the source
+			// gave it: inferring again would walk the source a second time.
+			var ci viewCollationInfo
+			if !sourced && cols != nil && isStringColumnType(meta.colType) {
+				ci = cols.expr(db, q, te.Expr)
+			}
 			if op, ok := te.Expr.(*OpExprQ); ok && op.Op == "->>" {
 				meta.charset = "utf8mb4"
 				meta.collation = "utf8mb4_bin"
+			} else if ci.valid {
+				meta.charset = ci.charset
+				meta.collation = ci.collation
+				meta.coercible = ci.derivation == viewDerivationCoercible
 			} else if isStringColumnType(meta.colType) && db != nil && db.Charset != "" {
 				meta.charset = db.Charset
 				meta.collation = db.Collation
+				meta.guessed = true
 			}
 		}
 		return meta, true
 	}
 
-	leftMeta, lok := resolveQueryTargetMeta(c, db, q.LArg, idx, widenOptionalJoin)
-	rightMeta, rok := resolveQueryTargetMeta(c, db, q.RArg, idx, widenOptionalJoin)
+	leftMeta, lok := resolveQueryTargetMetaWith(c, db, q.LArg, idx, widenOptionalJoin, cols)
+	rightMeta, rok := resolveQueryTargetMetaWith(c, db, q.RArg, idx, widenOptionalJoin, cols)
 	if !lok && !rok {
 		return viewTargetMeta{}, false
 	}
@@ -402,13 +444,25 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 	}
 	var cs, cl string
 	if isStringColumnType(combinedType) {
-		cs, cl = combineSetOpCollation(db, leftMeta.charset, leftMeta.collation, rightMeta.charset, rightMeta.collation)
+		switch {
+		// A literal's collation is coercible: a column's, implicit, wins over
+		// it, as mysql:8.0.46 types `SELECT 'x' UNION SELECT c FROM t` with
+		// t.c's collation under any collation_connection.
+		case leftMeta.coercible && !rightMeta.coercible && rightMeta.charset != "":
+			cs, cl = rightMeta.charset, rightMeta.collation
+		case rightMeta.coercible && !leftMeta.coercible && leftMeta.charset != "":
+			cs, cl = leftMeta.charset, leftMeta.collation
+		default:
+			cs, cl = combineSetOpCollation(db, leftMeta.charset, leftMeta.collation, rightMeta.charset, rightMeta.collation)
+		}
 	}
 	return viewTargetMeta{
 		colType:   combinedType,
 		nullable:  nullable,
 		charset:   cs,
 		collation: cl,
+		coercible: leftMeta.coercible && rightMeta.coercible,
+		guessed:   leftMeta.guessed && rightMeta.guessed,
 	}, true
 }
 
@@ -438,7 +492,7 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 					}
 					if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 						if c, ok := c.followView(sv); ok {
-							if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, widenOptionalJoin); ok {
+							if meta, ok := resolveQueryTargetShape(c, origDB, sv.AnalyzedQuery, e.AttNum-1, widenOptionalJoin); ok {
 								return meta.nullable
 							}
 						}
@@ -930,9 +984,12 @@ func exprUsesOptionalJoin(expr AnalyzedExpr, optionalRT map[int]bool) bool {
 	return false
 }
 
-func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT map[int]bool, te *TargetEntryQ, widenOptionalJoin bool) (colType string, nullable bool, charset, collation string, ok bool) {
+// resolveTargetColumnMetadata resolves a target that names a column of a
+// table, a view or a derived table to what that column holds, a column of a
+// view or a derived table keeping whether its collation is coercible.
+func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT map[int]bool, te *TargetEntryQ, widenOptionalJoin bool) (viewTargetMeta, bool) {
 	if te == nil {
-		return "", false, "", "", false
+		return viewTargetMeta{}, false
 	}
 	opt := widenOptionalJoin && exprUsesOptionalJoin(te.Expr, optionalRT)
 	if te.ResOrigTable != "" && te.ResOrigCol != "" {
@@ -944,55 +1001,185 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 			if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
 				if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 					ci := viewColumnCollation(srcCol)
-					return srcCol.ColumnType, srcCol.Nullable || opt, ci.charset, ci.collation, true
+					return viewTargetMeta{colType: srcCol.ColumnType, nullable: srcCol.Nullable || opt, charset: ci.charset, collation: ci.collation}, true
 				}
 			}
 		}
 	}
 	ve, isVar := te.Expr.(*VarExprQ)
 	if !isVar || q == nil || ve.LevelsUp != 0 || ve.RangeIdx < 0 || ve.RangeIdx >= len(q.RangeTable) {
-		return "", false, "", "", false
+		return viewTargetMeta{}, false
 	}
 	rte := q.RangeTable[ve.RangeIdx]
 	switch rte.Kind {
 	case RTERelation:
 		if ve.AttNum < 1 || ve.AttNum > len(rte.ColNames) {
-			return "", false, "", "", false
+			return viewTargetMeta{}, false
 		}
 		origDB := db
 		if rte.DBName != "" && c != nil {
 			origDB = c.GetDatabase(rte.DBName)
 		}
 		if origDB == nil {
-			return "", false, "", "", false
+			return viewTargetMeta{}, false
 		}
 		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
 			if srcCol := tbl.GetColumn(rte.ColNames[ve.AttNum-1]); srcCol != nil {
 				ci := viewColumnCollation(srcCol)
-				return srcCol.ColumnType, srcCol.Nullable || opt, ci.charset, ci.collation, true
+				return viewTargetMeta{colType: srcCol.ColumnType, nullable: srcCol.Nullable || opt, charset: ci.charset, collation: ci.collation}, true
 			}
 		}
 		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
 			if sv.AnalyzedQuery != nil {
 				if c, ok := c.followView(sv); ok {
 					if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, ve.AttNum-1, widenOptionalJoin); ok {
-						return meta.colType, meta.nullable || opt, meta.charset, meta.collation, true
+						meta.nullable = meta.nullable || opt
+						meta.expr = nil
+						return meta, true
 					}
 				}
 			}
 			if ve.AttNum-1 < len(sv.ColumnMetadata) {
 				cm := sv.ColumnMetadata[ve.AttNum-1]
-				return resolvedTypeToColumnType(cm.Type), cm.Nullable || opt, cm.Charset, cm.Collation, true
+				return viewTargetMeta{colType: resolvedTypeToColumnType(cm.Type), nullable: cm.Nullable || opt, charset: cm.Charset, collation: cm.Collation}, true
 			}
 		}
 	case RTESubquery:
 		if rte.Subquery != nil {
 			if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, ve.AttNum-1, widenOptionalJoin); ok {
-				return meta.colType, meta.nullable || opt, meta.charset, meta.collation, true
+				meta.nullable = meta.nullable || opt
+				meta.expr = nil
+				return meta, true
 			}
 		}
 	}
-	return "", false, "", "", false
+	return viewTargetMeta{}, false
+}
+
+// viewColumnCollations resolves the collations of the columns of views and
+// derived tables, with their derivations, from their analyzed bodies as the
+// catalog holds them now: mysql:8.0.46 reads a view's source views and
+// tables as they are, after an ALTER VIEW or ALTER TABLE, not as they were
+// when the view was created. Each column is resolved once, so a chain of
+// views costs as many steps as it has views.
+type viewColumnCollations struct {
+	c    *Catalog
+	memo map[viewColumnKey]viewCollationInfo
+}
+
+type viewColumnKey struct {
+	q   *Query
+	idx int
+}
+
+func newViewColumnCollations(c *Catalog) *viewColumnCollations {
+	return &viewColumnCollations{c: c, memo: map[viewColumnKey]viewCollationInfo{}}
+}
+
+// column is the collation of q's idx-th column. A column being resolved
+// reads as none, so a view that comes to read itself ends.
+func (r *viewColumnCollations) column(db *Database, q *Query, idx int) viewCollationInfo {
+	if q == nil {
+		return viewCollationInfo{}
+	}
+	key := viewColumnKey{q: q, idx: idx}
+	if ci, ok := r.memo[key]; ok {
+		return ci
+	}
+	r.memo[key] = viewCollationInfo{}
+	var ci viewCollationInfo
+	if q.SetOp != SetOpNone {
+		if meta, ok := resolveQueryTargetMetaWith(r.c, db, q, idx, true, r); ok && meta.charset != "" && isStringColumnType(meta.colType) {
+			derivation := viewDerivationImplicit
+			if meta.coercible {
+				derivation = viewDerivationCoercible
+			}
+			ci = newViewCollation(meta.charset, meta.collation, derivation)
+		}
+	} else if te := nthNonJunkTarget(q, idx); te != nil {
+		ci = r.expr(db, q, te.Expr)
+	}
+	r.memo[key] = ci
+	return ci
+}
+
+// expr is the collation of a string expression of q and its derivation, by
+// the rules inferViewExprCollation applies to a view body's tree, for the
+// expressions that reach DatabaseMetadata through a view, a derived table or
+// a set operation: mysql:8.0.46 types w.c, over
+// `v AS SELECT CONCAT('a','b') AS c` and `w AS SELECT c FROM v`, with the
+// session's collation_connection, and keeps it coercible. It is unset where
+// they infer none.
+func (r *viewColumnCollations) expr(db *Database, q *Query, expr AnalyzedExpr) viewCollationInfo {
+	switch e := expr.(type) {
+	case *ConstExprQ:
+		if !e.IsString || e.IsNull {
+			return viewCollationInfo{}
+		}
+		if e.collation.valid {
+			return e.collation
+		}
+		if e.Introducer != "" && !isBinaryIntroducer(e.Introducer) {
+			return newViewCollation(strings.TrimPrefix(toLower(e.Introducer), "_"), "", viewDerivationCoercible)
+		}
+	case *VarExprQ:
+		return r.varCollation(db, q, e)
+	case *CollateExprQ:
+		return newViewCollation("", e.Collation, viewDerivationExplicit)
+	case *FuncCallExprQ:
+		if viewFuncReturnsNoCollation(e.Name) {
+			return viewCollationInfo{}
+		}
+		if ci, ok := viewFuncFixedCollation(e.Name); ok {
+			return ci
+		}
+		args := e.Args
+		if viewFuncTakesFirstArgCollation(e.Name) && len(args) > 1 {
+			args = args[:1]
+		}
+		args = args[min(viewFuncSelectorArgs(e.Name), len(args)):]
+		var out viewCollationInfo
+		for _, arg := range args {
+			agg, err := aggregateViewCollations(out, r.expr(db, q, arg), e.Name)
+			if err != nil {
+				return viewCollationInfo{}
+			}
+			out = agg
+		}
+		return out
+	}
+	return viewCollationInfo{}
+}
+
+// varCollation is the collation of the column of a table, a view or a
+// derived table that e reads.
+func (r *viewColumnCollations) varCollation(db *Database, q *Query, e *VarExprQ) viewCollationInfo {
+	if q == nil || e.LevelsUp != 0 || e.RangeIdx < 0 || e.RangeIdx >= len(q.RangeTable) {
+		return viewCollationInfo{}
+	}
+	rte := q.RangeTable[e.RangeIdx]
+	switch rte.Kind {
+	case RTERelation:
+		if e.AttNum < 1 || e.AttNum > len(rte.ColNames) {
+			return viewCollationInfo{}
+		}
+		origDB := db
+		if rte.DBName != "" && r.c != nil {
+			origDB = r.c.GetDatabase(rte.DBName)
+		}
+		if origDB == nil {
+			return viewCollationInfo{}
+		}
+		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+			return viewColumnCollation(tbl.GetColumn(rte.ColNames[e.AttNum-1]))
+		}
+		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
+			return r.column(origDB, sv.AnalyzedQuery, e.AttNum-1)
+		}
+	case RTESubquery:
+		return r.column(db, rte.Subquery, e.AttNum-1)
+	}
+	return viewCollationInfo{}
 }
 
 func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) string {
@@ -1013,7 +1200,7 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 			}
 			if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 				if c, ok := c.followView(sv); ok {
-					if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, true); ok && meta.colType != "" {
+					if meta, ok := resolveQueryTargetShape(c, origDB, sv.AnalyzedQuery, e.AttNum-1, true); ok && meta.colType != "" {
 						return meta.colType
 					}
 				}
@@ -1021,7 +1208,7 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 		}
 	}
 	if rte.Kind == RTESubquery && rte.Subquery != nil {
-		if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, e.AttNum-1, true); ok && meta.colType != "" {
+		if meta, ok := resolveQueryTargetShape(c, db, rte.Subquery, e.AttNum-1, true); ok && meta.colType != "" {
 			return meta.colType
 		}
 	}
@@ -1602,7 +1789,7 @@ func resolveSubLinkColumnType(c *Catalog, db *Database, s *SubLinkExprQ) string 
 		if s.Subquery == nil {
 			return ""
 		}
-		if meta, ok := resolveQueryTargetMeta(c, db, s.Subquery, 0, true); ok && meta.colType != "" {
+		if meta, ok := resolveQueryTargetShape(c, db, s.Subquery, 0, true); ok && meta.colType != "" {
 			return normalizeScalarSubqueryColumnType(meta.colType)
 		}
 	case SubLinkExists, SubLinkIn, SubLinkAny, SubLinkAll:

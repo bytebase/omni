@@ -71,7 +71,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 			return err
 		}
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames())
+	columnMetadata, err := inferViewColumnMetadata(c, stmt.Select, viewCols, db, analyzedQuery)
 	if err != nil {
 		return err
 	}
@@ -972,7 +972,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	if err := checkDuplicateViewColumns(viewCols); err != nil {
 		return err
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames())
+	columnMetadata, err := inferViewColumnMetadata(c, stmt.Select, viewCols, db, analyzedQuery)
 	if err != nil {
 		return err
 	}
@@ -1005,15 +1005,39 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 }
 
 type viewRelationInfo struct {
-	table    *Table
+	table *Table
+	// view is a view the query reads in place of a table. Only the
+	// collations of its columns are read.
+	view     *View
 	optional bool
 }
 
-// viewRelations is the base tables a view's select list reads, by the name
-// the query gives each, compared as the query compares them.
+// columnCollation returns the collation of the relation's column of a name,
+// a view's as its body gives it now.
+func (r viewRelationInfo) columnCollation(cols *viewColumnCollations, name string) viewCollationInfo {
+	if r.table != nil {
+		return viewColumnCollation(r.table.GetColumn(name))
+	}
+	for i, col := range r.view.ColumnMetadata {
+		if strings.EqualFold(col.Name, name) {
+			return cols.column(r.view.Database, r.view.AnalyzedQuery, i)
+		}
+	}
+	return viewCollationInfo{}
+}
+
+// viewRelations is the base tables and views a view's select list reads, by
+// the name the query gives each, compared as the query compares them.
 type viewRelations struct {
-	names  queryNames
-	byName map[string]viewRelationInfo
+	// catalog holds the databases a qualified name reads its relation from.
+	catalog *Catalog
+	names   queryNames
+	byName  map[string]viewRelationInfo
+	// literal is the collation of a string literal written without a
+	// character set introducer.
+	literal viewCollationInfo
+	// collations resolves the collations of the views the query reads.
+	collations *viewColumnCollations
 }
 
 // get returns the relation a select list's qualifier names.
@@ -1027,6 +1051,9 @@ type viewCollationDerivation int
 const (
 	viewDerivationExplicit viewCollationDerivation = iota
 	viewDerivationImplicit
+	// viewDerivationSysconst is a system constant's, such as USER()'s:
+	// weaker than a column's, stronger than a literal's.
+	viewDerivationSysconst
 	viewDerivationCoercible
 )
 
@@ -1037,7 +1064,10 @@ type viewCollationInfo struct {
 	valid      bool
 }
 
-func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Database, names queryNames) ([]ViewColumn, error) {
+// inferViewColumnMetadata infers the nullability and collations of the
+// columns of a view body that db holds, in c's session. analyzed is the body
+// analyzed, or nil: a column it types as a number or a time has no collation.
+func inferViewColumnMetadata(c *Catalog, sel *nodes.SelectStmt, columns []string, db *Database, analyzed *Query) ([]ViewColumn, error) {
 	cols := make([]ViewColumn, len(columns))
 	for i, name := range columns {
 		cols[i].Name = name
@@ -1045,7 +1075,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 	if sel == nil {
 		return cols, nil
 	}
-	relations := viewRelations{names: names, byName: map[string]viewRelationInfo{}}
+	relations := viewRelations{catalog: c, names: c.queryNames(), byName: map[string]viewRelationInfo{}, literal: c.literalCollation(), collations: newViewColumnCollations(c)}
 	for _, from := range sel.From {
 		collectViewRelations(from, db, false, relations)
 	}
@@ -1060,7 +1090,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 		cols[i].Nullable = inferViewExprNullable(rt.Val, relations)
 		if ci, err := inferViewExprCollation(rt.Val, relations); err != nil {
 			return nil, err
-		} else if ci.valid {
+		} else if ci.valid && !isNonStringViewColumn(c, db, analyzed, i) {
 			cols[i].Charset = ci.charset
 			cols[i].Collation = ci.collation
 		}
@@ -1074,18 +1104,24 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out viewRelations) {
 	switch n := te.(type) {
 	case *nodes.TableRef:
+		if n.Schema != "" {
+			db = out.catalog.GetDatabase(n.Schema)
+		}
 		if db == nil {
 			return
 		}
-		tbl := db.GetTable(n.Name)
-		if tbl == nil {
-			return
+		rel := viewRelationInfo{table: db.GetTable(n.Name), optional: optional}
+		if rel.table == nil {
+			rel.view = db.Views[db.relationKey(n.Name)]
+			if rel.view == nil {
+				return
+			}
 		}
 		key := n.Name
 		if n.Alias != "" {
 			key = n.Alias
 		}
-		out.byName[out.names.key(key)] = viewRelationInfo{table: tbl, optional: optional}
+		out.byName[out.names.key(key)] = rel
 	case *nodes.JoinClause:
 		leftOptional := optional
 		rightOptional := optional
@@ -1216,7 +1252,7 @@ func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations viewRelations) bo
 		return true
 	}
 	if cr.Table != "" {
-		if rel, ok := relations.get(cr.Table); ok {
+		if rel, ok := relations.get(cr.Table); ok && rel.table != nil {
 			if col := rel.table.GetColumn(cr.Column); col != nil {
 				return rel.optional || col.Nullable
 			}
@@ -1226,6 +1262,9 @@ func inferViewColumnRefNullable(cr *nodes.ColumnRef, relations viewRelations) bo
 	found := false
 	nullable := true
 	for _, rel := range relations.byName {
+		if rel.table == nil {
+			continue
+		}
 		col := rel.table.GetColumn(cr.Column)
 		if col == nil {
 			continue
@@ -1272,7 +1311,16 @@ func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewC
 	case *nodes.ColumnRef:
 		return inferViewColumnRefCollation(e, relations), nil
 	case *nodes.StringLit:
+		if e.National {
+			return nationalLiteralCollation(), nil
+		}
 		charset := normalizeCharsetName(strings.TrimPrefix(toLower(e.Charset), "_"))
+		if charset == "" && relations.literal.valid {
+			return relations.literal, nil
+		}
+		if charset == "" && relations.catalog != nil && relations.catalog.installingSyncedView {
+			return viewCollationInfo{}, nil
+		}
 		if charset == "" {
 			charset = "utf8mb4"
 		}
@@ -1300,7 +1348,19 @@ func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewC
 	case *nodes.BinaryExpr:
 		return inferViewBinaryCollation(e, relations)
 	case *nodes.UnaryExpr:
-		return inferViewExprCollation(e.Operand, relations)
+		child, err := inferViewExprCollation(e.Operand, relations)
+		if err != nil {
+			return viewCollationInfo{}, err
+		}
+		// -x, ~x and NOT x are numbers and BINARY x a binary string, none
+		// with a collation: mysql:8.0.46 accepts -c = '1' COLLATE
+		// utf8mb4_general_ci over a utf8mb4_bin c, and types BINARY c
+		// varbinary with no collation.
+		switch e.Op {
+		case nodes.UnaryMinus, nodes.UnaryBitNot, nodes.UnaryNot, nodes.UnaryBinary:
+			return viewCollationInfo{}, nil
+		}
+		return child, nil
 	default:
 		return viewCollationInfo{}, nil
 	}
@@ -1331,17 +1391,37 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 			out = agg
 		}
 		return out, nil
-	case "repeat", "lpad", "rpad":
-		if len(fn.Args) == 0 {
-			return viewCollationInfo{}, nil
-		}
-		return inferViewExprCollation(fn.Args[0], relations)
-	default:
-		var out viewCollationInfo
-		for _, arg := range fn.Args {
+	case "repeat", "lpad", "rpad", "substring", "substr", "mid", "left", "right", "substring_index", "insert", "replace":
+		// These take the collation of the string they work on, and convert
+		// their other arguments to it: mysql:8.0.46 types SUBSTRING(c, '1'
+		// COLLATE utf8mb4_general_ci) and REPLACE(c, 'b' COLLATE
+		// utf8mb4_general_ci, 'z') with a utf8mb4_bin c's collation.
+		var first viewCollationInfo
+		for i, arg := range fn.Args {
 			ci, err := inferViewExprCollation(arg, relations)
 			if err != nil {
 				return viewCollationInfo{}, err
+			}
+			if i == 0 {
+				first = ci
+			}
+		}
+		return first, nil
+	default:
+		var out viewCollationInfo
+		selectors := viewFuncSelectorArgs(name)
+		// A function that reads its arguments as numbers compares none of
+		// their collations: mysql:8.0.46 accepts MOD(c, '2' COLLATE
+		// utf8mb4_general_ci) over a utf8mb4_bin c, and LOCATE, INSTR and
+		// FIELD alike, but refuses STRCMP, FIND_IN_SET and REGEXP_LIKE.
+		numeric := viewFuncReturnsNoCollation(name) && !viewFuncComparesStrings(name)
+		for i, arg := range fn.Args {
+			ci, err := inferViewExprCollation(arg, relations)
+			if err != nil {
+				return viewCollationInfo{}, err
+			}
+			if i < selectors || numeric {
+				continue
 			}
 			agg, err := aggregateViewCollations(out, ci, name)
 			if err != nil {
@@ -1349,8 +1429,90 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 			}
 			out = agg
 		}
+		if viewFuncReturnsNoCollation(name) {
+			return viewCollationInfo{}, nil
+		}
+		if ci, ok := viewFuncFixedCollation(name); ok {
+			return ci, nil
+		}
 		return out, nil
 	}
+}
+
+// viewFuncTakesFirstArgCollation reports whether a string function takes the
+// collation of its first argument, the string it works on, whatever its
+// others have.
+func viewFuncTakesFirstArgCollation(name string) bool {
+	switch strings.ToLower(name) {
+	case "repeat", "lpad", "rpad", "substring", "substr", "mid", "left", "right", "substring_index", "insert", "replace":
+		return true
+	}
+	return false
+}
+
+// viewFuncComparesStrings reports whether a function that returns a number
+// compares its string arguments, and so needs their collations to agree.
+func viewFuncComparesStrings(name string) bool {
+	switch strings.ToLower(name) {
+	case "strcmp", "find_in_set", "regexp_instr", "regexp_like":
+		return true
+	}
+	return false
+}
+
+// viewFuncSelectorArgs is how many leading arguments of a function choose its
+// result rather than make it, and give it no collation: IF's condition, ELT's
+// index and MAKE_SET's bits. mysql:8.0.46 types IF(c, 'a', 'b') with the
+// literals' collation over an explicitly utf8mb4_bin c.
+func viewFuncSelectorArgs(name string) int {
+	switch strings.ToLower(name) {
+	case "if", "elt", "make_set":
+		return 1
+	}
+	return 0
+}
+
+// viewFuncFixedCollation is the collation of a function whose string result
+// takes none from its arguments: mysql:8.0.46 types CHARSET(c), COLLATION(c),
+// USER(), DATABASE() and VERSION() utf8mb3_general_ci whatever c is, CHARSET
+// and COLLATION coercible and the others a system constant's.
+func viewFuncFixedCollation(name string) (viewCollationInfo, bool) {
+	switch strings.ToLower(name) {
+	case "charset", "collation":
+		return newViewCollation("utf8mb3", "utf8mb3_general_ci", viewDerivationCoercible), true
+	case "user", "current_user", "session_user", "system_user", "database", "schema", "version":
+		return newViewCollation("utf8mb3", "utf8mb3_general_ci", viewDerivationSysconst), true
+	}
+	return viewCollationInfo{}, false
+}
+
+// viewFuncReturnsNoCollation reports whether a function returns a number or
+// a time, which carries no collation whatever its arguments carry:
+// mysql:8.0.46 creates a view comparing LENGTH(c) = '1' COLLATE
+// utf8mb4_general_ci over a column explicitly utf8mb4_bin, and HAVING
+// COUNT(c) likewise.
+func viewFuncReturnsNoCollation(name string) bool {
+	switch strings.ToLower(name) {
+	case "ascii", "ord", "crc32", "bit_count", "sign", "field", "find_in_set", "strcmp", "interval",
+		"inet_aton", "is_ipv4", "is_ipv6", "is_ipv4_compat", "is_ipv4_mapped", "is_uuid", "isnull",
+		"json_contains", "json_contains_path", "json_overlaps", "regexp_instr", "regexp_like",
+		"weekofyear", "microsecond", "to_days", "to_seconds", "period_add", "period_diff", "time_to_sec",
+		"std", "stddev", "stddev_pop", "stddev_samp", "variance", "var_pop", "var_samp",
+		"pow", "power", "sqrt", "exp", "ln", "log", "log2", "log10", "sin", "cos", "tan", "cot",
+		"asin", "acos", "atan", "atan2", "degrees", "radians", "pi", "unix_timestamp":
+		return true
+	}
+	rt := functionReturnType(name, nil)
+	if rt == nil {
+		return false
+	}
+	switch rt.BaseType {
+	case BaseTypeTinyInt, BaseTypeTinyIntBool, BaseTypeSmallInt, BaseTypeMediumInt, BaseTypeInt, BaseTypeBigInt,
+		BaseTypeDecimal, BaseTypeFloat, BaseTypeDouble, BaseTypeBit,
+		BaseTypeDate, BaseTypeDateTime, BaseTypeTimestamp, BaseTypeTime, BaseTypeYear:
+		return true
+	}
+	return false
 }
 
 func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations viewRelations) (viewCollationInfo, error) {
@@ -1369,6 +1531,22 @@ func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations viewRelations) (
 		}
 		return viewCollationInfo{}, nil
 	}
+	switch expr.Op {
+	// Arithmetic, bit and logical operators read their operands as numbers:
+	// they compare no collations and give their result none. mysql:8.0.46
+	// accepts (c + 0) = '1' COLLATE utf8mb4_general_ci and c - 'a' COLLATE
+	// utf8mb4_general_ci over a utf8mb4_bin c.
+	case nodes.BinOpAdd, nodes.BinOpSub, nodes.BinOpMul, nodes.BinOpDiv, nodes.BinOpMod, nodes.BinOpDivInt,
+		nodes.BinOpBitAnd, nodes.BinOpBitOr, nodes.BinOpBitXor, nodes.BinOpShiftLeft, nodes.BinOpShiftRight,
+		nodes.BinOpAnd, nodes.BinOpOr, nodes.BinOpXor:
+		return viewCollationInfo{}, nil
+	// These compare their operands' collations, and their result is a number.
+	case nodes.BinOpRegexp, nodes.BinOpSoundsLike:
+		if _, err := aggregateViewCollations(left, right, op); err != nil {
+			return viewCollationInfo{}, err
+		}
+		return viewCollationInfo{}, nil
+	}
 	return aggregateViewCollations(left, right, op)
 }
 
@@ -1378,14 +1556,14 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 	}
 	if cr.Table != "" {
 		if rel, ok := relations.get(cr.Table); ok {
-			return viewColumnCollation(rel.table.GetColumn(cr.Column))
+			return rel.columnCollation(relations.collations, cr.Column)
 		}
 		return viewCollationInfo{}
 	}
 	var out viewCollationInfo
 	found := false
 	for _, rel := range relations.byName {
-		ci := viewColumnCollation(rel.table.GetColumn(cr.Column))
+		ci := rel.columnCollation(relations.collations, cr.Column)
 		if !ci.valid {
 			continue
 		}
@@ -1396,6 +1574,47 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 		out = ci
 	}
 	return out
+}
+
+// isNonStringViewColumn reports whether the analyzed view body types its i-th
+// column as a number, a time or a binary string, which has no collation
+// whatever its operands have: mysql:8.0.46 reports none for
+// LENGTH('x' COLLATE utf8mb4_bin) or BINARY c, and a view over the first
+// compares the column as a number.
+func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) bool {
+	if analyzed == nil {
+		return false
+	}
+	meta, ok := resolveQueryTargetShape(c, db, analyzed, i, true)
+	if !ok {
+		return false
+	}
+	switch parseSetOpColType(meta.colType).cat {
+	case "int", "float", "double", "decimal", "date", "time", "datetime", "timestamp", "year", "bit", "binary", "blob":
+		return true
+	}
+	return false
+}
+
+// nationalLiteralCollation is the collation of N'...': utf8mb3's default,
+// coercible, whatever the session's collation_connection, as mysql:8.0.46
+// types N'x' under SET NAMES latin1.
+func nationalLiteralCollation() viewCollationInfo {
+	return newViewCollation("utf8mb3", "", viewDerivationCoercible)
+}
+
+// literalCollation is the collation a string literal without a character set
+// introducer takes: the session's collation_connection, as mysql:8.0.46 types
+// `SELECT 'x'` under SET NAMES utf8mb4 COLLATE utf8mb4_general_ci.
+//
+// A synced view's literal takes none: ViewMetadata does not hold the session
+// that created the view, so its columns keep the collations the snapshot
+// reports rather than ones taken from the session loading it.
+func (c *Catalog) literalCollation() viewCollationInfo {
+	if c.installingSyncedView {
+		return viewCollationInfo{}
+	}
+	return newViewCollation(c.effectiveConnCharset(), c.effectiveSessionCollationConn(), viewDerivationCoercible)
 }
 
 func viewColumnCollation(col *Column) viewCollationInfo {
@@ -1433,6 +1652,11 @@ func aggregateViewCollations(left, right viewCollationInfo, op string) (viewColl
 		return left, nil
 	}
 	if strings.EqualFold(left.collation, right.collation) {
+		// The stronger derivation stays: CONCAT('x', c) over a column of the
+		// literal's collation is implicit, as DTCollation::aggregate keeps it.
+		if right.derivation < left.derivation {
+			return right, nil
+		}
 		return left, nil
 	}
 	if left.derivation == viewDerivationExplicit && right.derivation == viewDerivationExplicit {
@@ -1495,16 +1719,31 @@ func isCharsetSuperset(charset, other string) bool {
 	if charset == other {
 		return true
 	}
+	// A Unicode character set holds every other one, and utf8mb4 holds
+	// utf8mb3, as left_is_superset (sql/item.cc) converts two operands of one
+	// derivation: mysql:8.0.46 types CONCAT(N'x', 'y') under SET NAMES latin1
+	// as utf8mb3, and CONCAT(_utf8mb4'x', 'y') under SET NAMES greek as
+	// utf8mb4.
 	switch charset {
 	case "utf8mb4":
-		return other == "latin1" || other == "ascii" || other == "utf8mb3" || other == "utf8"
-	case "utf8mb3":
-		return other == "ascii"
+		return other == "utf8mb3" || other == "utf8" || !isUnicodeCharset(other)
+	case "utf8mb3", "utf8":
+		return !isUnicodeCharset(other)
 	case "latin1":
 		return other == "ascii"
 	default:
 		return false
 	}
+}
+
+// isUnicodeCharset reports whether a character set is one of MySQL's Unicode
+// sets (MY_CS_UNICODE).
+func isUnicodeCharset(charset string) bool {
+	switch normalizeCharsetName(charset) {
+	case "utf8mb4", "utf8mb3", "utf8", "ucs2", "utf16", "utf16le", "utf32":
+		return true
+	}
+	return false
 }
 
 func errIllegalMixCollations(left, right viewCollationInfo, op string) error {
@@ -1523,6 +1762,8 @@ func viewDerivationName(derivation viewCollationDerivation) string {
 		return "EXPLICIT"
 	case viewDerivationImplicit:
 		return "IMPLICIT"
+	case viewDerivationSysconst:
+		return "SYSCONST"
 	case viewDerivationCoercible:
 		return "COERCIBLE"
 	default:

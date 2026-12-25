@@ -2,9 +2,12 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/bytebase/omni/enginetest/cputime"
 	"github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -1860,6 +1863,510 @@ func TestDatabaseMetadataCollateViewColumns(t *testing.T) {
 	require.Equal(t, "varchar(8)", cols[1].Type)
 	require.True(t, cols[1].Nullable)
 	require.Equal(t, "utf8mb4_bin", cols[1].Collation)
+}
+
+// TestDatabaseMetadataLiteralViewColumnsTakeConnectionCollation pins a view
+// column of a string literal as mysql:8.0.46's information_schema.COLUMNS
+// reports it: the literal takes the collation_connection of the session that
+// created the view, through a derived table and a UNION too, and an
+// introducer keeps its own character set.
+func TestDatabaseMetadataLiteralViewColumnsTakeConnectionCollation(t *testing.T) {
+	c := New()
+	_, err := c.Exec(`
+		CREATE DATABASE app;
+		USE app;
+		CREATE TABLE t (a VARCHAR(5) CHARACTER SET latin1);
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v1 AS SELECT 'x' AS c, _latin1'y' AS d, CONCAT('a','b') AS e, a FROM t;
+		CREATE VIEW v1u AS SELECT 'x' AS c UNION SELECT 'yy';
+		CREATE VIEW v1d AS SELECT c FROM (SELECT 'x' AS c) d;
+		SET NAMES utf8mb4;
+		CREATE VIEW v2 AS SELECT 'x' AS c;
+		SET NAMES latin1;
+		CREATE VIEW v3 AS SELECT 'x' AS c;
+	`, &ExecOptions{ContinueOnError: false})
+	require.NoError(t, err)
+
+	want := map[string]string{
+		"v1.c":  "utf8mb4 utf8mb4_general_ci",
+		"v1.d":  "latin1 latin1_swedish_ci",
+		"v1.e":  "utf8mb4 utf8mb4_general_ci",
+		"v1.a":  "latin1 latin1_swedish_ci",
+		"v1u.c": "utf8mb4 utf8mb4_general_ci",
+		"v1d.c": "utf8mb4 utf8mb4_general_ci",
+		"v2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"v3.c":  "latin1 latin1_swedish_ci",
+	}
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("app").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	require.Equal(t, want, got)
+
+	// The view's own column metadata leaves a UNION's and a derived
+	// table's columns unset.
+	for _, name := range []string{"v1", "v2", "v3"} {
+		for _, col := range c.GetDatabase("app").Views[name].ColumnMetadata {
+			require.Equal(t, want[name+"."+col.Name], col.Charset+" "+col.Collation, "%s.%s", name, col.Name)
+		}
+	}
+}
+
+// TestDatabaseMetadataViewOverViewColumnCollation pins, as mysql:8.0.46
+// reports them, a view's column over another view's: it takes the column's
+// collation over a literal's, and a column the other view made of a literal
+// stays coercible, so comparing it to a table's column is no illegal mix.
+func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
+	c := New()
+	_, err := c.Exec(`
+		CREATE DATABASE app;
+		USE app;
+		CREATE TABLE t (c VARCHAR(5));
+		CREATE VIEW v0 AS SELECT c FROM t;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v0l AS SELECT 'x' AS c;
+		CREATE ALGORITHM=TEMPTABLE VIEW v0t AS SELECT 'x' AS c;
+		CREATE VIEW v1 AS SELECT CONCAT(c, 'x') AS k FROM v0;
+		CREATE VIEW v2 AS SELECT v0l.c AS k FROM v0l JOIN t WHERE v0l.c = t.c;
+		CREATE VIEW v3 AS SELECT v0t.c AS k FROM v0t JOIN t WHERE v0t.c = t.c;
+	`, &ExecOptions{ContinueOnError: false})
+	require.NoError(t, err)
+
+	want := map[string]string{
+		"t.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"v0.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"v0l.c": "utf8mb4 utf8mb4_general_ci",
+		"v0t.c": "utf8mb4 utf8mb4_general_ci",
+		"v1.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"v2.k":  "utf8mb4 utf8mb4_general_ci",
+		"v3.k":  "utf8mb4 utf8mb4_general_ci",
+	}
+	got := map[string]string{}
+	schema := c.DatabaseMetadata("app").GetSchemas()[0]
+	for _, tbl := range schema.GetTables() {
+		for _, col := range tbl.GetColumns() {
+			got[tbl.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	for _, v := range schema.GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	require.Equal(t, want, got)
+}
+
+// TestDatabaseMetadataViewCollationAcrossRelations pins, as mysql:8.0.46
+// reports them: a view read by its database's name is that database's view;
+// a view's numeric column has no collation, and carries none into a
+// comparison, nor does a numeric function's result in a predicate; in a UNION
+// a table's column, implicit, outweighs a coercible literal, read directly or
+// through a view or a derived table; a string function over literals keeps
+// the session's collation through a view or a derived table; a string
+// function over a column of its literal's collation is implicit, as the
+// column is; arithmetic, bit and logical operators and BINARY carry no
+// collation into a comparison; a view over a UNION's column reads the
+// collation the UNION combines; and CHARSET(), COLLATION(), USER(),
+// DATABASE() and VERSION() return utf8mb3_general_ci whatever their
+// arguments, USER() and the like as system constants; IF's condition,
+// ELT's index and MAKE_SET's bits give the result no collation; and a
+// numeric function compares its arguments' collations only where it compares
+// strings, as STRCMP does and MOD does not; and SUBSTRING, LEFT, REPLACE and
+// the like take the collation of the string they work on, where CONCAT
+// refuses two explicit ones.
+func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE DATABASE a;
+		CREATE DATABASE b;
+		CREATE VIEW a.v AS SELECT 'x' COLLATE utf8mb4_bin AS c;
+		CREATE VIEW b.v AS SELECT 'x' COLLATE utf8mb4_general_ci AS c;
+		USE a;
+		CREATE VIEW w1 AS SELECT c FROM b.v WHERE b.v.c = 'x' COLLATE utf8mb4_general_ci;
+		CREATE VIEW w1c AS SELECT CONCAT(c, 'y') AS k FROM b.v;
+		CREATE VIEW n1 AS SELECT LENGTH('x' COLLATE utf8mb4_bin) AS n;
+		CREATE VIEW n2 AS SELECT n FROM n1 WHERE n = '1' COLLATE utf8mb4_general_ci;
+		CREATE TABLE t (c VARCHAR(5));
+		CREATE VIEW dv AS SELECT CONCAT('x', c) AS k, CONCAT(c, 'x') AS k2, CONCAT('x', 'y') AS k3 FROM t;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW dw AS SELECT k FROM dv WHERE k = 'y';
+		CREATE VIEW dw2 AS SELECT k2 FROM dv WHERE k2 = 'y';
+		CREATE VIEW dw4 AS SELECT CONCAT(k, 'z') AS m FROM dv;
+		CREATE VIEW u1 AS SELECT 'x' AS c UNION SELECT c FROM t;
+		CREATE VIEW u2 AS SELECT c FROM t UNION SELECT 'x';
+		CREATE VIEW u3 AS SELECT 'x' AS c UNION SELECT 'y';
+		CREATE VIEW lv AS SELECT 'x' AS c;
+		CREATE ALGORITHM=TEMPTABLE VIEW lvt AS SELECT 'x' AS c;
+		CREATE VIEW ua1 AS SELECT c FROM lv UNION SELECT c FROM t;
+		CREATE VIEW ua2 AS SELECT c FROM t UNION SELECT c FROM lv;
+		CREATE VIEW ua3 AS SELECT c FROM lvt UNION SELECT c FROM t;
+		CREATE VIEW ua4 AS SELECT c FROM (SELECT 'x' AS c) d UNION SELECT c FROM t;
+		CREATE VIEW ua6 AS SELECT c FROM lv WHERE c = (SELECT c FROM t LIMIT 1);
+		CREATE VIEW ua7 AS SELECT CONCAT(lv.c, t.c) AS k FROM lv, t;
+		CREATE VIEW vb AS SELECT CONCAT('a','b') AS c, UPPER('a') AS u, CONCAT('a', t.c) AS m, LOWER(t.c) AS l FROM t;
+		CREATE VIEW wb AS SELECT c, u, m, l FROM vb;
+		CREATE VIEW wb2 AS SELECT c FROM (SELECT CONCAT('a','b') AS c) d;
+		CREATE VIEW wb3 AS SELECT c FROM vb UNION SELECT c FROM t;
+		CREATE VIEW wc1 AS SELECT 1 AS n FROM v WHERE LENGTH(v.c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc2 AS SELECT 1 AS n FROM v WHERE CHAR_LENGTH(c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc3 AS SELECT 1 AS n FROM v WHERE LOCATE('x', c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc5 AS SELECT 1 AS n FROM v WHERE CONCAT(LENGTH(c), 'a') = 'X' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc7 AS SELECT 1 AS n FROM v HAVING COUNT(c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc8 AS SELECT LENGTH(c) AS n, ASCII(c) AS a, STRCMP(c, 'x') AS s FROM v;
+		CREATE VIEW wc9 AS SELECT 1 AS n FROM v WHERE (c = 'x') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no1 AS SELECT 1 AS n FROM v WHERE (v.c + 0) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no2 AS SELECT 1 AS n FROM v WHERE -c = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no3 AS SELECT 1 AS n FROM v WHERE ~c = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no4 AS SELECT 1 AS n FROM v WHERE c * 1 = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no5 AS SELECT 1 AS n FROM v WHERE c DIV 1 = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no6 AS SELECT 1 AS n FROM v WHERE (c | 0) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no7 AS SELECT 1 AS n FROM v WHERE (NOT c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no8 AS SELECT 1 AS n FROM v WHERE (c XOR 1) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no9 AS SELECT 1 AS n FROM v WHERE (c REGEXP 'x') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no10 AS SELECT 1 AS n FROM v WHERE (c AND 1) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no11 AS SELECT 1 AS n FROM v WHERE (c || 'a') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no12 AS SELECT 1 AS n FROM v WHERE (c % 2) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no13 AS SELECT 1 AS n FROM v WHERE (c << 1) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no14 AS SELECT 1 AS n FROM v WHERE (c SOUNDS LIKE 'x') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no15 AS SELECT 1 AS n FROM v WHERE (c - 'a' COLLATE utf8mb4_general_ci) = 1;
+		CREATE VIEW no16 AS SELECT 1 AS n FROM v WHERE (BINARY c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW nb1 AS SELECT BINARY c AS b, CONCAT(BINARY c, 'x') AS k FROM v;
+		CREATE VIEW nb2 AS SELECT BINARY t.c AS b FROM t;
+		CREATE VIEW nu2 AS SELECT CONCAT(c, 'y') AS k FROM u1;
+		CREATE VIEW nu3 AS SELECT k FROM nu2 WHERE k = 'z';
+		CREATE TABLE tl (l VARCHAR(5) CHARACTER SET latin1);
+		CREATE VIEW f1 AS SELECT CHARSET(c) AS cs, COLLATION(c) AS co, USER() AS us, CURRENT_USER() AS cu, DATABASE() AS db, VERSION() AS ve FROM v;
+		CREATE VIEW f2 AS SELECT CONCAT(CHARSET(v.c), 'x') AS k1, CONCAT(DATABASE(), t.c) AS k2, CONCAT(USER(), tl.l) AS k3, CONCAT(DATABASE(), _latin1'x') AS k4, CONCAT(DATABASE(), 'x') AS k5 FROM v, t, tl;
+		CREATE VIEW p1 AS SELECT 1 AS n FROM v WHERE CHARSET(c) = 'utf8mb4' COLLATE utf8mb4_general_ci;
+		CREATE VIEW p2 AS SELECT 1 AS n FROM v WHERE COLLATION(c) = 'x' COLLATE utf8mb4_general_ci;
+		CREATE VIEW p3 AS SELECT 1 AS n FROM v WHERE USER() = 'x' COLLATE utf8mb4_bin;
+		CREATE VIEW p4 AS SELECT 1 AS n FROM v WHERE DATABASE() = c;
+		CREATE VIEW p5 AS SELECT 1 AS n FROM tl WHERE DATABASE() = tl.l;
+		CREATE VIEW p6 AS SELECT 1 AS n FROM v WHERE CHARSET(c) = c;
+		CREATE VIEW p7 AS SELECT 1 AS n FROM t, tl WHERE CHARSET(t.c) = tl.l;
+		CREATE VIEW vs AS SELECT '1' COLLATE utf8mb4_bin AS c;
+		CREATE VIEW ws AS SELECT IF(c, 'a', 'b') AS k, ELT(c, 'a', 'b') AS e, MAKE_SET(c, 'a', 'b') AS m, IF(c = 'x', c, 'b') AS k2 FROM vs;
+		CREATE VIEW us AS SELECT k, e, m, k2 FROM ws;
+		CREATE VIEW ps1 AS SELECT 1 AS n FROM vs WHERE IF(c, 'a', 'b') = 'a' COLLATE utf8mb4_general_ci;
+		CREATE VIEW ps2 AS SELECT 1 AS n FROM ws WHERE k = 'a' COLLATE utf8mb4_general_ci;
+		CREATE VIEW ps3 AS SELECT 1 AS n FROM vs WHERE ELT(c, 'a', 'b') = 'a' COLLATE utf8mb4_general_ci;
+		CREATE VIEW nm1 AS SELECT MOD(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm2 AS SELECT ROUND(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm3 AS SELECT POW(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm4 AS SELECT TRUNCATE(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm5 AS SELECT ATAN2(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm6 AS SELECT LOG(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm7 AS SELECT TIMESTAMPDIFF(DAY, c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm8 AS SELECT DATEDIFF(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm9 AS SELECT PERIOD_DIFF(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm11 AS SELECT SUM(c) + AVG('2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm12 AS SELECT INTERVAL(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm13 AS SELECT LOCATE(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm14 AS SELECT INSTR(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm15 AS SELECT FIELD(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm16 AS SELECT JSON_CONTAINS('[1]', c, '$') AS n FROM vs;
+		CREATE VIEW fa1 AS SELECT SUBSTRING(c, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa2 AS SELECT LEFT(c, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa3 AS SELECT RIGHT(c, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa4 AS SELECT MID(c, 1, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa5 AS SELECT SUBSTRING_INDEX(c, 'b', '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa6 AS SELECT INSERT(c, '1' COLLATE utf8mb4_general_ci, 1, 'z') AS s FROM v;
+		CREATE VIEW fa7 AS SELECT REPEAT(c, '2' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa8 AS SELECT LPAD(c, '5' COLLATE utf8mb4_general_ci, 'x') AS s FROM v;
+		CREATE VIEW fa9 AS SELECT LPAD(c, 5, 'x' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa10 AS SELECT INSERT(c, 1, 1, 'z' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa11 AS SELECT SUBSTRING_INDEX(c, 'b' COLLATE utf8mb4_general_ci, 1) AS s FROM v;
+		CREATE VIEW fa12 AS SELECT REPLACE(c, 'b' COLLATE utf8mb4_general_ci, 'z') AS s FROM v;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	for _, sql := range []string{
+		"CREATE VIEW w1b AS SELECT c FROM b.v WHERE c = 'x' COLLATE utf8mb4_bin",
+		"CREATE VIEW wc4 AS SELECT 1 AS n FROM v WHERE UPPER(c) = 'X' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW ne1 AS SELECT 1 AS n FROM v WHERE CONCAT(c, 'a') = '1' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW dw3 AS SELECT k3 FROM dv WHERE k3 = 'y'",
+		"CREATE VIEW ps4 AS SELECT 1 AS n FROM vs WHERE IF(c, c, 'b') = 'a' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW fe1 AS SELECT CONCAT(c, 'b' COLLATE utf8mb4_general_ci) AS s FROM v",
+		"CREATE VIEW fe2 AS SELECT CONCAT('a' COLLATE utf8mb4_bin, 'b' COLLATE utf8mb4_general_ci) AS s",
+		"CREATE VIEW ns1 AS SELECT STRCMP(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+		"CREATE VIEW ns2 AS SELECT FIND_IN_SET(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+		"CREATE VIEW ns3 AS SELECT REGEXP_INSTR(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+		"CREATE VIEW ns4 AS SELECT REGEXP_LIKE(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+	} {
+		results, err = c.Exec(sql, nil)
+		require.NoError(t, err)
+		assertError(t, results[0].Error, 1267)
+	}
+
+	want := map[string]string{
+		"t.c":    "utf8mb4 utf8mb4_0900_ai_ci",
+		"tl.l":   "latin1 latin1_swedish_ci",
+		"v.c":    "utf8mb4 utf8mb4_bin",
+		"w1c.k":  "utf8mb4 utf8mb4_general_ci",
+		"n1.n":   " ",
+		"n2.n":   " ",
+		"u1.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"u2.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"u3.c":   "utf8mb4 utf8mb4_general_ci",
+		"lv.c":   "utf8mb4 utf8mb4_general_ci",
+		"lvt.c":  "utf8mb4 utf8mb4_general_ci",
+		"ua1.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua3.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua4.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua6.c":  "utf8mb4 utf8mb4_general_ci",
+		"ua7.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"vb.c":   "utf8mb4 utf8mb4_general_ci",
+		"vb.u":   "utf8mb4 utf8mb4_general_ci",
+		"vb.m":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"vb.l":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb.c":   "utf8mb4 utf8mb4_general_ci",
+		"wb.u":   "utf8mb4 utf8mb4_general_ci",
+		"wb.m":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb.l":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb2.c":  "utf8mb4 utf8mb4_general_ci",
+		"wb3.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"wc1.n":  " ",
+		"wc8.n":  " ",
+		"wc8.a":  " ",
+		"wc8.s":  " ",
+		"nb1.b":  " ",
+		"nb2.b":  " ",
+		"f1.cs":  "utf8mb3 utf8mb3_general_ci",
+		"f1.co":  "utf8mb3 utf8mb3_general_ci",
+		"f1.us":  "utf8mb3 utf8mb3_general_ci",
+		"f1.cu":  "utf8mb3 utf8mb3_general_ci",
+		"f1.db":  "utf8mb3 utf8mb3_general_ci",
+		"f1.ve":  "utf8mb3 utf8mb3_general_ci",
+		"f2.k1":  "utf8mb4 utf8mb4_general_ci",
+		"f2.k2":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"f2.k3":  "latin1 latin1_swedish_ci",
+		"f2.k4":  "utf8mb3 utf8mb3_general_ci",
+		"f2.k5":  "utf8mb3 utf8mb3_general_ci",
+		"ws.k":   "utf8mb4 utf8mb4_general_ci",
+		"ws.e":   "utf8mb4 utf8mb4_general_ci",
+		"ws.m":   "utf8mb4 utf8mb4_general_ci",
+		"ws.k2":  "utf8mb4 utf8mb4_bin",
+		"us.k":   "utf8mb4 utf8mb4_general_ci",
+		"us.e":   "utf8mb4 utf8mb4_general_ci",
+		"us.m":   "utf8mb4 utf8mb4_general_ci",
+		"us.k2":  "utf8mb4 utf8mb4_bin",
+		"fa1.s":  "utf8mb4 utf8mb4_bin",
+		"fa2.s":  "utf8mb4 utf8mb4_bin",
+		"fa3.s":  "utf8mb4 utf8mb4_bin",
+		"fa4.s":  "utf8mb4 utf8mb4_bin",
+		"fa5.s":  "utf8mb4 utf8mb4_bin",
+		"fa6.s":  "utf8mb4 utf8mb4_bin",
+		"fa7.s":  "utf8mb4 utf8mb4_bin",
+		"fa8.s":  "utf8mb4 utf8mb4_bin",
+		"fa9.s":  "utf8mb4 utf8mb4_bin",
+		"fa10.s": "utf8mb4 utf8mb4_bin",
+		"fa11.s": "utf8mb4 utf8mb4_bin",
+		"fa12.s": "utf8mb4 utf8mb4_bin",
+		"dv.k":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"dw.k":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"dw2.k2": "utf8mb4 utf8mb4_0900_ai_ci",
+		"dw4.m":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"nu2.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"nu3.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+	}
+	got := map[string]string{}
+	schema := c.DatabaseMetadata("a").GetSchemas()[0]
+	for _, tbl := range schema.GetTables() {
+		for _, col := range tbl.GetColumns() {
+			got[tbl.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	for _, v := range schema.GetViews() {
+		for _, col := range v.GetColumns() {
+			if name := v.Name + "." + col.Name; want[name] != "" {
+				got[name] = col.CharacterSet + " " + col.Collation
+			}
+		}
+	}
+	require.Equal(t, want, got)
+}
+
+// TestDatabaseMetadataViewCollationFollowsChangedSources pins that a view's
+// column takes the collation its sources have now, as mysql:8.0.46 reads
+// them: after ALTER VIEW v gives v.c utf8mb4_general_ci, a view over a view
+// over v compares it as that, and after ALTER TABLE gives t.c another
+// collation, CONCAT(c, 'x') over it takes the new one.
+func TestDatabaseMetadataViewCollationFollowsChangedSources(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE DATABASE a;
+		USE a;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v AS SELECT 'abc' COLLATE utf8mb4_bin AS c;
+		CREATE VIEW v2 AS SELECT c FROM v;
+		ALTER VIEW v AS SELECT 'x' COLLATE utf8mb4_general_ci AS c;
+		CREATE VIEW w AS SELECT c FROM v2 WHERE c = 'x' COLLATE utf8mb4_general_ci;
+		CREATE TABLE t (c VARCHAR(5) COLLATE utf8mb4_bin);
+		CREATE VIEW tv AS SELECT CONCAT(c, 'x') AS k FROM t;
+		ALTER TABLE t MODIFY c VARCHAR(5) COLLATE utf8mb4_general_ci;
+		CREATE VIEW tw AS SELECT k FROM tv WHERE k = 'x' COLLATE utf8mb4_general_ci;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	results, err = c.Exec("CREATE VIEW w2 AS SELECT c FROM v2 WHERE c = 'x' COLLATE utf8mb4_bin", nil)
+	require.NoError(t, err)
+	assertError(t, results[0].Error, 1267)
+	// tv.k itself keeps the collation it was created with: a view's own
+	// expression column is not resolved again (a gap of its own).
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("a").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			if v.Name != "tv" {
+				got[v.Name+"."+col.Name] = col.Collation
+			}
+		}
+	}
+	require.Equal(t, map[string]string{
+		"v.c": "utf8mb4_general_ci", "v2.c": "utf8mb4_general_ci", "w.c": "utf8mb4_general_ci",
+		"tw.k": "utf8mb4_general_ci",
+	}, got)
+}
+
+// TestDatabaseMetadataSyncedViewKeepsSnapshotCollations pins that a view
+// loaded from metadata reports the collations of its snapshot. ViewMetadata
+// does not hold the session that created the view, so a literal in it takes
+// no collation from the session loading it, and a database default the
+// catalog would guess does not replace the snapshot's.
+func TestDatabaseMetadataSyncedViewKeepsSnapshotCollations(t *testing.T) {
+	for _, dbCollation := range []string{"utf8mb4_general_ci", "utf8mb4_0900_ai_ci"} {
+		c := New()
+		_, err := c.Exec(`
+			CREATE DATABASE app COLLATE `+dbCollation+`;
+			USE app;
+			SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+			CREATE VIEW v AS SELECT c FROM (SELECT 'x' AS c) d;
+			CREATE VIEW lv AS SELECT 'x' AS c;
+			CREATE VIEW uv AS SELECT 'x' AS c UNION SELECT 'y';
+		`, nil)
+		require.NoError(t, err)
+		collations := func(meta *metadata.DatabaseSchemaMetadata) map[string]string {
+			out := map[string]string{}
+			for _, v := range meta.GetSchemas()[0].GetViews() {
+				for _, col := range v.GetColumns() {
+					out[v.Name+"."+col.Name] = col.Collation
+				}
+			}
+			return out
+		}
+		meta := c.DatabaseMetadata("app")
+		want := map[string]string{"v.c": "utf8mb4_general_ci", "lv.c": "utf8mb4_general_ci", "uv.c": "utf8mb4_general_ci"}
+		require.Equal(t, want, collations(meta), dbCollation)
+
+		reloaded := New()
+		report, err := reloaded.LoadMetadata(context.Background(), meta)
+		require.NoError(t, err)
+		require.Empty(t, report.Incomplete)
+		require.Equal(t, want, collations(reloaded.DatabaseMetadata("app")), dbCollation)
+	}
+}
+
+// TestDatabaseMetadataViewChainsResolveLinearly holds creating a chain of
+// views, each over the one before, and reading its metadata to work linear in
+// the chain's length: a view's column resolves the column it reads once.
+// Resolving it a second time for its collation doubled the work per view, so
+// 22 views took seconds.
+// A view comes to read itself when RENAME TABLE gives it the name of the
+// table it reads, which mysql:8.0.46 allows. Resolving its UNION's collation
+// must end there, as resolving its type does.
+func TestDatabaseMetadataViewReadingItselfThroughUnionEnds(t *testing.T) {
+	c := New()
+	_, err := c.Exec(`
+		CREATE DATABASE a;
+		USE a;
+		CREATE TABLE t (c VARCHAR(5));
+		CREATE VIEW v AS SELECT CONCAT(c, 'x') AS c FROM t UNION ALL SELECT 'y';
+		RENAME TABLE t TO t0, v TO t;
+	`, nil)
+	require.NoError(t, err)
+	views := c.DatabaseMetadata("a").GetSchemas()[0].GetViews()
+	require.Len(t, views, 1)
+	require.Equal(t, "t", views[0].Name)
+}
+
+// A national literal is utf8mb3 whatever the session, and a Unicode
+// character set takes in another of one derivation, as left_is_superset
+// (sql/item.cc) converts them. mysql:8.0.46 creates each view below with
+// these collations and refuses CONCAT(_latin1'x', 'y') under SET NAMES greek
+// with 1267.
+func TestDatabaseMetadataNationalLiteralCollation(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE DATABASE a;
+		USE a;
+		SET NAMES latin1;
+		CREATE VIEW v1 AS SELECT N'x' AS c;
+		CREATE VIEW v2 AS SELECT CONCAT(N'x', _utf8mb3'y') AS c;
+		CREATE VIEW v3 AS SELECT CONCAT(N'x', 'y') AS c;
+		CREATE VIEW v4 AS SELECT c FROM (SELECT N'x' AS c) d;
+		CREATE VIEW l3 AS SELECT CONCAT(_utf8mb3'x', _latin1'y') AS c;
+		SET NAMES greek;
+		CREATE VIEW g1 AS SELECT CONCAT(_utf8mb4'x', 'y') AS c;
+		CREATE VIEW g2 AS SELECT CONCAT(N'x', 'y') AS c;
+		CREATE VIEW g7 AS SELECT CONCAT(N'x', _greek'y') AS c, CONCAT(_utf8mb4'x', _greek'y') AS d;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v5 AS SELECT N'x' AS c;
+		CREATE VIEW v6 AS SELECT CONCAT(N'x', 'y') AS c;
+		CREATE VIEW v7 AS SELECT CONCAT(N'x', _latin1'y') AS c;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("a").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.Collation
+		}
+	}
+	require.Equal(t, map[string]string{
+		"v1.c": "utf8mb3_general_ci", "v2.c": "utf8mb3_general_ci", "v3.c": "utf8mb3_general_ci",
+		"v4.c": "utf8mb3_general_ci", "l3.c": "utf8mb3_general_ci",
+		"g1.c": "utf8mb4_0900_ai_ci", "g2.c": "utf8mb3_general_ci",
+		"g7.c": "utf8mb3_general_ci", "g7.d": "utf8mb4_0900_ai_ci",
+		"v5.c": "utf8mb3_general_ci", "v6.c": "utf8mb4_general_ci", "v7.c": "utf8mb3_general_ci",
+	}, got)
+
+	results, err = c.Exec("SET NAMES greek; CREATE VIEW g3 AS SELECT CONCAT(_latin1'x', 'y') AS c", nil)
+	require.NoError(t, err)
+	assertError(t, results[1].Error, 1267)
+}
+
+func TestDatabaseMetadataViewChainsResolveLinearly(t *testing.T) {
+	const depth = 32
+	for _, chain := range []struct{ name, first, next string }{
+		{"number", "SELECT 1 AS n", "SELECT n FROM v%d"},
+		{"literal", "SELECT 'x' AS n", "SELECT n FROM v%d"},
+		{"function", "SELECT c AS n FROM t", "SELECT CONCAT(n, 'x') AS n FROM v%d"},
+		{"union", "SELECT c AS n FROM t", "SELECT CONCAT(n, 'x') AS n FROM v%d UNION ALL SELECT 'y'"},
+	} {
+		var b strings.Builder
+		b.WriteString("CREATE DATABASE a; USE a; CREATE TABLE t (c VARCHAR(5)); CREATE VIEW v0 AS " + chain.first + ";")
+		for i := 1; i <= depth; i++ {
+			fmt.Fprintf(&b, "CREATE VIEW v%d AS "+chain.next+";", i, i-1)
+		}
+		var err error
+		var meta *metadata.DatabaseSchemaMetadata
+		cputime.Within(t, 2*time.Second, chain.name+" chain", func() {
+			c := New()
+			if _, err = c.Exec(b.String(), nil); err == nil {
+				meta = c.DatabaseMetadata("a")
+			}
+		})
+		require.NoError(t, err, chain.name)
+		require.Len(t, meta.GetSchemas()[0].GetViews(), depth+1, chain.name)
+	}
 }
 
 // TestDatabaseMetadataQuotesPartitionColumns pins a KEY or COLUMNS

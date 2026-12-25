@@ -524,6 +524,9 @@ type ConstExprQ struct {
 	// no number. Introducer is the charset it was written with, as in _latin1'a', "" for none.
 	IsString   bool
 	Introducer string
+	// collation is the collation a string literal without an introducer
+	// took from the session it was analyzed in (collation_connection).
+	collation viewCollationInfo
 }
 
 func (*ConstExprQ) analyzedExprTag()          {}
