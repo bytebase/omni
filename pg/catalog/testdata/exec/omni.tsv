@@ -7990,7 +7990,7 @@ cmv.create_matview.temp_schema	12-16	42501	42501
 cmv.create_matview.temp_schema	17-18	ok	ok
 cmv.create_matview.temp_table	12-18	0A000	0A000
 cmv.create_matview.too_many_column_names	12-18	42601	42601
-cmv.create_matview.too_many_columns	12-18	54011	42701
+cmv.create_matview.too_many_columns	12-18	54011	54011
 cmv.create_matview.unlogged	12-18	0A000	ok
 cmv.create_matview.using	12-18	ok	ok
 cmv.create_matview.view_source	12-18	ok	ok
@@ -9344,7 +9344,7 @@ ctas.create_table_as.toast_options_range	12-18	22023	22023
 ctas.create_table_as.toast_options_unknown	12-18	22023	22023
 ctas.create_table_as.too_many_column_names	12-18	42601	42601
 ctas.create_table_as.too_many_column_names_no_data	12-18	42601	42601
-ctas.create_table_as.too_many_columns	12-18	54011	42701
+ctas.create_table_as.too_many_columns	12-18	54011	54011
 ctas.create_table_as.type_exists	12-18	42710	42710
 ctas.create_table_as.typmod	12-18	ok	ok
 ctas.create_table_as.unknown_literal	12-18	ok	ok
@@ -9987,7 +9987,7 @@ cv.create.security_invoker	15-18	ok	ok
 cv.create.system_column_name	12-18	ok	ok
 cv.create.temporary	12-18	ok	ok
 cv.create.temporary_schema	12-18	42P16	42P16
-cv.create.too_many_columns	12-18	54011	ok
+cv.create.too_many_columns	12-18	54011	54011
 cv.create.unlogged	12-18	42601	0A000
 cv.create.values	12-18	ok	ok
 cv.create/collision:v_vs_new=table	12-18	42P07	42P07
@@ -10029,7 +10029,7 @@ cv.or_replace.add_column_names	12-18	ok	ok
 cv.or_replace.add_existing_name	12-18	42701	42701
 cv.or_replace.add_self_member	12-18	42P16	42P16
 cv.or_replace.add_system_column_name	12-18	ok	ok
-cv.or_replace.add_too_many_columns	12-18	54011	ok
+cv.or_replace.add_too_many_columns	12-18	54011	54011
 cv.or_replace.check_option	12-18	ok	ok
 cv.or_replace.check_option_not_updatable	12-18	0A000	0A000
 cv.or_replace.collation	12-14	ok	ok
