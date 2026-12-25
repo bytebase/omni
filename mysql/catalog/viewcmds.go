@@ -1094,6 +1094,27 @@ func inferViewColumnMetadata(c *Catalog, sel *nodes.SelectStmt, columns []string
 	if err := validateViewSelectCollations(sel, relations); err != nil {
 		return nil, err
 	}
+	// A set operation's column takes the collation its operands combine to,
+	// as DatabaseMetadata reports it, so a view over it reads that one:
+	// mysql:8.0.46 types CONCAT(c, 'y') over `SELECT 'x' AS c UNION SELECT c
+	// FROM t` with t.c's collation.
+	if analyzed != nil && analyzed.SetOp != SetOpNone {
+		for i := range cols {
+			meta, ok := resolveQueryTargetMeta(c, db, analyzed, i, true)
+			if !ok || meta.charset == "" || !isStringColumnType(meta.colType) {
+				continue
+			}
+			derivation := viewDerivationImplicit
+			if meta.coercible {
+				derivation = viewDerivationCoercible
+			}
+			if ci := newViewCollation(meta.charset, meta.collation, derivation); ci.valid {
+				cols[i].Charset = ci.charset
+				cols[i].Collation = ci.collation
+				cols[i].exprCollation = ci
+			}
+		}
+	}
 	return cols, nil
 }
 
@@ -1338,7 +1359,19 @@ func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewC
 	case *nodes.BinaryExpr:
 		return inferViewBinaryCollation(e, relations)
 	case *nodes.UnaryExpr:
-		return inferViewExprCollation(e.Operand, relations)
+		child, err := inferViewExprCollation(e.Operand, relations)
+		if err != nil {
+			return viewCollationInfo{}, err
+		}
+		// -x, ~x and NOT x are numbers and BINARY x a binary string, none
+		// with a collation: mysql:8.0.46 accepts -c = '1' COLLATE
+		// utf8mb4_general_ci over a utf8mb4_bin c, and types BINARY c
+		// varbinary with no collation.
+		switch e.Op {
+		case nodes.UnaryMinus, nodes.UnaryBitNot, nodes.UnaryNot, nodes.UnaryBinary:
+			return viewCollationInfo{}, nil
+		}
+		return child, nil
 	default:
 		return viewCollationInfo{}, nil
 	}
@@ -1437,6 +1470,22 @@ func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations viewRelations) (
 		}
 		return viewCollationInfo{}, nil
 	}
+	switch expr.Op {
+	// Arithmetic, bit and logical operators read their operands as numbers:
+	// they compare no collations and give their result none. mysql:8.0.46
+	// accepts (c + 0) = '1' COLLATE utf8mb4_general_ci and c - 'a' COLLATE
+	// utf8mb4_general_ci over a utf8mb4_bin c.
+	case nodes.BinOpAdd, nodes.BinOpSub, nodes.BinOpMul, nodes.BinOpDiv, nodes.BinOpMod, nodes.BinOpDivInt,
+		nodes.BinOpBitAnd, nodes.BinOpBitOr, nodes.BinOpBitXor, nodes.BinOpShiftLeft, nodes.BinOpShiftRight,
+		nodes.BinOpAnd, nodes.BinOpOr, nodes.BinOpXor:
+		return viewCollationInfo{}, nil
+	// These compare their operands' collations, and their result is a number.
+	case nodes.BinOpRegexp, nodes.BinOpSoundsLike:
+		if _, err := aggregateViewCollations(left, right, op); err != nil {
+			return viewCollationInfo{}, err
+		}
+		return viewCollationInfo{}, nil
+	}
 	return aggregateViewCollations(left, right, op)
 }
 
@@ -1467,9 +1516,10 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 }
 
 // isNonStringViewColumn reports whether the analyzed view body types its i-th
-// column as a number or a time, which has no collation whatever its operands
-// have: mysql:8.0.46 reports none for LENGTH('x' COLLATE utf8mb4_bin), and a
-// view over it compares the column as a number.
+// column as a number, a time or a binary string, which has no collation
+// whatever its operands have: mysql:8.0.46 reports none for
+// LENGTH('x' COLLATE utf8mb4_bin) or BINARY c, and a view over the first
+// compares the column as a number.
 func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) bool {
 	if analyzed == nil {
 		return false
@@ -1479,7 +1529,7 @@ func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) boo
 		return false
 	}
 	switch parseSetOpColType(meta.colType).cat {
-	case "int", "float", "double", "decimal", "date", "time", "datetime", "timestamp", "year", "bit":
+	case "int", "float", "double", "decimal", "date", "time", "datetime", "timestamp", "year", "bit", "binary", "blob":
 		return true
 	}
 	return false
@@ -1527,6 +1577,11 @@ func aggregateViewCollations(left, right viewCollationInfo, op string) (viewColl
 		return left, nil
 	}
 	if strings.EqualFold(left.collation, right.collation) {
+		// The stronger derivation stays: CONCAT('x', c) over a column of the
+		// literal's collation is implicit, as DTCollation::aggregate keeps it.
+		if right.derivation < left.derivation {
+			return right, nil
+		}
 		return left, nil
 	}
 	if left.derivation == viewDerivationExplicit && right.derivation == viewDerivationExplicit {

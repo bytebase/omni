@@ -2,9 +2,12 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/bytebase/omni/enginetest/cputime"
 	"github.com/bytebase/omni/metadata"
 	"github.com/stretchr/testify/require"
 )
@@ -1960,8 +1963,12 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 // a view's numeric column has no collation, and carries none into a
 // comparison, nor does a numeric function's result in a predicate; in a UNION
 // a table's column, implicit, outweighs a coercible literal, read directly or
-// through a view or a derived table; and a string function over literals
-// keeps the session's collation through a view or a derived table.
+// through a view or a derived table; a string function over literals keeps
+// the session's collation through a view or a derived table; a string
+// function over a column of its literal's collation is implicit, as the
+// column is; arithmetic, bit and logical operators and BINARY carry no
+// collation into a comparison; and a view over a UNION's column reads the
+// collation the UNION combines.
 func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	c := New()
 	results, err := c.Exec(`
@@ -1975,7 +1982,11 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW n1 AS SELECT LENGTH('x' COLLATE utf8mb4_bin) AS n;
 		CREATE VIEW n2 AS SELECT n FROM n1 WHERE n = '1' COLLATE utf8mb4_general_ci;
 		CREATE TABLE t (c VARCHAR(5));
+		CREATE VIEW dv AS SELECT CONCAT('x', c) AS k, CONCAT(c, 'x') AS k2, CONCAT('x', 'y') AS k3 FROM t;
 		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW dw AS SELECT k FROM dv WHERE k = 'y';
+		CREATE VIEW dw2 AS SELECT k2 FROM dv WHERE k2 = 'y';
+		CREATE VIEW dw4 AS SELECT CONCAT(k, 'z') AS m FROM dv;
 		CREATE VIEW u1 AS SELECT 'x' AS c UNION SELECT c FROM t;
 		CREATE VIEW u2 AS SELECT c FROM t UNION SELECT 'x';
 		CREATE VIEW u3 AS SELECT 'x' AS c UNION SELECT 'y';
@@ -1998,6 +2009,26 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW wc7 AS SELECT 1 AS n FROM v HAVING COUNT(c) = '1' COLLATE utf8mb4_general_ci;
 		CREATE VIEW wc8 AS SELECT LENGTH(c) AS n, ASCII(c) AS a, STRCMP(c, 'x') AS s FROM v;
 		CREATE VIEW wc9 AS SELECT 1 AS n FROM v WHERE (c = 'x') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no1 AS SELECT 1 AS n FROM v WHERE (v.c + 0) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no2 AS SELECT 1 AS n FROM v WHERE -c = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no3 AS SELECT 1 AS n FROM v WHERE ~c = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no4 AS SELECT 1 AS n FROM v WHERE c * 1 = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no5 AS SELECT 1 AS n FROM v WHERE c DIV 1 = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no6 AS SELECT 1 AS n FROM v WHERE (c | 0) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no7 AS SELECT 1 AS n FROM v WHERE (NOT c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no8 AS SELECT 1 AS n FROM v WHERE (c XOR 1) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no9 AS SELECT 1 AS n FROM v WHERE (c REGEXP 'x') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no10 AS SELECT 1 AS n FROM v WHERE (c AND 1) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no11 AS SELECT 1 AS n FROM v WHERE (c || 'a') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no12 AS SELECT 1 AS n FROM v WHERE (c % 2) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no13 AS SELECT 1 AS n FROM v WHERE (c << 1) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no14 AS SELECT 1 AS n FROM v WHERE (c SOUNDS LIKE 'x') = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW no15 AS SELECT 1 AS n FROM v WHERE (c - 'a' COLLATE utf8mb4_general_ci) = 1;
+		CREATE VIEW no16 AS SELECT 1 AS n FROM v WHERE (BINARY c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW nb1 AS SELECT BINARY c AS b, CONCAT(BINARY c, 'x') AS k FROM v;
+		CREATE VIEW nb2 AS SELECT BINARY t.c AS b FROM t;
+		CREATE VIEW nu2 AS SELECT CONCAT(c, 'y') AS k FROM u1;
+		CREATE VIEW nu3 AS SELECT k FROM nu2 WHERE k = 'z';
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
@@ -2006,6 +2037,8 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	for _, sql := range []string{
 		"CREATE VIEW w1b AS SELECT c FROM b.v WHERE c = 'x' COLLATE utf8mb4_bin",
 		"CREATE VIEW wc4 AS SELECT 1 AS n FROM v WHERE UPPER(c) = 'X' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW ne1 AS SELECT 1 AS n FROM v WHERE CONCAT(c, 'a') = '1' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW dw3 AS SELECT k3 FROM dv WHERE k3 = 'y'",
 	} {
 		results, err = c.Exec(sql, nil)
 		require.NoError(t, err)
@@ -2013,36 +2046,44 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	}
 
 	want := map[string]string{
-		"t.c":   "utf8mb4 utf8mb4_0900_ai_ci",
-		"v.c":   "utf8mb4 utf8mb4_bin",
-		"w1c.k": "utf8mb4 utf8mb4_general_ci",
-		"n1.n":  " ",
-		"n2.n":  " ",
-		"u1.c":  "utf8mb4 utf8mb4_0900_ai_ci",
-		"u2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
-		"u3.c":  "utf8mb4 utf8mb4_general_ci",
-		"lv.c":  "utf8mb4 utf8mb4_general_ci",
-		"lvt.c": "utf8mb4 utf8mb4_general_ci",
-		"ua1.c": "utf8mb4 utf8mb4_0900_ai_ci",
-		"ua2.c": "utf8mb4 utf8mb4_0900_ai_ci",
-		"ua3.c": "utf8mb4 utf8mb4_0900_ai_ci",
-		"ua4.c": "utf8mb4 utf8mb4_0900_ai_ci",
-		"ua6.c": "utf8mb4 utf8mb4_general_ci",
-		"ua7.k": "utf8mb4 utf8mb4_0900_ai_ci",
-		"vb.c":  "utf8mb4 utf8mb4_general_ci",
-		"vb.u":  "utf8mb4 utf8mb4_general_ci",
-		"vb.m":  "utf8mb4 utf8mb4_0900_ai_ci",
-		"vb.l":  "utf8mb4 utf8mb4_0900_ai_ci",
-		"wb.c":  "utf8mb4 utf8mb4_general_ci",
-		"wb.u":  "utf8mb4 utf8mb4_general_ci",
-		"wb.m":  "utf8mb4 utf8mb4_0900_ai_ci",
-		"wb.l":  "utf8mb4 utf8mb4_0900_ai_ci",
-		"wb2.c": "utf8mb4 utf8mb4_general_ci",
-		"wb3.c": "utf8mb4 utf8mb4_0900_ai_ci",
-		"wc1.n": " ",
-		"wc8.n": " ",
-		"wc8.a": " ",
-		"wc8.s": " ",
+		"t.c":    "utf8mb4 utf8mb4_0900_ai_ci",
+		"v.c":    "utf8mb4 utf8mb4_bin",
+		"w1c.k":  "utf8mb4 utf8mb4_general_ci",
+		"n1.n":   " ",
+		"n2.n":   " ",
+		"u1.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"u2.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"u3.c":   "utf8mb4 utf8mb4_general_ci",
+		"lv.c":   "utf8mb4 utf8mb4_general_ci",
+		"lvt.c":  "utf8mb4 utf8mb4_general_ci",
+		"ua1.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua3.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua4.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua6.c":  "utf8mb4 utf8mb4_general_ci",
+		"ua7.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"vb.c":   "utf8mb4 utf8mb4_general_ci",
+		"vb.u":   "utf8mb4 utf8mb4_general_ci",
+		"vb.m":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"vb.l":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb.c":   "utf8mb4 utf8mb4_general_ci",
+		"wb.u":   "utf8mb4 utf8mb4_general_ci",
+		"wb.m":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb.l":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb2.c":  "utf8mb4 utf8mb4_general_ci",
+		"wb3.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"wc1.n":  " ",
+		"wc8.n":  " ",
+		"wc8.a":  " ",
+		"wc8.s":  " ",
+		"nb1.b":  " ",
+		"nb2.b":  " ",
+		"dv.k":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"dw.k":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"dw2.k2": "utf8mb4 utf8mb4_0900_ai_ci",
+		"dw4.m":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"nu2.k":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"nu3.k":  "utf8mb4 utf8mb4_0900_ai_ci",
 	}
 	got := map[string]string{}
 	schema := c.DatabaseMetadata("a").GetSchemas()[0]
@@ -2059,6 +2100,36 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		}
 	}
 	require.Equal(t, want, got)
+}
+
+// TestDatabaseMetadataViewChainsResolveLinearly holds creating a chain of
+// views, each over the one before, and reading its metadata to work linear in
+// the chain's length: a view's column resolves the column it reads once.
+// Resolving it a second time for its collation doubled the work per view, so
+// 22 views took seconds.
+func TestDatabaseMetadataViewChainsResolveLinearly(t *testing.T) {
+	const depth = 32
+	for _, chain := range []struct{ name, first, next string }{
+		{"number", "SELECT 1 AS n", "SELECT n FROM v%d"},
+		{"literal", "SELECT 'x' AS n", "SELECT n FROM v%d"},
+		{"function", "SELECT c AS n FROM t", "SELECT CONCAT(n, 'x') AS n FROM v%d"},
+	} {
+		var b strings.Builder
+		b.WriteString("CREATE DATABASE a; USE a; CREATE TABLE t (c VARCHAR(5)); CREATE VIEW v0 AS " + chain.first + ";")
+		for i := 1; i <= depth; i++ {
+			fmt.Fprintf(&b, "CREATE VIEW v%d AS "+chain.next+";", i, i-1)
+		}
+		var err error
+		var meta *metadata.DatabaseSchemaMetadata
+		cputime.Within(t, 2*time.Second, chain.name+" chain", func() {
+			c := New()
+			if _, err = c.Exec(b.String(), nil); err == nil {
+				meta = c.DatabaseMetadata("a")
+			}
+		})
+		require.NoError(t, err, chain.name)
+		require.Len(t, meta.GetSchemas()[0].GetViews(), depth+1, chain.name)
+	}
 }
 
 // TestDatabaseMetadataQuotesPartitionColumns pins a KEY or COLUMNS

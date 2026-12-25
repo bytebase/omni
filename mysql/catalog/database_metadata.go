@@ -342,9 +342,9 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 		if widenOptionalJoin {
 			opt = optionalJoinRangeIndices(q)
 		}
-		meta, ok := resolveTargetColumnMetadata(c, db, q, opt, te, widenOptionalJoin)
+		meta, sourced := resolveTargetColumnMetadata(c, db, q, opt, te, widenOptionalJoin)
 		meta.expr = te.Expr
-		if !ok {
+		if !sourced {
 			meta.nullable = isAnalyzedExprNullable(c, db, q, opt, te.Expr, widenOptionalJoin)
 		}
 		if meta.colType == "" {
@@ -366,11 +366,16 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 			}
 		}
 		if meta.charset == "" {
-			ci := analyzedExprCollation(c, db, q, te.Expr)
+			// A target its column source resolved keeps what the source
+			// gave it: inferring again would walk the source a second time.
+			var ci viewCollationInfo
+			if !sourced && isStringColumnType(meta.colType) {
+				ci = analyzedExprCollation(c, db, q, te.Expr)
+			}
 			if op, ok := te.Expr.(*OpExprQ); ok && op.Op == "->>" {
 				meta.charset = "utf8mb4"
 				meta.collation = "utf8mb4_bin"
-			} else if ci.valid && isStringColumnType(meta.colType) {
+			} else if ci.valid {
 				meta.charset = ci.charset
 				meta.collation = ci.collation
 				meta.coercible = ci.derivation == viewDerivationCoercible
@@ -1037,6 +1042,9 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 			return newViewCollation(strings.TrimPrefix(toLower(e.Introducer), "_"), "", viewDerivationCoercible)
 		}
 	case *VarExprQ:
+		if ci, ok := storedViewColumnCollation(c, db, q, e); ok {
+			return ci
+		}
 		meta, ok := resolveTargetColumnMetadata(c, db, q, nil, &TargetEntryQ{Expr: e}, false)
 		if !ok {
 			return viewCollationInfo{}
@@ -1070,6 +1078,41 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 		return out
 	}
 	return viewCollationInfo{}
+}
+
+// storedViewColumnCollation is the collation a view recorded for the column
+// of it that e reads, with the derivation its select gave it, which is what
+// the view itself reports. Reading it, rather than resolving the view's body
+// again, keeps a chain of views over string functions linear: their type and
+// nullability already walk each body once. A set operation's view is left to
+// its body.
+func storedViewColumnCollation(c *Catalog, db *Database, q *Query, e *VarExprQ) (viewCollationInfo, bool) {
+	if q == nil || e.LevelsUp != 0 || e.RangeIdx < 0 || e.RangeIdx >= len(q.RangeTable) {
+		return viewCollationInfo{}, false
+	}
+	rte := q.RangeTable[e.RangeIdx]
+	if rte.Kind != RTERelation || e.AttNum < 1 || e.AttNum > len(rte.ColNames) {
+		return viewCollationInfo{}, false
+	}
+	origDB := db
+	if rte.DBName != "" && c != nil {
+		origDB = c.GetDatabase(rte.DBName)
+	}
+	if origDB == nil || origDB.GetTable(rte.TableName) != nil {
+		return viewCollationInfo{}, false
+	}
+	sv := origDB.Views[origDB.relationKey(rte.TableName)]
+	if sv == nil || e.AttNum > len(sv.ColumnMetadata) || (sv.AnalyzedQuery != nil && sv.AnalyzedQuery.SetOp != SetOpNone) {
+		return viewCollationInfo{}, false
+	}
+	col := sv.ColumnMetadata[e.AttNum-1]
+	if col.exprCollation.valid {
+		return col.exprCollation, true
+	}
+	if col.Collation == "" {
+		return viewCollationInfo{}, false
+	}
+	return newViewCollation(col.Charset, col.Collation, viewDerivationImplicit), true
 }
 
 func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) string {
