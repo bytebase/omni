@@ -1,0 +1,2251 @@
+# sequence: what each release did with each case. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== seq.alter
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts INCREMENT BY 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      INCREMENT: 2 → 3
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 3 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.cache
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE SEQUENCE rel.s_new NOCACHE
+   ALTER SEQUENCE rel.s_new CACHE 20
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_new
+      CACHE: 0 → 1
+      CACHE_VALUE: 0 → 20
+~ show create sequence  rel.s_new
+      text: CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB → CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 20 nocycle ENGINE=InnoDB
+
+== seq.alter.cache.zero
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts CACHE 0
+result: ERROR 4136
+site: ddl.alterSequenceOptions (ddl/sequence.go)
+message: Sequence 'rel.s_opts' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.alter.cycle
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_plain CYCLE
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_plain
+      CYCLE: 0 → 1
+~ show create sequence  rel.s_plain
+      text: CREATE SEQUENCE `s_plain` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB → CREATE SEQUENCE `s_plain` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 cycle ENGINE=InnoDB
+
+== seq.alter.increment.equals
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts INCREMENT = 5
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      INCREMENT: 2 → 5
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 5 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.increment.negative
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_plain INCREMENT BY -1
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_plain
+      INCREMENT: 1 → -1
+~ show create sequence  rel.s_plain
+      text: CREATE SEQUENCE `s_plain` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB → CREATE SEQUENCE `s_plain` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by -1 cache 1000 nocycle ENGINE=InnoDB
+
+== seq.alter.increment.zero
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts INCREMENT BY 0
+result: ERROR 4136
+site: ddl.alterSequenceOptions (ddl/sequence.go)
+message: Sequence 'rel.s_opts' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.alter.information_schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE information_schema.tables INCREMENT BY 2
+result: ERROR 1142
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: ALTER command denied to user 'root'@'%' for table 'tables'
+sqlstate: 42000
+changes: none
+
+== seq.alter.maxvalue
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts MAXVALUE 50
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      MAX_VALUE: 100 → 50
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 50 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.minvalue
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts MINVALUE 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      MIN_VALUE: 1 → 3
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 3 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.minvalue.abovestart
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts MINVALUE 6
+result: ERROR 4136
+site: ddl.alterSequenceOptions (ddl/sequence.go)
+message: Sequence 'rel.s_opts' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.alter.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.seq_missing INCREMENT BY 3
+result: ERROR 1146
+site: none
+message: Table 'rel.seq_missing' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== seq.alter.missing.ifexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE IF EXISTS rel.seq_missing INCREMENT BY 3
+result: ERROR 1146
+site: none
+message: Table 'rel.seq_missing' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== seq.alter.missingdb
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE db_missing.s_opts INCREMENT BY 3
+result: ERROR 1146
+site: none
+message: Table 'db_missing.s_opts' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== seq.alter.nocache
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts NOCACHE
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      CACHE: 1 → 0
+      CACHE_VALUE: 10 → 0
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 nocache cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.nocycle
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts NOCYCLE
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      CYCLE: 1 → 0
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 nocycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.nominvalue
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts NO MINVALUE NO MAXVALUE
+result: ok
+rows affected: 0
+changes: none
+
+== seq.alter.restart
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts RESTART
+result: ok
+rows affected: 0
+changes: none
+
+== seq.alter.restart.abovemax
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts RESTART WITH 1000
+result: ok
+rows affected: 0
+changes: none
+
+== seq.alter.restart.equals
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts RESTART = 9 INCREMENT BY 4
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      INCREMENT: 2 → 4
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 4 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.restart.with
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts RESTART WITH 9
+result: ok
+rows affected: 0
+changes: none
+
+== seq.alter.same
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts INCREMENT BY 2
+result: ok
+rows affected: 0
+changes: none
+
+== seq.alter.start
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts START WITH 7
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      START: 5 → 7
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 7 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter.start.abovemax
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.s_opts START WITH 101
+result: ERROR 4136
+site: ddl.alterSequenceOptions (ddl/sequence.go)
+message: Sequence 'rel.s_opts' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.alter.table
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER SEQUENCE rel.t_plain INCREMENT BY 2
+result: ERROR 1347
+site: ddl.(*ddl).AlterSequence (ddl/ddl_api.go)
+message: 'rel.t_plain' is not SEQUENCE
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER SEQUENCE rel.t_plain INCREMENT BY 2
+result: ERROR 1347
+site: ddl.(*executor).AlterSequence (ddl/executor.go)
+message: 'rel.t_plain' is not SEQUENCE
+sqlstate: HY000
+changes: none
+
+== seq.alter.unqualified
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE s_opts INCREMENT BY 3
+result: ERROR 1046
+site: planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+message: No database selected
+sqlstate: 3D000
+changes: none
+
+== seq.alter/case-db:rel.s_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE REL.s_opts INCREMENT BY 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      INCREMENT: 2 → 3
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 3 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter/case:rel.s_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE rel.S_OPTS INCREMENT BY 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      INCREMENT: 2 → 3
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 3 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE IF EXISTS rel.s_opts INCREMENT BY 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ sequences  rel.s_opts
+      INCREMENT: 2 → 3
+~ show create sequence  rel.s_opts
+      text: CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='options' → CREATE SEQUENCE `s_opts` start with 5 minvalue 1 maxvalue 100 increment by 3 cache 10 cycle ENGINE=InnoDB COMMENT='options'
+
+== seq.alter/missing-db:rel.s_opts+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER SEQUENCE IF EXISTS db_missing.s_opts INCREMENT BY 3
+result: ERROR 1146
+site: none
+message: Table 'db_missing.s_opts' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== seq.create
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.cache
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new CACHE 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 10 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new CACHE 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 10 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.cache.negative
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new CACHE -1
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.cache.nocache
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new CACHE = 10 NOCACHE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new CACHE = 10 NOCACHE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.cache.zero
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new CACHE 0
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.comment
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new COMMENT 'note'
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = note
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB COMMENT='note'
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new COMMENT 'note'
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = note
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB COMMENT='note'
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.comment.long
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB COMMENT='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB COMMENT='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.cycle
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new CYCLE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 1
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 cycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new CYCLE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 1
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 cycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.engine
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new ENGINE = InnoDB
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new ENGINE = InnoDB
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_plain
+result: ERROR 1050
+site: ddl.(*ddl).createTableWithInfoJob (ddl/ddl_api.go)
+message: Table 'rel.s_plain' already exists
+sqlstate: 42S01
+changes: none
+-- 8.5.8
+   CREATE SEQUENCE rel.s_plain
+result: ERROR 1050
+site: ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+message: Table 'rel.s_plain' already exists
+sqlstate: 42S01
+changes: none
+
+== seq.create.exists.ifnotexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE IF NOT EXISTS rel.s_plain INCREMENT BY 5
+result: ok
+rows affected: 0
+note: 1050 Table 'rel.s_plain' already exists
+changes: none
+
+== seq.create.increment
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new INCREMENT 2
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 2
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 2 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT 2
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 2
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 2 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.increment.cache
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT BY -9223372036854775807 CACHE 1
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.increment.negative
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new INCREMENT BY -1
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = -1
+      MAX_VALUE = -1
+      MIN_VALUE = -9223372036854775807
+      START = -1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with -1 minvalue -9223372036854775807 maxvalue -1 increment by -1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT BY -1
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = -1
+      MAX_VALUE = -1
+      MIN_VALUE = -9223372036854775807
+      START = -1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with -1 minvalue -9223372036854775807 maxvalue -1 increment by -1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.increment.negative.range
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new INCREMENT BY -2 START WITH 10 MINVALUE 1 MAXVALUE 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = -2
+      MAX_VALUE = 10
+      MIN_VALUE = 1
+      START = 10
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 10 minvalue 1 maxvalue 10 increment by -2 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT BY -2 START WITH 10 MINVALUE 1 MAXVALUE 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = -2
+      MAX_VALUE = 10
+      MIN_VALUE = 1
+      START = 10
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 10 minvalue 1 maxvalue 10 increment by -2 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.increment.zero
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT BY 0
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.information_schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE information_schema.s_new
+result: ERROR 1142
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: CREATE command denied to user 'root'@'%' for table 's_new'
+sqlstate: 42000
+changes: none
+
+== seq.create.maxvalue
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new MAXVALUE 100
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 100 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new MAXVALUE 100
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 100 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.maxvalue.highest
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new MAXVALUE 9223372036854775807
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.minvalue
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new MINVALUE 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 10
+      START = 10
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 10 minvalue 10 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new MINVALUE 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 10
+      START = 10
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 10 minvalue 10 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.minvalue.lowest
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new MINVALUE -9223372036854775808
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.minvalue.negative
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new MINVALUE -10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = -10
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue -10 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new MINVALUE -10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = -10
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue -10 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.missingdb
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE db_missing.s_new
+result: ERROR 1049
+site: ddl.(*ddl).createTableWithInfoJob (ddl/ddl_api.go)
+message: Unknown database 'db_missing'
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE SEQUENCE db_missing.s_new
+result: ERROR 1049
+site: ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+message: Unknown database 'db_missing'
+sqlstate: 42000
+changes: none
+
+== seq.create.name.toolong
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+result: ERROR 1059
+site: ddl.checkTooLongTable (ddl/ddl_api.go)
+message: Identifier name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE SEQUENCE rel.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+result: ERROR 1059
+site: ddl.checkTooLongTable (ddl/executor.go)
+message: Identifier name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is too long
+sqlstate: 42000
+changes: none
+
+== seq.create.name.trailingspace
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.`s_new `
+result: ERROR 1103
+site: planner/core.(*preprocessor).resolveCreateSequenceStmt (planner/core/preprocess.go)
+message: Incorrect table name 's_new '
+sqlstate: 42000
+changes: none
+
+== seq.create.nominvalue
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new NO MINVALUE NO MAXVALUE NO CACHE NO CYCLE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new NO MINVALUE NO MAXVALUE NO CACHE NO CYCLE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.nominvalue.word
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new NOMINVALUE NOMAXVALUE NOCACHE NOCYCLE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new NOMINVALUE NOMAXVALUE NOCACHE NOCYCLE
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.options
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE COMMENT = 'note'
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = note
+      CYCLE = 1
+      INCREMENT = 2
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 5
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='note'
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE COMMENT = 'note'
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = note
+      CYCLE = 1
+      INCREMENT = 2
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 5
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 cycle ENGINE=InnoDB COMMENT='note'
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.options.equals
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new INCREMENT = 2 START = +5 MINVALUE = 1 MAXVALUE = 100 CACHE = 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 2
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 5
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT = 2 START = +5 MINVALUE = 1 MAXVALUE = 100 CACHE = 10
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 10
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 2
+      MAX_VALUE = 100
+      MIN_VALUE = 1
+      START = 5
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 5 minvalue 1 maxvalue 100 increment by 2 cache 10 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.options.twice
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new INCREMENT BY 2 INCREMENT BY 3
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 3
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 3 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new INCREMENT BY 2 INCREMENT BY 3
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 3
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 3 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.range.one
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new MINVALUE 5 MAXVALUE 5
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.range.reversed
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new MINVALUE 10 START WITH 10 MAXVALUE 5
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.start
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_new START 5
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 5
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 5 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_new START 5
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 5
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 5 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create.start.abovemax
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new START WITH 11 MAXVALUE 10
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.start.belowmin
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new START WITH 0
+result: ERROR 4136
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Sequence 'rel.s_new' values are conflicting
+sqlstate: HY000
+changes: none
+
+== seq.create.tableoption
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE rel.s_new DEFAULT CHARSET = utf8mb4
+result: ERROR 8227
+site: ddl.buildSequenceInfo (ddl/sequence.go)
+message: Unsupported sequence table-option utf8mb4
+sqlstate: HY000
+changes: none
+
+== seq.create.unqualified
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE s_new
+result: ERROR 1046
+site: planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+message: No database selected
+sqlstate: 3D000
+changes: none
+
+== seq.create.unqualified.use
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   setup: USE rel
+   CREATE SEQUENCE s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   setup: USE rel
+   CREATE SEQUENCE s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create/case:rel
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE REL.s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE REL.s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create/case:s_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.S_NEW
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.S_NEW
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.S_NEW
+      text = CREATE SEQUENCE `S_NEW` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.S_NEW
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.S_NEW
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.S_NEW
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.S_NEW
+      text = CREATE SEQUENCE `S_NEW` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.S_NEW
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE IF NOT EXISTS rel.s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE IF NOT EXISTS rel.s_new
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create/collision:s_new=t_plain
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.t_plain
+result: ERROR 1050
+site: ddl.(*ddl).createTableWithInfoJob (ddl/ddl_api.go)
+message: Table 'rel.t_plain' already exists
+sqlstate: 42S01
+changes: none
+-- 8.5.8
+   CREATE SEQUENCE rel.t_plain
+result: ERROR 1050
+site: ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+message: Table 'rel.t_plain' already exists
+sqlstate: 42S01
+changes: none
+
+== seq.create/collision:s_new=t_plain+if-not-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SEQUENCE IF NOT EXISTS rel.t_plain
+result: ok
+rows affected: 0
+note: 1050 Table 'rel.t_plain' already exists
+changes: none
+
+== seq.create/long64:s_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      text = CREATE SEQUENCE `s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE SEQUENCE rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+rows affected: 0
+changes: 3 rows
++ sequences  rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CACHE = 1
+      CACHE_VALUE = 1000
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      text = CREATE SEQUENCE `s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.create/long65:s_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SEQUENCE rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ERROR 1059
+site: ddl.checkTooLongTable (ddl/ddl_api.go)
+message: Identifier name 's_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE SEQUENCE rel.s_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ERROR 1059
+site: ddl.checkTooLongTable (ddl/executor.go)
+message: Identifier name 's_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+
+== seq.default.missing
+-- 6.5.12 7.1.6 7.5.8
+   CREATE TABLE rel.t_new (a INT, b BIGINT DEFAULT NEXTVAL(rel.seq_missing))
+result: ok
+rows affected: 0
+changes: 4 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_new.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = nextval(`rel`.`seq_missing`)
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(20)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int(11) DEFAULT NULL,
+          `b` bigint(20) DEFAULT (nextval(`rel`.`seq_missing`))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.1.2
+   CREATE TABLE rel.t_new (a INT, b BIGINT DEFAULT NEXTVAL(rel.seq_missing))
+result: ok
+rows affected: 0
+changes: 4 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_new.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = nextval(`rel`.`seq_missing`)
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(20)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = DEFAULT_GENERATED
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int(11) DEFAULT NULL,
+          `b` bigint(20) DEFAULT (nextval(`rel`.`seq_missing`))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   CREATE TABLE rel.t_new (a INT, b BIGINT DEFAULT NEXTVAL(rel.seq_missing))
+result: ok
+rows affected: 0
+changes: 4 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_new.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = nextval(`rel`.`seq_missing`)
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = DEFAULT_GENERATED
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int DEFAULT NULL,
+          `b` bigint DEFAULT (nextval(`rel`.`seq_missing`))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== seq.default.type
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE TABLE rel.t_new (a INT, b VARCHAR(20) DEFAULT NEXTVAL(rel.s_opts))
+result: ERROR 8228
+site: ddl.checkSequenceDefaultValue (ddl/ddl_api.go)
+message: Unsupported sequence default value for column type 'b'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE TABLE rel.t_new (a INT, b VARCHAR(20) DEFAULT NEXTVAL(rel.s_opts))
+result: ERROR 8228
+site: ddl.checkSequenceDefaultValue (ddl/add_column.go)
+message: Unsupported sequence default value for column type 'b'
+sqlstate: HY000
+changes: none
+
+== seq.drop
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.s_opts
+result: ok
+rows affected: 0
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop.information_schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE information_schema.s_opts
+result: ERROR 1142
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: DROP command denied to user 'root'@'%' for table 's_opts'
+sqlstate: 42000
+changes: none
+
+== seq.drop.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.seq_missing
+result: ERROR 4139
+site: none
+message: Unknown SEQUENCE: 'rel.seq_missing'
+sqlstate: HY000
+changes: none
+
+== seq.drop.onemissing
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.s_opts, rel.seq_missing
+result: ERROR 4139
+site: none
+message: Unknown SEQUENCE: 'rel.seq_missing'
+sqlstate: HY000
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop.onemissing.ifexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE IF EXISTS rel.s_opts, rel.seq_missing
+result: ok
+rows affected: 0
+note: 4139 Unknown SEQUENCE: 'rel.seq_missing'
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop.onetable
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP SEQUENCE rel.s_opts, rel.t_plain
+result: ERROR 1347
+site: ddl.(*ddl).dropTableObject (ddl/ddl_api.go)
+message: 'rel.t_plain' is not SEQUENCE
+sqlstate: HY000
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+-- 8.5.8
+   DROP SEQUENCE rel.s_opts, rel.t_plain
+result: ERROR 1347
+site: ddl.(*executor).dropTableObject (ddl/executor.go)
+message: 'rel.t_plain' is not SEQUENCE
+sqlstate: HY000
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop.table
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP SEQUENCE rel.t_plain
+result: ERROR 1347
+site: ddl.(*ddl).dropTableObject (ddl/ddl_api.go)
+message: 'rel.t_plain' is not SEQUENCE
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   DROP SEQUENCE rel.t_plain
+result: ERROR 1347
+site: ddl.(*executor).dropTableObject (ddl/executor.go)
+message: 'rel.t_plain' is not SEQUENCE
+sqlstate: HY000
+changes: none
+
+== seq.drop.table.ifexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE IF EXISTS rel.t_plain
+result: ok
+rows affected: 0
+note: 1347 'rel.t_plain' is not SEQUENCE
+changes: none
+
+== seq.drop.twice
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.s_opts, rel.s_opts
+result: ERROR 4139
+site: none
+message: Unknown SEQUENCE: 'rel.s_opts'
+sqlstate: HY000
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop.two
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.s_plain, rel.s_opts
+result: ok
+rows affected: 0
+changes: 6 rows
+- sequences  rel.s_opts
+- sequences  rel.s_plain
+- show create sequence  rel.s_opts
+- show create sequence  rel.s_plain
+- tables  rel.s_opts
+- tables  rel.s_plain
+
+== seq.drop.unqualified
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE s_opts
+result: ERROR 1046
+site: planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+message: No database selected
+sqlstate: 3D000
+changes: none
+
+== seq.drop.used
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.s_plain
+result: ok
+rows affected: 0
+changes: 3 rows
+- sequences  rel.s_plain
+- show create sequence  rel.s_plain
+- tables  rel.s_plain
+
+== seq.drop/case-db:rel.s_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE REL.s_opts
+result: ok
+rows affected: 0
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop/case:rel.s_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE rel.S_OPTS
+result: ok
+rows affected: 0
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE IF EXISTS rel.s_opts
+result: ok
+rows affected: 0
+changes: 3 rows
+- sequences  rel.s_opts
+- show create sequence  rel.s_opts
+- tables  rel.s_opts
+
+== seq.drop/missing-db:rel.s_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE db_missing.s_opts
+result: ERROR 4139
+site: none
+message: Unknown SEQUENCE: 'db_missing.s_opts'
+sqlstate: HY000
+changes: none
+
+== seq.drop/missing-db:rel.s_opts+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE IF EXISTS db_missing.s_opts
+result: ok
+rows affected: 0
+note: 4139 Unknown SEQUENCE: 'db_missing.s_opts'
+changes: none
+
+== seq.drop/missing:rel.s_opts+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP SEQUENCE IF EXISTS rel.seq_missing
+result: ok
+rows affected: 0
+note: 4139 Unknown SEQUENCE: 'rel.seq_missing'
+changes: none

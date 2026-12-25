@@ -1,0 +1,73 @@
+# CREATE, CREATE OR REPLACE, ALTER and DROP PLACEMENT POLICY, and what a policy in use refuses.
+# columns: id, op (the ast.AlterTableType of the first item of an ALTER TABLE, else the statement's node), intent, releases, setup, statement
+pol.create	CreatePlacementPolicyStmt	success			CREATE [OR REPLACE] PLACEMENT POLICY [IF NOT EXISTS] {new.policy:p_new} FOLLOWERS = 2
+pol.create.noequals	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new FOLLOWERS 2
+pol.create.regions	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2'
+pol.create.regions.commas	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1', REGIONS = 'r1,r2', FOLLOWERS = 4
+pol.create.regions.notprimary	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r3' REGIONS = 'r1,r2'
+pol.create.regions.primaryalone	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1'
+pol.create.regions.noprimary	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new REGIONS = 'r1,r2'
+pol.create.schedule.even	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' SCHEDULE = 'EVEN'
+pol.create.schedule.majority	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' FOLLOWERS = 4 SCHEDULE = 'MAJORITY_IN_PRIMARY'
+pol.create.schedule.unknown	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' SCHEDULE = 'nope'
+pol.create.schedule.noregions	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new SCHEDULE = 'nope'
+pol.create.followers.toomany	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new FOLLOWERS = 9
+pol.create.followers.twice	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new FOLLOWERS = 2 FOLLOWERS = 3
+pol.create.voters	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new VOTERS = 3 VOTER_CONSTRAINTS = '[+region=r1]'
+pol.create.voters.badformat	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new VOTER_CONSTRAINTS = 'nope'
+pol.create.learners	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new LEARNERS = 1
+pol.create.constraints	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+disk=ssd]'
+pol.create.constraints.dict	CreatePlacementPolicyStmt	-7.1 error 1105 | success			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1": 2, "+region=r2": 1}'
+pol.create.constraints.dict.evictleader	CreatePlacementPolicyStmt	-7.1 error 1105 | success			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1,#evict-leader": 1, "+region=r2": 2}'
+pol.create.constraints.dict.attribute	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1,#nope": 1}'
+pol.create.constraints.dict.followers	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1": 3}' FOLLOWERS = 2
+pol.create.constraints.badformat	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[disk=ssd]'
+pol.create.constraints.conflict	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+disk=ssd, -disk=ssd]'
+pol.create.constraints.tiflash	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+engine=tiflash]'
+pol.create.constraints.regions	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1' CONSTRAINTS = '[+disk=ssd]'
+pol.create.leader	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new LEADER_CONSTRAINTS = '[+region=r1]'
+pol.create.leader.badformat	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new LEADER_CONSTRAINTS = '+region=r1'
+pol.create.leader.conflict	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+region=r1]' LEADER_CONSTRAINTS = '[-region=r1]'
+pol.create.follower	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '[+region=r1]' FOLLOWERS = 3
+pol.create.follower.badformat	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = 'nope'
+pol.create.follower.conflict	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+region=r1]' FOLLOWER_CONSTRAINTS = '[-region=r1]'
+pol.create.follower.dict	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}'
+pol.create.follower.dict.followers	CreatePlacementPolicyStmt	-7.1 error 1105 | success			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}' FOLLOWERS = 2
+pol.create.follower.dict.mismatch	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}' FOLLOWERS = 3
+pol.create.follower.dict.zero	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 0}'
+pol.create.follower.dict.nospace	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{+region=r1:1}'
+pol.create.learner	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new LEARNERS = 1 LEARNER_CONSTRAINTS = '[+region=r3]'
+pol.create.learner.nocount	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new LEARNER_CONSTRAINTS = '[+region=r3]'
+pol.create.learner.dict	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new LEARNER_CONSTRAINTS = '{"+region=r3": 1}'
+pol.create.learner.conflict	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+region=r1]' LEARNERS = 1 LEARNER_CONSTRAINTS = '[-region=r1]'
+pol.create.survival	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY p_new FOLLOWERS = 4 SURVIVAL_PREFERENCES = '[region, host]'
+pol.create.survival.badformat	CreatePlacementPolicyStmt	error 1105			CREATE PLACEMENT POLICY p_new SURVIVAL_PREFERENCES = 'nope'
+pol.create.exists	CreatePlacementPolicyStmt	error 8238			CREATE PLACEMENT POLICY p_opts FOLLOWERS = 2
+pol.create.exists.case	CreatePlacementPolicyStmt	error 8238			CREATE PLACEMENT POLICY P_OPTS FOLLOWERS = 2
+pol.create.orreplace.inuse	CreatePlacementPolicyStmt	success		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_plain PLACEMENT POLICY = p_new	CREATE OR REPLACE PLACEMENT POLICY p_new FOLLOWERS = 4
+pol.create.orreplace.ifnotexists	CreatePlacementPolicyStmt	error 1221			CREATE OR REPLACE PLACEMENT POLICY IF NOT EXISTS p_new FOLLOWERS = 2
+pol.create.default	CreatePlacementPolicyStmt	error 1382			CREATE PLACEMENT POLICY `default` FOLLOWERS = 2
+pol.create.name.trailingspace	CreatePlacementPolicyStmt	success			CREATE PLACEMENT POLICY `p_new ` FOLLOWERS = 2
+pol.create.ignore	CreatePlacementPolicyStmt	success		SET SESSION tidb_placement_mode = 'IGNORE'	CREATE PLACEMENT POLICY p_new FOLLOWERS = 2
+pol.alter	AlterPlacementPolicyStmt	success			ALTER PLACEMENT POLICY [IF EXISTS] {p_opts} FOLLOWERS = 3
+pol.alter.regions	AlterPlacementPolicyStmt	success		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2	ALTER PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' SCHEDULE = 'EVEN'
+pol.alter.same	AlterPlacementPolicyStmt	success		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2	ALTER PLACEMENT POLICY p_new FOLLOWERS = 2
+pol.alter.inuse	AlterPlacementPolicyStmt	success		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_plain PLACEMENT POLICY = p_new; ALTER TABLE rel.t_part PARTITION p0 PLACEMENT POLICY = p_new	ALTER PLACEMENT POLICY p_new FOLLOWERS = 4
+pol.alter.invalid	AlterPlacementPolicyStmt	error 1105			ALTER PLACEMENT POLICY p_opts FOLLOWERS = 9
+pol.alter.missing	AlterPlacementPolicyStmt	error 8239			ALTER PLACEMENT POLICY pol_missing FOLLOWERS = 3
+pol.alter.missing.ifexists	AlterPlacementPolicyStmt	error 8239			ALTER PLACEMENT POLICY IF EXISTS pol_missing FOLLOWERS = 3
+pol.alter.ignore	AlterPlacementPolicyStmt	success		SET SESSION tidb_placement_mode = 'IGNORE'	ALTER PLACEMENT POLICY p_opts FOLLOWERS = 3
+pol.drop	DropPlacementPolicyStmt	success			DROP PLACEMENT POLICY [IF EXISTS] {p_opts}
+pol.drop.missing	DropPlacementPolicyStmt	error 8239			DROP PLACEMENT POLICY pol_missing
+pol.drop.inuse	DropPlacementPolicyStmt	error 8241			DROP PLACEMENT POLICY p_two
+pol.drop.inuse.ifexists	DropPlacementPolicyStmt	error 8241			DROP PLACEMENT POLICY IF EXISTS p_two
+pol.drop.inuse.table	DropPlacementPolicyStmt	error 8241		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_plain PLACEMENT POLICY = p_new	DROP PLACEMENT POLICY p_new
+pol.drop.inuse.partition	DropPlacementPolicyStmt	error 8241		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_part PARTITION p0 PLACEMENT POLICY = p_new	DROP PLACEMENT POLICY p_new
+pol.drop.inuse.database	DropPlacementPolicyStmt	error 8241		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; CREATE DATABASE d_new PLACEMENT POLICY = p_new	DROP PLACEMENT POLICY p_new
+pol.drop.inuse.inherited	DropPlacementPolicyStmt	error 8241		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; CREATE DATABASE d_new PLACEMENT POLICY = p_new; CREATE TABLE d_new.t_new (a INT); ALTER DATABASE d_new PLACEMENT POLICY = DEFAULT	DROP PLACEMENT POLICY p_new
+pol.drop.inuse.range	DropPlacementPolicyStmt	error 8241	7.5+	CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER RANGE global PLACEMENT POLICY = p_new	DROP PLACEMENT POLICY p_new
+pol.drop.unused	DropPlacementPolicyStmt	success		CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY = p_new; DROP TABLE rel.t_new	DROP PLACEMENT POLICY p_new
+pol.drop.ignore	DropPlacementPolicyStmt	success		SET SESSION tidb_placement_mode = 'IGNORE'	DROP PLACEMENT POLICY p_opts
+pol.table.temporary	AlterTableOption	error 8006			ALTER TABLE rel.t_gtemp PLACEMENT POLICY = p_opts
+pol.partition.nonpartitioned	AlterTablePartitionOptions	error 1505			ALTER TABLE rel.t_pk PARTITION p0 PLACEMENT POLICY = p_opts
+pol.exchange.otherpolicy	AlterTableExchangePartition	error 1736		CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PLACEMENT POLICY = p_opts	ALTER TABLE rel.t_part_policy EXCHANGE PARTITION p0 WITH TABLE rel.t_new

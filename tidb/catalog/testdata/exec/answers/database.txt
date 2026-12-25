@@ -1,0 +1,1747 @@
+# database: what each release did with each case. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== db.alter.back
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new CHARACTER SET latin1
+   ALTER DATABASE d_new CHARACTER SET utf8mb4
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME: latin1 → utf8mb4
+      DEFAULT_COLLATION_NAME: latin1_bin → utf8mb4_bin
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.alter.charset
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel CHARACTER SET latin1
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  rel
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+~ show create database  rel
+      text: CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.alter.charset.collate
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new COLLATE utf8mb4_general_ci
+   ALTER DATABASE d_new CHARACTER SET utf8mb4
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_COLLATION_NAME: utf8mb4_general_ci → utf8mb4_bin
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.alter.charset.conflict
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE rel CHARACTER SET latin1 CHARACTER SET utf8mb4
+result: ERROR 1302
+site: ddl.(*ddl).AlterSchema (ddl/ddl_api.go)
+message: Conflicting declarations: 'CHARACTER SET latin1' and 'CHARACTER SET utf8mb4'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER DATABASE rel CHARACTER SET latin1 CHARACTER SET utf8mb4
+result: ERROR 1302
+site: ddl.(*executor).AlterSchema (ddl/executor.go)
+message: Conflicting declarations: 'CHARACTER SET latin1' and 'CHARACTER SET utf8mb4'
+sqlstate: HY000
+changes: none
+
+== db.alter.charset.policy
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new CHARACTER SET latin1 PLACEMENT POLICY = p_two
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+      TIDB_PLACEMENT_POLICY_NAME: ∅ → p_two
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */ /*T![placement] PLACEMENT POLICY=`p_two` */
+
+== db.alter.charset.policy.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new CHARACTER SET latin1 PLACEMENT POLICY = pol_missing
+result: ERROR 8239
+site: ddl.checkAndNormalizePlacementPolicy (ddl/ddl_api.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+-- 8.5.8
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new CHARACTER SET latin1 PLACEMENT POLICY = pol_missing
+result: ERROR 8239
+site: ddl.checkAndNormalizePlacementPolicy (ddl/placement_policy.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.alter.charset.unknown
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel CHARACTER SET nope
+result: ERROR 1115
+site: none
+message: Unknown character set: 'nope'
+sqlstate: 42000
+changes: none
+
+== db.alter.charset/case:rel
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE REL CHARACTER SET latin1
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  rel
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+~ show create database  rel
+      text: CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.alter.collate
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new COLLATE utf8mb4_general_ci
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → utf8mb4_general_ci
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */
+
+== db.alter.collate.conflict
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE rel CHARACTER SET latin1 COLLATE utf8mb4_bin
+result: ERROR 1302
+site: ddl.(*ddl).AlterSchema (ddl/ddl_api.go)
+message: Conflicting declarations: 'CHARACTER SET latin1' and 'CHARACTER SET utf8mb4'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER DATABASE rel CHARACTER SET latin1 COLLATE utf8mb4_bin
+result: ERROR 1302
+site: ddl.(*executor).AlterSchema (ddl/executor.go)
+message: Conflicting declarations: 'CHARACTER SET latin1' and 'CHARACTER SET utf8mb4'
+sqlstate: HY000
+changes: none
+
+== db.alter.collate.unknown
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel COLLATE nope
+result: ERROR 1273
+site: parser/charset.GetCollationByName (parser/charset/charset.go)
+message: Unknown collation: 'nope'
+sqlstate: HY000
+changes: none
+
+== db.alter.collate.unsupported
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel COLLATE latin1_general_ci
+result: ERROR 1273
+site: util/collate.GetCollationByName (util/collate/collate.go)
+message: Unsupported collation when new collation is enabled: 'latin1_general_ci'
+sqlstate: HY000
+changes: none
+
+== db.alter.empty
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE `` CHARACTER SET latin1
+result: ERROR 1102
+site: planner/core.(*preprocessor).checkAlterDatabaseGrammar (planner/core/preprocess.go)
+message: Incorrect database name ''
+sqlstate: 42000
+changes: none
+
+== db.alter.encryption
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel ENCRYPTION = 'N'
+result: ok
+rows affected: 0
+changes: none
+
+== db.alter.encryption.on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel ENCRYPTION = 'Y'
+result: ok
+rows affected: 0
+warning: 1064 You have an error in your SQL syntax; check the manual that corresponds to your TiDB version for the right syntax to use line 1 column 35 near ""The ENCRYPTION clause is parsed but ignored by all storage engines. 
+changes: none
+
+== db.alter.information_schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE information_schema CHARACTER SET latin1
+result: ERROR 1044
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: Access denied for user 'root'@'%' to database 'information_schema'
+sqlstate: 42000
+changes: none
+
+== db.alter.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE db_missing CHARACTER SET latin1
+result: ERROR 1049
+site: ddl.(*ddl).ModifySchemaCharsetAndCollate (ddl/ddl_api.go)
+message: Unknown database 'db_missing'
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   ALTER DATABASE db_missing CHARACTER SET latin1
+result: ERROR 1049
+site: ddl.(*executor).ModifySchemaCharsetAndCollate (ddl/executor.go)
+message: Unknown database 'db_missing'
+sqlstate: 42000
+changes: none
+
+== db.alter.policy
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new PLACEMENT POLICY = p_two
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      TIDB_PLACEMENT_POLICY_NAME: ∅ → p_two
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */
+
+== db.alter.policy.default
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new PLACEMENT POLICY = p_two
+   ALTER DATABASE d_new PLACEMENT POLICY = DEFAULT
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      TIDB_PLACEMENT_POLICY_NAME: p_two → ∅
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.alter.policy.ignore
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION tidb_placement_mode = 'IGNORE'
+   ALTER DATABASE rel PLACEMENT POLICY = p_two
+result: ok
+rows affected: 0
+note: 1105 Placement is ignored when TIDB_PLACEMENT_MODE is 'IGNORE'
+changes: none
+
+== db.alter.policy.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE rel PLACEMENT POLICY = pol_missing
+result: ERROR 8239
+site: ddl.checkAndNormalizePlacementPolicy (ddl/ddl_api.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER DATABASE rel PLACEMENT POLICY = pol_missing
+result: ERROR 8239
+site: ddl.checkAndNormalizePlacementPolicy (ddl/placement_policy.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+
+== db.alter.policy.missingdb
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE db_missing PLACEMENT POLICY = p_two
+result: ERROR 1049
+site: ddl.(*ddl).ModifySchemaDefaultPlacement (ddl/ddl_api.go)
+message: Unknown database 'db_missing'
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   ALTER DATABASE db_missing PLACEMENT POLICY = p_two
+result: ERROR 1049
+site: ddl.(*executor).ModifySchemaDefaultPlacement (ddl/executor.go)
+message: Unknown database 'db_missing'
+sqlstate: 42000
+changes: none
+
+== db.alter.policy.setdefault
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new PLACEMENT POLICY = p_two
+   ALTER DATABASE d_new PLACEMENT POLICY SET DEFAULT
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      TIDB_PLACEMENT_POLICY_NAME: p_two → ∅
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.alter.same
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel CHARACTER SET utf8mb4
+result: ok
+rows affected: 0
+changes: none
+
+== db.alter.schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new
+   ALTER SCHEMA d_new DEFAULT CHARACTER SET = latin1 DEFAULT COLLATE = latin1_bin
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.alter.tiflash.count
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE rel SET TIFLASH REPLICA 1
+result: ERROR 1105
+site: ddl.checkTiFlashReplicaCount (ddl/ddl_api.go)
+message: the tiflash replica count: 1 should be less than the total tiflash server count: 0
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER DATABASE rel SET TIFLASH REPLICA 1
+result: ERROR 1105
+site: ddl.checkTiFlashReplicaCount (ddl/executor.go)
+message: the tiflash replica count: 1 should be less than the total tiflash server count: 0
+sqlstate: HY000
+changes: none
+
+== db.alter.tiflash.empty
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new SET TIFLASH REPLICA 1
+result: ERROR 1049
+site: ddl.(*ddl).ModifySchemaSetTiFlashReplica (ddl/ddl_api.go)
+message: Empty database 'd_new'
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   setup: CREATE DATABASE d_new
+   ALTER DATABASE d_new SET TIFLASH REPLICA 1
+result: ERROR 1049
+site: ddl.(*executor).ModifySchemaSetTiFlashReplica (ddl/executor.go)
+message: Empty database 'd_new'
+sqlstate: 42000
+changes: none
+
+== db.alter.tiflash.none
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT)
+   ALTER DATABASE d_new SET TIFLASH REPLICA 0
+result: ok
+rows affected: 0
+changes: none
+
+== db.alter.tiflash.system
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER DATABASE mysql SET TIFLASH REPLICA 1
+result: ERROR 8200
+site: ddl.(*ddl).ModifySchemaSetTiFlashReplica (ddl/ddl_api.go)
+message: Unsupported ALTER TiFlash settings for system table and memory table
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER DATABASE mysql SET TIFLASH REPLICA 1
+result: ERROR 8200
+site: ddl.(*executor).ModifySchemaSetTiFlashReplica (ddl/executor.go)
+message: Unsupported `set TiFlash replica` settings for system table and memory table
+sqlstate: HY000
+changes: none
+
+== db.alter.tiflash.twice
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE rel SET TIFLASH REPLICA 1 SET TIFLASH REPLICA 2 LOCATION LABELS 'a', 'b'
+result: ERROR 8200
+site: none
+message: Unsupported multi schema change for set tiflash replica
+sqlstate: HY000
+changes: none
+
+== db.alter.unnamed
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER DATABASE CHARACTER SET latin1
+result: ERROR 1046
+site: none
+message: No database selected
+sqlstate: 3D000
+changes: none
+
+== db.alter.unnamed.use
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; USE d_new
+   ALTER DATABASE CHARACTER SET latin1
+result: ok
+rows affected: 0
+changes: 2 rows
+~ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME: utf8mb4 → latin1
+      DEFAULT_COLLATION_NAME: utf8mb4_bin → latin1_bin
+~ show create database  d_new
+      text: CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ → CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.create
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.charset
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET latin1
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.create.charset.binary
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET BINARY COLLATE BINARY
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = binary
+      DEFAULT_COLLATION_NAME = binary
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET binary */
+
+== db.create.charset.char
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHAR SET ascii
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = ascii
+      DEFAULT_COLLATION_NAME = ascii_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET ascii */
+
+== db.create.charset.charset
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARSET utf8mb4
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.charset.collationserver
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION collation_server = 'utf8mb4_general_ci'
+   CREATE DATABASE d_new
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_general_ci
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */
+
+== db.create.charset.defaultcollation
+-- 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION default_collation_for_utf8mb4 = 'utf8mb4_0900_ai_ci'
+   CREATE DATABASE d_new CHARACTER SET utf8mb4
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_0900_ai_ci
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */
+
+== db.create.charset.equals
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new DEFAULT CHARACTER SET = latin1 DEFAULT COLLATE = latin1_bin
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.create.charset.gbk
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET gbk
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = gbk
+      DEFAULT_COLLATION_NAME = gbk_chinese_ci
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET gbk */
+
+== db.create.charset.mismatch
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE d_new CHARACTER SET latin1 COLLATE utf8mb4_bin
+result: ERROR 1253
+site: ddl.ResolveCharsetCollation (ddl/ddl_api.go)
+message: COLLATION 'utf8mb4_bin' is not valid for CHARACTER SET 'latin1'
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE DATABASE d_new CHARACTER SET latin1 COLLATE utf8mb4_bin
+result: ERROR 1253
+site: ddl.ResolveCharsetCollation (ddl/executor.go)
+message: COLLATION 'utf8mb4_bin' is not valid for CHARACTER SET 'latin1'
+sqlstate: 42000
+changes: none
+
+== db.create.charset.twice
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET latin1 CHARACTER SET utf8mb4
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.charset.unknown
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET nope
+result: ERROR 1115
+site: none
+message: Unknown character set: 'nope'
+sqlstate: 42000
+changes: none
+
+== db.create.charset.utf8mb3
+-- 6.5.12 7.1.6
+   CREATE DATABASE d_new CHARACTER SET utf8mb3
+result: ERROR 1115
+site: none
+message: Unknown character set: 'utf8mb3'
+sqlstate: 42000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET utf8mb3
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8
+      DEFAULT_COLLATION_NAME = utf8_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8 */
+
+== db.create.collate
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new COLLATE utf8mb4_general_ci
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_general_ci
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */
+
+== db.create.collate.0900
+-- 6.5.12 7.1.6
+   CREATE DATABASE d_new COLLATE utf8mb4_0900_ai_ci
+result: ERROR 1273
+site: util/collate.GetCollationByName (util/collate/collate.go)
+message: Unsupported collation when new collation is enabled: 'utf8mb4_0900_ai_ci'
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new COLLATE utf8mb4_0900_ai_ci
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_0900_ai_ci
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */
+
+== db.create.collate.charset
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new COLLATE latin1_bin CHARACTER SET latin1
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = latin1
+      DEFAULT_COLLATION_NAME = latin1_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+
+== db.create.collate.unknown
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new COLLATE nope
+result: ERROR 1273
+site: parser/charset.GetCollationByName (parser/charset/charset.go)
+message: Unknown collation: 'nope'
+sqlstate: HY000
+changes: none
+
+== db.create.collate.unsupported
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET latin1 COLLATE latin1_swedish_ci
+result: ERROR 1273
+site: util/collate.GetCollationByName (util/collate/collate.go)
+message: Unsupported collation when new collation is enabled: 'latin1_swedish_ci'
+sqlstate: HY000
+changes: none
+
+== db.create.dot
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE `d.new`
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d.new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d.new
+      text = CREATE DATABASE `d.new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.empty
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE ``
+result: ERROR 1102
+site: planner/core.(*preprocessor).checkCreateDatabaseGrammar (planner/core/preprocess.go)
+message: Incorrect database name ''
+sqlstate: 42000
+changes: none
+
+== db.create.encryption.bad
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new ENCRYPTION = 'X'
+result: ERROR 1525
+site: none
+message: Incorrect argument (should be Y or N) value: 'X'
+sqlstate: HY000
+changes: none
+
+== db.create.encryption.off
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new ENCRYPTION = 'N'
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.encryption.on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new ENCRYPTION = 'Y'
+result: ok
+rows affected: 0
+warning: 1064 You have an error in your SQL syntax; check the manual that corresponds to your TiDB version for the right syntax to use line 1 column 38 near ""The ENCRYPTION clause is parsed but ignored by all storage engines. 
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE rel
+result: ERROR 1007
+site: ddl.(*ddl).CreateSchemaWithInfo (ddl/ddl_api.go)
+message: Can't create database 'rel'; database exists
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE DATABASE rel
+result: ERROR 1007
+site: ddl.(*executor).CreateSchemaWithInfo (ddl/executor.go)
+message: Can't create database 'rel'; database exists
+sqlstate: HY000
+changes: none
+
+== db.create.exists.case
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE REL
+result: ERROR 1007
+site: ddl.(*ddl).CreateSchemaWithInfo (ddl/ddl_api.go)
+message: Can't create database 'REL'; database exists
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE DATABASE REL
+result: ERROR 1007
+site: ddl.(*executor).CreateSchemaWithInfo (ddl/executor.go)
+message: Can't create database 'REL'; database exists
+sqlstate: HY000
+changes: none
+
+== db.create.information_schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE information_schema
+result: ERROR 1044
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: Access denied for user 'root'@'%' to database 'information_schema'
+sqlstate: 42000
+changes: none
+
+== db.create.locktables
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: LOCK TABLES rel.t_plain READ
+   CREATE DATABASE d_new
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.policy
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new PLACEMENT POLICY = p_two
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = p_two
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */
+
+== db.create.policy.default
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new PLACEMENT POLICY = DEFAULT
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.policy.ignore
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION tidb_placement_mode = 'IGNORE'
+   CREATE DATABASE d_new PLACEMENT POLICY = p_two
+result: ok
+rows affected: 0
+note: 1105 Placement is ignored when TIDB_PLACEMENT_MODE is 'IGNORE'
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.policy.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE d_new PLACEMENT POLICY = pol_missing
+result: ERROR 8239
+site: ddl.checkAndNormalizePlacementPolicy (ddl/ddl_api.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE DATABASE d_new PLACEMENT POLICY = pol_missing
+result: ERROR 8239
+site: ddl.checkAndNormalizePlacementPolicy (ddl/placement_policy.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+
+== db.create.policy.string
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new DEFAULT PLACEMENT POLICY 'p_two'
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = p_two
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */
+
+== db.create.quoted
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE `d new`
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d new
+      text = CREATE DATABASE `d new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE SCHEMA d_new
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.system
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE mysql
+result: ERROR 1007
+site: ddl.(*ddl).CreateSchemaWithInfo (ddl/ddl_api.go)
+message: Can't create database 'mysql'; database exists
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE DATABASE mysql
+result: ERROR 1007
+site: ddl.(*executor).CreateSchemaWithInfo (ddl/executor.go)
+message: Can't create database 'mysql'; database exists
+sqlstate: HY000
+changes: none
+
+== db.create.tiflash
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new SET TIFLASH REPLICA 1
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create.toolong
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+result: ERROR 1059
+site: ddl.checkTooLongSchema (ddl/ddl_api.go)
+message: Identifier name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE DATABASE aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+result: ERROR 1059
+site: ddl.checkTooLongSchema (ddl/executor.go)
+message: Identifier name 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is too long
+sqlstate: 42000
+changes: none
+
+== db.create.trailingspace
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE `d_new `
+result: ERROR 1102
+site: planner/core.(*preprocessor).checkCreateDatabaseGrammar (planner/core/preprocess.go)
+message: Incorrect database name 'd_new '
+sqlstate: 42000
+changes: none
+
+== db.create.utf8
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_new CHARACTER SET utf8
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8
+      DEFAULT_COLLATION_NAME = utf8_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8 */
+
+== db.create/case:d_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE D_NEW
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  D_NEW
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  D_NEW
+      text = CREATE DATABASE `D_NEW` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE IF NOT EXISTS d_new
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_new
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_new
+      text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create/collision:d_new=rel+if-not-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE IF NOT EXISTS rel
+result: ok
+rows affected: 0
+note: 1007 Can't create database 'rel'; database exists
+changes: none
+
+== db.create/long64:d_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE DATABASE d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ok
+rows affected: 0
+changes: 2 rows
++ schemata  d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      DEFAULT_CHARACTER_SET_NAME = utf8mb4
+      DEFAULT_COLLATION_NAME = utf8mb4_bin
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create database  d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      text = CREATE DATABASE `d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+
+== db.create/long65:d_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE DATABASE d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ERROR 1059
+site: ddl.checkTooLongSchema (ddl/ddl_api.go)
+message: Identifier name 'd_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE DATABASE d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ERROR 1059
+site: ddl.checkTooLongSchema (ddl/executor.go)
+message: Identifier name 'd_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+
+== db.drop
+-- 6.5.12
+   DROP DATABASE other
+result: ok
+rows affected: 0
+changes: 20 rows
+- columns  other.t_plain.a
+- columns  other.t_plain.b
+- columns  other.t_plain.c
+- columns  other.t_ref.a
+- columns  other.t_ref.b
+- columns  other.t_ref.c
+- key_column_usage  other.t_ref.fk_other.1
+- referential_constraints  other.t_ref.fk_other
+- schemata  other
+- show create database  other
+- show create table  other.t_plain
+- show create table  other.t_ref
+- show create view  other.v_cross
+- table_constraints  other.t_ref.FOREIGN KEY.fk_other
+- tables  other.t_plain
+- tables  other.t_ref
+- tables  other.v_cross
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- views  other.v_cross
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE other
+result: ok
+rows affected: 0
+changes: 22 rows
+- columns  other.t_plain.a
+- columns  other.t_plain.b
+- columns  other.t_plain.c
+- columns  other.t_ref.a
+- columns  other.t_ref.b
+- columns  other.t_ref.c
+- key_column_usage  other.t_ref.fk_other.1
+- referential_constraints  other.t_ref.fk_other
+- schemata  other
+- show create database  other
+- show create table  other.t_plain
+- show create table  other.t_ref
+- show create view  other.v_cross
+- statistics  other.t_ref.fk_other.1
+- table_constraints  other.t_ref.FOREIGN KEY.fk_other
+- tables  other.t_plain
+- tables  other.t_ref
+- tables  other.v_cross
+- tidb_indexes  other.t_ref.fk_other.1
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- views  other.v_cross
+
+== db.drop.cached
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT); ALTER TABLE d_new.t_new CACHE
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 5 rows
+- columns  d_new.t_new.a
+- schemata  d_new
+- show create database  d_new
+- show create table  d_new.t_new
+- tables  d_new.t_new
+
+== db.drop.empty
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE ``
+result: ERROR 1102
+site: planner/core.(*preprocessor).checkDropDatabaseGrammar (planner/core/preprocess.go)
+message: Incorrect database name ''
+sqlstate: 42000
+changes: none
+
+== db.drop.information_schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE information_schema
+result: ERROR 1044
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: Access denied for user 'root'@'%' to database 'information_schema'
+sqlstate: 42000
+changes: none
+
+== db.drop.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP DATABASE db_missing
+result: ERROR 1008
+site: ddl.(*ddl).DropSchema (ddl/ddl_api.go)
+message: Can't drop database 'db_missing'; database doesn't exist
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   DROP DATABASE db_missing
+result: ERROR 1008
+site: ddl.(*executor).DropSchema (ddl/executor.go)
+message: Can't drop database 'db_missing'; database doesn't exist
+sqlstate: HY000
+changes: none
+
+== db.drop.referenced
+-- 6.5.12
+   DROP DATABASE rel
+result: ok
+rows affected: 0
+changes: 344 rows
+- columns  rel.T_Mixed.a
+- columns  rel.T_Mixed.b
+- columns  rel.T_Mixed.c
+- columns  rel.t_ai.a
+- columns  rel.t_ai.b
+- columns  rel.t_ai.c
+- columns  rel.t_cached.a
+- columns  rel.t_cached.b
+- columns  rel.t_cached.c
+- columns  rel.t_check.a
+- columns  rel.t_check.b
+- columns  rel.t_check.c
+- columns  rel.t_check.d
+- columns  rel.t_child.a
+- columns  rel.t_child.b
+- columns  rel.t_child.c
+- columns  rel.t_clustered2.a
+- columns  rel.t_clustered2.b
+- columns  rel.t_clustered2.c
+- columns  rel.t_empty.a
+- columns  rel.t_empty.b
+- columns  rel.t_empty.c
+- columns  rel.t_empty.d
+- columns  rel.t_fidx.a
+- columns  rel.t_fidx.b
+- columns  rel.t_fidx.c
+- columns  rel.t_ft.a
+- columns  rel.t_ft.b
+- columns  rel.t_ft.c
+- columns  rel.t_gen.a
+- columns  rel.t_gen.b
+- columns  rel.t_gen.c
+- columns  rel.t_gen.g
+- columns  rel.t_gen.s
+- columns  rel.t_gtemp.a
+- columns  rel.t_gtemp.b
+- columns  rel.t_gtemp.c
+- columns  rel.t_idx.a
+- columns  rel.t_idx.b
+- columns  rel.t_idx.c
+- columns  rel.t_memory.a
+- columns  rel.t_memory.b
+- columns  rel.t_memory.c
+- columns  rel.t_myisam.a
+- columns  rel.t_myisam.b
+- columns  rel.t_myisam.c
+- columns  rel.t_nonclustered.a
+- columns  rel.t_nonclustered.b
+- columns  rel.t_nonclustered.c
+- columns  rel.t_opts.a
+- columns  rel.t_opts.b
+- columns  rel.t_opts.c
+- columns  rel.t_parent.a
+- columns  rel.t_parent.b
+- columns  rel.t_parent.c
+- columns  rel.t_part.a
+- columns  rel.t_part.b
+- columns  rel.t_part.c
+- columns  rel.t_part_cols.a
+- columns  rel.t_part_cols.b
+- columns  rel.t_part_cols.c
+- columns  rel.t_part_hash.a
+- columns  rel.t_part_hash.b
+- columns  rel.t_part_hash.c
+- columns  rel.t_part_int.a
+- columns  rel.t_part_int.b
+- columns  rel.t_part_int.c
+- columns  rel.t_part_key.a
+- columns  rel.t_part_key.b
+- columns  rel.t_part_key.c
+- columns  rel.t_part_lcols.a
+- columns  rel.t_part_lcols.b
+- columns  rel.t_part_lcols.c
+- columns  rel.t_part_list.a
+- columns  rel.t_part_list.b
+- columns  rel.t_part_list.c
+- columns  rel.t_part_policy.a
+- columns  rel.t_part_policy.b
+- columns  rel.t_part_policy.c
+- columns  rel.t_part_sub.a
+- columns  rel.t_part_sub.b
+- columns  rel.t_part_sub.c
+- columns  rel.t_pk.a
+- columns  rel.t_pk.b
+- columns  rel.t_pk.c
+- columns  rel.t_plain.a
+- columns  rel.t_plain.b
+- columns  rel.t_plain.c
+- columns  rel.t_plain.d
+- columns  rel.t_policy.a
+- columns  rel.t_policy.b
+- columns  rel.t_policy.c
+- columns  rel.t_random.a
+- columns  rel.t_random.b
+- columns  rel.t_random.c
+- columns  rel.t_self.a
+- columns  rel.t_self.b
+- columns  rel.t_self.c
+- columns  rel.t_seq.a
+- columns  rel.t_seq.b
+- columns  rel.t_seq.c
+- columns  rel.t_shard.a
+- columns  rel.t_shard.b
+- columns  rel.t_shard.c
+- columns  rel.t_swap.a
+- columns  rel.t_swap.b
+- columns  rel.t_swap.c
+- columns  rel.t_ttl.a
+- columns  rel.t_ttl.b
+- columns  rel.t_ttl.c
+- columns  rel.t_ttl.created
+- columns  rel.t_types.a
+- columns  rel.t_types.b
+- columns  rel.t_types.bl
+- columns  rel.t_types.c
+- columns  rel.t_types.ch
+- columns  rel.t_types.de
+- columns  rel.t_types.dt
+- columns  rel.t_types.e
+- columns  rel.t_types.j
+- columns  rel.t_types.ts
+- key_column_usage  rel.t_ai.PRIMARY.1
+- key_column_usage  rel.t_child.fk_child.1
+- key_column_usage  rel.t_clustered2.PRIMARY.1
+- key_column_usage  rel.t_clustered2.PRIMARY.2
+- key_column_usage  rel.t_ft.PRIMARY.1
+- key_column_usage  rel.t_idx.u_c.1
+- key_column_usage  rel.t_nonclustered.PRIMARY.1
+- key_column_usage  rel.t_opts.PRIMARY.1
+- key_column_usage  rel.t_parent.PRIMARY.1
+- key_column_usage  rel.t_part.PRIMARY.1
+- key_column_usage  rel.t_part_hash.PRIMARY.1
+- key_column_usage  rel.t_part_int.PRIMARY.1
+- key_column_usage  rel.t_part_key.PRIMARY.1
+- key_column_usage  rel.t_part_policy.PRIMARY.1
+- key_column_usage  rel.t_pk.PRIMARY.1
+- key_column_usage  rel.t_random.PRIMARY.1
+- key_column_usage  rel.t_self.PRIMARY.1
+- key_column_usage  rel.t_self.fk_self.1
+- key_column_usage  rel.t_swap.PRIMARY.1
+- key_column_usage  rel.t_ttl.PRIMARY.1
+- partitions  rel.t_part.p0
+- partitions  rel.t_part.p1
+- partitions  rel.t_part.p2
+- partitions  rel.t_part_cols.p0
+- partitions  rel.t_part_cols.p1
+- partitions  rel.t_part_hash.p0
+- partitions  rel.t_part_hash.p1
+- partitions  rel.t_part_hash.p2
+- partitions  rel.t_part_hash.p3
+- partitions  rel.t_part_int.P_LT_10
+- partitions  rel.t_part_int.P_LT_20
+- partitions  rel.t_part_int.P_LT_30
+- partitions  rel.t_part_int.P_LT_40
+- partitions  rel.t_part_lcols.p0
+- partitions  rel.t_part_lcols.p1
+- partitions  rel.t_part_list.p0
+- partitions  rel.t_part_list.p1
+- partitions  rel.t_part_policy.p0
+- partitions  rel.t_part_policy.p1
+- partitions  rel.t_part_sub.p0
+- partitions  rel.t_part_sub.p1
+- referential_constraints  rel.t_child.fk_child
+- referential_constraints  rel.t_self.fk_self
+- schemata  rel
+- sequences  rel.s_opts
+- sequences  rel.s_plain
+- show create database  rel
+- show create sequence  rel.s_opts
+- show create sequence  rel.s_plain
+- show create table  rel.T_Mixed
+- show create table  rel.t_ai
+- show create table  rel.t_cached
+- show create table  rel.t_check
+- show create table  rel.t_child
+- show create table  rel.t_clustered2
+- show create table  rel.t_empty
+- show create table  rel.t_fidx
+- show create table  rel.t_ft
+- show create table  rel.t_gen
+- show create table  rel.t_gtemp
+- show create table  rel.t_idx
+- show create table  rel.t_memory
+- show create table  rel.t_myisam
+- show create table  rel.t_nonclustered
+- show create table  rel.t_opts
+- show create table  rel.t_parent
+- show create table  rel.t_part
+- show create table  rel.t_part_cols
+- show create table  rel.t_part_hash
+- show create table  rel.t_part_int
+- show create table  rel.t_part_key
+- show create table  rel.t_part_lcols
+- show create table  rel.t_part_list
+- show create table  rel.t_part_policy
+- show create table  rel.t_part_sub
+- show create table  rel.t_pk
+- show create table  rel.t_plain
+- show create table  rel.t_policy
+- show create table  rel.t_random
+- show create table  rel.t_self
+- show create table  rel.t_seq
+- show create table  rel.t_shard
+- show create table  rel.t_swap
+- show create table  rel.t_ttl
+- show create table  rel.t_types
+- show create view  rel.v_check
+- show create view  rel.v_nested
+- show create view  rel.v_plain
+- show create view  rel.v_star
+- statistics  rel.t_ai.PRIMARY.1
+- statistics  rel.t_child.k_b.1
+- statistics  rel.t_clustered2.PRIMARY.1
+- statistics  rel.t_clustered2.PRIMARY.2
+- statistics  rel.t_fidx.k_desc.1
+- statistics  rel.t_fidx.k_desc.2
+- statistics  rel.t_fidx.k_expr.1
+- statistics  rel.t_fidx.k_inv.1
+- statistics  rel.t_ft.PRIMARY.1
+- statistics  rel.t_gen.k_g.1
+- statistics  rel.t_idx.k_b.1
+- statistics  rel.t_idx.k_bc.1
+- statistics  rel.t_idx.k_bc.2
+- statistics  rel.t_idx.k_prefix.1
+- statistics  rel.t_idx.u_c.1
+- statistics  rel.t_nonclustered.PRIMARY.1
+- statistics  rel.t_opts.PRIMARY.1
+- statistics  rel.t_parent.PRIMARY.1
+- statistics  rel.t_part.PRIMARY.1
+- statistics  rel.t_part_hash.PRIMARY.1
+- statistics  rel.t_part_int.PRIMARY.1
+- statistics  rel.t_part_key.PRIMARY.1
+- statistics  rel.t_part_policy.PRIMARY.1
+- statistics  rel.t_pk.PRIMARY.1
+- statistics  rel.t_random.PRIMARY.1
+- statistics  rel.t_self.PRIMARY.1
+- statistics  rel.t_swap.PRIMARY.1
+- statistics  rel.t_ttl.PRIMARY.1
+- table_constraints  rel.t_ai.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_child.FOREIGN KEY.fk_child
+- table_constraints  rel.t_clustered2.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_ft.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_idx.UNIQUE.u_c
+- table_constraints  rel.t_nonclustered.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_opts.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_parent.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_part.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_part_hash.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_part_int.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_part_key.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_part_policy.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_pk.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_random.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_self.FOREIGN KEY.fk_self
+- table_constraints  rel.t_self.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_swap.PRIMARY KEY.PRIMARY
+- table_constraints  rel.t_ttl.PRIMARY KEY.PRIMARY
+- tables  rel.T_Mixed
+- tables  rel.s_opts
+- tables  rel.s_plain
+- tables  rel.t_ai
+- tables  rel.t_cached
+- tables  rel.t_check
+- tables  rel.t_child
+- tables  rel.t_clustered2
+- tables  rel.t_empty
+- tables  rel.t_fidx
+- tables  rel.t_ft
+- tables  rel.t_gen
+- tables  rel.t_gtemp
+- tables  rel.t_idx
+- tables  rel.t_memory
+- tables  rel.t_myisam
+- tables  rel.t_nonclustered
+- tables  rel.t_opts
+- tables  rel.t_parent
+- tables  rel.t_part
+- tables  rel.t_part_cols
+- tables  rel.t_part_hash
+- tables  rel.t_part_int
+- tables  rel.t_part_key
+- tables  rel.t_part_lcols
+- tables  rel.t_part_list
+- tables  rel.t_part_policy
+- tables  rel.t_part_sub
+- tables  rel.t_pk
+- tables  rel.t_plain
+- tables  rel.t_policy
+- tables  rel.t_random
+- tables  rel.t_self
+- tables  rel.t_seq
+- tables  rel.t_shard
+- tables  rel.t_swap
+- tables  rel.t_ttl
+- tables  rel.t_types
+- tables  rel.v_check
+- tables  rel.v_nested
+- tables  rel.v_plain
+- tables  rel.v_star
+- tidb_indexes  rel.t_ai.PRIMARY.1
+- tidb_indexes  rel.t_child.k_b.1
+- tidb_indexes  rel.t_clustered2.PRIMARY.1
+- tidb_indexes  rel.t_clustered2.PRIMARY.2
+- tidb_indexes  rel.t_fidx.k_desc.1
+- tidb_indexes  rel.t_fidx.k_desc.2
+- tidb_indexes  rel.t_fidx.k_expr.1
+- tidb_indexes  rel.t_fidx.k_inv.1
+- tidb_indexes  rel.t_ft.PRIMARY.1
+- tidb_indexes  rel.t_gen.k_g.1
+- tidb_indexes  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_bc.1
+- tidb_indexes  rel.t_idx.k_bc.2
+- tidb_indexes  rel.t_idx.k_prefix.1
+- tidb_indexes  rel.t_idx.u_c.1
+- tidb_indexes  rel.t_nonclustered.PRIMARY.1
+- tidb_indexes  rel.t_opts.PRIMARY.1
+- tidb_indexes  rel.t_parent.PRIMARY.1
+- tidb_indexes  rel.t_part.PRIMARY.1
+- tidb_indexes  rel.t_part_hash.PRIMARY.1
+- tidb_indexes  rel.t_part_int.PRIMARY.1
+- tidb_indexes  rel.t_part_key.PRIMARY.1
+- tidb_indexes  rel.t_part_policy.PRIMARY.1
+- tidb_indexes  rel.t_pk.PRIMARY.1
+- tidb_indexes  rel.t_random.PRIMARY.1
+- tidb_indexes  rel.t_self.PRIMARY.1
+- tidb_indexes  rel.t_swap.PRIMARY.1
+- tidb_indexes  rel.t_ttl.PRIMARY.1
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- view columns  rel.v_check.a
+- view columns  rel.v_check.b
+- view columns  rel.v_check.c
+- view columns  rel.v_nested.a
+- view columns  rel.v_nested.b
+- view columns  rel.v_plain.a
+- view columns  rel.v_plain.b
+- view columns  rel.v_plain.c
+- view columns  rel.v_star.a
+- view columns  rel.v_star.b
+- view columns  rel.v_star.c
+- views  rel.v_check
+- views  rel.v_nested
+- views  rel.v_plain
+- views  rel.v_star
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE rel
+result: ERROR 3730
+site: ddl.checkDatabaseHasForeignKeyReferred (ddl/foreign_key.go)
+message: Cannot drop table 't_parent' referenced by a foreign key constraint 'fk_other' on table 't_ref'.
+sqlstate: HY000
+changes: none
+
+== db.drop.referenced.checksoff
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a)); SET SESSION foreign_key_checks = OFF
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 9 rows
+- columns  d_new.t_new.a
+- key_column_usage  d_new.t_new.PRIMARY.1
+- schemata  d_new
+- show create database  d_new
+- show create table  d_new.t_new
+- statistics  d_new.t_new.PRIMARY.1
+- table_constraints  d_new.t_new.PRIMARY KEY.PRIMARY
+- tables  d_new.t_new
+- tidb_indexes  d_new.t_new.PRIMARY.1
+
+== db.drop.referenced.within
+-- 6.5.12
+   setup: CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 15 rows
+- columns  d_new.t_new.a
+- columns  d_new.t_ref.a
+- key_column_usage  d_new.t_new.PRIMARY.1
+- key_column_usage  d_new.t_ref.fk_new.1
+- referential_constraints  d_new.t_ref.fk_new
+- schemata  d_new
+- show create database  d_new
+- show create table  d_new.t_new
+- show create table  d_new.t_ref
+- statistics  d_new.t_new.PRIMARY.1
+- table_constraints  d_new.t_new.PRIMARY KEY.PRIMARY
+- table_constraints  d_new.t_ref.FOREIGN KEY.fk_new
+- tables  d_new.t_new
+- tables  d_new.t_ref
+- tidb_indexes  d_new.t_new.PRIMARY.1
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 17 rows
+- columns  d_new.t_new.a
+- columns  d_new.t_ref.a
+- key_column_usage  d_new.t_new.PRIMARY.1
+- key_column_usage  d_new.t_ref.fk_new.1
+- referential_constraints  d_new.t_ref.fk_new
+- schemata  d_new
+- show create database  d_new
+- show create table  d_new.t_new
+- show create table  d_new.t_ref
+- statistics  d_new.t_new.PRIMARY.1
+- statistics  d_new.t_ref.fk_new.1
+- table_constraints  d_new.t_new.PRIMARY KEY.PRIMARY
+- table_constraints  d_new.t_ref.FOREIGN KEY.fk_new
+- tables  d_new.t_new
+- tables  d_new.t_ref
+- tidb_indexes  d_new.t_new.PRIMARY.1
+- tidb_indexes  d_new.t_ref.fk_new.1
+
+== db.drop.schema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new
+   DROP SCHEMA d_new
+result: ok
+rows affected: 0
+changes: 2 rows
+- schemata  d_new
+- show create database  d_new
+
+== db.drop.sequence
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; CREATE SEQUENCE d_new.s_new; CREATE TABLE rel.t_new (a INT DEFAULT (NEXT VALUE FOR d_new.s_new))
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 5 rows
+- schemata  d_new
+- sequences  d_new.s_new
+- show create database  d_new
+- show create sequence  d_new.s_new
+- tables  d_new.s_new
+
+== db.drop.system
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE mysql
+result: ERROR 1105
+site: executor.(*DDLExec).executeDropDatabase (executor/ddl.go)
+message: Drop 'mysql' database is forbidden
+sqlstate: HY000
+changes: none
+
+== db.drop.temporary
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; CREATE TEMPORARY TABLE d_new.t_tmp (a INT)
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 2 rows
+- schemata  d_new
+- show create database  d_new
+
+== db.drop.used
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE DATABASE d_new; USE d_new
+   DROP DATABASE d_new
+result: ok
+rows affected: 0
+changes: 2 rows
+- schemata  d_new
+- show create database  d_new
+
+== db.drop/case:other
+-- 6.5.12
+   DROP DATABASE OTHER
+result: ok
+rows affected: 0
+changes: 20 rows
+- columns  other.t_plain.a
+- columns  other.t_plain.b
+- columns  other.t_plain.c
+- columns  other.t_ref.a
+- columns  other.t_ref.b
+- columns  other.t_ref.c
+- key_column_usage  other.t_ref.fk_other.1
+- referential_constraints  other.t_ref.fk_other
+- schemata  other
+- show create database  other
+- show create table  other.t_plain
+- show create table  other.t_ref
+- show create view  other.v_cross
+- table_constraints  other.t_ref.FOREIGN KEY.fk_other
+- tables  other.t_plain
+- tables  other.t_ref
+- tables  other.v_cross
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- views  other.v_cross
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE OTHER
+result: ok
+rows affected: 0
+changes: 22 rows
+- columns  other.t_plain.a
+- columns  other.t_plain.b
+- columns  other.t_plain.c
+- columns  other.t_ref.a
+- columns  other.t_ref.b
+- columns  other.t_ref.c
+- key_column_usage  other.t_ref.fk_other.1
+- referential_constraints  other.t_ref.fk_other
+- schemata  other
+- show create database  other
+- show create table  other.t_plain
+- show create table  other.t_ref
+- show create view  other.v_cross
+- statistics  other.t_ref.fk_other.1
+- table_constraints  other.t_ref.FOREIGN KEY.fk_other
+- tables  other.t_plain
+- tables  other.t_ref
+- tables  other.v_cross
+- tidb_indexes  other.t_ref.fk_other.1
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- views  other.v_cross
+
+== db.drop/clauses-on
+-- 6.5.12
+   DROP DATABASE IF EXISTS other
+result: ok
+rows affected: 0
+changes: 20 rows
+- columns  other.t_plain.a
+- columns  other.t_plain.b
+- columns  other.t_plain.c
+- columns  other.t_ref.a
+- columns  other.t_ref.b
+- columns  other.t_ref.c
+- key_column_usage  other.t_ref.fk_other.1
+- referential_constraints  other.t_ref.fk_other
+- schemata  other
+- show create database  other
+- show create table  other.t_plain
+- show create table  other.t_ref
+- show create view  other.v_cross
+- table_constraints  other.t_ref.FOREIGN KEY.fk_other
+- tables  other.t_plain
+- tables  other.t_ref
+- tables  other.v_cross
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- views  other.v_cross
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE IF EXISTS other
+result: ok
+rows affected: 0
+changes: 22 rows
+- columns  other.t_plain.a
+- columns  other.t_plain.b
+- columns  other.t_plain.c
+- columns  other.t_ref.a
+- columns  other.t_ref.b
+- columns  other.t_ref.c
+- key_column_usage  other.t_ref.fk_other.1
+- referential_constraints  other.t_ref.fk_other
+- schemata  other
+- show create database  other
+- show create table  other.t_plain
+- show create table  other.t_ref
+- show create view  other.v_cross
+- statistics  other.t_ref.fk_other.1
+- table_constraints  other.t_ref.FOREIGN KEY.fk_other
+- tables  other.t_plain
+- tables  other.t_ref
+- tables  other.v_cross
+- tidb_indexes  other.t_ref.fk_other.1
+- view columns  other.v_cross.a
+- view columns  other.v_cross.b
+- views  other.v_cross
+
+== db.drop/missing:other+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP DATABASE IF EXISTS db_missing
+result: ok
+rows affected: 0
+changes: none
+
+== db.policy.inherited
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   setup: CREATE DATABASE d_new PLACEMENT POLICY = p_two
+   CREATE TABLE d_new.t_new (a INT)
+result: ok
+rows affected: 0
+changes: 3 rows
++ columns  d_new.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  d_new.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_two` */
++ tables  d_new.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = p_two
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+   setup: CREATE DATABASE d_new PLACEMENT POLICY = p_two
+   CREATE TABLE d_new.t_new (a INT)
+result: ok
+rows affected: 0
+changes: 3 rows
++ columns  d_new.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  d_new.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_two` */
++ tables  d_new.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = p_two
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal

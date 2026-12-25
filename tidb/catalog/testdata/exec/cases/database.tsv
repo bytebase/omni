@@ -1,0 +1,86 @@
+# CREATE, ALTER and DROP DATABASE.
+# columns: id, op (the ast.AlterTableType of the first item of an ALTER TABLE, else the statement's node), intent, releases, setup, statement
+db.create	CreateDatabaseStmt	success			CREATE DATABASE [IF NOT EXISTS] {new.database:d_new}
+db.create.schema	CreateDatabaseStmt	success			CREATE SCHEMA d_new
+db.create.charset	CreateDatabaseStmt	success			CREATE DATABASE d_new CHARACTER SET latin1
+db.create.charset.equals	CreateDatabaseStmt	success			CREATE DATABASE d_new DEFAULT CHARACTER SET = latin1 DEFAULT COLLATE = latin1_bin
+db.create.charset.charset	CreateDatabaseStmt	success			CREATE DATABASE d_new CHARSET utf8mb4
+db.create.charset.char	CreateDatabaseStmt	success			CREATE DATABASE d_new CHAR SET ascii
+db.create.charset.binary	CreateDatabaseStmt	success			CREATE DATABASE d_new CHARACTER SET BINARY COLLATE BINARY
+db.create.charset.gbk	CreateDatabaseStmt	success			CREATE DATABASE d_new CHARACTER SET gbk
+db.create.charset.utf8mb3	CreateDatabaseStmt	-7.1 error 1115 | success			CREATE DATABASE d_new CHARACTER SET utf8mb3
+db.create.collate	CreateDatabaseStmt	success			CREATE DATABASE d_new COLLATE utf8mb4_general_ci
+db.create.collate.charset	CreateDatabaseStmt	success			CREATE DATABASE d_new COLLATE latin1_bin CHARACTER SET latin1
+db.create.collate.0900	CreateDatabaseStmt	-7.1 error 1273 | success			CREATE DATABASE d_new COLLATE utf8mb4_0900_ai_ci
+db.create.collate.unsupported	CreateDatabaseStmt	error 1273			CREATE DATABASE d_new CHARACTER SET latin1 COLLATE latin1_swedish_ci
+db.create.utf8	CreateDatabaseStmt	success			CREATE DATABASE d_new CHARACTER SET utf8
+db.create.charset.mismatch	CreateDatabaseStmt	error 1253			CREATE DATABASE d_new CHARACTER SET latin1 COLLATE utf8mb4_bin
+db.create.charset.twice	CreateDatabaseStmt	success			CREATE DATABASE d_new CHARACTER SET latin1 CHARACTER SET utf8mb4
+db.create.charset.unknown	CreateDatabaseStmt	error 1115			CREATE DATABASE d_new CHARACTER SET nope
+db.create.collate.unknown	CreateDatabaseStmt	error 1273			CREATE DATABASE d_new COLLATE nope
+db.create.charset.collationserver	CreateDatabaseStmt	success		SET SESSION collation_server = 'utf8mb4_general_ci'	CREATE DATABASE d_new
+db.create.charset.defaultcollation	CreateDatabaseStmt	success	7.5+	SET SESSION default_collation_for_utf8mb4 = 'utf8mb4_0900_ai_ci'	CREATE DATABASE d_new CHARACTER SET utf8mb4
+db.create.encryption.off	CreateDatabaseStmt	success			CREATE DATABASE d_new ENCRYPTION = 'N'
+db.create.encryption.on	CreateDatabaseStmt	success warning 1064			CREATE DATABASE d_new ENCRYPTION = 'Y'
+db.create.encryption.bad	CreateDatabaseStmt	error 1525			CREATE DATABASE d_new ENCRYPTION = 'X'
+db.create.policy	CreateDatabaseStmt	success			CREATE DATABASE d_new PLACEMENT POLICY = p_two
+db.create.policy.string	CreateDatabaseStmt	success			CREATE DATABASE d_new DEFAULT PLACEMENT POLICY 'p_two'
+db.create.policy.default	CreateDatabaseStmt	success			CREATE DATABASE d_new PLACEMENT POLICY = DEFAULT
+db.create.policy.missing	CreateDatabaseStmt	error 8239			CREATE DATABASE d_new PLACEMENT POLICY = pol_missing
+db.create.policy.ignore	CreateDatabaseStmt	success		SET SESSION tidb_placement_mode = 'IGNORE'	CREATE DATABASE d_new PLACEMENT POLICY = p_two
+db.create.tiflash	CreateDatabaseStmt	success			CREATE DATABASE d_new SET TIFLASH REPLICA 1
+db.create.quoted	CreateDatabaseStmt	success			CREATE DATABASE `d new`
+db.create.trailingspace	CreateDatabaseStmt	error 1102			CREATE DATABASE `d_new `
+db.create.dot	CreateDatabaseStmt	success			CREATE DATABASE `d.new`
+db.create.empty	CreateDatabaseStmt	error 1102			CREATE DATABASE ``
+db.create.toolong	CreateDatabaseStmt	error 1059			CREATE DATABASE aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+db.create.exists	CreateDatabaseStmt	error 1007			CREATE DATABASE rel
+db.create.exists.case	CreateDatabaseStmt	error 1007			CREATE DATABASE REL
+db.create.system	CreateDatabaseStmt	error 1007			CREATE DATABASE mysql
+db.create.information_schema	CreateDatabaseStmt	error 1044			CREATE DATABASE information_schema
+db.create.locktables	CreateDatabaseStmt	success		LOCK TABLES rel.t_plain READ	CREATE DATABASE d_new
+db.policy.inherited	CreateTableStmt	success		CREATE DATABASE d_new PLACEMENT POLICY = p_two	CREATE TABLE d_new.t_new (a INT)
+db.alter.charset	AlterDatabaseStmt	success			ALTER DATABASE {rel} CHARACTER SET latin1
+db.alter.collate	AlterDatabaseStmt	success		CREATE DATABASE d_new	ALTER DATABASE d_new COLLATE utf8mb4_general_ci
+db.alter.schema	AlterDatabaseStmt	success		CREATE DATABASE d_new	ALTER SCHEMA d_new DEFAULT CHARACTER SET = latin1 DEFAULT COLLATE = latin1_bin
+db.alter.back	AlterDatabaseStmt	success		CREATE DATABASE d_new CHARACTER SET latin1	ALTER DATABASE d_new CHARACTER SET utf8mb4
+db.alter.same	AlterDatabaseStmt	success			ALTER DATABASE rel CHARACTER SET utf8mb4
+db.alter.charset.collate	AlterDatabaseStmt	success		CREATE DATABASE d_new COLLATE utf8mb4_general_ci	ALTER DATABASE d_new CHARACTER SET utf8mb4
+db.alter.charset.conflict	AlterDatabaseStmt	error 1302			ALTER DATABASE rel CHARACTER SET latin1 CHARACTER SET utf8mb4
+db.alter.collate.conflict	AlterDatabaseStmt	error 1302			ALTER DATABASE rel CHARACTER SET latin1 COLLATE utf8mb4_bin
+db.alter.charset.unknown	AlterDatabaseStmt	error 1115			ALTER DATABASE rel CHARACTER SET nope
+db.alter.collate.unknown	AlterDatabaseStmt	error 1273			ALTER DATABASE rel COLLATE nope
+db.alter.collate.unsupported	AlterDatabaseStmt	error 1273			ALTER DATABASE rel COLLATE latin1_general_ci
+db.alter.missing	AlterDatabaseStmt	error 1049			ALTER DATABASE db_missing CHARACTER SET latin1
+db.alter.unnamed	AlterDatabaseStmt	error 1046			ALTER DATABASE CHARACTER SET latin1
+db.alter.unnamed.use	AlterDatabaseStmt	success		CREATE DATABASE d_new; USE d_new	ALTER DATABASE CHARACTER SET latin1
+db.alter.encryption	AlterDatabaseStmt	success			ALTER DATABASE rel ENCRYPTION = 'N'
+db.alter.encryption.on	AlterDatabaseStmt	success warning 1064			ALTER DATABASE rel ENCRYPTION = 'Y'
+db.alter.policy	AlterDatabaseStmt	success		CREATE DATABASE d_new	ALTER DATABASE d_new PLACEMENT POLICY = p_two
+db.alter.policy.default	AlterDatabaseStmt	success		CREATE DATABASE d_new PLACEMENT POLICY = p_two	ALTER DATABASE d_new PLACEMENT POLICY = DEFAULT
+db.alter.policy.setdefault	AlterDatabaseStmt	success		CREATE DATABASE d_new PLACEMENT POLICY = p_two	ALTER DATABASE d_new PLACEMENT POLICY SET DEFAULT
+db.alter.policy.missing	AlterDatabaseStmt	error 8239			ALTER DATABASE rel PLACEMENT POLICY = pol_missing
+db.alter.policy.missingdb	AlterDatabaseStmt	error 1049			ALTER DATABASE db_missing PLACEMENT POLICY = p_two
+db.alter.policy.ignore	AlterDatabaseStmt	success		SET SESSION tidb_placement_mode = 'IGNORE'	ALTER DATABASE rel PLACEMENT POLICY = p_two
+db.alter.charset.policy	AlterDatabaseStmt	success		CREATE DATABASE d_new	ALTER DATABASE d_new CHARACTER SET latin1 PLACEMENT POLICY = p_two
+db.alter.charset.policy.missing	AlterDatabaseStmt	error 8239		CREATE DATABASE d_new	ALTER DATABASE d_new CHARACTER SET latin1 PLACEMENT POLICY = pol_missing
+db.alter.tiflash.none	AlterDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT)	ALTER DATABASE d_new SET TIFLASH REPLICA 0
+db.alter.tiflash.count	AlterDatabaseStmt	error 1105			ALTER DATABASE rel SET TIFLASH REPLICA 1
+db.alter.tiflash.empty	AlterDatabaseStmt	error 1049		CREATE DATABASE d_new	ALTER DATABASE d_new SET TIFLASH REPLICA 1
+db.alter.tiflash.twice	AlterDatabaseStmt	error 8200			ALTER DATABASE rel SET TIFLASH REPLICA 1 SET TIFLASH REPLICA 2 LOCATION LABELS 'a', 'b'
+db.alter.tiflash.system	AlterDatabaseStmt	error 8200			ALTER DATABASE mysql SET TIFLASH REPLICA 1
+db.alter.information_schema	AlterDatabaseStmt	error 1044			ALTER DATABASE information_schema CHARACTER SET latin1
+db.alter.empty	AlterDatabaseStmt	error 1102			ALTER DATABASE `` CHARACTER SET latin1
+db.drop	DropDatabaseStmt	success			DROP DATABASE [IF EXISTS] {other}
+db.drop.schema	DropDatabaseStmt	success		CREATE DATABASE d_new	DROP SCHEMA d_new
+db.drop.missing	DropDatabaseStmt	error 1008			DROP DATABASE db_missing
+db.drop.empty	DropDatabaseStmt	error 1102			DROP DATABASE ``
+db.drop.referenced	DropDatabaseStmt	6.5 success | error 3730			DROP DATABASE rel
+db.drop.referenced.checksoff	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a)); SET SESSION foreign_key_checks = OFF	DROP DATABASE d_new
+db.drop.referenced.within	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))	DROP DATABASE d_new
+db.drop.cached	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT); ALTER TABLE d_new.t_new CACHE	DROP DATABASE d_new
+db.drop.sequence	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE SEQUENCE d_new.s_new; CREATE TABLE rel.t_new (a INT DEFAULT (NEXT VALUE FOR d_new.s_new))	DROP DATABASE d_new
+db.drop.used	DropDatabaseStmt	success		CREATE DATABASE d_new; USE d_new	DROP DATABASE d_new
+db.drop.temporary	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TEMPORARY TABLE d_new.t_tmp (a INT)	DROP DATABASE d_new
+db.drop.system	DropDatabaseStmt	error 1105			DROP DATABASE mysql
+db.drop.information_schema	DropDatabaseStmt	error 1044			DROP DATABASE information_schema

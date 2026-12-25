@@ -2,7 +2,7 @@
 
 What TiDB does with each DDL statement, on each release it answers for, recorded and replayed without a server. `TestDDLCorpus` in `tidb/catalog` runs it; `tidb/internal/ddlcorpus` records it, and `enginetest/ddlcorpus` holds what every engine's corpus shares. It follows the MySQL corpus, whose [README](../../../../mysql/catalog/testdata/exec/README.md) says what the two have in common; this file says what is TiDB's own. The design is `docs/specs/2026-12-24-tidb-ddl-behavior-across-releases-design.md`.
 
-It answers for the last patch of each long-term line from 6.5: 6.5.12, 7.1.6, 7.5.8, 8.1.2 and 8.5.8. So far it holds `CREATE TABLE`, `CREATE INDEX`, `DROP INDEX`, and `ALTER TABLE` on columns, indexes, constraints and partitions. The other statements follow (design, §11).
+It answers for the last patch of each long-term line from 6.5: 6.5.12, 7.1.6, 7.5.8, 8.1.2 and 8.5.8. Its cases are every statement that creates, changes or drops a database, a table, an index, a view, a sequence or a placement policy (design, §2.1).
 
 ## Files
 
