@@ -47,6 +47,18 @@ func (c *Catalog) retypeOpaqueResult(proc *BuiltinProc, name string, to uint32) 
 		if up := c.userProcs[proc.OID]; up != nil {
 			up.RetType = to
 		}
+		c.recordRetypedDependency(proc, to)
+	}
+}
+
+// recordRetypedDependency records that a retyped function depends on its
+// new type, as the function's types are recorded: opaque is pinned, so no
+// entry on it goes.
+//
+// pg: src/backend/commands/functioncmds.c — SetFunctionReturnType, SetFunctionArgType (REL_12_22)
+func (c *Catalog) recordRetypedDependency(proc *BuiltinProc, to uint32) {
+	if to >= FirstNormalObjectId {
+		c.recordDependency('f', proc.OID, 0, 't', to, 0, DepNormal)
 	}
 }
 
@@ -85,6 +97,7 @@ func (c *Catalog) retypeOpaqueArgument(proc *BuiltinProc, name, shown string, to
 			up.ArgTypes = retype(up.ArgTypes)
 			up.AllArgTypes = retype(up.AllArgTypes)
 		}
+		c.recordRetypedDependency(proc, to)
 	}
 }
 

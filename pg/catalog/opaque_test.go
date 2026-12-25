@@ -61,6 +61,11 @@ CREATE FUNCTION s_out(s) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS '
 		// output function's finds none taking opaque.
 		{"type_same_io", `CREATE TYPE s; CREATE FUNCTION io(opaque) RETURNS opaque LANGUAGE internal IMMUTABLE STRICT AS 'int4in';`,
 			`CREATE TYPE s (INPUT = io, OUTPUT = io, LIKE = integer)`, answers{{PG12, "42883"}}, []string{"io(opaque) opaque"}, 0},
+		// The retyped functions depend on the type.
+		{"drop_type_of_retyped", `CREATE TYPE s; ` + shellFns + ` CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer);`,
+			`DROP TYPE s`, answers{{PG12, "2BP01"}}, nil, 0},
+		{"drop_type_of_retyped_cascade", `CREATE TYPE s; ` + shellFns + ` CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer);`,
+			`DROP TYPE s CASCADE`, answers{{PG12, "ok"}}, nil, 0},
 		{"drop_retyped", `CREATE TYPE s; ` + shellFns + ` CREATE TYPE s (INPUT = s_in, OUTPUT = s_out, LIKE = integer);`,
 			`DROP FUNCTION s_in(opaque)`, answers{{PG12, "42883"}}, nil, 0},
 		{"language_handler", `CREATE FUNCTION h() RETURNS opaque LANGUAGE c AS 'plpgsql', 'plpgsql_call_handler';`,
