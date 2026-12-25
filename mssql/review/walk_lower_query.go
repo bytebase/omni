@@ -871,7 +871,7 @@ func (b *builder) columnNames(query ast.Node, cols *ast.List, kind string) bool 
 	for s.Larg != nil {
 		s = s.Larg
 	}
-	if s.TargetList == nil || s.IntoTable != nil {
+	if s.TargetList == nil {
 		return false
 	}
 	if s.ForClause != nil {

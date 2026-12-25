@@ -2356,7 +2356,7 @@ func (q *querySpanExtractor) resolveExpressionNode(n ast.Node) (analysis.QuerySp
 		r := analysis.QuerySpanResult{Name: q.sliceName(n), SourceColumns: make(analysis.ColumnSet)}
 		err := q.mergeOverSources(&r, v.Over)
 		return r, err
-	case *ast.CurrentOfExpr, *ast.DatePart:
+	case *ast.CurrentOfExpr, *ast.DatePart, *ast.IdentityExpr:
 		return analysis.QuerySpanResult{Name: q.sliceName(n), SourceColumns: make(analysis.ColumnSet)}, nil
 	default:
 		// An expression whose lineage is not modeled would otherwise lose the

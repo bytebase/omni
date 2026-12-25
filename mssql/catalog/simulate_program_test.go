@@ -254,6 +254,18 @@ func TestProgramBinding(t *testing.T) {
 		{"INSERT through a view projecting an identity", []string{"CREATE TABLE ti (id INT IDENTITY(1,1) NOT NULL, payload INT NULL)", "CREATE VIEW vi AS SELECT id, payload FROM ti"}, "CREATE PROCEDURE p AS INSERT INTO vi VALUES (1)", 0},
 		{"INSERT skips a table variable's rowversion", nil, "CREATE PROCEDURE p AS BEGIN DECLARE @t TABLE (id INT, rv ROWVERSION); INSERT INTO @t VALUES (1); END", 0},
 		{"recursive call binds the new signature", []string{"CREATE FUNCTION dbo.f(@x INT) RETURNS INT AS BEGIN RETURN @x END"}, "ALTER FUNCTION dbo.f(@x INT, @y INT) RETURNS INT AS BEGIN RETURN CASE WHEN @x <= 0 THEN @y ELSE dbo.f(@x - 1, @y) END; END", 0},
+		{"SELECT INTO with IDENTITY", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(INT, 1, 1) AS n, id INTO x FROM t ORDER BY n", 0},
+		{"SELECT INTO with IDENTITY beside a group", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(DEC, 1, 1) AS n, COUNT(*) AS m INTO #x FROM t GROUP BY id", 0},
+		{"SELECT INTO reads IDENTITY's values as it runs", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(INT, 1.5, 0) AS n INTO x FROM t", 0},
+		{"SELECT INTO with IDENTITY of an alias type", []string{"CREATE TYPE dbo.xt FROM INT NOT NULL"}, "CREATE PROCEDURE p AS SELECT IDENTITY(xt, 1, 1) AS n INTO x FROM t", 0},
+		{"SELECT INTO with IDENTITY of an alias of a string", []string{"CREATE TYPE dbo.vt FROM VARCHAR(10)"}, "CREATE PROCEDURE p AS SELECT IDENTITY(vt, 1, 1) AS n INTO x FROM t", ErrIdentityColumnType},
+		{"SELECT INTO with IDENTITY of a string", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(VARCHAR(10), 1, 1) AS n INTO x FROM t", ErrIdentityColumnType},
+		{"SELECT INTO with IDENTITY of a scaled decimal", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(DECIMAL(10, 2), 1, 1) AS n INTO x FROM t", ErrIdentityColumnType},
+		{"SELECT INTO with IDENTITY of an unknown type", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(nope, 1, 1) AS n INTO x FROM t", ErrUnknownType},
+		{"SELECT INTO with two IDENTITY items", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(INT, 1, 1) AS n, IDENTITY(INT, 1, 1) AS m INTO x FROM t", ErrMultipleSelectIntoIdentities},
+		{"a column's name before two IDENTITY items", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(INT, 1, 1) AS n, IDENTITY(INT, 1, 1) AS m INTO x FROM t ORDER BY nope", ErrInvalidColumnName},
+		{"missing table defers IDENTITY's type", nil, "CREATE PROCEDURE p AS SELECT IDENTITY(nope, 1, 1) AS n INTO x FROM missing", 0},
+		{"SELECT INTO in a function", nil, "CREATE FUNCTION f() RETURNS INT AS BEGIN SELECT 1 AS n INTO x; RETURN 1 END", 443},
 		{"recursive call with the old signature", []string{"CREATE FUNCTION dbo.f(@x INT) RETURNS INT AS BEGIN RETURN @x END"}, "ALTER FUNCTION dbo.f(@x INT, @y INT) RETURNS INT AS BEGIN RETURN dbo.f(@x); END", 313},
 	}
 	for _, tc := range cases {

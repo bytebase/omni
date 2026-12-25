@@ -20356,3 +20356,272 @@ reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD COLUMN b INT DE
 accept	accept	engine	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 accept	accept	engine	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 reject	reject	engine	suite:default-with-values	CREATE TABLE #b (b INT DEFAULT 0 WITH VALUES)
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1e2, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, - -1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1,) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, , 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, @b, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1 + 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, (1), 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, NULL, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b FROM a
+accept	accept	engine	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT [IDENTITY](INT, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+accept	accept	engine	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) + 1 AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT 1 + IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT -IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT (IDENTITY(INT, 1, 1)) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT ABS(IDENTITY(INT, 1, 1)) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT CASE WHEN 1 = 1 THEN IDENTITY(INT, 1, 1) END AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT CAST(IDENTITY(INT, 1, 1) AS INT) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) COLLATE Latin1_General_CI_AS AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) OVER () AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT * INTO c FROM a WHERE IDENTITY(INT, 1, 1) = 1
+reject	reject	engine	suite:select-identity	SELECT * INTO c FROM a ORDER BY IDENTITY(INT, 1, 1)
+reject	reject	engine	suite:select-identity	SELECT a INTO c FROM a GROUP BY IDENTITY(INT, 1, 1)
+reject	reject	engine	suite:select-identity	SELECT * INTO c FROM (SELECT IDENTITY(INT, 1, 1) AS b FROM a) d
+reject	reject	engine	suite:select-identity	SELECT (SELECT IDENTITY(INT, 1, 1)) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a UNION ALL SELECT 1
+reject	reject	engine	suite:select-identity	SELECT 1 AS b INTO c FROM a UNION ALL SELECT IDENTITY(INT, 1, 1)
+reject	reject	engine	suite:select-identity	WITH d AS (SELECT IDENTITY(INT, 1, 1) AS b FROM a) SELECT * INTO c FROM d
+accept	accept	engine	suite:select-identity	WITH d AS (SELECT a FROM a) SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM d
+reject	reject	engine	suite:select-identity	INSERT INTO a SELECT IDENTITY(INT, 1, 1) FROM a
+reject	reject	engine	suite:select-identity	CREATE VIEW b AS SELECT IDENTITY(INT, 1, 1) AS b FROM a
+reject	reject	engine	suite:select-identity	DECLARE @b INT; SELECT @b = IDENTITY(INT, 1, 1) FROM a
+reject	reject	engine	suite:select-identity	DECLARE @b INT; SELECT @b = IDENTITY(INT, 1, 1) INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(dbo.b, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(sys.INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(XML(b), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY() AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1).a AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1), * INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, '1', 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, $1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 0x1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	IF 1 = 1 SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SET @b = IDENTITY(INT, 1, 1)
+reject	reject	engine	suite:select-identity	PRINT IDENTITY(INT, 1, 1)
+reject	reject	engine	suite:select-identity	SELECT 1 AS b INTO c FROM a UNION ALL SELECT IDENTITY(INT, 1, 1) AS b
+reject	reject	engine	suite:select-identity	SELECT 1 AS b INTO c FROM a UNION ALL SELECT IDENTITY(INT, 1, 1) AS b FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b FROM a UNION ALL SELECT 1
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a EXCEPT SELECT 1
+accept	accept	engine	suite:select-identity	(SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a)
+reject	reject	engine	suite:select-identity	INSERT INTO a SELECT IDENTITY(INT, 1, 1) AS b FROM a
+reject	reject	engine	suite:select-identity	INSERT INTO a SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	CREATE VIEW b AS SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	DECLARE d CURSOR FOR SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	DECLARE d CURSOR FOR SELECT IDENTITY(INT, 1, 1) AS b FROM a
+reject	reject	engine	suite:select-identity	IF EXISTS (SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a) SELECT 1
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) AS d INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) + 1 INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT b = (IDENTITY(INT, 1, 1)) INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) FROM a
+reject	reject	engine	suite:select-identity	SELECT b = IDENTITY INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS @b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS '' INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b.d INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(DOUBLE PRECISION, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(NATIONAL CHAR(10), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(NATIONAL CHAR VARYING(10), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(CHAR VARYING(10), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(VARCHAR(MAX), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(CURSOR, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(TABLE, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY([dbo].[b], 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT NOT NULL, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT NULL, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(b(1, 2), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(10, ), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(SELECT, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT,) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY INT, 1, 1 AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT @b = 1, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, @b = 1 INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+accept	accept	engine	suite:select-identity	WITH d AS (SELECT 1 AS a UNION ALL SELECT 2) SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM d
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a FOR XML PATH
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a FOR JSON PATH
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a FOR BROWSE
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO @c FROM a
+reject	reject	engine	suite:select-identity	SELECT a.IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	UPDATE a SET a = IDENTITY(INT, 1, 1)
+reject	reject	engine	suite:select-identity	INSERT INTO a VALUES (IDENTITY(INT, 1, 1))
+reject	reject	engine	suite:select-identity	INSERT INTO a OUTPUT IDENTITY(INT, 1, 1) AS b VALUES (1)
+reject	reject	engine	suite:select-identity	CREATE FUNCTION b() RETURNS TABLE AS RETURN (SELECT IDENTITY(INT, 1, 1) AS b FROM a)
+reject	reject	engine	suite:select-identity	CREATE FUNCTION b() RETURNS TABLE AS RETURN (SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a)
+accept	accept	engine	suite:select-identity	BEGIN TRY SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a END TRY BEGIN CATCH END CATCH
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+reject	reject	engine	suite:select-identity	SELECT '' = IDENTITY(INT, 1, 1) INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) '' INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS '' FROM a
+reject	reject	engine	suite:select-identity	DECLARE @b INT; SELECT @b = 1, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	DECLARE @b INT; SELECT IDENTITY(INT, 1, 1) AS b, @b = 1 INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT(1, 2), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(1, 2), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a INTERSECT SELECT 1
+reject	reject	engine	suite:select-identity	(SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a) UNION SELECT 1
+reject	reject	engine	suite:select-identity	SELECT 1 AS b INTO c UNION SELECT IDENTITY(INT, 1, 1) AS b INTO d
+reject	reject	engine	suite:select-identity	(SELECT IDENTITY(INT, 1, 1) AS b FROM a)
+accept	accept	engine	suite:select-identity	IF 1 = 1 BEGIN SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a END
+accept	accept	engine	suite:select-identity	WHILE 1 = 1 SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+reject	reject	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c.d.e.f FROM a
+accept	accept	engine	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+accept	accept	engine	suite:select-into	(SELECT 1 AS b INTO c FROM a)
+reject	reject	engine	suite:select-into	INSERT INTO a SELECT 1 AS b INTO c FROM a
+reject	reject	engine	suite:select-into	CREATE VIEW b AS SELECT 1 AS b INTO c FROM a
+reject	reject	engine	suite:select-into	DECLARE d CURSOR FOR SELECT 1 AS b INTO c FROM a
+reject	reject	engine	suite:select-into	SELECT * FROM (SELECT 1 AS b INTO c) d
+reject	reject	engine	suite:select-into	SELECT (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	IF EXISTS (SELECT 1 AS b INTO c FROM a) SELECT 1
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c FROM a FOR XML PATH
+accept	accept	engine	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+accept	accept	engine	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+accept	accept	engine	suite:select-into	(SELECT 1 AS b INTO c) UNION ALL SELECT 2
+accept	accept	engine	suite:select-into	(SELECT 1 AS b INTO c UNION ALL SELECT 2)
+accept	accept	engine	suite:select-into	((SELECT 1 AS b INTO c))
+accept	accept	engine	suite:select-into	(SELECT 1 AS b INTO c) ORDER BY 1
+accept	accept	engine	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+accept	accept	engine	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+reject	reject	engine	suite:select-into	WITH d AS (SELECT 1 AS b INTO c) SELECT * FROM d
+accept	accept	engine	suite:select-into	WITH d AS (SELECT 1 AS b) SELECT * INTO c FROM d
+accept	accept	engine	suite:select-into	WITH d AS (SELECT 1 AS b) SELECT * FROM d UNION SELECT 2 AS b INTO c
+reject	reject	engine	suite:select-into	INSERT INTO a (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	INSERT INTO a (a) SELECT 1 AS b INTO c
+reject	reject	engine	suite:select-into	INSERT INTO a SELECT 1 AS b INTO c UNION SELECT 2
+reject	reject	engine	suite:select-into	WITH d AS (SELECT 1 AS b) INSERT INTO a SELECT * INTO c FROM d
+reject	reject	engine	suite:select-into	MERGE a USING (SELECT 1 AS b INTO c) d ON 1 = 1 WHEN MATCHED THEN DELETE;
+reject	reject	engine	suite:select-into	UPDATE a SET a = (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	DELETE FROM a WHERE a IN (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	SELECT * FROM a WHERE a = ANY (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	SELECT * FROM a CROSS APPLY (SELECT 1 AS b INTO c) d
+reject	reject	engine	suite:select-into	SELECT TOP (SELECT 1 AS b INTO c) * FROM a
+reject	reject	engine	suite:select-into	DECLARE @b INT; SET @b = (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	DECLARE @b INT = (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	ALTER VIEW b AS SELECT 1 AS b INTO c
+reject	reject	engine	suite:select-into	CREATE VIEW b AS (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	CREATE VIEW b AS WITH d AS (SELECT 1 AS b) SELECT * INTO c FROM d
+reject	reject	engine	suite:select-into	CREATE FUNCTION b() RETURNS TABLE AS RETURN SELECT 1 AS b INTO c
+reject	reject	engine	suite:select-into	CREATE FUNCTION b() RETURNS TABLE AS RETURN (SELECT 1 AS b INTO c)
+reject	reject	engine	suite:select-into	DECLARE d CURSOR FOR WITH e AS (SELECT 1 AS b) SELECT * INTO c FROM e
+reject	reject	engine	suite:select-into	DECLARE @b CURSOR; SET @b = CURSOR FOR SELECT 1 AS b INTO c
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c FOR XML PATH
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c FOR JSON PATH
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c FOR BROWSE
+reject	reject	engine	suite:select-into	SELECT * INTO c FROM a FOR XML AUTO, TYPE
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2 FOR XML PATH
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2 FOR JSON PATH
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2 FOR BROWSE
+reject	reject	engine	suite:select-into	(SELECT 1 AS b INTO c) FOR XML PATH
+reject	reject	engine	suite:select-into	(SELECT 1 AS b INTO c) UNION ALL (SELECT 2) FOR XML PATH
+accept	accept	engine	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+accept	accept	engine	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+reject	reject	engine	suite:select-into	SELECT 1 AS '' INTO c
+reject	reject	engine	suite:select-into	SELECT 1 AS N'' INTO c
+reject	reject	engine	suite:select-into	SELECT 1 '' INTO c
+reject	reject	engine	suite:select-into	SELECT '' = 1 INTO c
+reject	reject	engine	suite:select-into	SELECT 1 AS [] INTO c
+accept	accept	engine	suite:select-into	SELECT 1 INTO c
+accept	accept	engine	suite:select-into	SELECT a + 1 INTO c FROM a
+reject	reject	engine	suite:select-into	DECLARE @b INT; SELECT @b = 1 INTO c
+accept	accept	engine	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+accept	accept	engine	suite:select-into	SELECT * INTO c ON d FROM a
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c ON d
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c ON PRIMARY
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c ON "default"
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c ON DEFAULT
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c ON d.e
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c ON
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c ON FROM a
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c FROM a ON d
+reject	reject	engine	suite:select-into	SELECT 1 AS b ON d
+reject	reject	engine	suite:select-into	SELECT 1 AS b ON d INTO c
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c AS d
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c d
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c d FROM a
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c WITH (TABLOCK)
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c WITH (TABLOCK) FROM a
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c (TABLOCK) FROM a
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c (b)
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c() FROM a
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO d..c
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO .c
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO e.d.dbo.c
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c TABLESAMPLE (10 PERCENT)
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c FOR SYSTEM_TIME ALL
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c, d
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO 'c'
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO (c)
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO OPENQUERY(b, 'c')
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO TABLE c
+reject	reject	engine	suite:select-into	SELECT 1 AS b INTO c INTO d
+accept	accept	engine	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+accept	accept	engine	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+reject	reject	engine	suite:names	SELECT 1 AS ''
+reject	reject	engine	suite:names	SELECT '' = 1
+reject	reject	engine	suite:names	SELECT 1 AS ""
+reject	reject	engine	suite:select-identity	SELECT 1 AS b UNION ALL SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a

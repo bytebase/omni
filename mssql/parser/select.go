@@ -182,12 +182,55 @@ func (p *Parser) parseSelectStmtAfterWith(loc int, withClause *nodes.WithClause)
 	return stmt, nil
 }
 
+// parseOwnSelect parses, with parse, a SELECT that is a statement of its own.
+// Only its query specifications, each operand of a set operation among them,
+// take INTO, and with it IDENTITY(...): SQL Server refuses both in a subquery,
+// a CTE, an INSERT's source, a view and a function's RETURN (Msg 156) and in a
+// cursor (Msg 154), and takes no FOR clause beside INTO (measured,
+// compat.tsv).
+func (p *Parser) parseOwnSelect(parse func() (*nodes.SelectStmt, error)) (*nodes.SelectStmt, error) {
+	p.ownSelect = true
+	stmt, err := parse()
+	p.ownSelect = false
+	if err != nil || stmt == nil {
+		return stmt, err
+	}
+	into := false
+	var forClause *nodes.ForClause
+	for operands := []*nodes.SelectStmt{stmt}; len(operands) > 0; {
+		s := operands[len(operands)-1]
+		operands = operands[:len(operands)-1]
+		if s.Op != nodes.SetOpNone {
+			operands = append(operands, s.Larg, s.Rarg)
+		}
+		into = into || s.IntoTable != nil
+		if s.ForClause != nil {
+			forClause = s.ForClause
+		}
+	}
+	if !into || forClause == nil {
+		return stmt, nil
+	}
+	code := 171
+	switch forClause.Mode {
+	case nodes.ForXML:
+		code = 6819
+	case nodes.ForJSON:
+		code = 13602
+	}
+	return nil, p.newCodedParseError(forClause.Loc.Start, code, "a SELECT with INTO takes no FOR clause")
+}
+
 // parseSelectOperand parses one SELECT of a query expression, through its
 // ORDER BY, OFFSET, FOR and OPTION clauses, and stops before a following
 // UNION, INTERSECT or EXCEPT. It leaves Loc.End unset; the caller sets it
 // once it knows whether a set operation follows. The current token must be
 // SELECT.
 func (p *Parser) parseSelectOperand(loc int, withClause *nodes.WithClause) (*nodes.SelectStmt, error) {
+	ownSelect := p.ownSelect
+	own := ownSelect && p.subqueryDepth == 0
+	p.ownSelect = false
+	defer func() { p.ownSelect = ownSelect }()
 	p.advance() // consume SELECT
 
 	// Completion: after SELECT keyword → target list candidates
@@ -238,7 +281,7 @@ func (p *Parser) parseSelectOperand(loc int, withClause *nodes.WithClause) (*nod
 
 	// Target list — at least one result column is required per T-SQL.
 	var err error
-	stmt.TargetList, err = p.parseTargetList()
+	stmt.TargetList, err = p.parseTargetList(own)
 	if err != nil {
 		return nil, err
 	}
@@ -247,13 +290,31 @@ func (p *Parser) parseSelectOperand(loc int, withClause *nodes.WithClause) (*nod
 	}
 
 	// INTO
-	if _, ok := p.match(kwINTO); ok {
+	if p.cur.Type == kwINTO {
+		intoLoc := p.pos()
+		if !own {
+			return nil, p.newCodedParseError(intoLoc, 156, "INTO needs a SELECT that is a statement of its own")
+		}
+		if target, ok := stmt.TargetList.Items[0].(*nodes.ResTarget); ok {
+			if _, ok := target.Val.(*nodes.SelectAssign); ok {
+				return nil, p.newCodedParseError(intoLoc, 194, "a SELECT that assigns a variable takes no INTO")
+			}
+		}
+		p.advance() // consume INTO
 		stmt.IntoTable, err = p.parseTableRef()
 		if err != nil {
 			return nil, err
 		}
 		if stmt.IntoTable == nil {
 			return nil, p.newParseError(p.cur.Loc, "expected table name after INTO")
+		}
+		if stmt.IntoTable.Server != "" {
+			return nil, p.newCodedParseError(stmt.IntoTable.Loc.Start, 117, "INTO takes a table name of at most three parts")
+		}
+		if p.cur.Type == kwON {
+			if stmt.IntoFilegroup, err = p.parseOnFilegroup(); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -376,6 +437,11 @@ func (p *Parser) parseSelectOperand(loc int, withClause *nodes.WithClause) (*nod
 
 	if err := p.parseSelectTails(stmt); err != nil {
 		return nil, err
+	}
+
+	// IDENTITY(...) makes a column of the table INTO creates.
+	if n := identityItem(stmt); n != nil && stmt.IntoTable == nil {
+		return nil, p.newCodedParseError(n.Loc.Start, 177, "IDENTITY needs an INTO clause")
 	}
 
 	return stmt, nil
@@ -565,7 +631,13 @@ func (p *Parser) parseSetOperation(left *nodes.SelectStmt) (*nodes.SelectStmt, e
 	left.Loc.End = p.prevEnd()
 
 	result := left
+	if err := p.setOperandError(left); err != nil {
+		return nil, err
+	}
 	for i := len(chain) - 1; i >= 0; i-- {
+		if err := p.setOperandError(chain[i].left); err != nil {
+			return nil, err
+		}
 		result = &nodes.SelectStmt{
 			Op:   chain[i].op,
 			All:  chain[i].all,
@@ -578,6 +650,15 @@ func (p *Parser) parseSetOperation(left *nodes.SelectStmt) (*nodes.SelectStmt, e
 	// ends at: `(SELECT 1) UNION SELECT 2` ends at 2, not at the first `)`.
 	result.Loc.End = p.prevEnd()
 	return result, nil
+}
+
+// setOperandError refuses IDENTITY(...) in an operand of a set operation,
+// which SQL Server takes in none (Msg 1057, measured, compat.tsv).
+func (p *Parser) setOperandError(operand *nodes.SelectStmt) error {
+	if n := identityItem(operand); n != nil {
+		return p.newCodedParseError(n.Loc.Start, 1057, "IDENTITY cannot be used with UNION, INTERSECT or EXCEPT")
+	}
+	return nil
 }
 
 // parseWithClause parses WITH [XMLNAMESPACES(...),] cte_name [(col_list)] AS (select), ...
@@ -930,7 +1011,9 @@ func (p *Parser) parseTopClause() (*nodes.TopClause, error) {
 //
 // A list that assigns a variable assigns in every item: SELECT a, @c = 1 and
 // SELECT @c += 1, 2 are Msg 141 (measured, compat.tsv).
-func (p *Parser) parseTargetList() (*nodes.List, error) {
+//
+// identity says whether an item may be IDENTITY(...).
+func (p *Parser) parseTargetList(identity bool) (*nodes.List, error) {
 	var targets []nodes.Node
 	assigns, others := 0, 0
 	for {
@@ -986,10 +1069,12 @@ func (p *Parser) parseTargetList() (*nodes.List, error) {
 				// 'alias' = expression takes a string as the alias
 				// (selectColumnOrVariable, TSql160.g).
 				aliasLoc := p.pos()
-				alias := p.cur.Str
-				p.advance() // consume ident
+				alias, err := p.takeColumnAlias()
+				if err != nil {
+					return nil, err
+				}
 				p.advance() // consume =
-				rhs, err := p.parseExpr()
+				rhs, err := p.parseSelectItemExpr(identity)
 				if err != nil {
 					return nil, err
 				}
@@ -1012,7 +1097,7 @@ func (p *Parser) parseTargetList() (*nodes.List, error) {
 			}
 		}
 
-		expr, err := p.parseExpr()
+		expr, err := p.parseSelectItemExpr(identity)
 		if err != nil {
 			return nil, err
 		}
@@ -1040,23 +1125,31 @@ func (p *Parser) parseTargetList() (*nodes.List, error) {
 				return nil, p.syntaxErrorAtCur()
 			}
 			aliasLoc := p.pos()
-			target.Name = p.cur.Str
-			p.advance()
+			if target.Name, err = p.takeColumnAlias(); err != nil {
+				return nil, err
+			}
 			if p.completing {
 				p.addSelectAliasPosition(aliasLoc)
 			}
 		} else if star {
 			// no alias
 		} else if p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST {
-			target.Name = p.cur.Str
-			p.advance()
+			if target.Name, err = p.takeColumnAlias(); err != nil {
+				return nil, err
+			}
 		} else if p.isIdentLike() {
 			aliasLoc := p.pos()
-			target.Name = p.cur.Str
-			p.advance()
+			if target.Name, err = p.takeColumnAlias(); err != nil {
+				return nil, err
+			}
 			if p.completing {
 				p.addSelectAliasPosition(aliasLoc)
 			}
+		}
+		// IDENTITY(...) names the column it makes (Msg 156, measured), and
+		// nothing beside it, + 1 or COLLATE, is part of the item.
+		if _, ok := expr.(*nodes.IdentityExpr); ok && target.Name == "" {
+			return nil, p.syntaxErrorAtCur()
 		}
 		target.Loc.End = p.prevEnd()
 		targets = append(targets, target)
@@ -1076,6 +1169,98 @@ func (p *Parser) parseTargetList() (*nodes.List, error) {
 		return nil, p.newParseError(nodes.NodeLoc(targets[len(targets)-1]).Start, "a SELECT statement that assigns a value to a variable must not be combined with data-retrieval operations")
 	}
 	return &nodes.List{Items: targets}, nil
+}
+
+// takeColumnAlias consumes the current token, a select-list item's alias. SQL
+// Server refuses an empty one, a string or a bracketed name, as it parses (Msg
+// 1038, measured, compat.tsv).
+func (p *Parser) takeColumnAlias() (string, error) {
+	if p.cur.Str == "" {
+		return "", p.newCodedParseError(p.pos(), 1038, "a column alias is empty")
+	}
+	return p.advance().Str, nil
+}
+
+// parseSelectItemExpr parses the expression of a select-list item, which with
+// identity may be IDENTITY(...) and is then nothing more: no operator, method
+// or COLLATE follows it (selectColumnExpression, TSql160.g:18455).
+func (p *Parser) parseSelectItemExpr(identity bool) (nodes.ExprNode, error) {
+	if identity && p.cur.Type == kwIDENTITY {
+		return p.parseIdentityExpr()
+	}
+	return p.parseExpr()
+}
+
+// parseIdentityExpr parses IDENTITY ( type [ , seed , increment ] )
+// (identityFunction, TSql160.g:18463). The type is one identifier, with
+// numbers after it: SQL Server refuses dbo.b, DOUBLE PRECISION, CHAR VARYING,
+// XML(b) and VARCHAR(MAX) (measured, compat.tsv).
+func (p *Parser) parseIdentityExpr() (nodes.ExprNode, error) {
+	n := &nodes.IdentityExpr{Loc: nodes.Loc{Start: p.pos(), End: -1}}
+	p.advance() // consume IDENTITY
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	if p.collectMode() {
+		p.addRuleCandidate("type_name")
+		return nil, errCollecting
+	}
+	if !p.isIdentLike() {
+		return nil, p.syntaxErrorAtCur()
+	}
+	n.DataType = &nodes.DataType{Name: p.cur.Str, Loc: nodes.Loc{Start: p.pos(), End: -1}}
+	p.advance() // consume the type's name
+	var err error
+	if p.cur.Type == '(' {
+		p.advance()
+		if n.DataType.Length, err = p.parseTypeParameter(); err != nil {
+			return nil, err
+		}
+		if _, ok := p.match(','); ok {
+			n.DataType.Precision, n.DataType.Length = n.DataType.Length, nil
+			if n.DataType.Scale, err = p.parseTypeParameter(); err != nil {
+				return nil, err
+			}
+		}
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
+		}
+	}
+	n.DataType.Loc.End = p.prevEnd()
+	if precision, ok := n.DataType.Precision.(*nodes.Literal); ok && n.DataType.Scale.(*nodes.Literal).Ival > precision.Ival {
+		return nil, p.newCodedParseError(n.DataType.Loc.Start, 183, "the scale must be within the range 0 to the precision")
+	}
+	if _, ok := p.match(','); ok {
+		if n.Seed, err = p.sequenceParseNumber(); err != nil {
+			return nil, err
+		}
+		if _, err := p.expect(','); err != nil {
+			return nil, err
+		}
+		if n.Increment, err = p.sequenceParseNumber(); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	n.Loc.End = p.prevEnd()
+	return n, nil
+}
+
+// identityItem is the first IDENTITY(...) of a SELECT's select list, or nil.
+func identityItem(stmt *nodes.SelectStmt) *nodes.IdentityExpr {
+	if stmt.TargetList == nil {
+		return nil
+	}
+	for _, item := range stmt.TargetList.Items {
+		if target, ok := item.(*nodes.ResTarget); ok {
+			if n, ok := target.Val.(*nodes.IdentityExpr); ok {
+				return n
+			}
+		}
+	}
+	return nil
 }
 
 // parseFromClause parses a FROM clause table source list.

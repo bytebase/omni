@@ -79,6 +79,18 @@ func (c *Catalog) validDataType(dt *ast.DataType, allowCursor bool) bool {
 	return isValidDataType(dt, allowCursor) || c.resolveUserDefinedType(dt) != nil
 }
 
+// validIdentityType reports whether an IDENTITY column may be of type dt: an
+// integer type or a decimal of scale 0, or an alias of one (measured).
+func (c *Catalog) validIdentityType(dt *ast.DataType) bool {
+	userType := c.resolveUserDefinedType(dt)
+	if userType == nil {
+		return isValidIdentityDataType(dt)
+	}
+	name, parameters, _ := strings.Cut(userType.BaseType, "(")
+	_, scale, scaled := strings.Cut(strings.TrimSuffix(strings.TrimSpace(parameters), ")"), ",")
+	return isSequenceTypeName(name) && (!scaled || strings.Trim(scale, " 0") == "")
+}
+
 // columnTypeError is Msg 350 for a column of a table type, Msg 2716 for an
 // XML(1), or nil.
 func (c *Catalog) columnTypeError(column *ast.ColumnDef) error {

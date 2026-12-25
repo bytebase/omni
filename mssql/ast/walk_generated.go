@@ -705,6 +705,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Sets != nil {
 			Walk(v, n.Sets)
 		}
+	case *IdentityExpr:
+		if n.DataType != nil {
+			Walk(v, n.DataType)
+		}
+		Walk(v, n.Seed)
+		Walk(v, n.Increment)
 	case *IdentitySpec:
 		Walk(v, n.Seed)
 		Walk(v, n.Increment)

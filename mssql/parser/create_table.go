@@ -1225,8 +1225,9 @@ func (p *Parser) parseKeyStorage(cd *nodes.ConstraintDef) error {
 		filestream = p.peekNext().Type == '('
 	}
 	p.parseConstraintWithOptions(cd)
+	var err error
 	if p.cur.Type == kwON && !p.createTypeBody {
-		if err := p.parseConstraintOnFilegroup(cd); err != nil {
+		if cd.OnFilegroup, err = p.parseOnFilegroup(); err != nil {
 			return err
 		}
 		filestream = true
@@ -1235,41 +1236,38 @@ func (p *Parser) parseKeyStorage(cd *nodes.ConstraintDef) error {
 		return nil
 	}
 	p.advance()
-	var err error
 	cd.FilestreamOn, err = p.indexFilegroup(false)
 	return err
 }
 
-// parseConstraintOnFilegroup parses ON { partition_scheme(col) | filegroup |
-// "default" }, the current token being the ON. uniqueConstraintTailOpt writes
-// it On filegroupOrPartitionScheme, a stringOrIdentifier (TSql160.g:17224):
-// SQL Server takes UNIQUE (a) ON 'a' and refuses a bare ON (measured).
-func (p *Parser) parseConstraintOnFilegroup(cd *nodes.ConstraintDef) error {
-	p.advance()
+// parseOnFilegroup parses ON { partition_scheme(col) | filegroup | "default" }
+// after a key or SELECT ... INTO's table, the current token being the ON.
+// Both write it On filegroupOrPartitionScheme, a stringOrIdentifier
+// (TSql160.g:17224): SQL Server takes UNIQUE (a) ON 'a' and INTO a ON a(b), and
+// refuses a bare ON (measured, compat.tsv).
+func (p *Parser) parseOnFilegroup() (string, error) {
+	p.advance() // consume ON
+	name := p.cur.Str
 	switch {
 	case p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST:
-		cd.OnFilegroup = p.cur.Str
 		p.advance()
-	case p.isIdentLike():
-		name := p.cur.Str
-		p.advance()
-		if p.cur.Type == '(' {
-			p.advance()
-			col, ok := p.parseIdentifier()
-			if !ok {
-				return p.syntaxErrorAtCur()
-			}
-			if _, err := p.expect(')'); err != nil {
-				return err
-			}
-			cd.OnFilegroup = name + "(" + col + ")"
-		} else {
-			cd.OnFilegroup = name
-		}
-	default:
-		return p.syntaxErrorAtCur()
+		return name, nil
+	case !p.isIdentLike():
+		return "", p.syntaxErrorAtCur()
 	}
-	return nil
+	p.advance()
+	if p.cur.Type != '(' {
+		return name, nil
+	}
+	p.advance()
+	col, ok := p.parseIdentifier()
+	if !ok {
+		return "", p.syntaxErrorAtCur()
+	}
+	if _, err := p.expect(')'); err != nil {
+		return "", err
+	}
+	return name + "(" + col + ")", nil
 }
 
 // parseColumnConstraintColumnList parses the column list SQL Server also
@@ -1978,7 +1976,7 @@ func (p *Parser) parseCreateTableAsSelectStmt() (*nodes.CreateTableAsSelectStmt,
 	}
 
 	// Parse the SELECT statement
-	stmt.Query, err = p.parseSelectStmtWithCTE()
+	stmt.Query, err = p.parseOwnSelect(p.parseSelectStmtWithCTE)
 	if err != nil {
 		return nil, err
 	}

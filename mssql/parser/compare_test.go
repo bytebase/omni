@@ -18361,7 +18361,6 @@ func TestParseSelectBnfReview(t *testing.T) {
 	t.Run("Full SELECT with all clauses", func(t *testing.T) {
 		sql := `SELECT DISTINCT TOP (10) PERCENT WITH TIES
 			a, b, SUM(c) AS total
-			INTO #temp
 			FROM t1 INNER JOIN t2 ON t1.id = t2.id
 			WHERE t1.status = 1
 			GROUP BY a, b
@@ -18377,9 +18376,6 @@ func TestParseSelectBnfReview(t *testing.T) {
 		}
 		if stmt.Top == nil {
 			t.Error("expected Top")
-		}
-		if stmt.IntoTable == nil {
-			t.Error("expected IntoTable")
 		}
 		if stmt.FromClause == nil {
 			t.Error("expected FromClause")

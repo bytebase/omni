@@ -10,7 +10,13 @@ import (
 
 const tableChecksFixture = `CREATE TABLE dbo.par (id INT NOT NULL CONSTRAINT pk_par PRIMARY KEY);
 CREATE TABLE dbo.t (id INT NOT NULL, a INT NULL, x XML NULL);
-CREATE TABLE dbo.k (id INT NOT NULL CONSTRAINT pk_k PRIMARY KEY CLUSTERED, a INT NULL CONSTRAINT uq_k UNIQUE NONCLUSTERED);`
+CREATE TABLE dbo.k (id INT NOT NULL CONSTRAINT pk_k PRIMARY KEY CLUSTERED, a INT NULL CONSTRAINT uq_k UNIQUE NONCLUSTERED);
+CREATE TABLE dbo.i (i INT IDENTITY(5, 2) NOT NULL, a INT NULL);
+CREATE TYPE dbo.it FROM INT NOT NULL;
+CREATE TYPE dbo.nt FROM BIGINT NULL;
+CREATE TYPE dbo.dt FROM DECIMAL(10, 0) NOT NULL;
+CREATE TYPE dbo.st FROM DECIMAL(10, 2) NOT NULL;
+CREATE TYPE dbo.vt FROM VARCHAR(10);`
 
 // TestTableChecks holds what the pinned SQL Server 2022 answers for the
 // clauses of a column and a key (measured), 0 being an acceptance.
@@ -31,6 +37,20 @@ func TestTableChecks(t *testing.T) {
 		{`ALTER TABLE dbo.t ADD z INT IDENTITY(1., .5)`, ErrIdentityIncrement},
 		{`ALTER TABLE dbo.t ADD z INT IDENTITY(1, 0)`, ErrIdentityIncrement},
 		{`CREATE TABLE dbo.n (z INT IDENTITY(1, 0))`, ErrIdentityIncrement},
+
+		// An alias type counts as the type it is made from, and one made NULL
+		// gives a column that is NOT NULL.
+		{`ALTER TABLE dbo.t ADD z it IDENTITY(1, 1)`, 0},
+		{`ALTER TABLE dbo.t ADD z nt IDENTITY(1, 1)`, 0},
+		{`ALTER TABLE dbo.t ADD z nt NOT NULL IDENTITY(1, 1)`, 0},
+		{`ALTER TABLE dbo.t ADD z dt IDENTITY(1, 1)`, 0},
+		{`ALTER TABLE dbo.t ADD z st IDENTITY(1, 1)`, ErrIdentityColumnType},
+		{`ALTER TABLE dbo.t ADD z vt IDENTITY(1, 1)`, ErrIdentityColumnType},
+		{`ALTER TABLE dbo.i ALTER COLUMN i it NOT NULL`, 0},
+		{`ALTER TABLE dbo.i ALTER COLUMN i nt`, 0},
+		{`ALTER TABLE dbo.i ALTER COLUMN i dt`, 0},
+		{`ALTER TABLE dbo.i ALTER COLUMN i st`, ErrIdentityColumnType},
+		{`ALTER TABLE dbo.i ALTER COLUMN i vt NOT NULL`, ErrIdentityColumnType},
 
 		{`ALTER TABLE dbo.t ADD z sys.XML(dbo.xs)`, 0},
 		{`ALTER TABLE dbo.t ADD z dbo.XML(xs)`, ErrUnknownColumnType},
