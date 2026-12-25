@@ -141,6 +141,11 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 		}
 	}
 
+	for _, s := range targets {
+		if err := c.refusePinnedNsObjectIn(s); err != nil {
+			return err
+		}
+	}
 	if !cascade {
 		for _, s := range targets {
 			if c.schemaHasObjects(s) {
@@ -275,6 +280,7 @@ func (c *Catalog) cascadeDropSchemaContents(s *Schema) error {
 	for _, oid := range famOIDs {
 		c.cascadeDropOpFamily(oid)
 	}
+	c.dropNsObjectsIn(s)
 	if len(s.Collations) > 0 {
 		type collEntry struct {
 			name string

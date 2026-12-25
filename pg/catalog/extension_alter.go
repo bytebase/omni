@@ -140,7 +140,7 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 		// whose script it does not hold, may still be the one DROP names. A
 		// missing language is one where languages are known
 		// (lookupLanguage).
-		if !adding && missingObject(err) && stmt.Objtype != nodes.OBJECT_LANGUAGE {
+		if !adding && missingObject(err) && stmt.Objtype != nodes.OBJECT_LANGUAGE && !isNsObjectKind(stmt.Objtype) {
 			return nil
 		}
 		return err
@@ -627,8 +627,10 @@ func (c *Catalog) extensionMemberAddress(objtype nodes.ObjectType, object nodes.
 			return none, err
 		}
 		return memberAddress{desc: "language " + l.Name, oids: []uint32{l.OID}}, nil
+	case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+		return c.nsObjectMember(objtype, object)
 	}
-	// Conversions and text search objects are not tracked.
+	// Conversions are not tracked.
 	return none, nil
 }
 

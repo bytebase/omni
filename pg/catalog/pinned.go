@@ -8,16 +8,16 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
-// refusePinnedDrop refuses a DROP of a cast, conversion, text search object
-// or system catalog that initdb made and pinned: PostgreSQL finds the
-// object, and findDependentObjects then refuses to delete it, with or
-// without CASCADE. Only a statement that names one object is judged here,
-// because PostgreSQL looks every object up before it deletes any, and the
-// catalog does not look these up. Objects the catalog does not keep
-// (conversions, text search objects) are judged by the names initdb gives
-// them in pg_catalog, so a name the search path could find in another
-// schema first is left alone. Routines, operators, operator classes and
-// families, and languages are judged where their DROP looks them up.
+// refusePinnedDrop refuses a DROP of a cast, conversion or system catalog
+// that initdb made and pinned: PostgreSQL finds the object, and
+// findDependentObjects then refuses to delete it, with or without CASCADE.
+// Only a statement that names one object is judged here, because
+// PostgreSQL looks every object up before it deletes any, and the catalog
+// does not look these up. Conversions, which the catalog does not keep,
+// are judged by the names initdb gives them in pg_catalog, so a name the
+// search path could find in another schema first is left alone. Routines,
+// operators, operator classes and families, languages and text search
+// objects are judged where their DROP looks them up.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
 // pg: src/backend/catalog/catalog.c — IsPinnedObject
@@ -30,8 +30,7 @@ func (c *Catalog) refusePinnedDrop(stmt *nodes.DropStmt) error {
 	switch objType := nodes.ObjectType(stmt.RemoveType); objType {
 	case nodes.OBJECT_CAST:
 		desc = c.pinnedCast(obj)
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE,
-		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+	case nodes.OBJECT_CONVERSION:
 		desc = c.pinnedCatalogName(objType, obj)
 	case nodes.OBJECT_TABLE:
 		// A system catalog is refused as one until allow_system_table_mods,
@@ -82,13 +81,11 @@ func (c *Catalog) pinnedCast(obj nodes.Node) string {
 	return ""
 }
 
-// pinnedCatalogName describes the conversion or text search object of
-// pg_catalog a DROP names, "" when it may name another. The catalog keeps
-// none of these, so an unqualified name is judged only when pg_catalog
-// comes first on the search path.
+// pinnedCatalogName describes the conversion of pg_catalog a DROP names, ""
+// when it may name another. The catalog keeps none, so an unqualified name
+// is judged only when pg_catalog comes first on the search path.
 //
-// pg: src/include/catalog/pg_conversion.dat, pg_ts_parser.dat,
-// pg_ts_template.dat, pg_ts_dict.dat, pg_ts_config.dat
+// pg: src/include/catalog/pg_conversion.dat
 func (c *Catalog) pinnedCatalogName(objType nodes.ObjectType, obj nodes.Node) string {
 	schemaName, name := extractDropObjectName(obj)
 	var kind string
@@ -96,15 +93,6 @@ func (c *Catalog) pinnedCatalogName(objType nodes.ObjectType, obj nodes.Node) st
 	switch objType {
 	case nodes.OBJECT_CONVERSION:
 		kind, builtin = "conversion", builtinConversions()[name]
-	case nodes.OBJECT_TSPARSER:
-		kind, builtin = "text search parser", name == "default"
-	case nodes.OBJECT_TSTEMPLATE:
-		kind = "text search template"
-		builtin = name == "simple" || name == "synonym" || name == "ispell" || name == "thesaurus"
-	case nodes.OBJECT_TSDICTIONARY:
-		kind, builtin = "text search dictionary", name == "simple"
-	case nodes.OBJECT_TSCONFIGURATION:
-		kind, builtin = "text search configuration", name == "simple"
 	}
 	if !builtin {
 		return ""

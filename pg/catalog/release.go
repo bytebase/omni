@@ -879,6 +879,15 @@ type release struct {
 	// pg: src/backend/parser/gram.y:4333 (REL_13_23) — CreatePLangStmt
 	languageTemplates bool
 
+	// dictOptionNumbersKept (from 13): a text search dictionary keeps an
+	// option given as a number as one, which ALTER TEXT SEARCH DICTIONARY
+	// then hands its template's init method; before 13 it keeps every
+	// option as a string, so an Accept = 0 it kept is no longer a Boolean.
+	//
+	// pg: src/backend/commands/tsearchcmds.c:1568 (REL_12_22) — serialize_deflist
+	// pg: src/backend/commands/tsearchcmds.c:1831 (REL_13_23) — buildDefItem
+	dictOptionNumbersKept bool
+
 	// collationOptionsOnce (15): CREATE COLLATION refuses an option given
 	// twice (42601). Before, a later one replaces an earlier one, whose
 	// value is never read; FROM is still refused beside any other option,
@@ -983,6 +992,11 @@ type release struct {
 	// restrict_nonsystem_relation_kind).
 	gucSettings func() gucSettings
 
+	// tsBuiltins are the text search objects initdb makes in the release
+	// (tsearch_builtins.tsv): 13 added the configuration greek, 14 eight
+	// more, and 18 estonian, each with its snowball dictionary.
+	tsBuiltins func() *tsBuiltins
+
 	// refuseSyntax refuses a statement written in syntax a later release
 	// added, as this release's grammar does (pg18_syntax.go). It is nil for a
 	// release that takes all the syntax the parser reads.
@@ -1067,6 +1081,7 @@ func newRelease(v Version) release {
 		extensionSchemaNamesChecked:       v >= PG14,
 		extensionControlPath:              v >= PG18,
 		languageTemplates:                 v < PG13,
+		dictOptionNumbersKept:             v >= PG13,
 		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
@@ -1091,6 +1106,7 @@ func newRelease(v Version) release {
 		foldsNullIf:                       v >= PG14,
 		systemRelations:                   systemRelations17,
 		gucSettings:                       gucSettingsOf(int(v)),
+		tsBuiltins:                        tsBuiltinsOf(int(v)),
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14
@@ -1213,9 +1229,18 @@ func (c *Catalog) SetVersion(v Version) {
 	if v == 0 {
 		v = defaultVersion
 	}
+	// The text search objects the catalog holds keep what statements did
+	// to them, and the built-in ones become the new release's.
+	var oldBuiltins *nsObjectSet
+	if c.nsObjs != nil && v != c.version {
+		oldBuiltins = c.builtinNsObjects()
+	}
 	c.version = v
 	c.release = newRelease(v)
 	c.setOpaqueType()
+	if oldBuiltins != nil {
+		c.rebaseNsObjects(oldBuiltins)
+	}
 }
 
 // ParseVersion returns the release a catalog simulates for a server whose
