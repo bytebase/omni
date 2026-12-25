@@ -9988,7 +9988,7 @@ cv.create.system_column_name	12-18	ok	ok
 cv.create.temporary	12-18	ok	ok
 cv.create.temporary_schema	12-18	42P16	42P16
 cv.create.too_many_columns	12-18	54011	54011
-cv.create.unlogged	12-18	42601	0A000
+cv.create.unlogged	12-18	42601	42601
 cv.create.values	12-18	ok	ok
 cv.create/collision:v_vs_new=table	12-18	42P07	42P07
 cv.create/collision:v_vs_new=table+or_replace	12-18	42809	42809
@@ -10063,7 +10063,7 @@ cv.or_replace/nameres:rel.v_plain=catalog_pg_class	12-18	42809	42809
 cv.or_replace/nameres:rel.v_plain=cross_database	12-18	0A000	0A000
 cv.or_replace/nameres:rel.v_plain=found	12-18	ok	ok
 cv.or_replace/nameres:rel.v_plain=not_found	12-18	ok	ok
-cv.or_replace/system:rel.v_plain=pg_catalog.pg_class	12-18	42809	42710
+cv.or_replace/system:rel.v_plain=pg_catalog.pg_class	12-18	42809	42809
 dom.create	12-18	ok	ok
 dom.create.array_bounds	12-18	ok	ok
 dom.create.array_name_taken	12-18	ok	ok

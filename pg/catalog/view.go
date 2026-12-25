@@ -19,15 +19,6 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		viewName = rv.Relname
 	}
 
-	// Reject UNLOGGED views.
-	// pg: src/backend/commands/view.c — DefineView (persistence check)
-	if rv != nil && rv.Relpersistence == 'u' {
-		return &Error{
-			Code:    CodeFeatureNotSupported,
-			Message: "views cannot be unlogged",
-		}
-	}
-
 	// Convert column aliases.
 	columnNames := stringListItems(stmt.Aliases)
 
@@ -130,6 +121,15 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		}
 	}
 
+	// UNLOGGED is refused once the query is analyzed and checked.
+	// pg: src/backend/commands/view.c — DefineView (RELPERSISTENCE_UNLOGGED)
+	if rv != nil && rv.Relpersistence == 'u' {
+		return &Error{
+			Code:    CodeSyntaxError,
+			Message: "views cannot be unlogged because they do not have storage",
+		}
+	}
+
 	// A UNION ALL column whose inputs' collations conflict has none, which
 	// a view column of a collatable type cannot take.
 	// pg: src/backend/commands/view.c — DefineVirtualRelation
@@ -174,6 +174,14 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 	// pg: src/backend/commands/view.c:111 (REL_17_12) — DefineVirtualRelation
 	// pg: src/backend/commands/view.c:194 (REL_17_12) — DefineVirtualRelation
 	_, held := relationNamespaceKind(schema, viewName)
+	// OR REPLACE finds a relation PostgreSQL defines under the name in the
+	// creation schema, and refuses one that is not a view.
+	// pg: src/backend/commands/view.c — DefineVirtualRelation (relkind != RELKIND_VIEW)
+	if stmt.Replace && !held {
+		if sys := c.systemRelations().byName[[2]string{schema.Name, viewName}]; sys != nil && sys.RelKind != 'v' {
+			return errWrongObjectType(viewName, "a view")
+		}
+	}
 	replacing := stmt.Replace && held
 	if !replacing {
 		// pg: src/backend/commands/tablecmds.c — DefineRelation (pg_global)
