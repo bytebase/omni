@@ -1010,17 +1010,15 @@ type viewRelationInfo struct {
 	optional bool
 }
 
-// columnCollation returns the collation of the relation's column of a name.
-func (r viewRelationInfo) columnCollation(name string) viewCollationInfo {
+// columnCollation returns the collation of the relation's column of a name,
+// a view's as its body gives it now.
+func (r viewRelationInfo) columnCollation(cols *viewColumnCollations, name string) viewCollationInfo {
 	if r.table != nil {
 		return viewColumnCollation(r.table.GetColumn(name))
 	}
-	for _, col := range r.view.ColumnMetadata {
+	for i, col := range r.view.ColumnMetadata {
 		if strings.EqualFold(col.Name, name) {
-			if col.exprCollation.valid {
-				return col.exprCollation
-			}
-			return newViewCollation(col.Charset, col.Collation, viewDerivationImplicit)
+			return cols.column(r.view.Database, r.view.AnalyzedQuery, i)
 		}
 	}
 	return viewCollationInfo{}
@@ -1036,6 +1034,8 @@ type viewRelations struct {
 	// literal is the collation of a string literal written without a
 	// character set introducer.
 	literal viewCollationInfo
+	// collations resolves the collations of the views the query reads.
+	collations *viewColumnCollations
 }
 
 // get returns the relation a select list's qualifier names.
@@ -1073,7 +1073,7 @@ func inferViewColumnMetadata(c *Catalog, sel *nodes.SelectStmt, columns []string
 	if sel == nil {
 		return cols, nil
 	}
-	relations := viewRelations{catalog: c, names: c.queryNames(), byName: map[string]viewRelationInfo{}, literal: c.literalCollation()}
+	relations := viewRelations{catalog: c, names: c.queryNames(), byName: map[string]viewRelationInfo{}, literal: c.literalCollation(), collations: newViewColumnCollations(c)}
 	for _, from := range sel.From {
 		collectViewRelations(from, db, false, relations)
 	}
@@ -1091,32 +1091,10 @@ func inferViewColumnMetadata(c *Catalog, sel *nodes.SelectStmt, columns []string
 		} else if ci.valid && !isNonStringViewColumn(c, db, analyzed, i) {
 			cols[i].Charset = ci.charset
 			cols[i].Collation = ci.collation
-			cols[i].exprCollation = ci
 		}
 	}
 	if err := validateViewSelectCollations(sel, relations); err != nil {
 		return nil, err
-	}
-	// A set operation's column takes the collation its operands combine to,
-	// as DatabaseMetadata reports it, so a view over it reads that one:
-	// mysql:8.0.46 types CONCAT(c, 'y') over `SELECT 'x' AS c UNION SELECT c
-	// FROM t` with t.c's collation.
-	if analyzed != nil && analyzed.SetOp != SetOpNone {
-		for i := range cols {
-			meta, ok := resolveQueryTargetMeta(c, db, analyzed, i, true)
-			if !ok || meta.charset == "" || !isStringColumnType(meta.colType) {
-				continue
-			}
-			derivation := viewDerivationImplicit
-			if meta.coercible {
-				derivation = viewDerivationCoercible
-			}
-			if ci := newViewCollation(meta.charset, meta.collation, derivation); ci.valid {
-				cols[i].Charset = ci.charset
-				cols[i].Collation = ci.collation
-				cols[i].exprCollation = ci
-			}
-		}
 	}
 	return cols, nil
 }
@@ -1335,6 +1313,9 @@ func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewC
 		if charset == "" && relations.literal.valid {
 			return relations.literal, nil
 		}
+		if charset == "" && relations.catalog != nil && relations.catalog.installingSyncedView {
+			return viewCollationInfo{}, nil
+		}
 		if charset == "" {
 			charset = "utf8mb4"
 		}
@@ -1405,11 +1386,22 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 			out = agg
 		}
 		return out, nil
-	case "repeat", "lpad", "rpad":
-		if len(fn.Args) == 0 {
-			return viewCollationInfo{}, nil
+	case "repeat", "lpad", "rpad", "substring", "substr", "mid", "left", "right", "substring_index", "insert", "replace":
+		// These take the collation of the string they work on, and convert
+		// their other arguments to it: mysql:8.0.46 types SUBSTRING(c, '1'
+		// COLLATE utf8mb4_general_ci) and REPLACE(c, 'b' COLLATE
+		// utf8mb4_general_ci, 'z') with a utf8mb4_bin c's collation.
+		var first viewCollationInfo
+		for i, arg := range fn.Args {
+			ci, err := inferViewExprCollation(arg, relations)
+			if err != nil {
+				return viewCollationInfo{}, err
+			}
+			if i == 0 {
+				first = ci
+			}
 		}
-		return inferViewExprCollation(fn.Args[0], relations)
+		return first, nil
 	default:
 		var out viewCollationInfo
 		selectors := viewFuncSelectorArgs(name)
@@ -1440,6 +1432,17 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 		}
 		return out, nil
 	}
+}
+
+// viewFuncTakesFirstArgCollation reports whether a string function takes the
+// collation of its first argument, the string it works on, whatever its
+// others have.
+func viewFuncTakesFirstArgCollation(name string) bool {
+	switch strings.ToLower(name) {
+	case "repeat", "lpad", "rpad", "substring", "substr", "mid", "left", "right", "substring_index", "insert", "replace":
+		return true
+	}
+	return false
 }
 
 // viewFuncComparesStrings reports whether a function that returns a number
@@ -1548,14 +1551,14 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 	}
 	if cr.Table != "" {
 		if rel, ok := relations.get(cr.Table); ok {
-			return rel.columnCollation(cr.Column)
+			return rel.columnCollation(relations.collations, cr.Column)
 		}
 		return viewCollationInfo{}
 	}
 	var out viewCollationInfo
 	found := false
 	for _, rel := range relations.byName {
-		ci := rel.columnCollation(cr.Column)
+		ci := rel.columnCollation(relations.collations, cr.Column)
 		if !ci.valid {
 			continue
 		}
@@ -1591,7 +1594,14 @@ func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) boo
 // literalCollation is the collation a string literal without a character set
 // introducer takes: the session's collation_connection, as mysql:8.0.46 types
 // `SELECT 'x'` under SET NAMES utf8mb4 COLLATE utf8mb4_general_ci.
+//
+// A synced view's literal takes none: ViewMetadata does not hold the session
+// that created the view, so its columns keep the collations the snapshot
+// reports rather than ones taken from the session loading it.
 func (c *Catalog) literalCollation() viewCollationInfo {
+	if c.installingSyncedView {
+		return viewCollationInfo{}
+	}
 	return newViewCollation(c.effectiveConnCharset(), c.effectiveSessionCollationConn(), viewDerivationCoercible)
 }
 

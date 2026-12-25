@@ -93,6 +93,10 @@ type Catalog struct {
 	// following is the views whose columns are being resolved, set on the
 	// copies of the catalog that followView makes and nil on the catalog itself.
 	following *followedView
+
+	// installingSyncedView is true while LoadMetadata installs a synced view,
+	// whose creating session it does not know.
+	installingSyncedView bool
 }
 
 type SessionState struct {

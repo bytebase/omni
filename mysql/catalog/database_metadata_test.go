@@ -1973,7 +1973,9 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 // arguments, USER() and the like as system constants; IF's condition,
 // ELT's index and MAKE_SET's bits give the result no collation; and a
 // numeric function compares its arguments' collations only where it compares
-// strings, as STRCMP does and MOD does not.
+// strings, as STRCMP does and MOD does not; and SUBSTRING, LEFT, REPLACE and
+// the like take the collation of the string they work on, where CONCAT
+// refuses two explicit ones.
 func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	c := New()
 	results, err := c.Exec(`
@@ -2065,6 +2067,18 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW nm14 AS SELECT INSTR(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
 		CREATE VIEW nm15 AS SELECT FIELD(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
 		CREATE VIEW nm16 AS SELECT JSON_CONTAINS('[1]', c, '$') AS n FROM vs;
+		CREATE VIEW fa1 AS SELECT SUBSTRING(c, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa2 AS SELECT LEFT(c, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa3 AS SELECT RIGHT(c, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa4 AS SELECT MID(c, 1, '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa5 AS SELECT SUBSTRING_INDEX(c, 'b', '1' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa6 AS SELECT INSERT(c, '1' COLLATE utf8mb4_general_ci, 1, 'z') AS s FROM v;
+		CREATE VIEW fa7 AS SELECT REPEAT(c, '2' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa8 AS SELECT LPAD(c, '5' COLLATE utf8mb4_general_ci, 'x') AS s FROM v;
+		CREATE VIEW fa9 AS SELECT LPAD(c, 5, 'x' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa10 AS SELECT INSERT(c, 1, 1, 'z' COLLATE utf8mb4_general_ci) AS s FROM v;
+		CREATE VIEW fa11 AS SELECT SUBSTRING_INDEX(c, 'b' COLLATE utf8mb4_general_ci, 1) AS s FROM v;
+		CREATE VIEW fa12 AS SELECT REPLACE(c, 'b' COLLATE utf8mb4_general_ci, 'z') AS s FROM v;
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
@@ -2076,6 +2090,8 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"CREATE VIEW ne1 AS SELECT 1 AS n FROM v WHERE CONCAT(c, 'a') = '1' COLLATE utf8mb4_general_ci",
 		"CREATE VIEW dw3 AS SELECT k3 FROM dv WHERE k3 = 'y'",
 		"CREATE VIEW ps4 AS SELECT 1 AS n FROM vs WHERE IF(c, c, 'b') = 'a' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW fe1 AS SELECT CONCAT(c, 'b' COLLATE utf8mb4_general_ci) AS s FROM v",
+		"CREATE VIEW fe2 AS SELECT CONCAT('a' COLLATE utf8mb4_bin, 'b' COLLATE utf8mb4_general_ci) AS s",
 		"CREATE VIEW ns1 AS SELECT STRCMP(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
 		"CREATE VIEW ns2 AS SELECT FIND_IN_SET(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
 		"CREATE VIEW ns3 AS SELECT REGEXP_INSTR(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
@@ -2139,6 +2155,18 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"us.e":   "utf8mb4 utf8mb4_general_ci",
 		"us.m":   "utf8mb4 utf8mb4_general_ci",
 		"us.k2":  "utf8mb4 utf8mb4_bin",
+		"fa1.s":  "utf8mb4 utf8mb4_bin",
+		"fa2.s":  "utf8mb4 utf8mb4_bin",
+		"fa3.s":  "utf8mb4 utf8mb4_bin",
+		"fa4.s":  "utf8mb4 utf8mb4_bin",
+		"fa5.s":  "utf8mb4 utf8mb4_bin",
+		"fa6.s":  "utf8mb4 utf8mb4_bin",
+		"fa7.s":  "utf8mb4 utf8mb4_bin",
+		"fa8.s":  "utf8mb4 utf8mb4_bin",
+		"fa9.s":  "utf8mb4 utf8mb4_bin",
+		"fa10.s": "utf8mb4 utf8mb4_bin",
+		"fa11.s": "utf8mb4 utf8mb4_bin",
+		"fa12.s": "utf8mb4 utf8mb4_bin",
 		"dv.k":   "utf8mb4 utf8mb4_0900_ai_ci",
 		"dw.k":   "utf8mb4 utf8mb4_0900_ai_ci",
 		"dw2.k2": "utf8mb4 utf8mb4_0900_ai_ci",
@@ -2161,6 +2189,87 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		}
 	}
 	require.Equal(t, want, got)
+}
+
+// TestDatabaseMetadataViewCollationFollowsChangedSources pins that a view's
+// column takes the collation its sources have now, as mysql:8.0.46 reads
+// them: after ALTER VIEW v gives v.c utf8mb4_general_ci, a view over a view
+// over v compares it as that, and after ALTER TABLE gives t.c another
+// collation, CONCAT(c, 'x') over it takes the new one.
+func TestDatabaseMetadataViewCollationFollowsChangedSources(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE DATABASE a;
+		USE a;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v AS SELECT 'abc' COLLATE utf8mb4_bin AS c;
+		CREATE VIEW v2 AS SELECT c FROM v;
+		ALTER VIEW v AS SELECT 'x' COLLATE utf8mb4_general_ci AS c;
+		CREATE VIEW w AS SELECT c FROM v2 WHERE c = 'x' COLLATE utf8mb4_general_ci;
+		CREATE TABLE t (c VARCHAR(5) COLLATE utf8mb4_bin);
+		CREATE VIEW tv AS SELECT CONCAT(c, 'x') AS k FROM t;
+		ALTER TABLE t MODIFY c VARCHAR(5) COLLATE utf8mb4_general_ci;
+		CREATE VIEW tw AS SELECT k FROM tv WHERE k = 'x' COLLATE utf8mb4_general_ci;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	results, err = c.Exec("CREATE VIEW w2 AS SELECT c FROM v2 WHERE c = 'x' COLLATE utf8mb4_bin", nil)
+	require.NoError(t, err)
+	assertError(t, results[0].Error, 1267)
+	// tv.k itself keeps the collation it was created with: a view's own
+	// expression column is not resolved again (a gap of its own).
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("a").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			if v.Name != "tv" {
+				got[v.Name+"."+col.Name] = col.Collation
+			}
+		}
+	}
+	require.Equal(t, map[string]string{
+		"v.c": "utf8mb4_general_ci", "v2.c": "utf8mb4_general_ci", "w.c": "utf8mb4_general_ci",
+		"tw.k": "utf8mb4_general_ci",
+	}, got)
+}
+
+// TestDatabaseMetadataSyncedViewKeepsSnapshotCollations pins that a view
+// loaded from metadata reports the collations of its snapshot. ViewMetadata
+// does not hold the session that created the view, so a literal in it takes
+// no collation from the session loading it, and a database default the
+// catalog would guess does not replace the snapshot's.
+func TestDatabaseMetadataSyncedViewKeepsSnapshotCollations(t *testing.T) {
+	for _, dbCollation := range []string{"utf8mb4_general_ci", "utf8mb4_0900_ai_ci"} {
+		c := New()
+		_, err := c.Exec(`
+			CREATE DATABASE app COLLATE `+dbCollation+`;
+			USE app;
+			SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+			CREATE VIEW v AS SELECT c FROM (SELECT 'x' AS c) d;
+			CREATE VIEW lv AS SELECT 'x' AS c;
+			CREATE VIEW uv AS SELECT 'x' AS c UNION SELECT 'y';
+		`, nil)
+		require.NoError(t, err)
+		collations := func(meta *metadata.DatabaseSchemaMetadata) map[string]string {
+			out := map[string]string{}
+			for _, v := range meta.GetSchemas()[0].GetViews() {
+				for _, col := range v.GetColumns() {
+					out[v.Name+"."+col.Name] = col.Collation
+				}
+			}
+			return out
+		}
+		meta := c.DatabaseMetadata("app")
+		want := map[string]string{"v.c": "utf8mb4_general_ci", "lv.c": "utf8mb4_general_ci", "uv.c": "utf8mb4_general_ci"}
+		require.Equal(t, want, collations(meta), dbCollation)
+
+		reloaded := New()
+		report, err := reloaded.LoadMetadata(context.Background(), meta)
+		require.NoError(t, err)
+		require.Empty(t, report.Incomplete)
+		require.Equal(t, want, collations(reloaded.DatabaseMetadata("app")), dbCollation)
+	}
 }
 
 // TestDatabaseMetadataViewChainsResolveLinearly holds creating a chain of

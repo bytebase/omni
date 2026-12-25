@@ -410,7 +410,10 @@ func (c *Catalog) installMetadataObject(o *metadataObject) error {
 		if err != nil {
 			return err
 		}
-		if err := c.DefineView(stmt); err != nil {
+		c.installingSyncedView = true
+		err = c.DefineView(stmt)
+		c.installingSyncedView = false
+		if err != nil {
 			return err
 		}
 		nameViewColumns(c.installedView(o.name), metadataViewColumnNames(o.view))

@@ -196,12 +196,17 @@ func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMe
 		}
 		return ""
 	}
-	resolveSourceAttrs := func(i int) (colType string, nullable bool, charset, collation string, ok bool) {
+	resolveSourceAttrs := func(i int) (viewTargetMeta, bool) {
 		if i < 0 || i >= len(nonJunkTargets) {
-			return "", false, "", "", false
+			return viewTargetMeta{}, false
 		}
-		meta, ok := resolveTargetColumnMetadata(c, db, leftQ, optionalRT, nonJunkTargets[i], true)
-		return meta.colType, meta.nullable, meta.charset, meta.collation, ok
+		return resolveTargetColumnMetadata(c, db, leftQ, optionalRT, nonJunkTargets[i], true)
+	}
+	// keepsCollation reports whether a column keeps the collation it holds
+	// over one the database's default guessed: a synced view's column holds
+	// the snapshot's.
+	keepsCollation := func(col *metadata.ColumnMetadata, meta viewTargetMeta) bool {
+		return meta.guessed && col.Collation != ""
 	}
 	fillTargetCol := func(col *metadata.ColumnMetadata, i int, te *TargetEntryQ) {
 		if v.AnalyzedQuery != nil && v.AnalyzedQuery.SetOp != SetOpNone {
@@ -210,24 +215,28 @@ func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMe
 					col.Type = meta.colType
 				}
 				col.Nullable = meta.nullable
-				col.CharacterSet = meta.charset
-				col.Collation = meta.collation
+				if !keepsCollation(col, meta) {
+					col.CharacterSet = meta.charset
+					col.Collation = meta.collation
+				}
 				if te != nil && (col.Name == "" || col.Name == "*" || strings.HasSuffix(col.Name, ".*")) && te.ResName != "" {
 					col.Name = te.ResName
 				}
 				return
 			}
 		}
-		if colType, nullable, charset, collation, ok := resolveSourceAttrs(i); ok {
+		if meta, ok := resolveSourceAttrs(i); ok {
 			if col.Type == "" {
-				col.Type = colType
+				col.Type = meta.colType
 			}
-			col.Nullable = nullable
-			if charset != "" {
-				col.CharacterSet = charset
-			}
-			if collation != "" {
-				col.Collation = collation
+			col.Nullable = meta.nullable
+			if !keepsCollation(col, meta) {
+				if meta.charset != "" {
+					col.CharacterSet = meta.charset
+				}
+				if meta.collation != "" {
+					col.Collation = meta.collation
+				}
 			}
 		} else if !col.Nullable && te != nil && te.Expr != nil && isAnalyzedExprNullable(c, db, leftQ, optionalRT, te.Expr, true) {
 			col.Nullable = true
@@ -321,6 +330,9 @@ type viewTargetMeta struct {
 	nullable  bool
 	charset   string
 	collation string
+	// guessed is a collation taken from the database's default, as no source
+	// gave the column one.
+	guessed bool
 	// coercible is a collation a string literal gave the column, directly or
 	// through a view, a derived table or a string function over literals,
 	// which a set operation's other side outweighs when a column gave it its
@@ -382,6 +394,7 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 			} else if isStringColumnType(meta.colType) && db != nil && db.Charset != "" {
 				meta.charset = db.Charset
 				meta.collation = db.Collation
+				meta.guessed = true
 			}
 		}
 		return meta, true
@@ -429,6 +442,7 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 		charset:   cs,
 		collation: cl,
 		coercible: leftMeta.coercible && rightMeta.coercible,
+		guessed:   leftMeta.guessed && rightMeta.guessed,
 	}, true
 }
 
@@ -1030,6 +1044,57 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 // session's collation_connection, and keeps it coercible. It is unset where
 // they infer none.
 func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr) viewCollationInfo {
+	return newViewColumnCollations(c).expr(db, q, expr)
+}
+
+// viewColumnCollations resolves the collations of the columns of views and
+// derived tables, with their derivations, from their analyzed bodies as the
+// catalog holds them now: mysql:8.0.46 reads a view's source views and
+// tables as they are, after an ALTER VIEW or ALTER TABLE, not as they were
+// when the view was created. Each column is resolved once, so a chain of
+// views costs as many steps as it has views.
+type viewColumnCollations struct {
+	c    *Catalog
+	memo map[viewColumnKey]viewCollationInfo
+}
+
+type viewColumnKey struct {
+	q   *Query
+	idx int
+}
+
+func newViewColumnCollations(c *Catalog) *viewColumnCollations {
+	return &viewColumnCollations{c: c, memo: map[viewColumnKey]viewCollationInfo{}}
+}
+
+// column is the collation of q's idx-th column. A column being resolved
+// reads as none, so a view that comes to read itself ends.
+func (r *viewColumnCollations) column(db *Database, q *Query, idx int) viewCollationInfo {
+	if q == nil {
+		return viewCollationInfo{}
+	}
+	key := viewColumnKey{q: q, idx: idx}
+	if ci, ok := r.memo[key]; ok {
+		return ci
+	}
+	r.memo[key] = viewCollationInfo{}
+	var ci viewCollationInfo
+	if q.SetOp != SetOpNone {
+		if meta, ok := resolveQueryTargetMeta(r.c, db, q, idx, true); ok && meta.charset != "" && isStringColumnType(meta.colType) {
+			derivation := viewDerivationImplicit
+			if meta.coercible {
+				derivation = viewDerivationCoercible
+			}
+			ci = newViewCollation(meta.charset, meta.collation, derivation)
+		}
+	} else if te := nthNonJunkTarget(q, idx); te != nil {
+		ci = r.expr(db, q, te.Expr)
+	}
+	r.memo[key] = ci
+	return ci
+}
+
+func (r *viewColumnCollations) expr(db *Database, q *Query, expr AnalyzedExpr) viewCollationInfo {
 	switch e := expr.(type) {
 	case *ConstExprQ:
 		if !e.IsString || e.IsNull {
@@ -1042,18 +1107,7 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 			return newViewCollation(strings.TrimPrefix(toLower(e.Introducer), "_"), "", viewDerivationCoercible)
 		}
 	case *VarExprQ:
-		if ci, ok := storedViewColumnCollation(c, db, q, e); ok {
-			return ci
-		}
-		meta, ok := resolveTargetColumnMetadata(c, db, q, nil, &TargetEntryQ{Expr: e}, false)
-		if !ok {
-			return viewCollationInfo{}
-		}
-		derivation := viewDerivationImplicit
-		if meta.coercible {
-			derivation = viewDerivationCoercible
-		}
-		return newViewCollation(meta.charset, meta.collation, derivation)
+		return r.varCollation(db, q, e)
 	case *CollateExprQ:
 		return newViewCollation("", e.Collation, viewDerivationExplicit)
 	case *FuncCallExprQ:
@@ -1064,16 +1118,13 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 			return ci
 		}
 		args := e.Args
-		switch e.Name {
-		case "repeat", "lpad", "rpad":
-			if len(args) > 1 {
-				args = args[:1]
-			}
+		if viewFuncTakesFirstArgCollation(e.Name) && len(args) > 1 {
+			args = args[:1]
 		}
 		args = args[min(viewFuncSelectorArgs(e.Name), len(args)):]
 		var out viewCollationInfo
 		for _, arg := range args {
-			agg, err := aggregateViewCollations(out, analyzedExprCollation(c, db, q, arg), e.Name)
+			agg, err := aggregateViewCollations(out, r.expr(db, q, arg), e.Name)
 			if err != nil {
 				return viewCollationInfo{}
 			}
@@ -1084,39 +1135,35 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 	return viewCollationInfo{}
 }
 
-// storedViewColumnCollation is the collation a view recorded for the column
-// of it that e reads, with the derivation its select gave it, which is what
-// the view itself reports. Reading it, rather than resolving the view's body
-// again, keeps a chain of views over string functions linear: their type and
-// nullability already walk each body once. A set operation's view is left to
-// its body.
-func storedViewColumnCollation(c *Catalog, db *Database, q *Query, e *VarExprQ) (viewCollationInfo, bool) {
+// varCollation is the collation of the column of a table, a view or a
+// derived table that e reads.
+func (r *viewColumnCollations) varCollation(db *Database, q *Query, e *VarExprQ) viewCollationInfo {
 	if q == nil || e.LevelsUp != 0 || e.RangeIdx < 0 || e.RangeIdx >= len(q.RangeTable) {
-		return viewCollationInfo{}, false
+		return viewCollationInfo{}
 	}
 	rte := q.RangeTable[e.RangeIdx]
-	if rte.Kind != RTERelation || e.AttNum < 1 || e.AttNum > len(rte.ColNames) {
-		return viewCollationInfo{}, false
+	switch rte.Kind {
+	case RTERelation:
+		if e.AttNum < 1 || e.AttNum > len(rte.ColNames) {
+			return viewCollationInfo{}
+		}
+		origDB := db
+		if rte.DBName != "" && r.c != nil {
+			origDB = r.c.GetDatabase(rte.DBName)
+		}
+		if origDB == nil {
+			return viewCollationInfo{}
+		}
+		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+			return viewColumnCollation(tbl.GetColumn(rte.ColNames[e.AttNum-1]))
+		}
+		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
+			return r.column(origDB, sv.AnalyzedQuery, e.AttNum-1)
+		}
+	case RTESubquery:
+		return r.column(db, rte.Subquery, e.AttNum-1)
 	}
-	origDB := db
-	if rte.DBName != "" && c != nil {
-		origDB = c.GetDatabase(rte.DBName)
-	}
-	if origDB == nil || origDB.GetTable(rte.TableName) != nil {
-		return viewCollationInfo{}, false
-	}
-	sv := origDB.Views[origDB.relationKey(rte.TableName)]
-	if sv == nil || e.AttNum > len(sv.ColumnMetadata) || (sv.AnalyzedQuery != nil && sv.AnalyzedQuery.SetOp != SetOpNone) {
-		return viewCollationInfo{}, false
-	}
-	col := sv.ColumnMetadata[e.AttNum-1]
-	if col.exprCollation.valid {
-		return col.exprCollation, true
-	}
-	if col.Collation == "" {
-		return viewCollationInfo{}, false
-	}
-	return newViewCollation(col.Charset, col.Collation, viewDerivationImplicit), true
+	return viewCollationInfo{}
 }
 
 func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) string {
