@@ -96,8 +96,6 @@ at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indk
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indnatts = 1
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indnkeyatts = 1
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indoption = 0
-at.add_constraint.exclude_options	12-18	omni	+ pg_attribute  index rel.ex_new column b  attcollation = collation pg_catalog."default"
-at.add_constraint.exclude_options	12-18	pg	+ pg_attribute  index rel.ex_new column b  attcollation = -
 at.add_constraint.exclude_options	12-18	pg	+ pg_depend  index rel.ex_new → table column rel.t_plain.a (a)
 at.add_constraint.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint ex_new on rel.t_plain (i)
 at.add_constraint.foreign_key_set_default_columns	15-18	omni	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = ∅
@@ -114,17 +112,9 @@ at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constra
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_plain_a_fkey on rel.t_plain → table column rel.t_partition.k (n)
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_plain_a_fkey on rel.t_plain → table column rel.t_plain.a (a)
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_plain_a_fkey on rel.t_plain → table constraint fk_new on rel.t_plain (i)
-at.add_constraint.primary_key_options	12-18	omni	+ pg_attribute  index rel.pk_new column b  attcollation = collation pg_catalog."default"
-at.add_constraint.primary_key_options	12-18	pg	+ pg_attribute  index rel.pk_new column b  attcollation = -
 at.add_constraint.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_plain → table constraint pk_new on rel.t_plain (i)
-at.add_constraint.primary_key_without_overlaps	18	omni	+ pg_index  index rel.pk_new  indisexclusion = false
-at.add_constraint.primary_key_without_overlaps	18	pg	+ pg_index  index rel.pk_new  indisexclusion = true
 at.add_constraint.unique_deferrable	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint uq_new on rel.t_plain (i)
-at.add_constraint.unique_options	12-18	omni	+ pg_attribute  index rel.uq_new column b  attcollation = collation pg_catalog."default"
-at.add_constraint.unique_options	12-18	pg	+ pg_attribute  index rel.uq_new column b  attcollation = -
 at.add_constraint.unique_using_index_deferrable	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint uq_idx on rel.t_plain (i)
-at.add_constraint.unique_without_overlaps	18	omni	+ pg_index  index rel.uq_new  indisexclusion = false
-at.add_constraint.unique_without_overlaps	18	pg	+ pg_index  index rel.uq_new  indisexclusion = true
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_constraint  table constraint ck_new on rel.t_partition  conparentid = table constraint ck_new on rel.t_partitioned
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint ck_new on rel.t_partition → table constraint ck_new on rel.t_partitioned (P)
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint ck_new on rel.t_partition → table rel.t_partition (S)
@@ -754,8 +744,6 @@ ct.create.exclude_expression	12-18	pg	+ pg_depend  index rel.t_ct_new_expr_excl 
 ct.create.exclude_expression	12-18	pg	+ pg_depend  index rel.t_ct_new_expr_excl → table constraint t_ct_new_expr_excl on rel.t_ct_new (i)
 ct.create.exclude_expression	12-18	pg	+ pg_depend  table constraint t_ct_new_expr_excl on rel.t_ct_new → table rel.t_ct_new (a)
 ct.create.exclude_expression	12-18	pg	+ pg_index  index rel.t_ct_new_expr_excl
-ct.create.exclude_options	12-18	omni	+ pg_attribute  index rel.ex_ct column b  attcollation = collation pg_catalog."default"
-ct.create.exclude_options	12-18	pg	+ pg_attribute  index rel.ex_ct column b  attcollation = -
 ct.create.exclude_options	12-18	pg	+ pg_depend  index rel.ex_ct → table column rel.t_ct_new.a (a)
 ct.create.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint ex_ct on rel.t_ct_new (i)
 ct.create.foreign_key_not_valid	12-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  convalidated = false
@@ -887,8 +875,6 @@ ct.create.like_including_all	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq
 ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_ct_new → table constraint pk_ct on rel.t_ct_new (i)
-ct.create.primary_key_without_overlaps	18	omni	+ pg_index  index rel.pk_ct  indisexclusion = false
-ct.create.primary_key_without_overlaps	18	pg	+ pg_index  index rel.pk_ct  indisexclusion = true
 ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_b_seq → sequence rel.t_ct_new_b_seq (i)
 ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_c_seq → sequence rel.t_ct_new_c_seq (i)
@@ -939,16 +925,8 @@ ct.create.typed_with	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  att
 ct.create.typed_with	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
 ct.create.typed_with	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
 ct.create.typed_with	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.unique_table	12-18	omni	+ pg_attribute  index rel.uq_ct column b  attcollation = collation pg_catalog."default"
-ct.create.unique_table	12-18	pg	+ pg_attribute  index rel.uq_ct column b  attcollation = -
 ct.create.unique_table	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct on rel.t_ct_new (i)
-ct.create.unique_table/long:uq_ct	12-18	omni	+ pg_attribute  index rel.uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx column b  attcollation = collation pg_catalog."default"
-ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_attribute  index rel.uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx column b  attcollation = -
 ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx on rel.t_ct_new (i)
-ct.create.unique_without_overlaps	18	omni	+ pg_index  index rel.uq_ct  indisexclusion = false
-ct.create.unique_without_overlaps	18	pg	+ pg_index  index rel.uq_ct  indisexclusion = true
-ct.create.without_overlaps_inherited	18	omni	+ pg_index  index rel.t_ct_new_id_valid_at_key  indisexclusion = false
-ct.create.without_overlaps_inherited	18	pg	+ pg_index  index rel.t_ct_new_id_valid_at_key  indisexclusion = true
 ct.create/type:array	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attndims = 0
 ct.create/type:array	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attndims = 1
 ct.create_foreign_table.identity	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
@@ -1026,8 +1004,6 @@ ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  trigger trg_cp_constra
 ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  trigger trg_cp_constraint on rel.t_cp_new → trigger trg_cp_constraint on rel.t_cp_trg (P)
 ctp.partition_of.constraint_trigger	12-14	pg	+ pg_trigger  internal trigger of table constraint trg_cp_constraint on rel.t_cp_new 5
 ctp.partition_of.constraint_trigger	15-18	pg	+ pg_trigger  trigger trg_cp_constraint on rel.t_cp_new
-ctp.partition_of.expression_index	12-18	omni	+ pg_attribute  index rel.t_cp_new_expr_b_idx column b  attcollation = collation pg_catalog."default"
-ctp.partition_of.expression_index	12-18	pg	+ pg_attribute  index rel.t_cp_new_expr_b_idx column b  attcollation = -
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.a (a)
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.k (a)
 ctp.partition_of.identity_parent	12-16	omni	+ pg_attrdef  default value for rel.t_cp_new.a
@@ -1326,8 +1302,6 @@ ix.create_index.gist	12-18	omni	+ pg_attribute  index rel.ix_new column p  attle
 ix.create_index.gist	12-18	omni	+ pg_attribute  index rel.ix_new column p  atttypid = type pg_catalog.point
 ix.create_index.gist	12-18	pg	+ pg_attribute  index rel.ix_new column p  attlen = 32
 ix.create_index.gist	12-18	pg	+ pg_attribute  index rel.ix_new column p  atttypid = type pg_catalog.box
-ix.create_index.include	12-18	omni	+ pg_attribute  index rel.ix_new column b  attcollation = collation pg_catalog."default"
-ix.create_index.include	12-18	pg	+ pg_attribute  index rel.ix_new column b  attcollation = -
 ix.create_index.opclass_options	13-18	omni	+ pg_attribute  index rel.ix_new column v  attstorage = x
 ix.create_index.opclass_options	13-18	omni	+ pg_attribute  index rel.ix_new column v  atttypid = type pg_catalog.tsvector
 ix.create_index.opclass_options	13-18	pg	+ pg_attribute  index rel.ix_new column v  attstorage = p

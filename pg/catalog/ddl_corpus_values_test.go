@@ -444,12 +444,18 @@ func (n *namer) typeAttributeValues(typ uint32, typmod int32, collation uint32, 
 // pg: src/backend/catalog/index.c — ConstructTupleDescriptor
 func (n *namer) indexAttributeValues(idx *Index, i int) map[string]string {
 	rel := n.c.relationByOID[idx.RelOID]
+	// An INCLUDE column has no collation.
+	nkey := idx.NKeyColumns
+	if nkey == 0 {
+		nkey = len(idx.Columns)
+	}
+	included := i >= nkey
 	var collation uint32
-	if i < len(idx.UserCollationOIDs) {
+	if i < len(idx.UserCollationOIDs) && !included {
 		collation = idx.UserCollationOIDs[i]
 	}
 	// A built-in collation a key names is kept by its name.
-	if collation == 0 && i < len(idx.Collations) && len(idx.Collations[i]) > 0 {
+	if collation == 0 && !included && i < len(idx.Collations) && len(idx.Collations[i]) > 0 {
 		switch name := idx.Collations[i][len(idx.Collations[i])-1]; name {
 		case "default":
 			collation = DEFAULT_COLLATION_OID
@@ -464,7 +470,7 @@ func (n *namer) indexAttributeValues(idx *Index, i int) map[string]string {
 			if col.AttNum != a {
 				continue
 			}
-			if collation == 0 {
+			if collation == 0 && !included {
 				collation = col.Collation
 			}
 			v := n.typeAttributeValues(col.TypeOID, col.TypeMod, collation, i+1, false)
@@ -484,7 +490,7 @@ func (n *namer) indexAttributeValues(idx *Index, i int) map[string]string {
 		return nil
 	}
 	e := idx.AnalyzedExprs[k]
-	if collation == 0 {
+	if collation == 0 && !included {
 		collation = e.exprCollation()
 	}
 	return n.typeAttributeValues(e.exprType(), e.exprTypMod(), collation, i+1, false)
@@ -776,7 +782,7 @@ func (n *namer) indexValues(idx *Index) map[string]string {
 		"indnkeyatts":    intText(nkey),
 		"indisunique":    boolText(idx.IsUnique),
 		"indisprimary":   boolText(idx.IsPrimary),
-		"indisexclusion": boolText(con != nil && con.Type == ConstraintExclude),
+		"indisexclusion": boolText(con != nil && (con.Type == ConstraintExclude || con.Period && (con.Type == ConstraintPK || con.Type == ConstraintUnique))),
 		"indisclustered": boolText(idx.IsClustered),
 		"indisreplident": boolText(idx.IsReplicaIdent),
 		"indkey":         intVector(idx.Columns),
@@ -945,7 +951,7 @@ func procConfig(sets []string) []string {
 			name = strings.ReplaceAll(name[1:len(name)-1], `""`, `"`)
 		}
 		var items []string
-		for _, item := range strings.Split(value, ", ") {
+		for _, item := range splitOutsideQuotes(value) {
 			if len(item) > 1 && item[0] == '\'' && item[len(item)-1] == '\'' {
 				item = strings.ReplaceAll(item[1:len(item)-1], "''", "'")
 			}
@@ -967,4 +973,22 @@ func (n *namer) defaultText(rel *Relation, col *Column) string {
 		return col.GenerationExpr
 	}
 	return col.Default
+}
+
+// splitOutsideQuotes splits a SET clause's value at each ", " outside a
+// quoted literal.
+func splitOutsideQuotes(v string) []string {
+	var out []string
+	start, quoted := 0, false
+	for i := 0; i < len(v); i++ {
+		switch {
+		case v[i] == '\'':
+			quoted = !quoted
+		case !quoted && strings.HasPrefix(v[i:], ", "):
+			out = append(out, v[start:i])
+			start = i + 2
+			i++
+		}
+	}
+	return append(out, v[start:])
 }
