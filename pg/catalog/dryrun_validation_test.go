@@ -540,7 +540,7 @@ func TestDryRunValidation_CreateView(t *testing.T) {
 		dryRunExpectError(t,
 			"CREATE TABLE t(id int)",
 			"CREATE UNLOGGED VIEW v AS SELECT id FROM t",
-			CodeFeatureNotSupported, "")
+			CodeSyntaxError, "") // postgres:12.22 and postgres:18.7 answer 42601
 	})
 
 	t.Run("ColumnCountMismatch", func(t *testing.T) {
