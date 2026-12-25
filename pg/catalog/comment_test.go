@@ -183,13 +183,15 @@ func TestCommentOnSchema(t *testing.T) {
 }
 
 // TestCommentOnExtension is the catalog-side regression for COMMENT ON EXTENSION.
-// pgddl does not track extensions, so the catalog no-ops the comment — what we
-// are guarding here is that OBJECT_EXTENSION stays in the no-op switch arm in
-// CommentObject and does not start erroring out. The parser-side regression
-// (LoadSDL/LoadSQL accepting the syntax) lives in sdl_test.go and
-// sdl_integration_test.go.
+// The catalog keeps no comment on an extension; what we are guarding here is
+// that a comment on one it holds does not error out. The parser-side
+// regression (LoadSDL/LoadSQL accepting the syntax) lives in sdl_test.go and
+// sdl_integration_test.go; a missing extension is TestCommentOnMissingExtension.
 func TestCommentOnExtension(t *testing.T) {
 	c := New()
+	if _, err := c.Exec("CREATE EXTENSION pg_stat_statements", nil); err != nil {
+		t.Fatal(err)
+	}
 	comment := "track planning and execution statistics of all SQL statements executed"
 	if err := c.CommentObject(makeCommentStmtExtension("pg_stat_statements", &comment)); err != nil {
 		t.Fatalf("CommentObject(EXTENSION): %v", err)

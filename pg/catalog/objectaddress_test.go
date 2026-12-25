@@ -111,10 +111,9 @@ func TestObjectAddress(t *testing.T) {
 		{"rename of a rule to its own name", "ALTER RULE r ON t RENAME TO r", CodeDuplicateObject, CodeDuplicateObject},
 		{"rename of a table's rule to _RETURN", "ALTER RULE r ON t RENAME TO \"_RETURN\"", "", CodeInvalidObjectDefinition},
 		{"rename of a view's rule to _RETURN", "ALTER RULE vr ON v RENAME TO \"_RETURN\"", CodeDuplicateObject, CodeDuplicateObject},
-		// PostgreSQL refuses a missing extension (42704), but the catalog
-		// takes a comment on one it was not shown created: an SDL names
-		// extensions it does not create (TestCommentOnExtension).
-		{"comment on an extension not created", "COMMENT ON EXTENSION nosuch IS 'x'", "", ""},
+		// An SDL names extensions it does not create, and takes a comment
+		// on one (sdl_test.go).
+		{"comment on an extension not created", "COMMENT ON EXTENSION nosuch IS 'x'", CodeUndefinedObject, CodeUndefinedObject},
 		{"comment on a missing access method", "COMMENT ON ACCESS METHOD nosuch IS 'x'", CodeUndefinedObject, CodeUndefinedObject},
 		{"comment on a built-in access method", "COMMENT ON ACCESS METHOD btree IS 'x'", "", ""},
 		{"comment on a missing wrapper", "COMMENT ON FOREIGN DATA WRAPPER nosuch IS 'x'", CodeUndefinedObject, CodeUndefinedObject},
