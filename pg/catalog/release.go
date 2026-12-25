@@ -672,6 +672,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// alterTableForeignByRelkind (13): ALTER TABLE's parse analysis takes a
+	// foreign table as one, refusing a key, unique or exclusion constraint
+	// on it (0A000), whichever of ALTER TABLE and ALTER FOREIGN TABLE names
+	// it. Before, only ALTER FOREIGN TABLE does, and ALTER TABLE goes on to
+	// look at the index USING INDEX names.
+	//
+	// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (cxt.isforeign)
+	alterTableForeignByRelkind bool
+
 	// enumLabelsMultiInsert (16): CREATE TYPE ... AS ENUM inserts its
 	// labels in batches, checking each batch's lengths before inserting
 	// it, so a label too long (42602) is refused ahead of a label written
@@ -842,6 +851,14 @@ type release struct {
 	// pg: src/backend/commands/extension.c:989 (REL_14_25) — extension_search_path_element_check
 	extensionSchemaNamesChecked bool
 
+	// extensionControlPath (18): CREATE EXTENSION and ALTER EXTENSION read
+	// a control file through extension_control_path, whose directories must
+	// be absolute. Before, the control file is in the installation's
+	// directory.
+	//
+	// pg: src/backend/commands/extension.c:4169 (REL_18_7) — find_in_paths
+	extensionControlPath bool
+
 	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
 	// holds makes that template's language, ignoring what the statement
 	// says, and one without HANDLER of any other name is refused (42704).
@@ -983,6 +1000,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		alterTableForeignByRelkind:        v >= PG13,
 		enumLabelsMultiInsert:             v >= PG16,
 		returnShellPlainNameOnly:          v >= PG14,
 		aggregateCTEAsVar:                 v == PG13,
@@ -1037,6 +1055,7 @@ func newRelease(v Version) release {
 		partitionedRelOptionsRefused:      v >= PG16,
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
+		extensionControlPath:              v >= PG18,
 		languageTemplates:                 v < PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,

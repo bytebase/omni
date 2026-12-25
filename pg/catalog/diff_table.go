@@ -319,11 +319,12 @@ func effectiveTableOwner(rel *Relation) string {
 	return rel.OwnerName
 }
 
-// resolveRelNames resolves a list of relation OIDs to qualified names.
+// resolveRelNames resolves a list of relation OIDs to qualified names, a
+// system catalog's among them.
 func resolveRelNames(c *Catalog, oids []uint32) []string {
 	names := make([]string, 0, len(oids))
 	for _, oid := range oids {
-		if rel := c.GetRelationByOID(oid); rel != nil && rel.Schema != nil {
+		if rel := c.relationOrSystem(oid); rel != nil && rel.Schema != nil {
 			names = append(names, rel.Schema.Name+"."+rel.Name)
 		}
 	}

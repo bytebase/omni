@@ -444,6 +444,10 @@ func (c *Catalog) usingIndex(schema *Schema, rel *Relation, name string) (*Index
 		return nil, &Error{Code: CodeObjectNotInPrerequisiteState,
 			Message: fmt.Sprintf("index %q does not belong to table %q", name, rel.Name)}
 	}
+	if !c.partitionedIndexValid(rel, idx) {
+		return nil, &Error{Code: CodeObjectNotInPrerequisiteState,
+			Message: fmt.Sprintf("index %q is not valid", name)}
+	}
 	if !idx.IsUnique {
 		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%q is not a unique index", name)}
 	}
@@ -471,6 +475,36 @@ func (c *Catalog) usingIndex(schema *Schema, rel *Relation, name string) (*Index
 		}
 	}
 	return idx, nil
+}
+
+// partitionedIndexValid reports whether an index of rel is valid
+// (indisvalid). An index of a partitioned table made ON ONLY while the table
+// has partitions is not, until an index of each partition is attached to it
+// (validatePartitionedIndex); every other index the catalog holds is.
+//
+// pg: src/backend/commands/indexcmds.c — DefineIndex (INDEX_CREATE_INVALID)
+// pg: src/backend/commands/tablecmds.c — validatePartitionedIndex
+func (c *Catalog) partitionedIndexValid(rel *Relation, idx *Index) bool {
+	if rel.RelKind != 'p' {
+		return true
+	}
+	for _, partOID := range c.findPartitionChildRelations(rel.OID) {
+		part := c.relationByOID[partOID]
+		if part == nil {
+			continue
+		}
+		var attached *Index
+		for _, child := range c.indexesByRel[partOID] {
+			if child.ParentIndexOID == idx.OID {
+				attached = child
+				break
+			}
+		}
+		if attached == nil || !c.partitionedIndexValid(part, attached) {
+			return false
+		}
+	}
+	return true
 }
 
 // isDefaultBtreeOpClass reports whether the operator class an index column
