@@ -1,7 +1,9 @@
 package ddlcorpus
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -41,7 +43,10 @@ func (s *Snapshot) Add(relation, key string, r *Row) error {
 // Null is how a row writes SQL NULL.
 const Null = "∅"
 
-const valueIndent = "        "
+const (
+	columnIndent = "      "   // before a column of a row
+	valueIndent  = "        " // before the other lines of its value
+)
 
 func sortedKeys[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))
@@ -49,6 +54,83 @@ func sortedKeys[V any](m map[string]V) []string {
 		out = append(out, k)
 	}
 	sort.Strings(out)
+	return out
+}
+
+// A Change is one row that differs between two snapshots.
+type Change struct {
+	Mark     string // "+" a row that came, "-" one that went, "~" one changed in place
+	Relation string
+	Name     string
+	// Old and New are its columns: New alone holds every column of a row that
+	// came, and both hold the columns that changed of a row changed in place,
+	// NoColumn where one side lacks it. A row that went has none, since an
+	// answer does not write them.
+	Old, New map[string]string
+	Facts    []string // what a row changed in place says besides (Row.Facts)
+}
+
+// NoColumn is the value of a column a row lacks, on a change of the row that
+// gave it or took it.
+const NoColumn = "(no column)"
+
+// arrow separates a column's old value from its new one.
+const arrow = " → "
+
+func (c *Change) header() string { return c.Mark + " " + c.Relation + "  " + c.Name }
+
+// ChangesBetween lists the rows that differ between two snapshots, by
+// relation, name and mark. Its maps may be the snapshots' own.
+func ChangesBetween(before, after *Snapshot) []Change {
+	var out []Change
+	for rel, a := range after.Rows {
+		b := before.Rows[rel]
+		for k, ar := range a {
+			br, ok := b[k]
+			if !ok {
+				out = append(out, Change{Mark: "+", Relation: rel, Name: ar.Name, New: ar.Cols})
+				continue
+			}
+			c := Change{Mark: "~", Relation: rel, Name: br.Name}
+			note := func(col, bv, av string) {
+				if c.Old == nil {
+					c.Old, c.New = map[string]string{}, map[string]string{}
+				}
+				c.Old[col], c.New[col] = bv, av
+			}
+			for col, bv := range br.Cols {
+				if av, ok := ar.Cols[col]; !ok {
+					note(col, bv, NoColumn)
+				} else if av != bv {
+					note(col, bv, av)
+				}
+			}
+			for col, av := range ar.Cols {
+				if _, ok := br.Cols[col]; !ok {
+					note(col, NoColumn, av)
+				}
+			}
+			for fact, v := range ar.Facts {
+				if br.Facts[fact] != v {
+					c.Facts = append(c.Facts, fact)
+				}
+			}
+			if c.Old != nil || c.Facts != nil {
+				sort.Strings(c.Facts)
+				out = append(out, c)
+			}
+		}
+	}
+	for rel, b := range before.Rows {
+		for k, br := range b {
+			if _, ok := after.Rows[rel][k]; !ok {
+				out = append(out, Change{Mark: "-", Relation: rel, Name: br.Name})
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b Change) int {
+		return cmp.Or(cmp.Compare(a.Relation, b.Relation), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Mark, b.Mark))
+	})
 	return out
 }
 
@@ -64,90 +146,163 @@ func Delta(before, after *Snapshot) ([]string, error) { return delta(before, aft
 func Differences(before, after *Snapshot) ([]string, error) { return delta(before, after, false) }
 
 func delta(before, after *Snapshot, facts bool) ([]string, error) {
-	var out []string
+	entries := map[string][]string{} // by relation
 	headers := map[string]bool{}
-	relations := map[string]bool{}
-	for r := range before.Rows {
-		relations[r] = true
-	}
-	for r := range after.Rows {
-		relations[r] = true
-	}
-	for _, rel := range sortedKeys(relations) {
-		b, a := before.Rows[rel], after.Rows[rel]
-		var entries []string
-		add := func(header, body string) error {
-			if headers[header] {
-				return fmt.Errorf("two rows read alike: %q; its name leaves out a key column", header)
+	for _, c := range ChangesBetween(before, after) {
+		var body string
+		switch c.Mark {
+		case "+":
+			body = columnsText(c.New)
+		case "~":
+			var changed []string
+			for col, v := range c.New {
+				changed = append(changed, fmt.Sprintf("%s%s: %s%s%s\n", columnIndent, col, IndentLines(c.Old[col], valueIndent), arrow, IndentLines(v, valueIndent)))
 			}
-			headers[header] = true
-			entries = append(entries, header+"\n"+body)
-			return nil
-		}
-		for k, ar := range a {
-			br, ok := b[k]
-			if !ok {
-				if err := add(fmt.Sprintf("+ %s  %s", rel, ar.Name), columnsText(ar)); err != nil {
-					return nil, err
+			if facts {
+				for _, fact := range c.Facts {
+					changed = append(changed, columnIndent+fact+"\n")
 				}
+			}
+			if len(changed) == 0 {
 				continue
 			}
-			var changed []string
-			for _, col := range sortedKeys(union(br.Cols, ar.Cols)) {
-				bv, bok := br.Cols[col]
-				av, aok := ar.Cols[col]
-				switch {
-				case bok && aok && bv != av:
-					changed = append(changed, fmt.Sprintf("      %s: %s → %s\n", col, IndentLines(bv, valueIndent), IndentLines(av, valueIndent)))
-				case bok && !aok:
-					changed = append(changed, fmt.Sprintf("      %s: %s → (no column)\n", col, IndentLines(bv, valueIndent)))
-				case !bok && aok:
-					changed = append(changed, fmt.Sprintf("      %s: (no column) → %s\n", col, IndentLines(av, valueIndent)))
-				}
-			}
-			for _, fact := range sortedKeys(ar.Facts) {
-				if !facts {
-					break
-				}
-				if br.Facts[fact] != ar.Facts[fact] {
-					changed = append(changed, fmt.Sprintf("      %s\n", fact))
-				}
-			}
-			if len(changed) > 0 {
-				sort.Strings(changed)
-				if err := add(fmt.Sprintf("~ %s  %s", rel, br.Name), strings.Join(changed, "")); err != nil {
-					return nil, err
-				}
-			}
+			sort.Strings(changed)
+			body = strings.Join(changed, "")
 		}
-		for k, br := range b {
-			if _, ok := a[k]; !ok {
-				if err := add(fmt.Sprintf("- %s  %s", rel, br.Name), ""); err != nil {
-					return nil, err
-				}
-			}
+		header := c.header()
+		if headers[header] {
+			return nil, fmt.Errorf("two rows read alike: %q; its name leaves out a key column", header)
 		}
-		sort.Strings(entries)
-		out = append(out, entries...)
+		headers[header] = true
+		entries[c.Relation] = append(entries[c.Relation], header+"\n"+body)
+	}
+	var out []string
+	for _, rel := range sortedKeys(entries) {
+		sort.Strings(entries[rel])
+		out = append(out, entries[rel]...)
 	}
 	return out, nil
 }
 
-func union(a, b map[string]string) map[string]bool {
-	m := map[string]bool{}
-	for k := range a {
-		m[k] = true
+// ReadChanges reads the rows an answer's text says the statement changed, or
+// a setup's says it did, back from what Delta wrote. A mark the engine's own
+// readout adds to Delta's stays as it is.
+func ReadChanges(text string) []Change {
+	const head = "changes: "
+	at := 0
+	if !strings.HasPrefix(text, head) {
+		if at = strings.Index(text, "\n"+head) + 1; at == 0 {
+			return nil
+		}
 	}
-	for k := range b {
-		m[k] = true
+	_, rows, _ := strings.Cut(text[at:], "\n")
+	var out []Change
+	for _, r := range readRows(strings.Split(rows, "\n"), true) {
+		c := Change{Mark: r.mark}
+		c.Relation, c.Name, _ = strings.Cut(r.header, "  ")
+		if len(r.cols) > 0 {
+			c.New = map[string]string{}
+		}
+		for _, col := range r.cols {
+			if c.Mark == "+" {
+				c.New[col.name] = col.value
+				continue
+			}
+			older, newer, ok := cutArrow(col.value)
+			if !ok {
+				c.Facts = append(c.Facts, col.line)
+				continue
+			}
+			if c.Old == nil {
+				c.Old = map[string]string{}
+			}
+			c.Old[col.name], c.New[col.name] = older, newer
+		}
+		out = append(out, c)
 	}
-	return m
+	return out
 }
 
-func columnsText(r *Row) string {
+// ReadBaseline reads the rows Baseline wrote, each as a row that came.
+func ReadBaseline(text string) []Change {
+	var out []Change
+	for _, r := range readRows(strings.Split(text, "\n"), false) {
+		c := Change{Mark: "+", New: map[string]string{}}
+		c.Relation, c.Name, _ = strings.Cut(r.header, "  ")
+		for _, col := range r.cols {
+			c.New[col.name] = col.value
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// cutArrow splits a change of a column into its old and new values. A value
+// may hold an arrow of its own (a comment does), and then both usually do:
+// the one in the middle is the change's.
+func cutArrow(s string) (older, newer string, ok bool) {
+	parts := strings.Split(s, arrow)
+	if len(parts) == 1 {
+		return "", "", false
+	}
+	mid := len(parts) / 2
+	return strings.Join(parts[:mid], arrow), strings.Join(parts[mid:], arrow), true
+}
+
+// A textRow is a row as Delta or Baseline writes it: its mark ("" in a
+// baseline), its header after the mark, and its columns' lines.
+type textRow struct {
+	mark, header string
+	cols         []textCol
+}
+
+// A textCol is a column's lines: the first as written, and the name and
+// value cut from it, with the value's other lines less their indent.
+type textCol struct{ line, name, value string }
+
+// readRows reads the rows of an answer's changes (marked) or of a baseline.
+func readRows(lines []string, marked bool) []textRow {
+	var rows []textRow
+	var row *textRow // the last of rows
+	for _, line := range lines {
+		switch {
+		case line == "" || strings.HasPrefix(line, "#"):
+		case strings.HasPrefix(line, valueIndent) && row != nil && len(row.cols) > 0:
+			row.cols[len(row.cols)-1].value += "\n" + line[len(valueIndent):]
+		case strings.HasPrefix(line, columnIndent) && row != nil:
+			c := textCol{line: line[len(columnIndent):]}
+			c.name, c.value = cutColumn(c.line, row.mark)
+			row.cols = append(row.cols, c)
+		default:
+			r := textRow{header: line}
+			if marked {
+				r.mark, r.header, _ = strings.Cut(line, " ")
+			}
+			rows = append(rows, r)
+			row = &rows[len(rows)-1]
+		}
+	}
+	return rows
+}
+
+// cutColumn splits a column line of a row: "col = value" in an added row or
+// a baseline, "col: old → new" in a changed one, and a bare flag such as
+// "rewritten".
+func cutColumn(line, mark string) (string, string) {
+	sep := ": "
+	if mark == "+" || mark == "" {
+		sep = " = "
+	}
+	if col, val, ok := strings.Cut(line, sep); ok {
+		return col, val
+	}
+	return line, ""
+}
+
+func columnsText(cols map[string]string) string {
 	var s strings.Builder
-	for _, col := range sortedKeys(r.Cols) {
-		fmt.Fprintf(&s, "      %s = %s\n", col, IndentLines(r.Cols[col], valueIndent))
+	for _, col := range sortedKeys(cols) {
+		fmt.Fprintf(&s, "%s%s = %s\n", columnIndent, col, IndentLines(cols[col], valueIndent))
 	}
 	return s.String()
 }
@@ -165,7 +320,7 @@ func Baseline(s *Snapshot) (string, error) {
 				return "", fmt.Errorf("two rows of the baseline read alike: %q; its name leaves out a key column", header)
 			}
 			headers[header] = true
-			entries = append(entries, header+"\n"+columnsText(r))
+			entries = append(entries, header+"\n"+columnsText(r.Cols))
 		}
 		sort.Strings(entries)
 		for _, e := range entries {

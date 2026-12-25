@@ -7,11 +7,7 @@
 package ddlcorpus
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"path/filepath"
-	"strings"
 
 	"github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/mysql/internal/testcontainer"
@@ -156,62 +152,115 @@ func SiteReleases() []ddlcorpus.Version {
 	return out
 }
 
-// Clauses are the clause markers a template may hold.
-var Clauses = []string{"IF EXISTS", "IF NOT EXISTS", "OR REPLACE"}
-
-// A Corpus is the corpus's inputs.
-type Corpus struct {
-	Dir      string
-	Fixture  []ddlcorpus.FixtureFile
-	Families []*ddlcorpus.Family
-	Kinds    []Kind
-}
-
-// A Kind is a representative of a kind of table: an object the kind
-// mutation swaps a marker's table for.
-type Kind struct {
-	Object   string // its path in the fixture
-	Label    string
-	Releases ddlcorpus.Range
-}
-
 // Load reads the corpus in dir.
-func Load(dir string) (*Corpus, error) {
-	c := &Corpus{Dir: dir}
-	var err error
-	if c.Fixture, err = ddlcorpus.LoadFixture(dir); err != nil {
-		return nil, err
-	}
-	if c.Families, err = ddlcorpus.LoadFamilies(dir); err != nil {
-		return nil, err
-	}
-	err = ddlcorpus.ReadTSV(filepath.Join(dir, "kinds.tsv"), 3, func(_ int, cells []string) error {
-		r, err := ddlcorpus.ParseRange(cells[2])
-		c.Kinds = append(c.Kinds, Kind{Object: cells[0], Label: cells[1], Releases: r})
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return c, nil
+func Load(dir string) (*ddlcorpus.Corpus, error) {
+	return ddlcorpus.Load(dir, Targets, func(ddlcorpus.Target) *ddlcorpus.Dialect { return dialect })
 }
 
-// FixtureHash names the fixture a release builds, which its targets'
-// answers were recorded on.
-func (c *Corpus) FixtureHash(release ddlcorpus.Version) string {
-	h := sha256.New()
-	for _, f := range ddlcorpus.FixtureFor(c.Fixture, release) {
-		fmt.Fprintf(h, "%s\x00%s\x00%s\x00", f.Name, f.Releases, f.Text)
-	}
-	return hex.EncodeToString(h.Sum(nil))[:16]
+// dialect is what writing the cases has to know of MySQL, the same on every
+// release.
+var dialect = &ddlcorpus.Dialect{
+	Kinds: []ddlcorpus.Kind{
+		{Name: "database", Missing: "db_missing", CaseFolded: true},
+		{Name: "table", Holder: ddlcorpus.InContainer, HasParts: true, Missing: "t_missing", CaseFolded: true},
+		// A view the fixture holds is a table, as INFORMATION_SCHEMA lists it.
+		{Name: "view", Holder: ddlcorpus.InContainer, CaseFolded: true},
+		{Name: "trigger", Holder: ddlcorpus.InContainer, Missing: "trg_missing", CaseFolded: true},
+		{Name: "procedure", Holder: ddlcorpus.InContainer, Missing: "p_missing", CaseFolded: true},
+		{Name: "function", Holder: ddlcorpus.InContainer, Missing: "f_missing", CaseFolded: true},
+		{Name: "event", Holder: ddlcorpus.InContainer, Missing: "ev_missing", CaseFolded: true},
+		{Name: "column", Holder: ddlcorpus.InObject, Missing: "zz_missing"},
+		{Name: "index", Holder: ddlcorpus.InObject, Missing: "zz_missing"},
+		{Name: "constraint", Holder: ddlcorpus.InObject, Missing: "zz_missing"},
+		{Name: "partition", Holder: ddlcorpus.InObject, Missing: "zz_missing"},
+		{Name: "subpartition", Holder: ddlcorpus.InObject, Missing: "zz_missing"},
+	},
+	Container:   "database",
+	ContainerID: "db",
+	Home:        "rel",
+	IfMissing:   []string{"IF EXISTS"},
+	IfTaken:     []string{"IF NOT EXISTS", "OR REPLACE"},
+	MaxName:     64, // NAME_CHAR_LEN
+	Taken:       taken,
+	Mutate: func(s *ddlcorpus.Subject) ([]ddlcorpus.Generated, error) {
+		return ddlcorpus.AlgorithmMutations(s, algorithms)
+	},
 }
 
-// FixtureScript is the fixture a release builds, as one script.
-func (c *Corpus) FixtureScript(release ddlcorpus.Version) string {
-	var b strings.Builder
-	for _, f := range ddlcorpus.FixtureFor(c.Fixture, release) {
-		b.WriteString(f.Text)
-		b.WriteString("\n")
+// algorithms are the ALGORITHM and LOCK clauses a mutation adds: whether
+// the server can make the change in place, without a copy, or without
+// blocking writes is what they ask.
+var algorithms = []string{"ALGORITHM=INSTANT", "ALGORITHM=INPLACE", "ALGORITHM=COPY", "LOCK=NONE", "LOCK=SHARED", "LOCK=EXCLUSIVE"}
+
+// taken are the names a new name of a kind is written as to collide: a part
+// of the case's first table of the new name's kind, or an object of its kind
+// in the database it is created in. A constraint collides with a CHECK and
+// with a FOREIGN KEY, which MySQL names in one space each.
+func taken(objs *ddlcorpus.Objects, kind, db, table string) []string {
+	first := func(xs []string) []string {
+		for _, x := range xs {
+			if x != "PRIMARY" {
+				return []string{x}
+			}
+		}
+		return nil
 	}
-	return b.String()
+	switch kind {
+	case "column", "index", "partition":
+		if table == "" {
+			return nil
+		}
+		return first(objs.Parts(table, kind))
+	case "constraint":
+		// The fixture's CHECK and FOREIGN KEY, where the release keeps the
+		// CHECK (8.0.16).
+		var out []string
+		for _, p := range []string{"rel.t_check.chk_b", "rel.t_child.fk_child"} {
+			if x := objs.Get(p); x != nil {
+				out = append(out, ddlcorpus.LastPart(x.Path))
+			}
+		}
+		return out
+	case "database":
+		return []string{"rel"}
+	case "table", "view":
+		// t_plain where the database has it: the plainest table.
+		if x := objs.Get(db + ".t_plain"); x != nil {
+			return []string{ddlcorpus.LastPart(x.Path)}
+		}
+		return first(objs.Named(db, "table"))
+	case "trigger", "procedure", "function", "event":
+		return first(objs.Named(db, kind))
+	}
+	return nil
+}
+
+// MTRVerdicts are why no case raises an error mysql-test expects of a DDL
+// statement, the verdicts mtr.tsv names besides case <id>.
+var MTRVerdicts = map[string]string{
+	"alternative":    "the test accepts another error, which a case raises",
+	"debug":          "needs a debug build's fault injection",
+	"engine":         "needs a storage engine the image lacks (NDB, ...)",
+	"not-ddl":        "the --error belongs to another command than the statement",
+	"os":             "needs a file system or platform state",
+	"out-of-scope":   "raised for an object outside the corpus",
+	"plugin":         "needs a plugin or component (keyring, ...)",
+	"privileges":     "needs a user without a privilege",
+	"replication":    "needs replication or Group Replication",
+	"server-setting": "needs a server setting or restart no target starts with",
+	"session":        "needs another session",
+}
+
+// WaiverClasses are why a site may go unreached, the class a waiver names.
+var WaiverClasses = map[string]string{
+	"privilege":   "refuses a user without a privilege; the corpus runs as root",
+	"setting":     "needs a server setting or option no target starts with",
+	"engine":      "needs a storage engine, plugin or component the image lacks",
+	"fault":       "needs a failure: memory, I/O, a lost or corrupt dictionary",
+	"concurrency": "needs another session: a lock, a wait, a kill",
+	"scope":       "raised for an object or statement outside the corpus",
+	"internal":    "guards an invariant the server's own callers keep",
+	"upgrade":     "needs data an older release wrote",
+	"gap":         "a case could reach it; none does yet",
+	"crash":       "a case reaches it, and the debug build dies there, so no trace names it",
 }
