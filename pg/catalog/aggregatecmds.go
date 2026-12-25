@@ -321,7 +321,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 				return errDatatypeMismatch(fmt.Sprintf("return type of inverse transition function %s is not %s",
 					nameItemsString(def.minvtransfn.Items), c.formatType(mtransType, -1)))
 			}
-			if minvtransfn.IsStrict != mtransfn.IsStrict && !c.isSignatureStandIn(minvtransfn.OID) && !c.isSignatureStandIn(mtransfn.OID) {
+			if minvtransfn.IsStrict != mtransfn.IsStrict && !c.strictnessUnknown(minvtransfn.OID) && !c.strictnessUnknown(mtransfn.OID) {
 				return errInvalidFunctionDefinition("strictness of aggregate's forward and inverse transition functions must match")
 			}
 		}
@@ -459,6 +459,11 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		up.Parallel = parallel
 		up.ArgNames, up.ArgModes, up.AllArgTypes = args.names, args.modes, args.allTypes()
 		c.removeDepsOf('f', existing.OID)
+		// The aggregate keeps its result, which a final function that is a
+		// stand-in built from a signature does not tell.
+		if !finalKnown {
+			finalType = existing.RetType
+		}
 		c.recordAggregateDependencies(existing.OID, argTypes, finalType, support, sortop)
 		return nil
 	}

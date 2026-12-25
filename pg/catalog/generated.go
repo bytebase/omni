@@ -515,7 +515,7 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 // pg: src/backend/optimizer/util/clauses.c — inline_function
 func (m *mutability) inlined(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
 	c := m.c
-	if up := c.userProcs[fn]; up != nil && (up.signatureStandIn || up.sqlStandIn && mayInline(up)) {
+	if up := c.userProcs[fn]; up != nil && (c.volatilityUnknown(fn) || up.sqlStandIn && mayInline(up)) {
 		// The server's body, which the planner may put in place of the
 		// call, is unknown, and so is the volatility of a stand-in built
 		// from a signature: the call is taken as mutable as its arguments,
@@ -928,7 +928,7 @@ func (c *Catalog) castsCall(coerced, operand AnalyzedExpr, least byte) bool {
 func (c *Catalog) nodeCalls(n AnalyzedExpr, least byte) bool {
 	reaches := func(fn uint32) bool {
 		bp := c.procByOID[fn]
-		return bp != nil && !c.isSignatureStandIn(fn) && (bp.Volatile == 'v' || least == 's' && bp.Volatile == 's')
+		return bp != nil && !c.volatilityUnknown(fn) && (bp.Volatile == 'v' || least == 's' && bp.Volatile == 's')
 	}
 	switch v := n.(type) {
 	case *FuncCallExpr:
@@ -992,10 +992,10 @@ func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
 }
 
 // mayBeStrict reports whether the function fn is strict, or may be: a
-// stand-in built from a signature (isSignatureStandIn) does not know.
+// stand-in built from a signature may not know (strictnessUnknown).
 func (c *Catalog) mayBeStrict(fn uint32) bool {
 	bp := c.procByOID[fn]
-	return bp != nil && (bp.IsStrict || c.isSignatureStandIn(fn))
+	return bp != nil && (bp.IsStrict || c.strictnessUnknown(fn))
 }
 
 // procCost is the cost declared for the function fn, none for a stand-in

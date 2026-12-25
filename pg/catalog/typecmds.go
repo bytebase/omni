@@ -1283,7 +1283,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		if err != nil {
 			return err
 		}
-		if bp := c.procByOID[canonicalOID]; bp != nil && bp.Volatile != 'i' && !c.isSignatureStandIn(canonicalOID) {
+		if bp := c.procByOID[canonicalOID]; bp != nil && bp.Volatile != 'i' && !c.volatilityUnknown(canonicalOID) {
 			return errInvalidObjectDefinition("range canonical function must be immutable")
 		}
 		canonical = resolved
@@ -1294,7 +1294,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		if err != nil {
 			return err
 		}
-		if bp := c.procByOID[subtypeDiffOID]; bp != nil && bp.Volatile != 'i' && !c.isSignatureStandIn(subtypeDiffOID) {
+		if bp := c.procByOID[subtypeDiffOID]; bp != nil && bp.Volatile != 'i' && !c.volatilityUnknown(subtypeDiffOID) {
 			return errInvalidObjectDefinition("range subtype diff function must be immutable")
 		}
 		subtypeDiff = resolved

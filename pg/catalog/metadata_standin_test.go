@@ -234,9 +234,9 @@ func signatureStandInSetup() string {
 // TestLoadMetadataSignatureStandIn pins that a check reading what a
 // function returns or how it is marked takes the stand-in LoadMetadata
 // builds from a function's signature alone, whose text result and
-// attributes are not the server's, and still refuses the same statement on
-// a function of the wrong result or volatility on a catalog not loaded from
-// a snapshot. standIn is the answer on the stand-in; fresh12 and fresh18
+// attributes are not the server's, unless ALTER FUNCTION has set the
+// attribute since, and still refuses the same statement on a function of the
+// wrong result or volatility on a catalog not loaded from a snapshot. standIn is the answer on the stand-in; fresh12 and fresh18
 // are PostgreSQL 12.22's and 18.7's on signatureStandInSetup.
 func TestLoadMetadataSignatureStandIn(t *testing.T) {
 	tests := []struct {
@@ -263,6 +263,8 @@ func TestLoadMetadataSignatureStandIn(t *testing.T) {
 		{"transition function", "CREATE AGGREGATE ag(integer) (SFUNC = fb_sfunc, STYPE = integer)", "", "42804", "42804"},
 		{"combine function", "CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, COMBINEFUNC = fb_comb)", "", "42804", "42804"},
 		{"inverse transition function", "CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = fb_minv, MSTYPE = integer)", "", "42P13", "42P13"},
+		{"inverse transition function made not strict", "ALTER FUNCTION fb_minv(integer, integer) CALLED ON NULL INPUT; CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, MSFUNC = int4pl, MINVFUNC = fb_minv, MSTYPE = integer)", "42P13", "42P13", "42P13"},
+		{"replacement of a final function, then a drop of the result type", "CREATE TYPE mood2 AS ENUM ('a'); CREATE FUNCTION mfin(integer) RETURNS mood2 LANGUAGE sql AS 'SELECT ''a''::mood2'; CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = mfin); CREATE OR REPLACE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = fb_final); DROP FUNCTION mfin(integer); DROP TYPE mood2", "2BP01", "42P13", "42P13"},
 		{"final function against the moving one", "CREATE AGGREGATE ag(integer) (SFUNC = int4pl, STYPE = integer, FINALFUNC = fb_final, MSFUNC = int4pl, MINVFUNC = int4mi, MSTYPE = integer)", "", "42P13", "42P13"},
 		{"serialization function", "CREATE AGGREGATE ag(integer) (SFUNC = fb_isfunc, STYPE = internal, FINALFUNC = fb_ifinal, COMBINEFUNC = fb_icomb, SERIALFUNC = fb_ser, DESERIALFUNC = fb_deser)", "", "42804", "42804"},
 		{"deserialization function", "CREATE AGGREGATE ag(integer) (SFUNC = fb_isfunc, STYPE = internal, FINALFUNC = fb_ifinal, COMBINEFUNC = fb_icomb, SERIALFUNC = fb_bser, DESERIALFUNC = fb_deser)", "", "42804", "42804"},
@@ -277,6 +279,7 @@ func TestLoadMetadataSignatureStandIn(t *testing.T) {
 		{"conversion function", "CREATE CONVERSION cv FOR 'LATIN1' TO 'UTF8' FROM fb_conv", "", "42P17", "42P17"},
 		// pg: src/backend/commands/indexcmds.c — CheckMutability, CheckPredicate
 		{"index expression", "CREATE INDEX ON u (fb_vol(id))", "", "42P17", "42P17"},
+		{"index expression of a function made stable", "ALTER FUNCTION fb_vol(integer) STABLE; CREATE INDEX ON u (fb_vol(id))", "42P17", "42P17", "42P17"},
 		{"index expression of a volatile argument", "CREATE INDEX ON u (fb_vol((random() * 10)::int))", "42P17", "42P17", "42P17"},
 		{"index predicate", "CREATE INDEX ON u (id) WHERE fb_vol(id) IS NOT NULL", "", "42P17", "42P17"},
 		{"index on a strict SQL function calling it", "CREATE FUNCTION g(x integer) RETURNS text STRICT LANGUAGE sql AS 'SELECT public.fb_vol(x)'; CREATE INDEX ON u (g(id))", "", "42P17", "42P17"},
@@ -296,6 +299,7 @@ func TestLoadMetadataSignatureStandIn(t *testing.T) {
 		{"planner support function", "CREATE FUNCTION sp(x integer) RETURNS integer LANGUAGE sql SUPPORT fb_support AS 'SELECT x'", "", "42P17", "42P17"},
 		// pg: src/backend/commands/typecmds.c — findRangeSubtypeDiffFunction
 		{"range difference function of another volatility", "CREATE TYPE fr AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = fb_diff)", "", "42P17", "42P17"},
+		{"range difference function made volatile", "ALTER FUNCTION fb_diff(double precision, double precision) VOLATILE; CREATE TYPE fr AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = fb_diff)", "42P17", "42P17", "42P17"},
 		{"range difference function of another result", "CREATE TYPE fr AS RANGE (SUBTYPE = float8, SUBTYPE_DIFF = fb_tdiff)", "", "42P17", "42P17"},
 		// pg: src/backend/commands/typecmds.c — findTypeTypmodinFunction
 		{"type modifier input function", "CREATE TYPE bt; CREATE FUNCTION bt_in(cstring) RETURNS bt LANGUAGE internal IMMUTABLE STRICT AS 'int4in'; CREATE FUNCTION bt_out(bt) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out'; CREATE TYPE bt (INPUT = bt_in, OUTPUT = bt_out, TYPMOD_IN = fb_tmin, INTERNALLENGTH = 4, PASSEDBYVALUE, ALIGNMENT = int4)", "", "42P17", "42P17"},

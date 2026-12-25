@@ -70,6 +70,10 @@ type UserProc struct {
 	// WINDOW, SETOF) are the stand-in's, so nothing is refused for them
 	// (isSignatureStandIn).
 	signatureStandIn bool
+	// alteredVolatility and alteredStrictness mark a signature stand-in
+	// whose volatility or strictness ALTER FUNCTION has set since, which
+	// the catalog then knows (volatilityUnknown, strictnessUnknown).
+	alteredVolatility, alteredStrictness bool
 }
 
 // isSignatureStandIn reports whether fn is a function a snapshot's load
@@ -81,6 +85,20 @@ type UserProc struct {
 func (c *Catalog) isSignatureStandIn(fn uint32) bool {
 	up := c.userProcs[fn]
 	return up != nil && up.signatureStandIn
+}
+
+// volatilityUnknown reports whether fn is a stand-in built from a signature
+// (isSignatureStandIn) whose volatility no ALTER FUNCTION has set since.
+func (c *Catalog) volatilityUnknown(fn uint32) bool {
+	up := c.userProcs[fn]
+	return up != nil && up.signatureStandIn && !up.alteredVolatility
+}
+
+// strictnessUnknown reports whether fn is a stand-in built from a signature
+// (isSignatureStandIn) whose strictness no ALTER FUNCTION has set since.
+func (c *Catalog) strictnessUnknown(fn uint32) bool {
+	up := c.userProcs[fn]
+	return up != nil && up.signatureStandIn && !up.alteredStrictness
 }
 
 // mayReturn reports whether proc returns typ, or may: a stand-in built from
@@ -1553,13 +1571,13 @@ func (c *Catalog) CreateTransform(stmt *nodes.CreateTransformStmt) error {
 
 // checkTransformFunction checks a transform's FROM SQL or TO SQL function:
 // not volatile, a normal function, returning no set, of one argument of
-// type internal. A stand-in built from a signature does not know its
-// volatility.
+// type internal. A stand-in built from a signature may not know its
+// volatility (volatilityUnknown).
 //
 // pg: src/backend/commands/functioncmds.c — check_transform_function
 func (c *Catalog) checkTransformFunction(proc *BuiltinProc) error {
 	switch {
-	case proc.Volatile == 'v' && !c.isSignatureStandIn(proc.OID):
+	case proc.Volatile == 'v' && !c.volatilityUnknown(proc.OID):
 		return errInvalidObjectDefinition("transform function must not be volatile")
 	case proc.Kind != PROKIND_FUNCTION:
 		return errInvalidObjectDefinition("transform function must be a normal function")
@@ -2141,6 +2159,8 @@ func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
 	bp.LeakProof = nextLeakProof
 	up.Volatile = nextVolatile
 	up.IsStrict = nextStrict
+	up.alteredVolatility = up.alteredVolatility || seenVolatility
+	up.alteredStrictness = up.alteredStrictness || seenStrict
 	up.SecDef = nextSecDef
 	up.Parallel = nextParallel
 	up.LeakProof = nextLeakProof
