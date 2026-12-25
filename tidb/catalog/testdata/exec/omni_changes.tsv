@@ -16,8 +16,13 @@ id	releases	side	change
 (setup) ALTER TABLE rel.t_part_hash AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_hash  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 (setup) ALTER TABLE rel.t_part_int AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_int  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
 (setup) ALTER TABLE rel.t_part_int AFFINITY = 'partition'	8.5.8	tidb	~ show create table  rel.t_part_int  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   `x` char(1) NOT NULL
+(setup) ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   `x` char(0) NOT NULL
+(setup) ALTER TABLE rel.t_plain ADD INDEX ((a + 1))	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `` ((`a` + 1))
+(setup) ALTER TABLE rel.t_plain ADD INDEX ((a + 1))	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `expression_index` ((`a` + 1))
 (setup) ALTER TABLE rel.t_swap AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_swap  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
 (setup) ALTER TABLE rel.t_swap AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_swap  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)	7.5.8-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ partitions  rel.t_keyed.p0
 (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ partitions  rel.t_keyed.p1
 (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ show create table  rel.t_keyed  text + PARTITION BY KEY (`a`) PARTITIONS 2
@@ -27,6 +32,12 @@ id	releases	side	change
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0); ALTER TABLE rel.t_child ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)	7.5.8-8.1.2	tidb	~ show create table  rel.t_child  text + CONSTRAINT `c_same` CHECK ((`a` > 0))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	7.5.8-8.1.2	tidb	~ show create table  rel.t_plain  text + CONSTRAINT `chk_b` CHECK ((`b` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT CHECK (a > 0), b INT, CONSTRAINT c CHECK (a < b))	7.5.8-8.1.2	omni	+ show create table  rel.n  text +   CONSTRAINT `c` CHECK ((`a` < `b`))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT CHECK (a > 0), b INT, CONSTRAINT c CHECK (a < b))	7.5.8-8.1.2	omni	+ show create table  rel.n  text +   CONSTRAINT `n_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT CHECK (a > 0), b INT, CONSTRAINT c CHECK (a < b))	7.5.8-8.1.2	tidb	+ show create table  rel.n  text + CONSTRAINT `c` CHECK ((`a` < `b`))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT CHECK (a > 0), b INT, CONSTRAINT c CHECK (a < b))	7.5.8-8.1.2	tidb	+ show create table  rel.n  text + CONSTRAINT `n_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT, CONSTRAINT c CHECK (a > 0))	7.5.8-8.1.2	omni	+ show create table  rel.n  text +   CONSTRAINT `c` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT, CONSTRAINT c CHECK (a > 0))	7.5.8-8.1.2	tidb	+ show create table  rel.n  text + CONSTRAINT `c` CHECK ((`a` > 0))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a), CONSTRAINT chk_new CHECK (b > 100))	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `chk_new` CHECK ((`b` > 100))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a), CONSTRAINT chk_new CHECK (b > 100))	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `chk_new` CHECK ((`b` > 100))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT)	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `t_one_chk_1` CHECK ((`a` > 0))
@@ -45,6 +56,12 @@ id	releases	side	change
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+(setup) SET foreign_key_checks = 0; CREATE TABLE rel.n (a INT, FOREIGN KEY (a) REFERENCES rel.t_new (a))	6.5.12	omni	+ show create table  rel.n  text +   KEY `fk_1` (`a`)
+ci.create.hypo	7.5.8-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
+ci.create.unique/case:rel.t_plain.a	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
+ci.create.unique/case:rel.t_plain.a	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
+ci.create/case:rel.t_plain.b	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
+ci.create/case:rel.t_plain.b	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 col.add.drop	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
 col.add.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
 col.add.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
@@ -1369,6 +1386,405 @@ con.fk.add/case-db:rel.t_parent	6.5.12-7.5.8	tidb	~ show create table  rel.t_emp
 con.fk.add/case:rel.t_empty.b	6.5.12-8.5.8	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add/case:rel.t_empty.b	6.5.12-8.5.8	tidb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
 con.fk.drop.twice	8.5.8	tidb	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+ct.affinity	8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity	8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+ct.affinity.partition	8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity.partition	8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+ct.affinity.partition/case:rel	8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity.partition/case:rel	8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+ct.affinity.partition/case:t_new	8.5.8	omni	+ show create table  rel.T_NEW  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity.partition/case:t_new	8.5.8	tidb	+ show create table  rel.T_NEW  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+ct.affinity.partition/long64:t_new	8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity.partition/long64:t_new	8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+ct.affinity/case:rel	8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity/case:rel	8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+ct.affinity/case:t_new	8.5.8	omni	+ show create table  rel.T_NEW  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity/case:t_new	8.5.8	tidb	+ show create table  rel.T_NEW  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+ct.affinity/long64:t_new	8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.affinity/long64:t_new	8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+ct.autorandom.range	6.5.12-7.1.6	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=5 */ /*T! PRE_SPLIT_REGIONS=2 */
+ct.autorandom.range	6.5.12-7.1.6	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=5 */
+ct.charset.binary	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `a` varchar(10) DEFAULT NULL
+ct.charset.binary	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` text DEFAULT NULL
+ct.charset.binary	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` varbinary(10) DEFAULT NULL
+ct.charset.binary	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` blob DEFAULT NULL
+ct.charset.binary/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `a` varchar(10) DEFAULT NULL
+ct.charset.binary/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` text DEFAULT NULL
+ct.charset.binary/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` varbinary(10) DEFAULT NULL
+ct.charset.binary/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` blob DEFAULT NULL
+ct.charset.binary/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +   `a` varchar(10) DEFAULT NULL
+ct.charset.binary/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +   `b` text DEFAULT NULL
+ct.charset.binary/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +   `a` varbinary(10) DEFAULT NULL
+ct.charset.binary/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +   `b` blob DEFAULT NULL
+ct.charset.binary/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `a` varchar(10) DEFAULT NULL
+ct.charset.binary/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `b` text DEFAULT NULL
+ct.charset.binary/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `a` varbinary(10) DEFAULT NULL
+ct.charset.binary/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `b` blob DEFAULT NULL
+ct.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `chk_new` CHECK ((`a` < `b`))
+ct.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `chk_new` CHECK ((`a` < `b`))
+ct.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on.generated	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((`g` < 100))
+ct.check.on.generated	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((`g` < 100))
+ct.check.on.true	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((true))
+ct.check.on.true	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((true))
+ct.check.on/case:rel	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/case:rel	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `chk_new` CHECK ((`a` < `b`))
+ct.check.on/case:rel	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:rel	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/case:rel	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:rel	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/case:rel	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `chk_new` CHECK ((`a` < `b`))
+ct.check.on/case:rel	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:rel	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/case:rel	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:t_new	7.5.8-8.5.8	omni	+ show create table  rel.T_NEW  text +   CONSTRAINT `T_NEW_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:t_new	7.5.8-8.5.8	omni	+ show create table  rel.T_NEW  text +   CONSTRAINT `T_NEW_chk_2` CHECK ((`a` > 0))
+ct.check.on/case:t_new	7.5.8-8.5.8	omni	+ show create table  rel.T_NEW  text +   CONSTRAINT `T_NEW_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:t_new	7.5.8-8.1.2	omni	+ show create table  rel.T_NEW  text +   CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/case:t_new	7.5.8-8.1.2	omni	+ show create table  rel.T_NEW  text +   CONSTRAINT `chk_new` CHECK ((`a` < `b`))
+ct.check.on/case:t_new	8.5.8	tidb	+ show create table  rel.T_NEW  text +   CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:t_new	8.5.8	tidb	+ show create table  rel.T_NEW  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/case:t_new	8.5.8	tidb	+ show create table  rel.T_NEW  text +   CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:t_new	7.5.8-8.1.2	tidb	+ show create table  rel.T_NEW  text + CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/case:t_new	7.5.8-8.1.2	tidb	+ show create table  rel.T_NEW  text + CONSTRAINT `chk_new` CHECK ((`a` < `b`))
+ct.check.on/case:t_new	7.5.8-8.1.2	tidb	+ show create table  rel.T_NEW  text + CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/case:t_new	7.5.8-8.1.2	tidb	+ show create table  rel.T_NEW  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/case:t_new	7.5.8-8.1.2	tidb	+ show create table  rel.T_NEW  text + CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `fk_child` CHECK ((`a` < `b`))
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `fk_child` CHECK ((`a` < `b`))
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/collision:chk_new=fk_child	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/long64:chk_new	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/long64:chk_new	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `chk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` CHECK ((`a` < `b`))
+ct.check.on/long64:chk_new	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/long64:chk_new	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/long64:chk_new	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.check.on/long64:chk_new	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `c_c` CHECK ((`c` > 0))
+ct.check.on/long64:chk_new	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `chk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` CHECK ((`a` < `b`))
+ct.check.on/long64:chk_new	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((`b` != 0)) /*!80016 NOT ENFORCED */
+ct.check.on/long64:chk_new	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.check.on/long64:chk_new	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_3` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+ct.collation.default.session	7.5.8-8.5.8	omni	+ show create table  rel.t_new  text +   `a` varchar(10) DEFAULT NULL
+ct.collation.default.session	7.5.8-8.5.8	omni	+ show create table  rel.t_new  text +   `b` varchar(10) DEFAULT NULL
+ct.collation.default.session	7.5.8-8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.collation.default.session	7.5.8-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` varchar(10) COLLATE utf8mb4_general_ci DEFAULT NULL
+ct.collation.default.session	7.5.8-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` varchar(10) COLLATE utf8mb4_general_ci DEFAULT NULL
+ct.collation.default.session	7.5.8-8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+ct.comment.table.toolong.nonstrict	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+ct.comment.table.toolong.nonstrict	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+ct.default.datetime.zero.nonstrict	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` timestamp DEFAULT '0'
+ct.default.datetime.zero.nonstrict	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` timestamp DEFAULT '0000-00-00 00:00:00'
+ct.default.enum.number	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `e` enum('a','b') DEFAULT '2'
+ct.default.enum.number	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `s` set('x','y') DEFAULT '3'
+ct.default.enum.number	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `e` enum('a','b') DEFAULT 'b'
+ct.default.enum.number	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `s` set('x','y') DEFAULT 'x,y'
+ct.default.expr	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `c` double DEFAULT 'rand(5)'
+ct.default.expr	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `c` double DEFAULT (rand(5))
+ct.default.expr.dateformat	8.1.2-8.5.8	omni	+ show create table  rel.t_new  text +   `a` varchar(40) DEFAULT (date_format(now(),'%Y-%m-%d'))
+ct.default.expr.dateformat	8.1.2-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` varchar(40) DEFAULT (date_format(now(), _utf8mb4'%Y-%m-%d'))
+ct.default.expr.json	8.5.8	omni	+ show create table  rel.t_new  text +   `a` json DEFAULT (json_object('a',1))
+ct.default.expr.json	8.5.8	omni	+ show create table  rel.t_new  text +   `b` json DEFAULT (json_array(1,2))
+ct.default.expr.json	8.5.8	omni	+ show create table  rel.t_new  text +   `c` json DEFAULT (json_quote('x'))
+ct.default.expr.json	8.5.8	tidb	+ show create table  rel.t_new  text +   `a` json DEFAULT (json_object(_utf8mb4'a', 1))
+ct.default.expr.json	8.5.8	tidb	+ show create table  rel.t_new  text +   `b` json DEFAULT (json_array(1, 2))
+ct.default.expr.json	8.5.8	tidb	+ show create table  rel.t_new  text +   `c` json DEFAULT (json_quote(_utf8mb4'x'))
+ct.default.expr.replace	8.1.2-8.5.8	omni	+ show create table  rel.t_new  text +   `a` varchar(40) DEFAULT (replace(upper(uuid()),'-',''))
+ct.default.expr.replace	8.1.2-8.5.8	omni	+ show create table  rel.t_new  text +   `b` varchar(40) DEFAULT (replace(convert(upper(uuid()) using utf8mb4),'-',''))
+ct.default.expr.replace	8.1.2-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` varchar(40) DEFAULT (replace(upper(uuid()), _utf8mb4'-', _utf8mb4''))
+ct.default.expr.replace	8.1.2-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` varchar(40) DEFAULT (replace(convert(upper(uuid()) using 'utf8mb4'), _utf8mb4'-', _utf8mb4''))
+ct.default.expr.strtodate	8.1.2-8.5.8	omni	+ show create table  rel.t_new  text +   `a` date DEFAULT (str_to_date('1980-01-01','%Y-%m-%d'))
+ct.default.expr.strtodate	8.1.2-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` date DEFAULT (str_to_date(_utf8mb4'1980-01-01', _utf8mb4'%Y-%m-%d'))
+ct.default.expr.upper	8.1.2-8.5.8	omni	+ show create table  rel.t_new  text +   `a` varchar(40) DEFAULT (upper(substring_index(user(),'@',1)))
+ct.default.expr.upper	8.1.2-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` varchar(40) DEFAULT (upper(substring_index(user(), _utf8mb4'@', 1)))
+ct.default.expr/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `c` double DEFAULT 'rand(5)'
+ct.default.expr/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `c` double DEFAULT (rand(5))
+ct.default.expr/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +   `c` double DEFAULT 'rand(5)'
+ct.default.expr/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +   `c` double DEFAULT (rand(5))
+ct.default.expr/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `c` double DEFAULT 'rand(5)'
+ct.default.expr/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `c` double DEFAULT (rand(5))
+ct.default.literal.converted	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `a` int DEFAULT '1.6'
+ct.default.literal.converted	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `f` datetime DEFAULT '2020-01-01'
+ct.default.literal.converted	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `g` binary(3) DEFAULT 'a'
+ct.default.literal.converted	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `j` time DEFAULT '2020-10-11 12:23:23'
+ct.default.literal.converted	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `a` int DEFAULT '2'
+ct.default.literal.converted	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `f` datetime DEFAULT '2020-01-01 00:00:00'
+ct.default.literal.converted	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `g` binary(3) DEFAULT 'a\0\0'
+ct.default.literal.converted	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `j` time DEFAULT '12:23:23'
+ct.default.now	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `e` datetime DEFAULT (now())
+ct.default.now	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `e` datetime DEFAULT CURRENT_TIMESTAMP
+ct.default.now/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `e` datetime DEFAULT (now())
+ct.default.now/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `e` datetime DEFAULT CURRENT_TIMESTAMP
+ct.default.now/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +   `e` datetime DEFAULT (now())
+ct.default.now/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +   `e` datetime DEFAULT CURRENT_TIMESTAMP
+ct.default.now/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `e` datetime DEFAULT (now())
+ct.default.now/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `e` datetime DEFAULT CURRENT_TIMESTAMP
+ct.default.sequence	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/case-db:rel.s_plain	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/case-db:rel.s_plain	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/case:rel.s_plain	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/case:rel.s_plain	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/missing-db:rel.s_plain	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/missing-db:rel.s_plain	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.sequence/missing:rel.s_plain	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`s_plain`)'
+ct.default.sequence/missing:rel.s_plain	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`s_plain`))
+ct.default.vector	8.5.8	omni	+ show create table  rel.t_new  text +   `v` vector(2) DEFAULT (vec_from_text('[1,2]'))
+ct.default.vector	8.5.8	tidb	+ show create table  rel.t_new  text +   `v` vector(2) DEFAULT (vec_from_text(_utf8mb4'[1,2]'))
+ct.fk	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_new` (`b`)
+ct.fk.actions	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.actions	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`b`)
+ct.fk.actions	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_3` (`c`)
+ct.fk.actions	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_4` (`d`)
+ct.fk.actions/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.actions/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`b`)
+ct.fk.actions/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_3` (`c`)
+ct.fk.actions/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_4` (`d`)
+ct.fk.actions/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_1` (`a`)
+ct.fk.actions/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_2` (`b`)
+ct.fk.actions/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_3` (`c`)
+ct.fk.actions/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_4` (`d`)
+ct.fk.actions/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_1` (`a`)
+ct.fk.actions/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_2` (`b`)
+ct.fk.actions/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_3` (`c`)
+ct.fk.actions/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_4` (`d`)
+ct.fk.crossdb	6.5.12	omni	+ show create table  other.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/case-db:rel.t_parent	6.5.12	omni	+ show create table  other.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/case:other	6.5.12	omni	+ show create table  other.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/case:rel.t_parent	6.5.12	omni	+ show create table  other.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/case:t_new	6.5.12	omni	+ show create table  other.T_NEW  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/kind:rel.t_parent=nonclustered	6.5.12	omni	+ show create table  other.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/kind:rel.t_parent=partitioned	6.5.12	omni	+ show create table  other.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.crossdb/long64:t_new	6.5.12	omni	+ show create table  other.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_1` (`a`)
+ct.fk.indexname	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `i_a` (`a`)
+ct.fk.match	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.match	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`b`)
+ct.fk.match	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_3` (`c`)
+ct.fk.missingparent.checksoff	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.noname	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`b`)
+ct.fk.noname	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`a`)
+ct.fk.noname/case-db:rel.t_parent	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text +   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+ct.fk.noname/case-db:rel.t_parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`b`)
+ct.fk.noname/case-db:rel.t_parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`a`)
+ct.fk.noname/case-db:rel.t_parent	6.5.12-7.5.8	tidb	+ show create table  rel.t_new  text +   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `REL`.`t_parent` (`a`)
+ct.fk.noname/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`b`)
+ct.fk.noname/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`a`)
+ct.fk.noname/case:rel.t_parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`b`)
+ct.fk.noname/case:rel.t_parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`a`)
+ct.fk.noname/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_1` (`b`)
+ct.fk.noname/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_2` (`a`)
+ct.fk.noname/kind:rel.t_parent=nonclustered	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`b`)
+ct.fk.noname/kind:rel.t_parent=nonclustered	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`a`)
+ct.fk.noname/kind:rel.t_parent=partitioned	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`b`)
+ct.fk.noname/kind:rel.t_parent=partitioned	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_2` (`a`)
+ct.fk.noname/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_1` (`b`)
+ct.fk.noname/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_2` (`a`)
+ct.fk.self	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`parent`)
+ct.fk.ttlparent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.unqualified.parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.unqualified.parent/case:rel	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text +   CONSTRAINT `fk_1` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`)
+ct.fk.unqualified.parent/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.fk.unqualified.parent/case:rel	6.5.12-7.5.8	tidb	+ show create table  rel.t_new  text +   CONSTRAINT `fk_1` FOREIGN KEY (`a`) REFERENCES `REL`.`t_parent` (`a`)
+ct.fk.unqualified.parent/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_1` (`a`)
+ct.fk.unqualified.parent/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_1` (`a`)
+ct.fk/case-db:rel.t_parent	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE
+ct.fk/case-db:rel.t_parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_new` (`b`)
+ct.fk/case-db:rel.t_parent	6.5.12-7.5.8	tidb	+ show create table  rel.t_new  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `REL`.`t_parent` (`a`) ON DELETE CASCADE
+ct.fk/case:rel	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_new` (`b`)
+ct.fk/case:rel.t_parent	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_new` (`b`)
+ct.fk/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text +   KEY `fk_new` (`b`)
+ct.fk/collision:fk_new=fk_child	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_child` (`b`)
+ct.fk/kind:rel.t_parent=nonclustered	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_new` (`b`)
+ct.fk/kind:rel.t_parent=partitioned	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_new` (`b`)
+ct.fk/long64:fk_new	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` (`b`)
+ct.fk/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `fk_new` (`b`)
+ct.index.expr	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   KEY `a` ((`a` + `b`),`a`)
+ct.index.expr	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   KEY `expression_index` ((`a` + `b`),`a`)
+ct.index.expr/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   KEY `a` ((`a` + `b`),`a`)
+ct.index.expr/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   KEY `expression_index` ((`a` + `b`),`a`)
+ct.index.expr/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +   KEY `a` ((`a` + `b`),`a`)
+ct.index.expr/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +   KEY `expression_index` ((`a` + `b`),`a`)
+ct.index.expr/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `a` ((`a` + `b`),`a`)
+ct.index.expr/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `expression_index` ((`a` + `b`),`a`)
+ct.index.prefix	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text +   KEY `k3` (`c`)
+ct.index.prefix	6.5.12-7.5.8	tidb	+ show create table  rel.t_new  text +   KEY `k3` (`c`(20))
+ct.index.prefix/case:rel	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text +   KEY `k3` (`c`)
+ct.index.prefix/case:rel	6.5.12-7.5.8	tidb	+ show create table  rel.t_new  text +   KEY `k3` (`c`(20))
+ct.index.prefix/case:t_new	6.5.12-7.5.8	omni	+ show create table  rel.T_NEW  text +   KEY `k3` (`c`)
+ct.index.prefix/case:t_new	6.5.12-7.5.8	tidb	+ show create table  rel.T_NEW  text +   KEY `k3` (`c`(20))
+ct.index.prefix/long64:t_new	6.5.12-7.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `k3` (`c`)
+ct.index.prefix/long64:t_new	6.5.12-7.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   KEY `k3` (`c`(20))
+ct.index.toolong.nonstrict	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   KEY `a` (`a`)
+ct.index.toolong.nonstrict	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   KEY `a` (`a`(768))
+ct.like.cached	6.5.12-8.1.2	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.like.cached	6.5.12-8.1.2	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /* CACHED ON */
+ct.like.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_1` CHECK ((`a` < `b`))
+ct.like.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.like.check.on	7.5.8-8.1.2	omni	~ show create table  rel.n  text +   CONSTRAINT `t_new_chk_1` CHECK ((`a` < `b`))
+ct.like.check.on	7.5.8-8.1.2	omni	~ show create table  rel.n  text +   CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.like.check.on	7.5.8-8.1.2	omni	~ show create table  rel.n  text -   CONSTRAINT `c` CHECK ((`a` < `b`))
+ct.like.check.on	7.5.8-8.1.2	omni	~ show create table  rel.n  text -   CONSTRAINT `n_chk_1` CHECK ((`a` > 0))
+ct.like.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_1` CHECK ((`a` < `b`))
+ct.like.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.like.check.on	7.5.8-8.1.2	tidb	~ show create table  rel.n  text + CONSTRAINT `t_new_chk_1` CHECK ((`a` < `b`))
+ct.like.check.on	7.5.8-8.1.2	tidb	~ show create table  rel.n  text + CONSTRAINT `t_new_chk_2` CHECK ((`a` > 0))
+ct.like.check.on	7.5.8-8.1.2	tidb	~ show create table  rel.n  text - CONSTRAINT `c` CHECK ((`a` < `b`))
+ct.like.check.on	7.5.8-8.1.2	tidb	~ show create table  rel.n  text - CONSTRAINT `n_chk_1` CHECK ((`a` > 0))
+ct.like.partitioned	7.1.6	omni	+ partitions  rel.t_new.p0
+ct.like.partitioned	7.1.6	omni	+ partitions  rel.t_new.p1
+ct.like.partitioned	7.1.6	omni	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES LESS THAN (MAXVALUE))
+ct.like.partitioned	7.1.6	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (10)
+ct.like.partitioned	7.1.6	omni	+ show create table  rel.t_new  text + PARTITION BY RANGE (`a`)
+ct.like.partitioned/case:rel	7.1.6	omni	+ partitions  rel.t_new.p0
+ct.like.partitioned/case:rel	7.1.6	omni	+ partitions  rel.t_new.p1
+ct.like.partitioned/case:rel	7.1.6	omni	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES LESS THAN (MAXVALUE))
+ct.like.partitioned/case:rel	7.1.6	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (10)
+ct.like.partitioned/case:rel	7.1.6	omni	+ show create table  rel.t_new  text + PARTITION BY RANGE (`a`)
+ct.like.partitioned/case:t_new	7.1.6	omni	+ partitions  rel.T_NEW.p0
+ct.like.partitioned/case:t_new	7.1.6	omni	+ partitions  rel.T_NEW.p1
+ct.like.partitioned/case:t_new	7.1.6	omni	+ show create table  rel.T_NEW  text +  PARTITION `p1` VALUES LESS THAN (MAXVALUE))
+ct.like.partitioned/case:t_new	7.1.6	omni	+ show create table  rel.T_NEW  text + (PARTITION `p0` VALUES LESS THAN (10)
+ct.like.partitioned/case:t_new	7.1.6	omni	+ show create table  rel.T_NEW  text + PARTITION BY RANGE (`a`)
+ct.like.partitioned/long64:t_new	7.1.6	omni	+ partitions  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.p0
+ct.like.partitioned/long64:t_new	7.1.6	omni	+ partitions  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.p1
+ct.like.partitioned/long64:t_new	7.1.6	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +  PARTITION `p1` VALUES LESS THAN (MAXVALUE))
+ct.like.partitioned/long64:t_new	7.1.6	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + (PARTITION `p0` VALUES LESS THAN (10)
+ct.like.partitioned/long64:t_new	7.1.6	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + PARTITION BY RANGE (`a`)
+ct.part.fk	6.5.12	omni	+ show create table  rel.t_new  text +   KEY `fk_1` (`a`)
+ct.part.hash.subpartition	7.1.6	omni	+ partitions  rel.t_new.p0
+ct.part.hash.subpartition	7.1.6	omni	+ show create table  rel.t_new  text + PARTITION BY HASH (`a`) PARTITIONS 1
+ct.part.key	6.5.12	omni	+ partitions  rel.t_new.p0
+ct.part.key	6.5.12	omni	+ partitions  rel.t_new.p1
+ct.part.key	6.5.12	omni	+ partitions  rel.t_new.p2
+ct.part.key	6.5.12	omni	+ show create table  rel.t_new  text + PARTITION BY KEY (`a`,`c`) PARTITIONS 3
+ct.part.key.algorithm	6.5.12	omni	+ partitions  rel.t_new.p0
+ct.part.key.algorithm	6.5.12	omni	+ partitions  rel.t_new.p1
+ct.part.key.algorithm	6.5.12	omni	+ show create table  rel.t_new  text + PARTITION BY KEY (`a`) PARTITIONS 2
+ct.part.key.dupfield	6.5.12	omni	+ partitions  rel.t_new.p0
+ct.part.key.dupfield	6.5.12	omni	+ show create table  rel.t_new  text + PARTITION BY KEY (`a`,`a`) PARTITIONS 1
+ct.part.key.nopk	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p0
+ct.part.key.nopk	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p1
+ct.part.key.nopk	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text + PARTITION BY KEY () PARTITIONS 2
+ct.part.key.pk	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p0
+ct.part.key.pk	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p1
+ct.part.key.pk	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text + PARTITION BY KEY () PARTITIONS 2
+ct.part.key.pk.textprefix	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p0
+ct.part.key.pk.textprefix	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p1
+ct.part.key.pk.textprefix	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text + PARTITION BY KEY () PARTITIONS 2
+ct.part.key.subpartition	6.5.12-7.1.6	omni	+ partitions  rel.t_new.p0
+ct.part.key.subpartition	6.5.12-7.1.6	omni	+ show create table  rel.t_new  text + PARTITION BY KEY (`a`) PARTITIONS 1
+ct.part.key.unique	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p0
+ct.part.key.unique	6.5.12-7.5.8	omni	+ partitions  rel.t_new.p1
+ct.part.key.unique	6.5.12-7.5.8	omni	+ show create table  rel.t_new  text + PARTITION BY KEY () PARTITIONS 2
+ct.part.key/case:rel	6.5.12	omni	+ partitions  rel.t_new.p0
+ct.part.key/case:rel	6.5.12	omni	+ partitions  rel.t_new.p1
+ct.part.key/case:rel	6.5.12	omni	+ partitions  rel.t_new.p2
+ct.part.key/case:rel	6.5.12	omni	+ show create table  rel.t_new  text + PARTITION BY KEY (`a`,`c`) PARTITIONS 3
+ct.part.key/case:t_new	6.5.12	omni	+ partitions  rel.T_NEW.p0
+ct.part.key/case:t_new	6.5.12	omni	+ partitions  rel.T_NEW.p1
+ct.part.key/case:t_new	6.5.12	omni	+ partitions  rel.T_NEW.p2
+ct.part.key/case:t_new	6.5.12	omni	+ show create table  rel.T_NEW  text + PARTITION BY KEY (`a`,`c`) PARTITIONS 3
+ct.part.key/long64:t_new	6.5.12	omni	+ partitions  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.p0
+ct.part.key/long64:t_new	6.5.12	omni	+ partitions  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.p1
+ct.part.key/long64:t_new	6.5.12	omni	+ partitions  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.p2
+ct.part.key/long64:t_new	6.5.12	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + PARTITION BY KEY (`a`,`c`) PARTITIONS 3
+ct.part.linear.key	6.5.12	omni	+ partitions  rel.t_new.p0
+ct.part.linear.key	6.5.12	omni	+ partitions  rel.t_new.p1
+ct.part.linear.key	6.5.12	omni	+ partitions  rel.t_new.p2
+ct.part.linear.key	6.5.12	omni	+ partitions  rel.t_new.p3
+ct.part.linear.key	6.5.12	omni	+ show create table  rel.t_new  text + PARTITION BY KEY (`a`) PARTITIONS 4
+ct.part.list	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES IN ((1 + 2)))
+ct.part.list	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES IN (3))
+ct.part.list.default	6.5.12-7.1.6	omni	+ show create table  rel.t_new  text +  PARTITION `p1` DEFAULT)
+ct.part.list.default	6.5.12-7.1.6	tidb	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES IN ())
+ct.part.list/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES IN ((1 + 2)))
+ct.part.list/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES IN (3))
+ct.part.list/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +  PARTITION `p1` VALUES IN ((1 + 2)))
+ct.part.list/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +  PARTITION `p1` VALUES IN (3))
+ct.part.list/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +  PARTITION `p1` VALUES IN ((1 + 2)))
+ct.part.list/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +  PARTITION `p1` VALUES IN (3))
+ct.part.range.expression	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES LESS THAN (year('2024-01-01'))
+ct.part.range.expression	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN ((2000 + 20))
+ct.part.range.expression	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES LESS THAN (2024)
+ct.part.range.expression	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (2020)
+ct.part.range.expression/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES LESS THAN (year('2024-01-01'))
+ct.part.range.expression/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN ((2000 + 20))
+ct.part.range.expression/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +  PARTITION `p1` VALUES LESS THAN (2024)
+ct.part.range.expression/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (2020)
+ct.part.range.expression/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text +  PARTITION `p1` VALUES LESS THAN (year('2024-01-01'))
+ct.part.range.expression/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text + (PARTITION `p0` VALUES LESS THAN ((2000 + 20))
+ct.part.range.expression/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text +  PARTITION `p1` VALUES LESS THAN (2024)
+ct.part.range.expression/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text + (PARTITION `p0` VALUES LESS THAN (2020)
+ct.part.range.expression/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +  PARTITION `p1` VALUES LESS THAN (year('2024-01-01'))
+ct.part.range.expression/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + (PARTITION `p0` VALUES LESS THAN ((2000 + 20))
+ct.part.range.expression/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +  PARTITION `p1` VALUES LESS THAN (2024)
+ct.part.range.expression/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + (PARTITION `p0` VALUES LESS THAN (2020)
+ct.part.range.unixtimestamp	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (unix_timestamp('2024-01-01 00:00:00')))
+ct.part.range.unixtimestamp	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (1704067200))
+ct.part.sub	7.1.6	omni	+ partitions  rel.t_new.p0
+ct.part.sub	7.1.6	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (10))
+ct.part.sub	7.1.6	omni	+ show create table  rel.t_new  text + PARTITION BY RANGE (`a`)
+ct.part.sub.definitions	7.1.6	omni	+ partitions  rel.t_new.p0
+ct.part.sub.definitions	7.1.6	omni	+ show create table  rel.t_new  text + (PARTITION `p0` VALUES LESS THAN (10))
+ct.part.sub.definitions	7.1.6	omni	+ show create table  rel.t_new  text + PARTITION BY RANGE (`a`)
+ct.pk.clusteredindex.intonly.string	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+ct.pk.clusteredindex.intonly.string	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+ct.pk.clusteredindex.off	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+ct.pk.clusteredindex.off	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+ct.pk.options.int	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   PRIMARY KEY (`a`) COMMENT 'note' /*T![clustered_index] CLUSTERED */
+ct.pk.options.int	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+ct.policy.ignored	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_two` */
+ct.policy.ignored	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.shard.capped	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=20 */
+ct.shard.capped	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=15 */
+ct.shard.capped/case:rel	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=20 */
+ct.shard.capped/case:rel	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=15 */
+ct.shard.capped/case:t_new	6.5.12-8.5.8	omni	+ show create table  rel.T_NEW  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=20 */
+ct.shard.capped/case:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.T_NEW  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=15 */
+ct.shard.capped/long64:t_new	6.5.12-8.5.8	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=20 */
+ct.shard.capped/long64:t_new	6.5.12-8.5.8	tidb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=15 */
+ct.shard.presplit.capped	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=2 PRE_SPLIT_REGIONS=3 */
+ct.shard.presplit.capped	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=2 PRE_SPLIT_REGIONS=2 */
+ct.shard.session	8.5.8	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+ct.shard.session	8.5.8	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
+ct.types.length.ulonglong	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` longblob DEFAULT NULL
+ct.types.length.ulonglong	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` tinyblob DEFAULT NULL
+ct.varchar.toolong.nonstrict	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` varbinary(70000) DEFAULT NULL
+ct.varchar.toolong.nonstrict	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` mediumblob DEFAULT NULL
+idx.add.comment.toolong.nonstrict	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+idx.add.comment.toolong.nonstrict	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+idx.add.expr.noname	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `` ((`a` + 1))
+idx.add.expr.noname	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `expression_index` ((`a` + 1))
+idx.add.expr.noname.taken	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `` ((`a` + 2))
+idx.add.expr.noname.taken	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `expression_index_2` ((`a` + 2))
+idx.add.noname.long	6.5.12-8.5.8	omni	~ show create table  rel.t_new  text +   KEY `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_2` (`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`,`b`)
+idx.add.noname.long	6.5.12-8.5.8	tidb	~ show create table  rel.t_new  text +   KEY `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_2` (`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`,`b`)
+idx.add.pk/case:rel.t_plain.a	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`A`) /*T![clustered_index] NONCLUSTERED */
+idx.add.pk/case:rel.t_plain.a	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+idx.add.prefix.full	6.5.12-7.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`)
+idx.add.prefix.full	6.5.12-7.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`(20))
+idx.add.unique/case:rel.t_plain.a	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
+idx.add.unique/case:rel.t_plain.a	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
+idx.add/case:rel.t_plain.b	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
+idx.add/case:rel.t_plain.b	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 part.add.list.columns.int	8.1.2-8.5.8	omni	~ show create table  rel.t_part_lcols  text +  PARTITION `p2` VALUES IN (5))
 part.add.list.columns.int	8.1.2-8.5.8	tidb	~ show create table  rel.t_part_lcols  text +  PARTITION `p2` VALUES IN ('5'))
 part.add.list.default	6.5.12-7.1.6	omni	~ show create table  rel.t_part_list  text +  PARTITION `pd` DEFAULT)
@@ -1564,3 +1980,15 @@ part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_
 part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
 part.remove.globalindex	8.5.8	tidb	~ show create table  rel.t_global  text +   UNIQUE KEY `u_b` (`b`)
 part.remove.globalindex	8.5.8	tidb	~ show create table  rel.t_global  text -   UNIQUE KEY `u_b` (`b`) /*T![global_index] GLOBAL */
+tmp.global.like/kind:rel.t_plain=cached	6.5.12-8.1.2	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS
+tmp.global.like/kind:rel.t_plain=cached	6.5.12-8.1.2	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS /* CACHED ON */
+tmp.local.like.ttl	6.5.12	omni	+ show create temporary table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
+tmp.local.like.ttl	6.5.12	tidb	+ show create temporary table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */
+tmp.local.like/case:rel	6.5.12-8.5.8	omni	+ show create temporary table  rel.t_new
+tmp.local.like/case:rel	6.5.12-8.5.8	tidb	+ show create temporary table  REL.t_new
+tmp.local.like/kind:rel.t_plain=cached	6.5.12-8.1.2	omni	+ show create temporary table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+tmp.local.like/kind:rel.t_plain=cached	6.5.12-8.1.2	tidb	+ show create temporary table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /* CACHED ON */
+tmp.local.options/case:rel	6.5.12-8.5.8	omni	+ show create temporary table  rel.t_new
+tmp.local.options/case:rel	6.5.12-8.5.8	tidb	+ show create temporary table  REL.t_new
+tmp.local/case:rel	6.5.12-8.5.8	omni	+ show create temporary table  rel.t_new
+tmp.local/case:rel	6.5.12-8.5.8	tidb	+ show create temporary table  REL.t_new
