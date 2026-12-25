@@ -399,29 +399,17 @@ at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
 btype.create.element/type:domain	12-18	pg	+ pg_depend  type ty.b_tb_shell → type ty.d_int (n)
-btype.shell	12-18	omni	+ pg_type  type ty.sh_tb_new  typcategory = U
 btype.shell	12	omni	+ pg_type  type ty.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell	12-18	pg	+ pg_type  type ty.sh_tb_new  typcategory = P
 btype.shell	12	pg	+ pg_type  type ty.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell.array_name	12-18	omni	+ pg_type  type ty._e_plain  typcategory = U
 btype.shell.array_name	12	omni	+ pg_type  type ty._e_plain  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell.array_name	12-18	pg	+ pg_type  type ty._e_plain  typcategory = P
 btype.shell.array_name	12	pg	+ pg_type  type ty._e_plain  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell.temp	12-18	omni	+ pg_type  type pg_temp.sh_tb_new  typcategory = U
 btype.shell.temp	12	omni	+ pg_type  type pg_temp.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell.temp	12-18	pg	+ pg_type  type pg_temp.sh_tb_new  typcategory = P
 btype.shell.temp	12	pg	+ pg_type  type pg_temp.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell/long:sh_tb_new	12-18	omni	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typcategory = U
 btype.shell/long:sh_tb_new	12	omni	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell/long:sh_tb_new	12-18	pg	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typcategory = P
 btype.shell/long:sh_tb_new	12	pg	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell/system:ty=pg_catalog	12-18	omni	+ pg_type  type pg_catalog.sh_tb_new  typcategory = U
 btype.shell/system:ty=pg_catalog	12	omni	+ pg_type  type pg_catalog.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell/system:ty=pg_catalog	12-18	pg	+ pg_type  type pg_catalog.sh_tb_new  typcategory = P
 btype.shell/system:ty=pg_catalog	12	pg	+ pg_type  type pg_catalog.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell/system:ty=public	12-18	omni	+ pg_type  type public.sh_tb_new  typcategory = U
 btype.shell/system:ty=public	12	omni	+ pg_type  type public.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell/system:ty=public	12-18	pg	+ pg_type  type public.sh_tb_new  typcategory = P
 btype.shell/system:ty=public	12	pg	+ pg_type  type public.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
 cext.create	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
 cext.create	12-18	omni	+ pg_proc  function ext.set_limit(real)  proparallel = s
@@ -1210,13 +1198,7 @@ dr.drop_type/kind:ty.e_plain=ty.r_plain	12-18	pg	- pg_proc  function ty.r_plain(
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange()
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange(ty.r_plain)
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange(ty.r_plain[])
-func.create.shell_return	12-18	omni	+ pg_type  type ty.ty_fn_new  typbyval = false
-func.create.shell_return	12-18	omni	+ pg_type  type ty.ty_fn_new  typcategory = U
-func.create.shell_return	12-18	omni	+ pg_type  type ty.ty_fn_new  typlen = 0
 func.create.shell_return	12	omni	+ pg_type  type ty.ty_fn_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-func.create.shell_return	12-18	pg	+ pg_type  type ty.ty_fn_new  typbyval = true
-func.create.shell_return	12-18	pg	+ pg_type  type ty.ty_fn_new  typcategory = P
-func.create.shell_return	12-18	pg	+ pg_type  type ty.ty_fn_new  typlen = 4
 func.create.shell_return	12	pg	+ pg_type  type ty.ty_fn_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
 ifs.import	12-18	pg	+ pg_attribute  foreign table fdw.t_fd_import_a column a
 ifs.import	12-18	pg	+ pg_attribute  foreign table fdw.t_fd_import_a column b
