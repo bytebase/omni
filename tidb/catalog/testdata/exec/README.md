@@ -47,10 +47,7 @@ Each target runs every case twice, on servers of its own: once in the cases' ord
 
 After a case the recorder repairs what it changed instead of building the fixture again: it drops each object that differs from the baseline and runs the fixture's statements for it. It reads everything back, and a server whose schema is not the baseline then is replaced, as is one that ran 500 cases.
 
-An answer is the server's: the result and the rows it affected, or the error, its message, its SQLSTATE and its site; what `SHOW WARNINGS` lists; and what changed in `INFORMATION_SCHEMA` and each object's `SHOW CREATE` text. Two relations of the readout are the recorder's own names:
-
-- `view columns` are the rows of `INFORMATION_SCHEMA.COLUMNS` for a view, of which the type and the position are kept. TiDB works them out from the tables as they are now, so a table's change shows here too.
-- `generated column default` is a default stored on a generated column, which only the status port's JSON shows.
+An answer is the server's: the result and the rows it affected, or the error, its message, its SQLSTATE and its site; what `SHOW WARNINGS` lists; and what changed in `INFORMATION_SCHEMA` and each object's `SHOW CREATE` text. The rows of `COLUMNS` that are a view's are a relation of their own, `view columns`. TiDB works them out from the tables as they are now, so a table's change shows there too, and a view that no longer resolves has none.
 
 A refusal's site is the innermost function of the error's stack in the server's log: the failed job's, where a job raised it, else the statement's. `site: none` is a refusal whose error has no stack. A syntax error (1064) has no site.
 

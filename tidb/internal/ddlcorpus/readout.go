@@ -19,7 +19,7 @@ import (
 
 // ReadoutRevision names how the readout reads; a change to what it reads
 // changes every answer, and is recorded on every target.
-const ReadoutRevision = 1
+const ReadoutRevision = 2
 
 // A relation is what the readout reads of one INFORMATION_SCHEMA table: every
 // column the server has, less those that change with no statement (times,
@@ -93,9 +93,6 @@ type object struct {
 	id       string
 	// partitions are the ids of its partitions, by name.
 	partitions map[string]string
-	// defaults are the defaults stored on generated columns, by column: an
-	// ALTER COLUMN SET DEFAULT stores one that no definition shows.
-	defaults map[string]string
 }
 
 func (o *object) path() string { return o.db + "." + o.name }
@@ -118,9 +115,9 @@ type reader struct {
 	// tables are the relations the release has.
 	relations []relation
 	// rows are an object's INFORMATION_SCHEMA rows, by its path and state.
-	// They follow from the state: in the design's probe of 1,842 statements
-	// no row changed without it. Every verifyEvery-th read holds that to all
-	// rows, read anew.
+	// They follow from the state, though not from SHOW CREATE's text alone:
+	// ALTER COLUMN SET DEFAULT on a generated column changes no text. Every
+	// verifyEvery-th read holds that to all rows, read anew.
 	rows  map[string][]keyedRow
 	reads int
 }
@@ -220,12 +217,6 @@ func (r *reader) read(ctx context.Context) (*ddlcorpus.Snapshot, *schema, error)
 				return nil, nil, err
 			}
 		}
-		for col, v := range o.defaults {
-			name := p + "." + col
-			if err := snap.Add("generated column default", name, &ddlcorpus.Row{Name: name, Cols: map[string]string{"default": v}}); err != nil {
-				return nil, nil, err
-			}
-		}
 	}
 	return snap, now, nil
 }
@@ -290,7 +281,7 @@ type ciName struct{ O, L string }
 // objectOf reads a table, a view or a sequence from what TiDB keeps of it.
 func objectOf(db string, t map[string]any) (*object, error) {
 	name, _ := t["name"].(map[string]any)
-	o := &object{db: db, kind: "TABLE", id: fmt.Sprint(t["id"]), partitions: map[string]string{}, defaults: map[string]string{}}
+	o := &object{db: db, kind: "TABLE", id: fmt.Sprint(t["id"]), partitions: map[string]string{}}
 	o.name, _ = name["O"].(string)
 	if o.name == "" {
 		return nil, fmt.Errorf("GET /schema/%s: a table with no name", db)
@@ -308,14 +299,6 @@ func objectOf(db string, t map[string]any) (*object, error) {
 			n, _ := d["name"].(map[string]any)
 			l, _ := n["L"].(string)
 			o.partitions[l] = fmt.Sprint(d["id"])
-		}
-	}
-	cols, _ := t["cols"].([]any)
-	for _, c := range cols {
-		c, _ := c.(map[string]any)
-		n, _ := c["name"].(map[string]any)
-		if expr, _ := c["generated_expr_string"].(string); expr != "" && c["default"] != nil {
-			o.defaults[fmt.Sprint(n["O"])] = fmt.Sprint(c["default"])
 		}
 	}
 	b, err := json.Marshal(withoutIDs(t))

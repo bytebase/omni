@@ -1,6 +1,6 @@
 # TiDB DDL behavior across releases
 
-Status: 2026-12-25. Design agreed. Nothing is recorded and no recorder code exists. The pilot waits for the shared layer's PR (§10) to merge and for the user's go-ahead.
+Status: 2026-12-25. Design agreed, and the pilot (§11, step 1) done: `ALTER TABLE` on columns, on 6.5.12 and 8.5.8. §11.1 says what it showed, and the sections below hold its corrections. The other families, the other releases and the sweep wait for the user's go-ahead.
 
 This is the TiDB counterpart of [the MySQL corpus](2026-12-21-mysql-ddl-behavior-across-releases-design.md) and [the PostgreSQL corpus](2026-12-17-pg-ddl-behavior-across-releases-design.md), and it is written as a difference from them. A fact here is one of three: *measured* on a server (§12 says how), *read* in TiDB's source or documentation, or *assumed*. A number with no such word is measured.
 
@@ -108,6 +108,7 @@ Each server is the pinned image with its built-in single-process store (`--store
 | --- | --- | --- |
 | `[log] enable-error-stack` | `true` | Puts the Go stack in the log (§6.4) |
 | `tidb_ddl_error_count_limit` | 1 | A job that fails is tried again up to 512 times, a second apart. On 5.0.0 one refused `TRUNCATE PARTITION` blocked every later DDL. 1,612 statements answered alike on 8.5.5 at 512 and at 1 |
+| `tidb_enable_gogc_tuner` | `OFF` | TiDB puts off collecting garbage until its heap nears 60% of its memory limit, itself 80% of the container's (read, `util/gctuner`). With it on, a server of 6.5.12 peaked at 1.74 GB of its 2 GB, more than half of it garbage. With it off the peak is 0.79 GB, and all 1,227 results of the pilot's cases stayed the same |
 
 **No profile.** `lower_case_table_names` is 2 on TiDB, and its configuration item is gone (read). What else changes DDL:
 
@@ -183,9 +184,9 @@ read the server's log for the statement's lines          (after a refusal)
 read what differs from the baseline                      (after a success and after a refusal)
 ```
 
-Two runs per target, on separate servers: in case order, and in reverse. An answer is written only if both runs agree on all of it, the site included. Two runs of the probe on 8.5.5 in the same order agreed on every result, message, warning and definition. **The reversed order has not been tried**, and the pilot has to show it. It varies what a server generates: table, index and job ids, schema versions, and how many jobs came before.
+Two runs per target, on separate servers: in case order, and in reverse. An answer is written only if both runs agree on all of it, the site included. The pilot's two orders agreed on all 1,227 answers of 6.5.12 and all 1,252 of 8.5.8. The reversed order varies what a server generates: table, index and job ids, schema versions, and how many jobs came before.
 
-**A server is replaced after every 500 cases, when it dies, or when a repair does not give the baseline back.** Four TiDB 8.5.5 processes grew from 1.9 GB to 4.8 GB over 1,700 cases, of which 1.4 GB was the store on tmpfs.
+**A server is replaced after every 500 cases, when it dies, or when a repair does not give the baseline back.** With the garbage collector at its usual pace (§4) a server levels off: after 500 cases it holds 0.4 to 0.5 GB of its own and 256 MB of store.
 
 ### 6.2 Repair (C1)
 
@@ -206,11 +207,13 @@ In the probe, each run made about 760 repairs on 8.5.5, and all read back equal 
 
 | Source | Read | What it is for |
 | --- | --- | --- |
-| `SHOW CREATE` of every database, table, view, sequence and policy | After every case | The definition. In 1,842 statements no `INFORMATION_SCHEMA` row changed without it |
+| `SHOW CREATE` of every database, table, view, sequence and policy | After every case | The definition. It does not say everything: `ALTER COLUMN … SET DEFAULT` on a generated or an `AUTO_INCREMENT` column changes `COLUMNS.COLUMN_DEFAULT` and no text |
 | `INFORMATION_SCHEMA`: `SCHEMATA`, `TABLES`, `COLUMNS`, `STATISTICS`, `TIDB_INDEXES`, `TABLE_CONSTRAINTS`, `KEY_COLUMN_USAGE`, `REFERENTIAL_CONSTRAINTS`, `CHECK_CONSTRAINTS` and `TIDB_CHECK_CONSTRAINTS` (where a release has them), `VIEWS`, `PARTITIONS`, `SEQUENCES`, `PLACEMENT_POLICIES` | For the objects whose definition or JSON changed | What Bytebase's sync reads. Reading all of it takes about 0.4 s |
 | `GET /schema/<database>` on the status port | After every case | The table as TiDB stores it, as JSON, in 0.03 to 0.1 s. It finds the objects that changed |
 
-What the JSON alone showed was counters (`revision`, `max_idx_id`), how a job partitions a table (`ddl_type`, `ddl_expr`), and one real fact: `ALTER COLUMN … SET DEFAULT` on a generated column succeeds and stores a default nothing else shows. The answer keeps that field, `cols[].default`, and drops the counters.
+What the JSON alone showed was counters (`revision`, `max_idx_id`) and how a job partitions a table (`ddl_type`, `ddl_expr`), and no answer keeps them. An earlier version of this section said the JSON alone shows the default of a generated column. `COLUMNS.COLUMN_DEFAULT` shows it too, on both releases of the pilot.
+
+The rows of `COLUMNS` that are a view's are a relation of their own, `view columns`. TiDB works them out from the tables each time they are read, so they follow a table's change, and a view that no longer resolves has none.
 
 A local temporary table is in no list, and only its own session sees it. So the case's session also runs `SHOW CREATE TABLE` on each table the statement names.
 
@@ -245,11 +248,20 @@ A site is the innermost frame outside `pingcap/errors`. The answer names it by f
 | 8.1.2 | 9 | 8 |
 | 8.5.8 | 9 | 9 |
 
+In the pilot every refusal but two kinds is named: 319 of 437 on 8.5.8 and 310 of 426 on 6.5.12. The rest are 1146, a missing table, which `infoschema` raises with a call that records no stack (`FastGenByArgs`), and `YEAR(2)`, 1818, which the parser raises. Most of the 1146 are the mutations that name a missing table or database: of the written cases only `YEAR(2)` is unnamed.
+
 Over the probe on 8.5.5, 572 of 617 refusals other than syntax errors had a named frame. 29 of the 45 without were 1146 and 7 were 1051. Such an answer says `site: none`, and §8.2 says how it counts. A syntax error comes from the grammar and has no site.
 
 ### 6.5 Speed
 
-Per server at a load of 65 to 105, a case on 8.5.5 took 0.05 s to run, 0.06 s to read and 0.09 s to repair where it changed something. With the JSON and the `INFORMATION_SCHEMA` rows of changed objects, about 0.3 s is assumed.
+Measured in the pilot, for each server at a load of 30 to 40:
+
+| | Run the case | Read | Repair, for each case | All |
+| --- | --- | --- | --- | --- |
+| 6.5.12 | 0.10 s | 0.12 s | 0.21 s | 0.43 s |
+| 8.5.8 | 0.02 s | 0.09 s | 0.05 s | 0.16 s |
+
+8.5.8 runs DDL several times faster than 6.5.12, and a repair is DDL. 7.1.6 to 8.1.2 are assumed to lie between.
 
 ### 6.6 Keeping the machine up
 
@@ -261,7 +273,7 @@ The devbox also runs CI and other threads, and has gone down under recordings be
 | Limit of each container | 2 GB, of which 1 GB for its tmpfs at most, and no swap (`--memory-swap` equal to `--memory`) | The same |
 | Budget given to the guard | 8 GB | 12 GB |
 
-- **Why 2 GB.** Four 8.5.5 processes took 4.8 GB with their stores after about 460 cases each, so 1.2 GB each. A server is replaced after 500 cases (§6.1). A container that grows past its limit dies alone. With `--memory` alone it could take as much swap again.
+- **Why 2 GB.** The pilot's servers peaked at 0.79 GB on 6.5.12 and 0.88 GB on 8.5.8, page cache included, once the garbage collector was set (§4). Families that make tables of thousands of partitions may take more. A server is replaced after 500 cases (§6.1). A container that grows past its limit dies alone. With `--memory` alone it could take as much swap again.
 - **One target, or one patch of the sweep, per command.** A stop loses that one only.
 - **A server killed for memory is not an answer.** `result: crash` is only for a TiDB that died by itself. The exit code does not tell the two apart, so the recorder reads two things: docker's `OOMKilled`, and what TiDB wrote last. The Go runtime writes `panic:` or `fatal error:` to standard error, not to TiDB's log file, so the recorder keeps the container's output too. With `OOMKilled`, with a fatal error about memory, or with neither line, the case fails, the target writes nothing and records again. Each container holds one TiDB and nothing else, so `OOMKilled` is about that server.
 - **TiDB's own limit is not an answer either.** At 80% of the container's memory TiDB cancels the statement that uses the most (`tidb_server_memory_limit`, read), with 8175 or 8176. Either error fails the target in the same way.
@@ -274,6 +286,7 @@ As MySQL's, in `tidb/catalog/testdata/exec/` behind a `go.mod` fence. The record
 
 - `answers/` names a target by its release alone.
 - `itests.tsv` replaces `mtr.tsv`.
+- `aliases.tsv`, as PostgreSQL's, pairs the functions that raise one check on two releases. 8.5 moved the statements' side of DDL from `(*ddl)` to `(*executor)`, which renamed the site of 142 refusals.
 - `sites/` and `forms/` hold one file per release for all five, not for representative ones only. A site's row names the first case that reached it.
 - `omni_changes.tsv` stands beside `omni.tsv` (§9.2), as in PostgreSQL's corpus.
 - `differences.txt` compares each release with the next (6.5.12, 7.1.6, 7.5.8, 8.1.2, 8.5.8), through the shared classifier. Known rows for its tables: integer display widths, `/* FOREIGN KEY INVALID */`, a foreign key parent written with its database, and 1064 against 8108 for routines.
@@ -303,7 +316,7 @@ A function that a release moved to another file, or renamed, splits the group. `
 
 A form is one alternative of a rule in `pkg/parser/parser.y` (`parser/parser.y` on 6.5 and 7.1). The generated parser prints each reduction when its package variable `yyDebug` is 2. A recording builds a small program against the release's own parser module, from the pinned source, reaches the variable with `go:linkname`, and parses every generated statement under its session's `sql_mode`. No server is involved. Tried on the parsers of 5.0.0 and 8.5.5.
 
-The reduction names a rule and a number, and the reader maps the number to an alternative by its order in the file. **That mapping is assumed, and the pilot has to check it.** From the statements of §2.1, short of expressions, queries, names and literals, 8.5.5 has 763 forms in 231 rules. The probe's statements reached 587, counted per rule. As in MySQL, a form is reached or exempt.
+The reduction names a rule and a number, and the reader maps the number to an alternative by its order in the file. The pilot checked that: every rule of `parser.y` has as many alternatives as the generated parser has numbers, each with as many symbols (2,584 on 6.5.12, 2,958 on 8.5.8), and 31 statements chosen where neighbors are equally long take the alternative a reader expects (`TestFormReader`). From the statements of §2.1, short of expressions, queries, names and literals, 8.5.5 has 763 forms in 231 rules. The probe's statements reached 587, counted per rule. As in MySQL, a form is reached or exempt.
 
 ### 8.2 Error sites (C2)
 
@@ -370,20 +383,20 @@ For a case both take, the test compares what the statement changed. For a case b
 | … of a sequence | `Catalog.ShowCreateSequence` |
 | … of a database | The catalog holds its character set, collation and placement policy but no method writes the text. The test writes it |
 | … of a placement policy | The catalog holds its options in the order the statement gave them. The test writes them in TiDB's order |
-| `COLUMNS`, for views | `DatabaseMetadata` gives each view column's name, order and type, which `SHOW CREATE VIEW` does not. A type omni could not derive is left out and counted |
+| `COLUMNS`, for views | `DatabaseMetadata` gives each view column's name, order and type, which `SHOW CREATE VIEW` does not. Of a view that no longer resolves TiDB lists no column, and omni lists every column, those it cannot derive with no type, so each such case shows as a difference |
 | `PARTITIONS`, for HASH and KEY | The catalog holds each partition's name. `SHOW CREATE` writes only `PARTITIONS 4` |
 
 This goes further than PostgreSQL's comparison. That one compares the rows a statement added and removed, and leaves out a row changed in place. Here nearly every `ALTER TABLE` changes one object's text in place, and omni already writes that text: `TestSimulation` holds it to TiDB's.
 
-**Older releases.** Omni writes 8.5's text. The rows of `rewrites.tsv`, which `differences.txt` needs anyway, turn an older release's text into 8.5's first. One rule is code, not a row: 6.5 to 7.5 write a foreign key's parent with its database, and only the table's own database tells whether 8.5 leaves it out.
+**Older releases.** Omni writes 8.5's text. The rows of `rewrites.tsv`, which `differences.txt` needs anyway, turn an older release's text into 8.5's first. Two rules on foreign keys are code, not rows: 6.5's mark `/* FOREIGN KEY INVALID */` goes, and so does the database 6.5 to 7.5 write before a parent, where it is the table's own.
 
 **What is left out, and why:**
 
 | Left out | Why |
 | --- | --- |
-| The other `INFORMATION_SCHEMA` relations | In 1,842 statements none changed without the object's `SHOW CREATE`. Comparing them would test the same fact twice |
+| The other `INFORMATION_SCHEMA` relations | They follow from the text, but for `COLUMNS.COLUMN_DEFAULT` after a `SET DEFAULT` on a generated or an `AUTO_INCREMENT` column (8 cases a release in the pilot). Omni's text does not show such a default either, so the comparison counts those cases as equal |
 | `AUTO_INCREMENT` and `AUTO_RANDOM_BASE` of a table that holds rows | The server hands out ids in batches (30,001 after two rows), and the catalog has no rows |
-| New table ids, `cols[].default` of a generated column | The catalog holds neither |
+| New table ids | The catalog holds none |
 | Warnings, rows affected, the error's text and site | `Exec` returns none of the first two, and omni's wording is its own |
 | A case whose setup omni refuses | Omni never reaches the statement. `omni.tsv` says `setup:` |
 
@@ -415,34 +428,48 @@ Checked against the interface sketched on 2026-12-25 (`Dialect`, `Engine`, `Serv
 - **`Read`** is called after a refusal too, and before the case's session ends, which the local temporary tables need.
 - **`Dialect`**: containers are databases, `Algorithms` has no `LOCK`, and a placement policy is a kind that no container holds, which the sketch has yet to say.
 
-One thing does not fit yet. **Forms come only from the `Tracer`, a third run on a server.** TiDB's come from the parser, for every target and with no server, and it has no third run. So the forms need a source of their own, given the generated cases. The shared layer has been asked for one, which SQL Server needs too.
+The forms need no server and no third run: an `Engine` that implements the shared layer's `FormReader` is asked for each statement's.
 
-`omni.tsv` and `omni_changes.tsv` (§9) follow the same rules in every engine. One shared implementation is proposed as a second PR of the shared layer. TiDB writes none of its own meanwhile.
+`omni.tsv` and `omni_changes.tsv` (§9) follow the same rules in every engine. `enginetest/ddlcorpus`'s `Judge` holds them, and TiDB says what is compared.
 
 Not needed: several errors in an answer, a range of several spans, an intent that names a warning, a target that answers part of the cases.
 
 ## 11. Steps and cost
 
-1. **Pilot**, once the shared layer's PR is merged and the user says so. The `alter_column` family, about 110 written cases with their mutations, on 6.5.12 and 8.5.8, one command each, with two servers a run. It has to show that:
-   - the forward and reversed runs agree;
-   - every repair reads back equal to the baseline;
-   - refusals name their sites, and how many on 6.5.12 do not;
-   - a reduction maps to the right alternative;
-   - the cost of a case is near the assumed 0.3 s;
-   - what a server takes after 500 cases stays well under its 2 GB.
+1. **Pilot**, done 2026-12-25 (§11.1): the `alter_column` family, 173 written cases with their mutations, on 6.5.12 and 8.5.8, one command each, with two servers a run.
 2. **Cases**: MySQL's carried over, then TiDB's own, run as trials that write nothing.
 3. **Recording** of all five releases, then sites, waivers and forms.
 4. **The sweep** of every patch from 6.5.0 on, and **the table** of omni against the answers.
 
 | | Estimate | Computed from |
 | --- | --- | --- |
-| Cases a release | 9,000 to 10,000 | About 1,450 written cases, times MySQL's ratio without `LOCK` (6.5) |
+| Cases a release | 10,000 to 11,500 | About 1,600 written cases, the 200 with a setup now among them (§5), times 6.5 (MySQL's ratio without `LOCK`) to 7.2 (the pilot's) |
 | Runs | 5 targets × 2 | |
 | Servers | 4 at once, 2 a run; at most 6 | §6.6 |
 | Memory | 8 GB, 2 GB a server; at most 12 GB | §6.6. The guard asks for 8 GB more to be free |
-| Machine time to record | 2 to 3 hours | 9,400 cases × 2 runs × 0.3 s ÷ 4 servers is 24 minutes a target, 16 with 6 servers. 6.5 and 7.1 are slower: a job that fails there waits a second before its retry |
+| Machine time to record | 1.5 to 3.5 hours, 15 to 45 minutes a target | 10,000 to 11,500 cases × 2 runs × 0.16 to 0.43 s ÷ 4 servers (§6.5) |
 | Sweep | 1 to 2 hours | One release's 1,842 statements took 1 to 2 minutes on four servers; 41 patches, one command each |
-| Repository | 10 to 20 MB | MySQL holds 406,543 answers in 92 MB; this is 47,000. Fewer releases share an answer, so it compresses less |
+| Repository | 40 to 60 MB, about 1.5 MB compressed | The pilot's files take 1.6 KB a case and release, 1.2 KB without one setup that makes a table of 1,016 columns. Only 184 of 1,227 answers were the same on 6.5.12 and 8.5.8, since 8.5 writes no display width; neighbors that write one share more |
+
+### 11.1 What the pilot showed
+
+| Asked | Result |
+| --- | --- |
+| The forward and the reversed run agree | Yes, on 1,227 cases of 6.5.12 and 1,252 of 8.5.8 |
+| Every repair reads back equal to the baseline | Yes, all 3,252. None rebuilt the whole fixture |
+| Refusals name their sites | 310 of 426 on 6.5.12 and 319 of 437 on 8.5.8, all but 1146 and one 1818 (§6.4) |
+| A reduction maps to the right alternative | Yes (§8.1) |
+| A case costs about 0.3 s | 0.43 s on 6.5.12, 0.16 s on 8.5.8 (§6.5) |
+| After 500 cases a server stays well under 2 GB | Peaks of 0.79 and 0.88 GB, after a setting (§4). 1.74 GB before it |
+
+Omni against the two releases:
+
+| | 6.5.12 | 8.5.8 |
+| --- | --- | --- |
+| Same result | 90.4% | 91.1% |
+| Same change, where both take or both refuse | 88.9% | 90.6% |
+
+On 8.5.8, 83 of the 113 cases with another change are views that no longer resolve (§9.2).
 
 ## 12. The probes behind the numbers
 
@@ -451,5 +478,5 @@ Not needed: several errors in an answer, a range of several spans, an intent tha
 - **Statements.** 1,842: MySQL's 1,704 written cases, and 138 for what TiDB alone has. They ran once each on 5.0.0, 5.4.3, 6.1.7, 6.5.0, 6.5.12, 7.1.6, 7.5.0, 7.5.8, 8.1.2, 8.5.0, 8.5.5 and 8.5.8, and on 8.5.5 again with every readout, with CHECK on, with the old collation framework, with `INT_ONLY` keys, and on a cluster (1,231 of them).
 - **Two known flaws.** The 200 MySQL cases with a setup in the families TiDB has, and 30 in the others, were run with the setup's text inside the statement, and are left out of every count (§5). And the probe did not read back after a refusal, so a refused statement that changed something reached the next case of its server. Counts may be off by one or two.
 - **Omni.** `tidb/catalog` at `ff1a17432` ran the same statements on the same fixture.
-- **Not tried:** the reversed order, the mutations, `INFORMATION_SCHEMA` read for changed objects only, TiFlash, a partial index on a cluster.
+- **Not tried:** TiFlash, a partial index on a cluster.
 - **Files.** `~/ddlwork/tidb` on the devbox: the statements, the fixture, the probe programs and `results/res.tgz`. They are scratch, not part of the corpus.

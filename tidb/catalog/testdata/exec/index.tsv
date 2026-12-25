@@ -1,5 +1,5 @@
-# 6.5.12 recorded on fixture a62b9ff3cf1c54e5 readout 1
-# 8.5.8 recorded on fixture 579a3bad81f864e1 readout 1
+# 6.5.12 recorded on fixture a62b9ff3cf1c54e5 readout 2
+# 8.5.8 recorded on fixture 579a3bad81f864e1 readout 2
 # Each case's result on each release; equal letters in a row mean equal answers (answers/<family>.txt).
 id	6.5.12	8.5.8
 col.add	ok A	ok B

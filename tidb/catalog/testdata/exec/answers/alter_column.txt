@@ -32098,11 +32098,9 @@ changes: none
    ALTER TABLE rel.t_gen ALTER COLUMN g SET DEFAULT 1
 result: ok
 rows affected: 0
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/algorithm=copy
 -- 6.5.12 8.5.8
@@ -32110,11 +32108,9 @@ changes: 2 rows
 result: ok
 rows affected: 0
 error: 1846 ALGORITHM=COPY is not supported. Reason: Cannot alter table by COPY. Try ALGORITHM=INSTANT.
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/algorithm=inplace
 -- 6.5.12 8.5.8
@@ -32122,55 +32118,45 @@ changes: 2 rows
 result: ok
 rows affected: 0
 error: 1846 ALGORITHM=INPLACE is not supported. Reason: Cannot alter table by INPLACE. Try ALGORITHM=INSTANT.
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/algorithm=instant
 -- 6.5.12 8.5.8
    ALTER TABLE rel.t_gen ALGORITHM=INSTANT, ALTER COLUMN g SET DEFAULT 1
 result: ok
 rows affected: 0
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/case-db:rel.t_gen
 -- 6.5.12 8.5.8
    ALTER TABLE REL.t_gen ALTER COLUMN g SET DEFAULT 1
 result: ok
 rows affected: 0
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/case:rel.t_gen
 -- 6.5.12 8.5.8
    ALTER TABLE rel.T_GEN ALTER COLUMN g SET DEFAULT 1
 result: ok
 rows affected: 0
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/case:rel.t_gen.g
 -- 6.5.12 8.5.8
    ALTER TABLE rel.t_gen ALTER COLUMN G SET DEFAULT 1
 result: ok
 rows affected: 0
-changes: 2 rows
+changes: 1 rows
 ~ columns  rel.t_gen.g
       COLUMN_DEFAULT: ∅ → 1
-+ generated column default  rel.t_gen.g
-      default = 1
 
 == col.default.gen/missing-db:rel.t_gen
 -- 6.5.12 8.5.8
