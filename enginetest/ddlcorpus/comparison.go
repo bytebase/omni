@@ -39,6 +39,10 @@ type Comparison struct {
 	// and go alone: a row changed in place, or made again under its name, is
 	// left out of both sides.
 	AddedOnly bool
+	// SkipRebuilt leaves out of both sides a row either side made again
+	// under its name: its new values cannot be held to the other side's
+	// changes, which a row kept in place lists alone.
+	SkipRebuilt bool
 }
 
 // compares reports whether what a case changed is compared, given what it
@@ -59,6 +63,9 @@ func (p *Comparison) differences(t Target, side string, engine, omni []Change) [
 	add := func(side, line string) { n[side+" "+oneLine.Replace(line)]++ }
 	for h := range unionOf(a, b) {
 		ca, cb := a[h], b[h]
+		if p.SkipRebuilt && (ca != nil && ca.Rebuilt || cb != nil && cb.Rebuilt) {
+			continue
+		}
 		switch {
 		case !strings.HasPrefix(h, "~") && cb == nil:
 			add(side, h)
@@ -120,8 +127,8 @@ func (p *Comparison) stated(t Target, changes []Change) (map[string]*Change, []s
 		}
 		delete(rows, h)
 		delete(rows, went)
-		if len(came.New) > 0 {
-			rows["~"+h[1:]] = &Change{Mark: "~", Relation: came.Relation, Name: came.Name, New: came.New}
+		if len(came.New) > 0 || p.SkipRebuilt {
+			rows["~"+h[1:]] = &Change{Mark: "~", Relation: came.Relation, Name: came.Name, New: came.New, Rebuilt: true}
 		}
 	}
 	if p.AddedOnly {

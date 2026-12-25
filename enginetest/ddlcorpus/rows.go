@@ -68,6 +68,10 @@ type Change struct {
 	// answer does not write them.
 	Old, New map[string]string
 	Facts    []string // what a row changed in place says besides (Row.Facts)
+	// Rebuilt is a row changed in place that a side made again under its
+	// name: one that went and one that came, whose old values the answer
+	// does not write.
+	Rebuilt bool
 }
 
 // NoColumn is the value of a column a row lacks, on a change of the row that

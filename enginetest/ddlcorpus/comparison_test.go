@@ -3,6 +3,7 @@ package ddlcorpus
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -178,5 +179,21 @@ func TestRewritten(t *testing.T) {
 	}
 	if got := eq.Rewritten(MustVersion("7.5.8"), "create", "", "old.t"); got != "new.t" {
 		t.Errorf("a row's name: %q", got)
+	}
+}
+
+// TestComparisonSkipRebuilt holds a row one side made again under its name,
+// a row that went and one that came, out of both sides.
+func TestComparisonSkipRebuilt(t *testing.T) {
+	p := &Comparison{Relations: map[string][]string{"tables": {"ENGINE"}, "names": nil}, SkipRebuilt: true}
+	engine := []Change{
+		{Mark: "-", Relation: "tables", Name: "t"},
+		{Mark: "+", Relation: "tables", Name: "t", New: map[string]string{"ENGINE": "MEMORY"}},
+		{Mark: "+", Relation: "names", Name: "m"},
+	}
+	omni := []Change{{Mark: "~", Relation: "tables", Name: "t", Old: map[string]string{"ENGINE": "InnoDB"}, New: map[string]string{"ENGINE": "Aria"}}}
+	got := p.differences(Target{}, "db", engine, omni)
+	if want := []string{"db + names  m"}; !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

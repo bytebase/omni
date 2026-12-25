@@ -21,12 +21,13 @@ import (
 // pg: src/backend/catalog/objectaddress.c — pg_identify_object, getObjectIdentityParts
 
 // comparedChanges are the catalogs whose added and removed rows the readout
-// compares, and of each the columns of an added row whose values it compares
-// (comparedColumns). A row changed in place, as a rename changes one, is
-// left out (AddedOnly).
+// compares, and of each the columns whose values it compares
+// (comparedColumns): every one of a row that comes, the new values of those
+// that change of a row changed in place. A row made again under its name
+// is left out (SkipRebuilt).
 var comparedChanges = &enginecorpus.Comparison{
 	Relations: map[string][]string{
-		"pg_namespace": nil, "pg_class": comparedColumns["pg_class"], "pg_type": comparedColumns["pg_type"],
+		"pg_namespace": comparedColumns["pg_namespace"], "pg_class": comparedColumns["pg_class"], "pg_type": comparedColumns["pg_type"],
 		"pg_proc": comparedColumns["pg_proc"], "pg_constraint": comparedColumns["pg_constraint"],
 		"pg_index": comparedColumns["pg_index"], "pg_attrdef": comparedColumns["pg_attrdef"],
 		"pg_sequence": comparedColumns["pg_sequence"], "pg_attribute": comparedColumns["pg_attribute"],
@@ -35,11 +36,47 @@ var comparedChanges = &enginecorpus.Comparison{
 		"pg_inherits": comparedColumns["pg_inherits"], "pg_language": comparedColumns["pg_language"],
 		"pg_depend": nil,
 	},
-	AddedOnly: true,
+	SkipRebuilt: true,
 	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
 		c.Name = timesSuffix.ReplaceAllString(c.Name, "")
-		return c.Relation != "pg_depend" || readoutDependency(c.Name)
+		if c.Relation == "pg_depend" && !readoutDependency(c.Name) {
+			return false
+		}
+		// A row whose stored values did not move, only how its references
+		// read, is a rename's echo, which the answers mark ≈ and the
+		// comparison leaves out; a row that did move lists every column that
+		// reads otherwise, as the answers do.
+		if c.Mark == "~" {
+			stored := false
+			for col, v := range c.New {
+				stored = stored || !notComparedInPlace[col] && refsMoved(c.Old[col], v)
+			}
+			for col := range c.New {
+				if notComparedInPlace[col] || !stored {
+					delete(c.New, col)
+					delete(c.Old, col)
+				}
+			}
+		}
+		for col, v := range c.New {
+			c.New[col] = refDisplay(v)
+		}
+		for col, v := range c.Old {
+			c.Old[col] = refDisplay(v)
+		}
+		return true
 	},
+}
+
+// notComparedInPlace are the columns a row changed in place is not compared
+// in: relnatts counts the dropped columns, which the catalog does not keep;
+// an expression's text reads otherwise after a rename of what it reads,
+// where PostgreSQL's stored tree, which names it by number, did not change;
+// and connoinherit, which the readout derives as a constraint is made, and
+// which an ATTACH PARTITION that adopts one leaves as it was.
+var notComparedInPlace = map[string]bool{
+	"relnatts": true, "conbin_text": true, "adbin_text": true, "polqual_text": true, "polwithcheck_text": true,
+	"connoinherit": true,
 }
 
 // An rkey identifies a row of the readout whatever its name: the catalog,
@@ -100,10 +137,10 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 		if sch.OID == PGCatalogNamespace || sch.OID == PGToastNamespace || sch.Name == "information_schema" {
 			continue
 		}
-		put('n', 'n', sch.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(sch.Name)))
+		put('n', 'n', sch.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(sch.Name))).Cols = map[string]string{"nspname": normalTempSchema(sch.Name)}
 		// A session's temporary schema comes with its TOAST schema.
 		if tempSchemaNumber.MatchString(sch.Name) || sch.Name == "pg_temp" {
-			put('N', 'n', sch.OID, 0, "pg_namespace", "schema pg_toast_temp")
+			put('N', 'n', sch.OID, 0, "pg_namespace", "schema pg_toast_temp").Cols = map[string]string{"nspname": "pg_toast_temp"}
 		}
 	}
 	for _, rel := range c.relationByOID {
@@ -123,7 +160,7 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 			}
 		}
 		if rel.RelKind == 'v' || rel.RelKind == 'm' {
-			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn).Cols = n.ruleValues(rel.OID, '1', true, 'O')
+			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn).Cols = n.ruleValues("_RETURN", rel.OID, '1', true, 'O')
 		}
 	}
 	for _, idx := range c.indexes {
@@ -191,7 +228,7 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	for _, rule := range c.rules {
 		if c.relationByOID[rule.OwnerRelOID] != nil {
 			put('w', 'R', rule.OID, 0, "pg_rewrite", "rule "+quoteIdentifier(rule.Name)+" on "+n.rel(rule.OwnerRelOID)).Cols =
-				n.ruleValues(rule.OwnerRelOID, '0'+byte(rule.Event), rule.Instead, rule.Mode)
+				n.ruleValues(rule.Name, rule.OwnerRelOID, '0'+byte(rule.Event), rule.Instead, rule.Mode)
 		}
 	}
 	for _, pol := range c.policies {
