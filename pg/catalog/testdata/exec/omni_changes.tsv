@@ -759,8 +759,6 @@ cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarit
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
 cmt.column/system:rel.t_plain.a=ctid	12-18	pg	+ pg_description  table column rel.t_plain.ctid
 cmt.extension	12-18	pg	+ pg_description  extension tablefunc
-cmt.language	12-18	pg	+ pg_description  language lang_pm_plain
-cmt.language.procedural	12-18	pg	+ pg_description  language lang_pm_plain
 cmt.rule.view_return	12-18	pg	+ pg_description  rule "_RETURN" on rel.v_plain
 cmt.table/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
 cmt.table/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
