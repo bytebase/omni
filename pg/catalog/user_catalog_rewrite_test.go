@@ -21,6 +21,8 @@ CREATE TABLE f (a int, b text) WITH (user_catalog_table = false);`
 		{"add_constant_default", `ALTER TABLE t ADD COLUMN c int DEFAULT 1`, answers{{PG12, "ok"}}},
 		{"add_stable_default", `ALTER TABLE t ADD COLUMN c timestamptz DEFAULT now()`, answers{{PG12, "ok"}}},
 		{"add_volatile_sql_default", `CREATE FUNCTION one() RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1'; ALTER TABLE t ADD COLUMN c int DEFAULT one()`, answers{{PG12, "ok"}}},
+		{"add_strict_null_default", `ALTER TABLE t ADD COLUMN c bigint DEFAULT nextval(NULL::regclass)`, answers{{PG12, "ok"}}},
+		{"add_volatile_in_expression", `ALTER TABLE t ADD COLUMN c double precision DEFAULT random() * 2`, answers{{PG12, "0A000"}}},
 		{"add_identity", `ALTER TABLE t ADD COLUMN c int GENERATED ALWAYS AS IDENTITY`, answers{{PG12, "0A000"}}},
 		{"add_stored", `ALTER TABLE t ADD COLUMN c int GENERATED ALWAYS AS (a * 2) STORED`, answers{{PG12, "0A000"}}},
 		{"alter_type_function", `ALTER TABLE t ALTER COLUMN a TYPE bigint`, answers{{PG12, "0A000"}}},

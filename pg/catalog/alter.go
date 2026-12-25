@@ -936,8 +936,9 @@ func usedAsCatalogTable(rel *Relation) bool {
 
 // addedColumnRewrites reports whether ADD COLUMN certainly rewrites the
 // table for the column col it added: an identity or a stored generated
-// column, a domain with constraints, or a default that calls a volatile
-// function, none of which a stored missing value can stand for.
+// column, a domain with constraints, or a default that still calls a
+// volatile function once planned, none of which a stored missing value can
+// stand for.
 //
 // pg: src/backend/commands/tablecmds.c:8164 (REL_18_7) — ATExecAddColumn
 func (c *Catalog) addedColumnRewrites(rel *Relation, col *Column) bool {
@@ -947,25 +948,15 @@ func (c *Catalog) addedColumnRewrites(rel *Relation, col *Column) bool {
 	if col.Identity != 0 || col.Generated == 's' || c.domainHasConstraints(col.TypeOID) {
 		return true
 	}
-	return col.HasDefault && col.Generated == 0 && col.DefaultAnalyzed != nil &&
-		c.callsKeptVolatile(stripImplicitCoercions(col.DefaultAnalyzed))
-}
-
-// callsKeptVolatile reports whether e is a call of a volatile function that
-// planning keeps: not one of LANGUAGE sql, which inline_function may replace
-// by a body that calls no volatile function.
-//
-// pg: src/backend/optimizer/util/clauses.c — inline_function
-func (c *Catalog) callsKeptVolatile(e AnalyzedExpr) bool {
-	call, ok := e.(*FuncCallExpr)
-	if !ok || !c.nodeCalls(call, 'v') {
+	if !col.HasDefault || col.Generated != 0 || col.DefaultAnalyzed == nil {
 		return false
 	}
-	if up := c.userProcs[call.FuncOID]; up != nil {
-		return !strings.EqualFold(up.Language, "sql")
-	}
-	bp := c.procByOID[call.FuncOID]
-	return bp != nil && bp.Lang != sqlLanguageOID
+	// Planning folds what it can and inlines a SQL function's body; a
+	// volatile call it keeps leaves no constant to store.
+	// pg: src/backend/optimizer/util/clauses.c — contain_volatile_functions (after expression_planner)
+	m := newMutability(c)
+	kept := m.kept(col.DefaultAnalyzed)
+	return m.err == nil && kept.volatile
 }
 
 // domainHasConstraints reports whether typeOID is a domain that holds, or
