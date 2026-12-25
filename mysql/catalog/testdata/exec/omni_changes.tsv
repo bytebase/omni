@@ -16,14 +16,6 @@ ci.create.algorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.tr
 ci.create.algorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.algorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.algorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.algorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.algorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.algorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.algorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
-ci.create.algorithmlock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.algorithmlock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.algorithmlock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.algorithmlock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 ci.create.algorithmlock/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.t_mixed.a
 ci.create.algorithmlock/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.t_mixed.b
 ci.create.algorithmlock/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.t_mixed.c
@@ -78,21 +70,13 @@ ci.create.columns/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plai
 ci.create.columns/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
 ci.create.columns/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
 ci.create.columns/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLLATION = A
-ci.create.columns/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.columns/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
-ci.create.columns/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
 ci.create.columns/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`,`c`(4))
 ci.create.columns/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLLATION = D
-ci.create.columns/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.columns/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B` DESC,`c`(4))
+ci.create.columns/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
 ci.create.columns/case:rel.t_plain.c	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLLATION = A
-ci.create.columns/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.2  COLUMN_NAME = c
-ci.create.columns/case:rel.t_plain.c	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
-ci.create.columns/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
 ci.create.columns/case:rel.t_plain.c	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`,`c`(4))
 ci.create.columns/case:rel.t_plain.c	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLLATION = D
-ci.create.columns/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.2  COLUMN_NAME = C
-ci.create.columns/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`C`(4))
+ci.create.columns/case:rel.t_plain.c	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC,`c`(4))
 ci.create.columns/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_child.k_new.1  COLLATION = A
 ci.create.columns/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`,`c`(4))
 ci.create.columns/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_child.k_new.1  COLLATION = D
@@ -155,14 +139,6 @@ ci.create.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_plain
 ci.create.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain  EVENT_OBJECT_TABLE = T_PLAIN
 ci.create.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-ci.create.expr/case:rel.t_plain.a	8.0.24-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-ci.create.expr/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-ci.create.expr/case:rel.t_plain.a	8.0.24-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`A` + `b`)))
-ci.create.expr/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`A` + `b`)))
-ci.create.expr/case:rel.t_plain.b	8.0.24-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-ci.create.expr/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-ci.create.expr/case:rel.t_plain.b	8.0.24-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `B`)))
-ci.create.expr/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `B`)))
 ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.a
 ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.b
 ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.c
@@ -184,10 +160,6 @@ ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	- table_constr
 ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_ft
 ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_ft.ft_new.1
 ci.create.fulltext.options/case:rel.t_ft	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`c`) COMMENT 'note' /*!50100 WITH PARSER `ngram` */ 
-ci.create.fulltext.options/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_ft.ft_new.1  COLUMN_NAME = c
-ci.create.fulltext.options/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`c`) COMMENT 'note' /*!50100 WITH PARSER `ngram` */ 
-ci.create.fulltext.options/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_ft.ft_new.1  COLUMN_NAME = C
-ci.create.fulltext.options/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`C`) COMMENT 'note' /*!50100 WITH PARSER `ngram` */ 
 ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.a
 ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.b
 ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.c
@@ -209,10 +181,6 @@ ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	- table_constra
 ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_ft
 ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_ft.ft_new.1
 ci.create.fulltext.parser/case:rel.t_ft	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`c`) /*!50100 WITH PARSER `ngram` */ 
-ci.create.fulltext.parser/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_ft.ft_new.1  COLUMN_NAME = c
-ci.create.fulltext.parser/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`c`) /*!50100 WITH PARSER `ngram` */ 
-ci.create.fulltext.parser/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_ft.ft_new.1  COLUMN_NAME = C
-ci.create.fulltext.parser/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`C`) /*!50100 WITH PARSER `ngram` */ 
 ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -230,10 +198,6 @@ ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg
 ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.ft_new.1
 ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.c  COLUMN_KEY = MUL
 ci.create.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`)
-ci.create.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = c
-ci.create.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`)
-ci.create.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = C
-ci.create.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`C`)
 ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -251,10 +215,6 @@ ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_pla
 ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.lock/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.lock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.lock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.lock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.lock/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -272,10 +232,6 @@ ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  re
 ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.lockalgorithm/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.lockalgorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.lockalgorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.lockalgorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.lockalgorithm/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 ci.create.options.using	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE KEY_BLOCK_SIZE=8 COMMENT 'note'
 ci.create.options.using	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
 ci.create.options.using/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE KEY_BLOCK_SIZE=8 COMMENT 'note'
@@ -303,12 +259,8 @@ ci.create.options.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  r
 ci.create.options.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.options.using/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
 ci.create.options.using/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
-ci.create.options.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.options.using/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
-ci.create.options.using/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
 ci.create.options.using/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE KEY_BLOCK_SIZE=8 COMMENT 'note'
-ci.create.options.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.options.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) USING BTREE COMMENT 'note'
+ci.create.options.using/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
 ci.create.options.using/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) USING BTREE KEY_BLOCK_SIZE=8 COMMENT 'note'
 ci.create.options.using/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) USING BTREE COMMENT 'note'
 ci.create.options.using/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_parent  text +   KEY `k_new` (`b`) USING BTREE KEY_BLOCK_SIZE=8 COMMENT 'note'
@@ -350,14 +302,6 @@ ci.create.options/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_
 ci.create.options/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.options/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.options/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'note' /*!80000 INVISIBLE */
-ci.create.options/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.options/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.options/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'note' /*!80000 INVISIBLE */
-ci.create.options/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'note' /*!80000 INVISIBLE */
-ci.create.options/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.options/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.options/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) COMMENT 'note' /*!80000 INVISIBLE */
-ci.create.options/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) COMMENT 'note' /*!80000 INVISIBLE */
 ci.create.options/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_memory  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=4 COMMENT 'note' /*!80000 INVISIBLE */
 ci.create.options/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=4 COMMENT 'note' /*!80000 INVISIBLE */
 ci.create.options/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	~ show create table  rel.t_memory  text +   KEY `k_new` (`b`) COMMENT 'note' /*!80000 INVISIBLE */
@@ -402,14 +346,10 @@ ci.create.secondary_engine_attribute/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~
 ci.create.secondary_engine_attribute/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.secondary_engine_attribute/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.secondary_engine_attribute/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.21-9.7.4/lctn0	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
 ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.21-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) /*!80021 SECONDARY_ENGINE_ATTRIBUTE '{}' */
 ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) /*!80021 SECONDARY_ENGINE_ATTRIBUTE '{}' */
-ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.21-9.7.4/lctn0	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.21-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
-ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
+ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.21-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
+ci.create.secondary_engine_attribute/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 ci.create.secondary_engine_attribute/kind:rel.t_plain=fk-child	8.0.21-9.7.4/lctn0	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) /*!80021 SECONDARY_ENGINE_ATTRIBUTE '{}' */
 ci.create.secondary_engine_attribute/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) /*!80021 SECONDARY_ENGINE_ATTRIBUTE '{}' */
 ci.create.secondary_engine_attribute/kind:rel.t_plain=fk-child	8.0.21-9.7.4/lctn0	omni	~ show create table  rel.t_child  text +   KEY `k_new` (`b`)
@@ -484,12 +424,8 @@ ci.create.spatial.options/case:rel.t_geo	5.7.16-5.7.44/lctn1,lctn2	mysql	~ show 
 ci.create.spatial.options/case:rel.t_geo	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_geo.sp_new.1
 ci.create.spatial.options/case:rel.t_geo	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) COMMENT 'note'
 ci.create.spatial.options/case:rel.t_geo	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) COMMENT 'note'
-ci.create.spatial.options/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_geo.sp_new.1  COLUMN_NAME = g
-ci.create.spatial.options/case:rel.t_geo.g	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) COMMENT 'note'
-ci.create.spatial.options/case:rel.t_geo.g	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) COMMENT 'note'
 ci.create.spatial.options/case:rel.t_geo.g	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) KEY_BLOCK_SIZE=8 COMMENT 'note'
-ci.create.spatial.options/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_geo.sp_new.1  COLUMN_NAME = G
-ci.create.spatial.options/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`G`) COMMENT 'note'
+ci.create.spatial.options/case:rel.t_geo.g	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) COMMENT 'note'
 ci.create.spatial.options/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) KEY_BLOCK_SIZE=8 COMMENT 'note'
 ci.create.spatial.options/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) COMMENT 'note'
 ci.create.spatial.options/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`) KEY_BLOCK_SIZE=8 COMMENT 'note'
@@ -513,10 +449,6 @@ ci.create.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	- statistics  rel.t_ge
 ci.create.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_geo
 ci.create.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_geo.sp_new.1
 ci.create.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`)
-ci.create.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_geo.sp_new.1  COLUMN_NAME = g
-ci.create.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`)
-ci.create.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_geo.sp_new.1  COLUMN_NAME = G
-ci.create.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`G`)
 ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -534,10 +466,6 @@ ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_pla
 ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-ci.create.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-ci.create.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) USING BTREE
 ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -559,12 +487,6 @@ ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_pl
 ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.u_new
 ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 ci.create.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-ci.create.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = a
-ci.create.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = a
-ci.create.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-ci.create.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = A
-ci.create.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = A
-ci.create.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
 ci.create.using.after	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING HASH
 ci.create.using.after	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 ci.create.using.after/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING HASH
@@ -592,12 +514,8 @@ ci.create.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel
 ci.create.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.using.after/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 ci.create.using.after/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.using.after/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create.using.after/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 ci.create.using.after/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING HASH
-ci.create.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
+ci.create.using.after/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 ci.create.using.after/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) USING HASH
 ci.create.using.after/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_child  text +   KEY `k_new` (`b`)
 ci.create.using.after/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_parent  text +   KEY `k_new` (`b`) USING HASH
@@ -643,10 +561,6 @@ ci.create.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_pl
 ci.create.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-ci.create.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-ci.create.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) USING BTREE
 ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -664,10 +578,6 @@ ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain  E
 ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 ci.create/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-ci.create/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-ci.create/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-ci.create/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 ci.drop.fulltext/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.a
 ci.drop.fulltext/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.b
 ci.drop.fulltext/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.c
@@ -3696,14 +3606,6 @@ con.fk.add.cascade/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constraints 
 con.fk.add.cascade/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.cascade/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
 con.fk.add.cascade/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
-con.fk.add.cascade/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.a
 con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.b
 con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.c
@@ -3727,14 +3629,6 @@ con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_co
 con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.constraint.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `b` (`b`)
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = b
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.b.1
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `b` (`b`)
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = B
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.B.1
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add.constraint.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `B` (`B`)
 con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	mysql	+ columns  other.T_PLAIN.a
 con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	mysql	+ columns  other.T_PLAIN.b
 con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	mysql	+ columns  other.T_PLAIN.c
@@ -3756,14 +3650,6 @@ con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	omni	+ table_constraint
 con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	omni	~ columns  other.t_plain.b  COLUMN_KEY = MUL
 con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  other.t_plain  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
 con.fk.add.crossdb/case:other.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  other.t_plain  text +   KEY `fk_new` (`b`)
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  other.t_plain.fk_new.1  COLUMN_NAME = b
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  other.t_plain.fk_new.1  COLUMN_NAME = b
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  other.t_plain  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  other.t_plain  text +   KEY `fk_new` (`b`)
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  other.t_plain.fk_new.1  COLUMN_NAME = B
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  other.t_plain.fk_new.1  COLUMN_NAME = B
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  other.t_plain  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
-con.fk.add.crossdb/case:other.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  other.t_plain  text +   KEY `fk_new` (`B`)
 con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_IDX.a
 con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_IDX.b
 con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_IDX.c
@@ -3795,10 +3681,6 @@ con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	+ key_column_usa
 con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	+ referential_constraints  rel.t_idx.fk_new
 con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	+ table_constraints  rel.t_idx.FOREIGN KEY.fk_new
 con.fk.add.existingindex/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.existingindex/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_idx.fk_new.1  COLUMN_NAME = b
-con.fk.add.existingindex/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.existingindex/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_idx.fk_new.1  COLUMN_NAME = B
-con.fk.add.existingindex/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
 con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.a
 con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.b
 con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.c
@@ -3822,14 +3704,6 @@ con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constraint
 con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.indexname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add.indexname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.inline	9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_empty.x  COLUMN_KEY = MUL
 con.fk.add.inline	9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1
 con.fk.add.inline	9.7.4/lctn0,lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.t_empty_ibfk_1
@@ -4015,18 +3889,10 @@ con.fk.add.match.partial/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constr
 con.fk.add.match.partial/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.match.partial/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.match.partial/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
 con.fk.add.match.partial/case:rel.t_empty.b	8.0.11-9.7.4/lctn0	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = PARTIAL
 con.fk.add.match.partial/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = PARTIAL
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
 con.fk.add.match.partial/case:rel.t_empty.b	8.0.11-9.7.4/lctn0	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
 con.fk.add.match.partial/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add.match.partial/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.match.partial/case:rel.t_parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = PARTIAL
 con.fk.add.match.partial/case:rel.t_parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
 con.fk.add.match.partial/collision:fk_new=chk_b	8.0.16-9.7.4/lctn0	mysql	+ referential_constraints  rel.t_empty.chk_b  MATCH_OPTION = PARTIAL
@@ -4076,14 +3942,6 @@ con.fk.add.match.simple/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constra
 con.fk.add.match.simple/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.match.simple/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.match.simple/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add.match.simple/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.match/algorithm=copy	8.0.11-9.7.4/lctn0	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = FULL
 con.fk.add.match/algorithm=copy	8.0.46-9.7.4/lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = FULL
 con.fk.add.match/algorithm=copy	8.0.11-9.7.4/lctn0	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
@@ -4117,18 +3975,10 @@ con.fk.add.match/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constraints  r
 con.fk.add.match/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.match/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.match/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
 con.fk.add.match/case:rel.t_empty.b	8.0.11-9.7.4/lctn0	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = FULL
 con.fk.add.match/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = FULL
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
 con.fk.add.match/case:rel.t_empty.b	8.0.11-9.7.4/lctn0	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
 con.fk.add.match/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add.match/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.match/case:rel.t_parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = FULL
 con.fk.add.match/case:rel.t_parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  MATCH_OPTION = NONE
 con.fk.add.match/collision:fk_new=chk_b	8.0.16-9.7.4/lctn0	mysql	+ referential_constraints  rel.t_empty.chk_b  MATCH_OPTION = FULL
@@ -4178,14 +4028,6 @@ con.fk.add.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constraints  
 con.fk.add.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.noname/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `b` (`b`)
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = b
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.b.1
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `b` (`b`)
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = B
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.B.1
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add.noname/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `B` (`B`)
 con.fk.add.parentnonunique	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = k_b
 con.fk.add.parentnonunique	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = ∅
 con.fk.add.parentnonunique/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = k_b
@@ -4219,16 +4061,8 @@ con.fk.add.parentnonunique/case:rel.t_empty	5.7.16-8.0.46/lctn2	omni	+ table_con
 con.fk.add.parentnonunique/case:rel.t_empty	5.7.16-8.0.46/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.parentnonunique/case:rel.t_empty	5.7.16-8.0.46/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
 con.fk.add.parentnonunique/case:rel.t_empty	5.7.16-8.0.46/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
 con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = k_b
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
 con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = ∅
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_idx` (`b`)
-con.fk.add.parentnonunique/case:rel.t_empty.b	5.7.16-8.0.46/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.parentnonunique/case:rel.t_idx	5.7.16-5.7.44/lctn1,lctn2	mysql	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = k_b
 con.fk.add.parentnonunique/case:rel.t_idx	5.7.16-5.7.44/lctn1,lctn2	omni	+ referential_constraints  rel.t_empty.fk_new  UNIQUE_CONSTRAINT_NAME = ∅
 con.fk.add.parentnonunique/kind:rel.t_empty=mixed-case	5.7.16-5.7.44/lctn0,lctn2	mysql	+ referential_constraints  rel.T_Mixed.fk_new  UNIQUE_CONSTRAINT_NAME = k_b
@@ -4268,22 +4102,6 @@ con.fk.add.setdefault/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	+ table_constrain
 con.fk.add.setdefault/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.setdefault/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET DEFAULT
 con.fk.add.setdefault/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET DEFAULT
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET DEFAULT
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`) ON DELETE SET DEFAULT
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`) ON DELETE SET DEFAULT
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.19-9.7.4/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
-con.fk.add.setdefault/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.a
 con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.b
 con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_EMPTY.c
@@ -4307,14 +4125,6 @@ con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constraints 
 con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
 con.fk.add.setnull/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
-con.fk.add.setnull/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.add.stored	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `s` (`s`),
 con.fk.add.stored	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `s` (`s`),
 con.fk.add.twice/case:rel.t_child	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.T_CHILD.a
@@ -4342,10 +4152,6 @@ con.fk.add.twice/case:rel.t_child	5.7.16-9.7.4/lctn2	omni	+ key_column_usage  re
 con.fk.add.twice/case:rel.t_child	5.7.16-9.7.4/lctn2	omni	+ referential_constraints  rel.t_child.t_child_ibfk_1
 con.fk.add.twice/case:rel.t_child	5.7.16-9.7.4/lctn2	omni	+ table_constraints  rel.t_child.FOREIGN KEY.t_child_ibfk_1
 con.fk.add.twice/case:rel.t_child	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.twice/case:rel.t_child.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_child.t_child_ibfk_1.1  COLUMN_NAME = b
-con.fk.add.twice/case:rel.t_child.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add.twice/case:rel.t_child.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_child.t_child_ibfk_1.1  COLUMN_NAME = B
-con.fk.add.twice/case:rel.t_child.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
 con.fk.add.updatefirst	8.0.11-8.0.12/lctn0	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.updatefirst	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
 con.fk.add.updatefirst	5.7.16-8.0.12/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
@@ -4383,17 +4189,10 @@ con.fk.add.updatefirst/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t
 con.fk.add.updatefirst/case:rel.t_empty	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
 con.fk.add.updatefirst/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
 con.fk.add.updatefirst/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
 con.fk.add.updatefirst/case:rel.t_empty.b	8.0.11-8.0.12/lctn0	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
-con.fk.add.updatefirst/case:rel.t_empty.b	8.0.13-9.7.4/lctn0	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
-con.fk.add.updatefirst/case:rel.t_empty.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
-con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-8.0.12/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
+con.fk.add.updatefirst/case:rel.t_empty.b	5.7.16-5.7.44/lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE RESTRICT
 con.fk.add.updatefirst/case:rel.t_parent	5.7.16-5.7.44/lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `T_PARENT` (`a`) ON DELETE NO ACTION
 con.fk.add.updatefirst/case:rel.t_parent	5.7.16-5.7.44/lctn1	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
 con.fk.add.updatefirst/case:rel.t_parent	5.7.16-5.7.44/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `T_PARENT` (`a`) ON UPDATE RESTRICT
@@ -4441,14 +4240,6 @@ con.fk.add/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	+ table_constraints  rel.t_e
 con.fk.add/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_empty.b  COLUMN_KEY = MUL
 con.fk.add/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
 con.fk.add/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `t_parent` (`a`)
-con.fk.add/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
 con.fk.drop.andindex/case:rel.t_child	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_CHILD.a
 con.fk.drop.andindex/case:rel.t_child	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_CHILD.b
 con.fk.drop.andindex/case:rel.t_child	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_CHILD.c
@@ -7644,10 +7435,6 @@ idx.add.asc/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain 
 idx.add.asc/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.asc/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.asc/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.asc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.asc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.asc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.asc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -7665,10 +7452,6 @@ idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_pl
 idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.comment/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'note'
-idx.add.comment/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.comment/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'note'
-idx.add.comment/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.comment/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) COMMENT 'note'
 idx.add.desc	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLLATION = A
 idx.add.desc	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.desc	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLLATION = D
@@ -7707,13 +7490,9 @@ idx.add.desc/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  
 idx.add.desc/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC)
 idx.add.desc/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC)
 idx.add.desc/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLLATION = A
-idx.add.desc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.desc/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC)
-idx.add.desc/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC)
 idx.add.desc/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.desc/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLLATION = D
-idx.add.desc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.desc/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B` DESC)
+idx.add.desc/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b` DESC)
 idx.add.desc/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_child.k_new.1  COLLATION = A
 idx.add.desc/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`)
 idx.add.desc/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_child.k_new.1  COLLATION = D
@@ -7787,10 +7566,6 @@ idx.add.dupcolumns/case:rel.t_idx	8.0.46-9.7.4/lctn2	mysql	- table_constraints  
 idx.add.dupcolumns/case:rel.t_idx	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_idx
 idx.add.dupcolumns/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_idx.k_new.1
 idx.add.dupcolumns/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text +   KEY `k_new` (`b`)
-idx.add.dupcolumns/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_idx.k_new.1  COLUMN_NAME = b
-idx.add.dupcolumns/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_idx  text +   KEY `k_new` (`b`)
-idx.add.dupcolumns/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_idx.k_new.1  COLUMN_NAME = B
-idx.add.dupcolumns/case:rel.t_idx.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_idx  text +   KEY `k_new` (`B`)
 idx.add.expr.json/case:rel.t_types	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_TYPES.a
 idx.add.expr.json/case:rel.t_types	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_TYPES.b
 idx.add.expr.json/case:rel.t_types	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_TYPES.bl
@@ -7839,14 +7614,6 @@ idx.add.expr.mixed/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_
 idx.add.expr.mixed/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.2
 idx.add.expr.mixed/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.c  COLUMN_KEY = MUL
 idx.add.expr.mixed/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`,((`a` + 1)) DESC)
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.13-9.7.4/lctn0	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = c
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = c
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.13-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`,((`a` + 1)) DESC)
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`,((`a` + 1)) DESC)
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.13-9.7.4/lctn0	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = C
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = C
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.13-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`C`,((`a` + 1)) DESC)
-idx.add.expr.mixed/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`C`,((`a` + 1)) DESC)
 idx.add.expr.mixed/kind:rel.t_plain=fk-parent	8.0.13-9.7.4/lctn0	mysql	+ statistics  rel.t_parent.k_new.2  NULLABLE = 
 idx.add.expr.mixed/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_parent.k_new.2  NULLABLE = 
 idx.add.expr.mixed/kind:rel.t_plain=fk-parent	8.0.13-9.7.4/lctn0	omni	+ statistics  rel.t_parent.k_new.2  NULLABLE = YES
@@ -7922,14 +7689,6 @@ idx.add.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_plain
 idx.add.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain  EVENT_OBJECT_TABLE = T_PLAIN
 idx.add.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.expr/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-idx.add.expr/case:rel.t_plain.a	8.0.24-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-idx.add.expr/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-idx.add.expr/case:rel.t_plain.a	8.0.24-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`A` + `b`)))
-idx.add.expr/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`A` + `b`)))
-idx.add.expr/case:rel.t_plain.b	8.0.24-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-idx.add.expr/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `b`)))
-idx.add.expr/case:rel.t_plain.b	8.0.24-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `B`)))
-idx.add.expr/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (((`a` + `B`)))
 idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -7949,14 +7708,6 @@ idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics
 idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.ft_new.2
 idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.c  COLUMN_KEY = MUL
 idx.add.fulltext.nokeyword/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`,`d`)
-idx.add.fulltext.nokeyword/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = c
-idx.add.fulltext.nokeyword/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`,`d`)
-idx.add.fulltext.nokeyword/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = C
-idx.add.fulltext.nokeyword/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`C`,`d`)
-idx.add.fulltext.nokeyword/case:rel.t_plain.d	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.ft_new.2  COLUMN_NAME = d
-idx.add.fulltext.nokeyword/case:rel.t_plain.d	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`,`d`)
-idx.add.fulltext.nokeyword/case:rel.t_plain.d	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.ft_new.2  COLUMN_NAME = D
-idx.add.fulltext.nokeyword/case:rel.t_plain.d	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`,`D`)
 idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -7974,10 +7725,6 @@ idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  re
 idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.ft_new.1
 idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.c  COLUMN_KEY = MUL
 idx.add.fulltext.parser/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`) /*!50100 WITH PARSER `ngram` */ 
-idx.add.fulltext.parser/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = c
-idx.add.fulltext.parser/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`) /*!50100 WITH PARSER `ngram` */ 
-idx.add.fulltext.parser/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = C
-idx.add.fulltext.parser/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`C`) /*!50100 WITH PARSER `ngram` */ 
 idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.a
 idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.b
 idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_FT.c
@@ -7999,10 +7746,6 @@ idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	- table_constrain
 idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_ft
 idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_ft.ft_new.1
 idx.add.fulltext.second/case:rel.t_ft	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`c`)
-idx.add.fulltext.second/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_ft.ft_new.1  COLUMN_NAME = c
-idx.add.fulltext.second/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`c`)
-idx.add.fulltext.second/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_ft.ft_new.1  COLUMN_NAME = C
-idx.add.fulltext.second/case:rel.t_ft.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_ft  text +   FULLTEXT KEY `ft_new` (`C`)
 idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8020,10 +7763,6 @@ idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_p
 idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.ft_new.1
 idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.c  COLUMN_KEY = MUL
 idx.add.fulltext/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`)
-idx.add.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = c
-idx.add.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`c`)
-idx.add.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.ft_new.1  COLUMN_NAME = C
-idx.add.fulltext/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   FULLTEXT KEY `ft_new` (`C`)
 idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8041,14 +7780,6 @@ idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_
 idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.invisible/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) /*!80000 INVISIBLE */
-idx.add.invisible/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.invisible/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.invisible/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) /*!80000 INVISIBLE */
-idx.add.invisible/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) /*!80000 INVISIBLE */
-idx.add.invisible/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.invisible/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.invisible/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) /*!80000 INVISIBLE */
-idx.add.invisible/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) /*!80000 INVISIBLE */
 idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8066,10 +7797,6 @@ idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain 
 idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.key/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.key/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.key/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.key/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 idx.add.key_block_size	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=8
 idx.add.key_block_size	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.key_block_size/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=8
@@ -8097,12 +7824,8 @@ idx.add.key_block_size/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  re
 idx.add.key_block_size/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.key_block_size/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.key_block_size/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.key_block_size/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.key_block_size/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.key_block_size/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.key_block_size/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=8
-idx.add.key_block_size/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.key_block_size/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
+idx.add.key_block_size/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.key_block_size/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=8
 idx.add.key_block_size/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_child  text +   KEY `k_new` (`b`)
 idx.add.key_block_size/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_parent  text +   KEY `k_new` (`b`) KEY_BLOCK_SIZE=8
@@ -8175,14 +7898,6 @@ idx.add.multi/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain
 idx.add.multi/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.2
 idx.add.multi/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.multi/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`,`c`)
-idx.add.multi/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.multi/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`,`c`)
-idx.add.multi/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.multi/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`,`c`)
-idx.add.multi/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.2  COLUMN_NAME = c
-idx.add.multi/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`,`c`)
-idx.add.multi/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.2  COLUMN_NAME = C
-idx.add.multi/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`,`C`)
 idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8200,10 +7915,6 @@ idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_pla
 idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.b.1
 idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `b` (`b`)
-idx.add.noname/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.b.1
-idx.add.noname/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `b` (`b`)
-idx.add.noname/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.B.1
-idx.add.noname/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `B` (`B`)
 idx.add.pk	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8268,11 +7979,6 @@ idx.add.pk.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  r
 idx.add.pk.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
 idx.add.pk.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   `a` int NOT NULL
 idx.add.pk.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text -   `a` int DEFAULT NULL
-idx.add.pk.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
-idx.add.pk.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
-idx.add.pk.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
 idx.add.pk.indexname/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.indexname/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.indexname/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8281,7 +7987,6 @@ idx.add.pk.indexname/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v
 idx.add.pk.indexname/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_nested.a  IS_NULLABLE = NO
 idx.add.pk.indexname/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
 idx.add.pk.indexname/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
-idx.add.pk.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`A`)
 idx.add.pk.indexname/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.indexname/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.indexname/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8362,11 +8067,6 @@ idx.add.pk.named/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v
 idx.add.pk.named/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
 idx.add.pk.named/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   `a` int NOT NULL
 idx.add.pk.named/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text -   `a` int DEFAULT NULL
-idx.add.pk.named/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk.named/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk.named/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
-idx.add.pk.named/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
-idx.add.pk.named/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
 idx.add.pk.named/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.named/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.named/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8375,7 +8075,6 @@ idx.add.pk.named/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_nes
 idx.add.pk.named/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_nested.a  IS_NULLABLE = NO
 idx.add.pk.named/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
 idx.add.pk.named/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
-idx.add.pk.named/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`A`)
 idx.add.pk.named/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.named/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.named/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8431,18 +8130,6 @@ idx.add.pk.prefix/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ show create table  
 idx.add.pk.prefix/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text +   `c` varchar(20) NOT NULL
 idx.add.pk.prefix/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text -   `a` int DEFAULT NULL
 idx.add.pk.prefix/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text -   `c` varchar(20) DEFAULT NULL
-idx.add.pk.prefix/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.PRIMARY.2  COLUMN_NAME = a
-idx.add.pk.prefix/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.PRIMARY.2  COLUMN_NAME = a
-idx.add.pk.prefix/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   PRIMARY KEY (`c`(1),`a`)
-idx.add.pk.prefix/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.PRIMARY.2  COLUMN_NAME = A
-idx.add.pk.prefix/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.PRIMARY.2  COLUMN_NAME = A
-idx.add.pk.prefix/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   PRIMARY KEY (`c`(1),`A`)
-idx.add.pk.prefix/case:rel.t_empty.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_empty.PRIMARY.1  COLUMN_NAME = c
-idx.add.pk.prefix/case:rel.t_empty.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_empty.PRIMARY.1  COLUMN_NAME = c
-idx.add.pk.prefix/case:rel.t_empty.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text +   PRIMARY KEY (`c`(1),`a`)
-idx.add.pk.prefix/case:rel.t_empty.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_empty.PRIMARY.1  COLUMN_NAME = C
-idx.add.pk.prefix/case:rel.t_empty.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_empty.PRIMARY.1  COLUMN_NAME = C
-idx.add.pk.prefix/case:rel.t_empty.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text +   PRIMARY KEY (`C`(1),`a`)
 idx.add.pk.replace	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
 idx.add.pk.replace	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
 idx.add.pk.replace/algorithm=copy	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
@@ -8478,20 +8165,10 @@ idx.add.pk.replace/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ show create table  re
 idx.add.pk.replace/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text +   `b` int NOT NULL
 idx.add.pk.replace/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text -   PRIMARY KEY (`a`)
 idx.add.pk.replace/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text -   `b` int DEFAULT NULL
-idx.add.pk.replace/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text +   PRIMARY KEY (`a`,`b`)
 idx.add.pk.replace/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
 idx.add.pk.replace/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
-idx.add.pk.replace/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ key_column_usage  rel.t_pk.PRIMARY.1  COLUMN_NAME = A
-idx.add.pk.replace/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text +   PRIMARY KEY (`A`,`b`)
-idx.add.pk.replace/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ statistics  rel.t_pk.PRIMARY.1  COLUMN_NAME = A
-idx.add.pk.replace/case:rel.t_pk.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_pk.PRIMARY.2  COLUMN_NAME = b
-idx.add.pk.replace/case:rel.t_pk.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_pk.PRIMARY.2  COLUMN_NAME = b
-idx.add.pk.replace/case:rel.t_pk.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text +   PRIMARY KEY (`a`,`b`)
-idx.add.pk.replace/case:rel.t_pk.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_pk.PRIMARY.2  COLUMN_NAME = B
-idx.add.pk.replace/case:rel.t_pk.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_pk.PRIMARY.2  COLUMN_NAME = B
 idx.add.pk.replace/case:rel.t_pk.b	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
 idx.add.pk.replace/case:rel.t_pk.b	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
-idx.add.pk.replace/case:rel.t_pk.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text +   PRIMARY KEY (`a`,`B`)
 idx.add.pk.replace/kind:rel.t_pk=fk-parent	5.7.16-8.0.46/lctn0,lctn1,lctn2	omni	~ referential_constraints  other.t_ref.fk_other  UNIQUE_CONSTRAINT_NAME = ∅
 idx.add.pk.replace/kind:rel.t_pk=fk-parent	5.7.16-8.0.46/lctn0,lctn1,lctn2	omni	~ referential_constraints  rel.t_child.fk_child  UNIQUE_CONSTRAINT_NAME = ∅
 idx.add.pk.replace/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_star.b  IS_NULLABLE = NO
@@ -8556,11 +8233,6 @@ idx.add.pk.using/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v
 idx.add.pk.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`) USING BTREE
 idx.add.pk.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   `a` int NOT NULL
 idx.add.pk.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text -   `a` int DEFAULT NULL
-idx.add.pk.using/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk.using/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk.using/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`) USING BTREE
-idx.add.pk.using/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
-idx.add.pk.using/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
 idx.add.pk.using/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.using/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.using/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8569,7 +8241,6 @@ idx.add.pk.using/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_nes
 idx.add.pk.using/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_nested.a  IS_NULLABLE = NO
 idx.add.pk.using/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
 idx.add.pk.using/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
-idx.add.pk.using/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`A`) USING BTREE
 idx.add.pk.using/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.using/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk.using/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8642,11 +8313,6 @@ idx.add.pk/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_plain
 idx.add.pk/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
 idx.add.pk/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   `a` int NOT NULL
 idx.add.pk/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text -   `a` int DEFAULT NULL
-idx.add.pk/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
-idx.add.pk/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
-idx.add.pk/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
-idx.add.pk/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
 idx.add.pk/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8655,7 +8321,6 @@ idx.add.pk/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_nested.a 
 idx.add.pk/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_nested.a  IS_NULLABLE = NO
 idx.add.pk/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
 idx.add.pk/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  rel.v_plain.a  IS_NULLABLE = NO
-idx.add.pk/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`A`)
 idx.add.pk/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	omni	~ columns  other.v_cross.a  IS_NULLABLE = NO
 idx.add.pk/lock=exclusive	8.0.11-9.7.4/lctn0	omni	~ columns  rel.v_check.a  IS_NULLABLE = NO
@@ -8697,10 +8362,6 @@ idx.add.prefix/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_pla
 idx.add.prefix/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.prefix/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.c  COLUMN_KEY = MUL
 idx.add.prefix/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`(5))
-idx.add.prefix/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = c
-idx.add.prefix/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`c`(5))
-idx.add.prefix/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = C
-idx.add.prefix/case:rel.t_plain.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`C`(5))
 idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEO.a
 idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEO.b
 idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEO.c
@@ -8718,10 +8379,6 @@ idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	- statistics  rel.t_geo.
 idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_geo
 idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_geo.sp_new.1
 idx.add.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`)
-idx.add.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_geo.sp_new.1  COLUMN_NAME = g
-idx.add.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`g`)
-idx.add.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_geo.sp_new.1  COLUMN_NAME = G
-idx.add.spatial/case:rel.t_geo.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_geo  text +   SPATIAL KEY `sp_new` (`G`)
 idx.add.stored	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`)
 idx.add.stored	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `k_new` (`s`),
 idx.add.stored	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`),
@@ -8766,10 +8423,10 @@ idx.add.stored/case:rel.t_gen	5.7.16-9.7.4/lctn1	omni	~ show create table  rel.t
 idx.add.stored/case:rel.t_gen	5.7.16-5.7.44/lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`),
 idx.add.stored/case:rel.t_gen	5.7.16-9.7.4/lctn1	omni	~ show create table  rel.t_gen  text ~   KEY `k_new` (`s`)
 idx.add.stored/case:rel.t_gen	5.7.16-5.7.44/lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `k_new` (`s`)
-idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_gen.k_new.1  COLUMN_NAME = s
-idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text +   KEY `k_new` (`s`)
-idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_gen.k_new.1  COLUMN_NAME = S
-idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text +   KEY `k_new` (`S`)
+idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`)
+idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `k_new` (`s`),
+idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`),
+idx.add.stored/case:rel.t_gen.s	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `k_new` (`s`)
 idx.add.stored/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`)
 idx.add.stored/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text ~   KEY `k_new` (`s`),
 idx.add.stored/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text ~   KEY `k_g` (`g`),
@@ -8820,10 +8477,6 @@ idx.add.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain
 idx.add.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.type/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-idx.add.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-idx.add.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.type/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) USING BTREE
 idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8845,12 +8498,6 @@ idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ s
 idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.k_idx
 idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 idx.add.unique.constraint.indexname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `k_idx` (`a`)
-idx.add.unique.constraint.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.k_idx.1  COLUMN_NAME = a
-idx.add.unique.constraint.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_idx.1  COLUMN_NAME = a
-idx.add.unique.constraint.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `k_idx` (`a`)
-idx.add.unique.constraint.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.k_idx.1  COLUMN_NAME = A
-idx.add.unique.constraint.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_idx.1  COLUMN_NAME = A
-idx.add.unique.constraint.indexname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `k_idx` (`A`)
 idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8872,14 +8519,6 @@ idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ stat
 idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.a
 idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 idx.add.unique.constraint.noname/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `a` (`a`)
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.a.1
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.a.1
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ table_constraints  rel.t_plain.UNIQUE.a
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `a` (`a`)
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.A.1
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.A.1
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.A
-idx.add.unique.constraint.noname/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `A` (`A`)
 idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8901,12 +8540,6 @@ idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics 
 idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.u_new
 idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 idx.add.unique.constraint/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique.constraint/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique.constraint/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique.constraint/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique.constraint/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique.constraint/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique.constraint/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
 idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8928,12 +8561,6 @@ idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.
 idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.u_new
 idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 idx.add.unique.index/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique.index/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique.index/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique.index/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique.index/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique.index/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique.index/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
 idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8955,12 +8582,6 @@ idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_
 idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.u_new
 idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 idx.add.unique.key/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique.key/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique.key/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique.key/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique.key/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique.key/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique.key/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
 idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -8982,12 +8603,6 @@ idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.
 idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.u_new
 idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = UNI
 idx.add.unique.nulls/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`b`)
-idx.add.unique.nulls/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = b
-idx.add.unique.nulls/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = b
-idx.add.unique.nulls/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`b`)
-idx.add.unique.nulls/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = B
-idx.add.unique.nulls/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = B
-idx.add.unique.nulls/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`B`)
 idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -9009,12 +8624,6 @@ idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plai
 idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ table_constraints  rel.t_plain.UNIQUE.u_new
 idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.a  COLUMN_KEY = UNI
 idx.add.unique/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = a
-idx.add.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
-idx.add.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = A
-idx.add.unique/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
 idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -9032,10 +8641,6 @@ idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.tr
 idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.using.after/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-idx.add.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-idx.add.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.using.after/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) USING BTREE
 idx.add.using.hash	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING HASH
 idx.add.using.hash	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.using.hash/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING HASH
@@ -9063,12 +8668,8 @@ idx.add.using.hash/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_
 idx.add.using.hash/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.using.hash/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.using.hash/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.using.hash/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.using.hash/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add.using.hash/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.using.hash/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING HASH
-idx.add.using.hash/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.using.hash/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
+idx.add.using.hash/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 idx.add.using.hash/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_child  text +   KEY `k_new` (`b`) USING HASH
 idx.add.using.hash/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_child  text +   KEY `k_new` (`b`)
 idx.add.using.hash/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_parent  text +   KEY `k_new` (`b`) USING HASH
@@ -9114,10 +8715,6 @@ idx.add.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plai
 idx.add.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add.using/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-idx.add.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) USING BTREE
-idx.add.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add.using/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`) USING BTREE
 idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEN.a
 idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEN.b
 idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEN.c
@@ -9139,14 +8736,6 @@ idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_gen
 idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_gen.k_new.1
 idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_gen.k_new.2
 idx.add.virtual/case:rel.t_gen	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_gen  text +   KEY `k_new` (`g`,`b`)
-idx.add.virtual/case:rel.t_gen.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_gen.k_new.2  COLUMN_NAME = b
-idx.add.virtual/case:rel.t_gen.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text +   KEY `k_new` (`g`,`b`)
-idx.add.virtual/case:rel.t_gen.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_gen.k_new.2  COLUMN_NAME = B
-idx.add.virtual/case:rel.t_gen.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text +   KEY `k_new` (`g`,`B`)
-idx.add.virtual/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_gen.k_new.1  COLUMN_NAME = g
-idx.add.virtual/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_gen  text +   KEY `k_new` (`g`,`b`)
-idx.add.virtual/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_gen.k_new.1  COLUMN_NAME = G
-idx.add.virtual/case:rel.t_gen.g	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_gen  text +   KEY `k_new` (`G`,`b`)
 idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -9164,10 +8753,6 @@ idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain  EVE
 idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ statistics  rel.t_plain.k_new.1
 idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain.b  COLUMN_KEY = MUL
 idx.add/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = b
-idx.add/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
-idx.add/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_plain.k_new.1  COLUMN_NAME = B
-idx.add/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 idx.drop.column.and.index/case:rel.t_idx	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_IDX.a
 idx.drop.column.and.index/case:rel.t_idx	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_IDX.b
 idx.drop.column.and.index/case:rel.t_idx	8.0.46-9.7.4/lctn2	mysql	+ show create table  rel.T_IDX
@@ -9336,10 +8921,6 @@ idx.drop.readd/case:rel.t_idx	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_idx
 idx.drop.readd/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text +   KEY `k_b` (`c`)
 idx.drop.readd/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text -   KEY `k_b` (`b`)
 idx.drop.readd/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ statistics  rel.t_idx.k_b.1  COLUMN_NAME = c
-idx.drop.readd/case:rel.t_idx.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_idx  text +   KEY `k_b` (`c`)
-idx.drop.readd/case:rel.t_idx.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ statistics  rel.t_idx.k_b.1  COLUMN_NAME = c
-idx.drop.readd/case:rel.t_idx.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_idx  text +   KEY `k_b` (`C`)
-idx.drop.readd/case:rel.t_idx.c	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ statistics  rel.t_idx.k_b.1  COLUMN_NAME = C
 idx.drop.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEO.a
 idx.drop.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEO.b
 idx.drop.spatial/case:rel.t_geo	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_GEO.c
@@ -9478,10 +9059,8 @@ idx.keys.disable.withadd/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	+ statistics  re
 idx.keys.disable.withadd/case:rel.t_idx	8.0.46-9.7.4/lctn1	omni	+ statistics  rel.t_idx.k_new.1  COMMENT = 
 idx.keys.disable.withadd/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	~ columns  rel.t_idx.a  COLUMN_KEY = MUL
 idx.keys.disable.withadd/case:rel.t_idx	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text +   KEY `k_new` (`a`)
-idx.keys.disable.withadd/case:rel.t_idx.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ statistics  rel.t_idx.k_new.1  COLUMN_NAME = a
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.11-9.7.4/lctn0	mysql	+ statistics  rel.t_idx.k_new.1  COMMENT = disabled
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_idx.k_new.1  COMMENT = disabled
-idx.keys.disable.withadd/case:rel.t_idx.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_idx  text +   KEY `k_new` (`a`)
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.11-9.7.4/lctn0	mysql	~ statistics  rel.t_idx.k_b.1  COMMENT = disabled
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ statistics  rel.t_idx.k_b.1  COMMENT = disabled
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.11-9.7.4/lctn0	mysql	~ statistics  rel.t_idx.k_bc.1  COMMENT = disabled
@@ -9490,10 +9069,8 @@ idx.keys.disable.withadd/case:rel.t_idx.a	8.0.11-9.7.4/lctn0	mysql	~ statistics 
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ statistics  rel.t_idx.k_bc.2  COMMENT = disabled
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.11-9.7.4/lctn0	mysql	~ statistics  rel.t_idx.k_prefix.1  COMMENT = disabled
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ statistics  rel.t_idx.k_prefix.1  COMMENT = disabled
-idx.keys.disable.withadd/case:rel.t_idx.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ statistics  rel.t_idx.k_new.1  COLUMN_NAME = A
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.11-9.7.4/lctn0	omni	+ statistics  rel.t_idx.k_new.1  COMMENT = 
 idx.keys.disable.withadd/case:rel.t_idx.a	8.0.46-9.7.4/lctn1,lctn2	omni	+ statistics  rel.t_idx.k_new.1  COMMENT = 
-idx.keys.disable.withadd/case:rel.t_idx.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_idx  text +   KEY `k_new` (`A`)
 idx.keys.disable.withadd/kind:rel.t_idx=fk-child	8.0.11-9.7.4/lctn0	mysql	+ statistics  rel.t_child.k_new.1  COMMENT = disabled
 idx.keys.disable.withadd/kind:rel.t_idx=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ statistics  rel.t_child.k_new.1  COMMENT = disabled
 idx.keys.disable.withadd/kind:rel.t_idx=fk-child	8.0.11-9.7.4/lctn0	mysql	~ statistics  rel.t_child.k_b.1  COMMENT = disabled
@@ -14417,10 +13994,8 @@ part.by.again/case:rel.t_part	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t
 part.by.again/case:rel.t_part	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (`a`)
 part.by.again/case:rel.t_part	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (`a`)
 part.by.again/case:rel.t_part.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_part  text + /*!50100 PARTITION BY HASH (A)
-part.by.again/case:rel.t_part.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_part  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.again/case:rel.t_part.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_part  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.again/case:rel.t_part.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (a)
-part.by.again/case:rel.t_part.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_part  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.again/case:rel.t_part.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_part  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.again/case:rel.t_part.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_part  text - /*!50100 PARTITION BY RANGE (`a`)
 part.by.again/kind:rel.t_part=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (a)
 part.by.again/kind:rel.t_part=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (`a`)
@@ -14477,9 +14052,7 @@ part.by.hash.linear/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  r
 part.by.hash.linear/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + PARTITIONS 3 */
 part.by.hash.linear/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.hash.linear/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LINEAR HASH (A)
-part.by.hash.linear/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LINEAR HASH (`a`)
-part.by.hash.linear/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LINEAR HASH (`a`)
-part.by.hash.linear/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LINEAR HASH (`A`)
+part.by.hash.linear/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LINEAR HASH (`a`)
 part.by.hash.linear/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY LINEAR HASH (a)
 part.by.hash.linear/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY LINEAR HASH (`a`)
 part.by.hash.linear/kind:rel.t_pk=mixed-case	5.7.16-5.7.44/lctn0,lctn2	mysql	~ show create table  rel.T_Mixed  text + /*!50100 PARTITION BY LINEAR HASH (a)
@@ -14540,10 +14113,8 @@ part.by.hash.named/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  re
 part.by.hash.named/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.hash.named/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text +  PARTITION h1 COMMENT = 'second' ENGINE = InnoDB) */
 part.by.hash.named/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (A)
-part.by.hash.named/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.hash.named/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.hash.named/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text +  PARTITION h1 ENGINE = InnoDB COMMENT = 'second') */
-part.by.hash.named/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.hash.named/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.hash.named/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION h1 COMMENT = 'second' ENGINE = MEMORY) */
 part.by.hash.named/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION h0 ENGINE = MEMORY
 part.by.hash.named/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (a)
@@ -14623,7 +14194,7 @@ part.by.hash.nocount/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  C
 part.by.hash.nocount/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (A) */
 part.by.hash.nocount/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`) */
 part.by.hash.nocount/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`) */
-part.by.hash.nocount/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.hash.nocount/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.hash.nocount/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + PARTITIONS 1 */
 part.by.hash.nocount/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (a) */
 part.by.hash.nocount/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (`a`)
@@ -14695,9 +14266,7 @@ part.by.hash/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk
 part.by.hash/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + PARTITIONS 3 */
 part.by.hash/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.hash/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (A)
-part.by.hash/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.hash/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.hash/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.hash/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.hash/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (a)
 part.by.hash/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.hash/kind:rel.t_pk=mixed-case	5.7.16-5.7.44/lctn0,lctn2	mysql	~ show create table  rel.T_Mixed  text + /*!50100 PARTITION BY HASH (a)
@@ -15002,9 +14571,7 @@ part.by.list.null/case:rel.t_plain	5.7.16-5.7.44/lctn1	omni	~ show create table 
 part.by.list.null/case:rel.t_plain	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text + /*!50100 PARTITION BY LIST (`b`)
 part.by.list.null/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_plain  CREATE_OPTIONS = partitioned
 part.by.list.null/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_plain  text + /*!50100 PARTITION BY LIST (B)
-part.by.list.null/case:rel.t_plain.b	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_plain  text + /*!50100 PARTITION BY LIST (`b`)
-part.by.list.null/case:rel.t_plain.b	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_plain  text + /*!50100 PARTITION BY LIST (`b`)
-part.by.list.null/case:rel.t_plain.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text + /*!50100 PARTITION BY LIST (`B`)
+part.by.list.null/case:rel.t_plain.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text + /*!50100 PARTITION BY LIST (`b`)
 part.by.list.null/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES IN (NULL) ENGINE = MEMORY) */
 part.by.list.null/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES IN (10,20) ENGINE = MEMORY
 part.by.list.null/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY LIST (b)
@@ -15059,9 +14626,7 @@ part.by.list/case:rel.t_pk	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_p
 part.by.list/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
 part.by.list/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.list/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (A)
-part.by.list/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
-part.by.list/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
-part.by.list/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`A`)
+part.by.list/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
 part.by.list/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES IN (2,3) ENGINE = MEMORY) */
 part.by.list/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES IN (1) ENGINE = MEMORY
 part.by.list/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY LIST (a)
@@ -15126,10 +14691,8 @@ part.by.options/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t
 part.by.options/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.options/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + (PARTITION h0 MAX_ROWS = 10 MIN_ROWS = 1 COMMENT = 'first' ENGINE = InnoDB
 part.by.options/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (A)
-part.by.options/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.options/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.options/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + (PARTITION h0 ENGINE = InnoDB COMMENT = 'first'
-part.by.options/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.options/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.options/kind:rel.t_pk=mixed-case	5.7.16-9.7.4/lctn0,lctn2	mysql	~ show create table  rel.T_Mixed  text + (PARTITION h0 MAX_ROWS = 10 MIN_ROWS = 1 COMMENT = 'first' ENGINE = InnoDB
 part.by.options/kind:rel.t_pk=mixed-case	5.7.16-5.7.44/lctn0,lctn2	mysql	~ show create table  rel.T_Mixed  text + /*!50100 PARTITION BY HASH (a)
 part.by.options/kind:rel.t_pk=mixed-case	5.7.16-9.7.4/lctn1	mysql	~ show create table  rel.t_mixed  text + (PARTITION h0 MAX_ROWS = 10 MIN_ROWS = 1 COMMENT = 'first' ENGINE = InnoDB
@@ -15253,10 +14816,8 @@ part.by.range.expr/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  re
 part.by.range.expr/case:rel.t_pk	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE ((`a` * 2))
 part.by.range.expr/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE ((`a` * 2))
 part.by.range.expr/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
-part.by.range.expr/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE ((`a` * 2))
-part.by.range.expr/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE ((`a` * 2))
 part.by.range.expr/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (A * 2)
-part.by.range.expr/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE ((`A` * 2))
+part.by.range.expr/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE ((`a` * 2))
 part.by.range.expr/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES LESS THAN (100) ENGINE = MEMORY) */
 part.by.range.expr/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES LESS THAN (3) ENGINE = MEMORY
 part.by.range.expr/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY RANGE (a * 2)
@@ -15321,10 +14882,8 @@ part.by.range.subpart.keys/case:rel.t_empty	5.7.16-9.7.4/lctn1,lctn2	omni	~ show
 part.by.range.subpart.keys/case:rel.t_empty	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_empty  text + SUBPARTITIONS 2
 part.by.range.subpart.keys/case:rel.t_empty	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_empty  CREATE_OPTIONS = partitioned
 part.by.range.subpart.keys/case:rel.t_empty.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text + /*!50100 PARTITION BY RANGE (A)
-part.by.range.subpart.keys/case:rel.t_empty.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_empty  text + /*!50100 PARTITION BY RANGE (`a`)
-part.by.range.subpart.keys/case:rel.t_empty.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_empty  text + /*!50100 PARTITION BY RANGE (`a`)
 part.by.range.subpart.keys/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text + SUBPARTITION BY KEY (A,b)
-part.by.range.subpart.keys/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text + /*!50100 PARTITION BY RANGE (`A`)
+part.by.range.subpart.keys/case:rel.t_empty.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text + /*!50100 PARTITION BY RANGE (`a`)
 part.by.range.subpart.keys/case:rel.t_empty.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_empty  text + SUBPARTITION BY KEY (`A`,`b`)
 part.by.range.subpart.keys/case:rel.t_empty.b	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text + /*!50100 PARTITION BY RANGE (a)
 part.by.range.subpart.keys/case:rel.t_empty.b	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_empty  text + SUBPARTITION BY KEY (a,B)
@@ -15398,9 +14957,7 @@ part.by.range/case:rel.t_pk	5.7.16-5.7.44/lctn1	omni	~ show create table  rel.t_
 part.by.range/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
 part.by.range/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.range/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (A)
-part.by.range/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
-part.by.range/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
-part.by.range/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`A`)
+part.by.range/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
 part.by.range/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = MEMORY) */
 part.by.range/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES LESS THAN (2) ENGINE = MEMORY
 part.by.range/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY RANGE (a)
@@ -15474,10 +15031,8 @@ part.by.sub.key/case:rel.t_pk	5.7.16-9.7.4/lctn1,lctn2	omni	~ show create table 
 part.by.sub.key/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITIONS 2
 part.by.sub.key/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.sub.key/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (A)
-part.by.sub.key/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
-part.by.sub.key/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
 part.by.sub.key/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY KEY (A)
-part.by.sub.key/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`A`)
+part.by.sub.key/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY LIST (`a`)
 part.by.sub.key/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITION BY KEY (`A`)
 part.by.sub.key/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES IN (2) ENGINE = MEMORY) */
 part.by.sub.key/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES IN (1) ENGINE = MEMORY
@@ -15575,14 +15130,10 @@ part.by.sub.named/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel
 part.by.sub.named/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.sub.named/case:rel.t_pk.a	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text +   SUBPARTITION `s3` ENGINE = InnoDB)) */
 part.by.sub.named/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (A)
-part.by.sub.named/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
-part.by.sub.named/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
 part.by.sub.named/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (A)
-part.by.sub.named/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`a`)
-part.by.sub.named/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`a`)
 part.by.sub.named/case:rel.t_pk.a	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text +   SUBPARTITION s3 ENGINE = InnoDB)) */
-part.by.sub.named/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`A`)
-part.by.sub.named/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`A`)
+part.by.sub.named/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
+part.by.sub.named/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`a`)
 part.by.sub.named/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +   SUBPARTITION s1 ENGINE = MEMORY)
 part.by.sub.named/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +   SUBPARTITION s3 ENGINE = MEMORY)) */
 part.by.sub.named/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  (SUBPARTITION s0 ENGINE = MEMORY
@@ -15685,13 +15236,9 @@ part.by.sub/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk 
 part.by.sub/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITIONS 2
 part.by.sub/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.sub/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (A)
-part.by.sub/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
-part.by.sub/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
 part.by.sub/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (A)
-part.by.sub/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`a`)
-part.by.sub/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`a`)
-part.by.sub/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`A`)
-part.by.sub/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`A`)
+part.by.sub/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
+part.by.sub/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + SUBPARTITION BY HASH (`a`)
 part.by.sub/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = MEMORY) */
 part.by.sub/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES LESS THAN (2) ENGINE = MEMORY
 part.by.sub/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY RANGE (a)
@@ -15787,12 +15334,10 @@ part.by.tablespace/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ parti
 part.by.tablespace/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text +  PARTITION h1 TABLESPACE = `innodb_file_per_table` ENGINE = InnoDB) */
 part.by.tablespace/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text +  PARTITION h1 TABLESPACE = `innodb_file_per_table` ENGINE = InnoDB) */
 part.by.tablespace/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (A)
-part.by.tablespace/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.tablespace/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.tablespace/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ partitions  rel.t_pk.h0  TABLESPACE_NAME = ∅
 part.by.tablespace/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	omni	~ show create table  rel.t_pk  text +  PARTITION h1 ENGINE = InnoDB) */
 part.by.tablespace/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	omni	~ show create table  rel.t_pk  text +  PARTITION h1 ENGINE = InnoDB) */
-part.by.tablespace/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.tablespace/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.tablespace/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ partitions  rel.t_memory.h0  TABLESPACE_NAME = innodb_file_per_table
 part.by.tablespace/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION h1 ENGINE = MEMORY) */
 part.by.tablespace/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION h0 TABLESPACE = `innodb_file_per_table` ENGINE = MEMORY
@@ -15893,9 +15438,7 @@ part.by.withcolumn/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  re
 part.by.withcolumn/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table  rel.t_pk  text + PARTITIONS 2 */
 part.by.withcolumn/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.by.withcolumn/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (A)
-part.by.withcolumn/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.withcolumn/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
-part.by.withcolumn/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`A`)
+part.by.withcolumn/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.withcolumn/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (a)
 part.by.withcolumn/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY HASH (`a`)
 part.by.withcolumn/kind:rel.t_pk=mixed-case	5.7.16-5.7.44/lctn0,lctn2	mysql	~ show create table  rel.T_Mixed  text + /*!50100 PARTITION BY HASH (a)
@@ -16127,10 +15670,8 @@ part.option.nodegroup/case:rel.t_pk	5.7.16-9.7.4/lctn2	omni	~ show create table 
 part.option.nodegroup/case:rel.t_pk	8.0.46-9.7.4/lctn2	omni	~ tables  rel.t_pk  CREATE_OPTIONS = partitioned
 part.option.nodegroup/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + (PARTITION p0 VALUES LESS THAN (2) NODEGROUP = 0 ENGINE = InnoDB
 part.option.nodegroup/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (A)
-part.option.nodegroup/case:rel.t_pk.a	8.0.11-9.7.4/lctn0	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
-part.option.nodegroup/case:rel.t_pk.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
 part.option.nodegroup/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + (PARTITION p0 VALUES LESS THAN (2) ENGINE = InnoDB
-part.option.nodegroup/case:rel.t_pk.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`A`)
+part.option.nodegroup/case:rel.t_pk.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_pk  text + /*!50100 PARTITION BY RANGE (`a`)
 part.option.nodegroup/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text +  PARTITION p1 VALUES LESS THAN MAXVALUE ENGINE = MEMORY) */
 part.option.nodegroup/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + (PARTITION p0 VALUES LESS THAN (2) NODEGROUP = 0 ENGINE = MEMORY
 part.option.nodegroup/kind:rel.t_pk=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ show create table  rel.t_memory  text + /*!50100 PARTITION BY RANGE (a)

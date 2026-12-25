@@ -111,6 +111,32 @@ type PartitionInfo struct {
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string
+	// shownExpr and shownSubExpr are Expr and SubExpr with each column named
+	// as the table names it, which is how SHOW CREATE TABLE writes them;
+	// Expr and SubExpr keep the statement's names, which is how
+	// information_schema.PARTITIONS shows them. PARTITION BY HASH (A + B) on
+	// `a INT, b INT` shows HASH ((`a` + `b`)) and a PARTITION_EXPRESSION of
+	// (`A` + `B`) on mysql:8.0.46. A column list (KEY, COLUMNS) keeps the
+	// statement's names in both. Empty where the partitioning was not built
+	// from a statement, which shows Expr and SubExpr.
+	shownExpr, shownSubExpr string
+}
+
+// shownPartitionExpr is the partitioning expression SHOW CREATE TABLE writes.
+func (pi *PartitionInfo) shownPartitionExpr() string {
+	if pi.shownExpr != "" {
+		return pi.shownExpr
+	}
+	return pi.Expr
+}
+
+// shownSubpartitionExpr is the subpartitioning expression SHOW CREATE TABLE
+// writes.
+func (pi *PartitionInfo) shownSubpartitionExpr() string {
+	if pi.shownSubExpr != "" {
+		return pi.shownSubExpr
+	}
+	return pi.SubExpr
 }
 
 // PartitionDefInfo holds a single partition definition.

@@ -1694,7 +1694,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		return nil
 	}
 
-	cols := extractColumnNames(con)
+	cols := tbl.storedColumnNames(extractColumnNames(con))
 
 	switch con.Type {
 	case nodes.ConstrPrimaryKey:
@@ -1721,7 +1721,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if err := validatePrimaryKeyColumns(tbl, cols); err != nil {
 			return err
 		}
-		idxCols := buildIndexColumns(con)
+		idxCols := buildIndexColumns(tbl, con)
 		if err := validateUniqueOrPrimaryNotSpatial(tbl, idxCols, resolveConstraintIndexType(con)); err != nil {
 			return err
 		}
@@ -1766,7 +1766,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if err := validateNoColumnFunctionalParts(con.IndexColumns); err != nil {
 			return err
 		}
-		idxCols := buildIndexColumns(con)
+		idxCols := buildIndexColumns(tbl, con)
 		idxName := con.Name
 		if idxName == "" {
 			idxName = defaultIndexName(tbl, cols, idxCols)
@@ -1821,7 +1821,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if err := validateKeyColumnsExist(tbl, leaves, con); err != nil {
 			return err
 		}
-		fkIdxCols := buildIndexColumns(con)
+		fkIdxCols := buildIndexColumns(tbl, con)
 		if err := c.validateIndexColumns(tbl, fkIdxCols, false, false, false); err != nil {
 			return err
 		}
@@ -1859,7 +1859,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			Columns:     cols,
 			RefDatabase: refDBName,
 			RefTable:    refTable,
-			RefColumns:  con.RefColumns,
+			RefColumns:  c.fkParentColumnNames(tbl.Database, tbl, refDBName, refTable, con.RefColumns),
 			OnDelete:    refActionToString(con.OnDelete),
 			OnUpdate:    refActionToString(con.OnUpdate),
 		}
@@ -1903,7 +1903,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if err := validateNoColumnFunctionalParts(con.IndexColumns); err != nil {
 			return err
 		}
-		idxCols := buildIndexColumns(con)
+		idxCols := buildIndexColumns(tbl, con)
 		idxName := con.Name
 		if idxName == "" {
 			idxName = defaultIndexName(tbl, cols, idxCols)
@@ -1968,7 +1968,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if willBePartitioned {
 			return errTableCantHandleFt()
 		}
-		idxCols := buildIndexColumns(con)
+		idxCols := buildIndexColumns(tbl, con)
 		if err := c.validateIndexColumns(tbl, idxCols, true, false, false); err != nil {
 			return err
 		}
@@ -2004,7 +2004,7 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		if err := validateKeyColumnsExist(tbl, leaves, con); err != nil {
 			return err
 		}
-		idxCols := buildIndexColumns(con)
+		idxCols := buildIndexColumns(tbl, con)
 		if err := c.validateIndexColumns(tbl, idxCols, false, true, false); err != nil {
 			return err
 		}

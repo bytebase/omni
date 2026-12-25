@@ -452,7 +452,7 @@ func showIndex(idx *Index) string {
 
 	cols := make([]string, 0, len(idx.Columns))
 	for _, ic := range idx.Columns {
-		cols = append(cols, showIndexColumn(ic))
+		cols = append(cols, showIndexColumn(idx.Table, ic))
 	}
 	b.WriteString(strings.Join(cols, ","))
 	b.WriteString(")")
@@ -487,10 +487,10 @@ func showIndex(idx *Index) string {
 	return b.String()
 }
 
-func showIndexColumn(ic *IndexColumn) string {
+func showIndexColumn(tbl *Table, ic *IndexColumn) string {
 	var b strings.Builder
 	if ic.Expr != "" {
-		b.WriteString(fmt.Sprintf("(%s)", ic.Expr))
+		b.WriteString(fmt.Sprintf("(%s)", shownKeyPartExpr(tbl, ic)))
 	} else {
 		b.WriteString(fmt.Sprintf("`%s`", ic.Name))
 		if ic.Length > 0 {
@@ -723,6 +723,19 @@ func isEnumSetType(dt string) bool {
 	return false
 }
 
+// shownKeyPartExpr is a functional key part as SHOW CREATE TABLE writes it,
+// each column named as tbl names it (resolveColumnRefs); ic.Expr keeps the
+// statement's names, as information_schema.STATISTICS does.
+func shownKeyPartExpr(tbl *Table, ic *IndexColumn) string {
+	if ic.ExprNode == nil {
+		return ic.Expr
+	}
+	if resolved, changed := resolveColumnRefs(tbl, ic.ExprNode); changed {
+		return nodeToSQL(resolved)
+	}
+	return ic.Expr
+}
+
 // isExpressionIndex returns true if any column in the index is an expression.
 func isExpressionIndex(idx *Index) bool {
 	for _, ic := range idx.Columns {
@@ -759,16 +772,16 @@ func showPartitioning(pi *PartitionInfo) string {
 	}
 	switch pi.Type {
 	case "RANGE":
-		b.WriteString(fmt.Sprintf("RANGE (%s)", pi.Expr))
+		b.WriteString(fmt.Sprintf("RANGE (%s)", pi.shownPartitionExpr()))
 	case "RANGE COLUMNS":
 		// MySQL uses double space before COLUMNS and no backticks on column names.
 		b.WriteString(fmt.Sprintf("RANGE  COLUMNS(%s)", formatPartitionColumnsPlain(pi.Columns)))
 	case "LIST":
-		b.WriteString(fmt.Sprintf("LIST (%s)", pi.Expr))
+		b.WriteString(fmt.Sprintf("LIST (%s)", pi.shownPartitionExpr()))
 	case "LIST COLUMNS":
 		b.WriteString(fmt.Sprintf("LIST  COLUMNS(%s)", formatPartitionColumnsPlain(pi.Columns)))
 	case "HASH":
-		b.WriteString(fmt.Sprintf("HASH (%s)", pi.Expr))
+		b.WriteString(fmt.Sprintf("HASH (%s)", pi.shownPartitionExpr()))
 	case "KEY":
 		// MySQL does not backtick-quote KEY column names.
 		if pi.Algorithm > 0 {
@@ -787,7 +800,7 @@ func showPartitioning(pi *PartitionInfo) string {
 		}
 		switch pi.SubType {
 		case "HASH":
-			b.WriteString(fmt.Sprintf("HASH (%s)", pi.SubExpr))
+			b.WriteString(fmt.Sprintf("HASH (%s)", pi.shownSubpartitionExpr()))
 		case "KEY":
 			if pi.SubAlgo > 0 {
 				b.WriteString(fmt.Sprintf("KEY ALGORITHM = %d (%s)", pi.SubAlgo, formatPartitionColumns(pi.SubColumns)))
