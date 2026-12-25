@@ -425,6 +425,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// pgddl never has dropped columns (columns are physically removed), so no
 			// attisdropped check is needed here — already correct by construction.
 			for _, pcol := range parent.Columns {
+				// The parent's default is its pg_attrdef row, which an
+				// identity column has none of: the sequence it draws on is
+				// not the child's default.
+				// pg: src/backend/commands/tablecmds.c — MergeAttributes (attribute->atthasdef)
+				parentDefault := columnAttrDefault(pcol)
 				if existIdx, exists := childColMap[pcol.Name]; exists {
 					existCD := &colDefs[existIdx]
 					// A partition's column list gives its parent's columns
@@ -548,12 +553,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					// parents' defaults that differ conflict, unless the child
 					// gives its own; that is checked below.
 					// pg: src/backend/commands/tablecmds.c:2912 (REL_18_7) — MergeAttributes
-					if existCD.Default == "" && pcol.Default != "" {
-						existCD.Default = pcol.Default
+					if existCD.Default == "" && parentDefault != "" {
+						existCD.Default = parentDefault
 					}
 					if inh := inhDefault[pcol.Name]; inh == "" {
-						inhDefault[pcol.Name] = pcol.Default
-					} else if pcol.Default != "" && pcol.Default != inh {
+						inhDefault[pcol.Name] = parentDefault
+					} else if parentDefault != "" && parentDefault != inh {
 						if conflictDefaults == nil {
 							conflictDefaults = make(map[string]bool)
 						}
@@ -581,7 +586,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						InheritedNNName: inheritedNNName,
 						NotNullLocal:    false,
 						NotNullInhCount: nnInh,
-						Default:         pcol.Default,
+						Default:         parentDefault,
 						IsLocal:         false,
 						InhCount:        1,
 						// pg: src/backend/commands/tablecmds.c — MergeAttributes
@@ -605,7 +610,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					if isPartition && c.release.partitionedIdentity {
 						newCD.Identity = pcol.Identity
 					}
-					inhDefault[pcol.Name] = pcol.Default
+					inhDefault[pcol.Name] = parentDefault
 					inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
 					inhGenerationFrom[pcol.Name] = generationSource(parent, pcol)
 					newCD.generationFrom = inhGenerationFrom[pcol.Name]
@@ -1984,6 +1989,16 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 	return nil
 }
 
+// columnAttrDefault is col's default as pg_attrdef holds it: none for an
+// identity column, whose Default is the nextval of its sequence, which
+// pg_attrdef does not hold.
+func columnAttrDefault(col *Column) string {
+	if col.Identity != 0 {
+		return ""
+	}
+	return col.Default
+}
+
 // createdValid is a table constraint of CREATE TABLE as parse analysis
 // leaves it: a new table holds no rows, so its foreign keys, and the CHECK
 // constraints of a table that is not foreign, are valid, whatever NOT VALID
@@ -2397,8 +2412,10 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause, foreign b
 			UserCollationOID: col.UserCollationOID,
 		}
 
-		// Copy defaults if INCLUDING DEFAULTS or INCLUDING ALL.
-		if opts&tableLikeDefaults != 0 && col.HasDefault && col.Generated == 0 {
+		// Copy defaults if INCLUDING DEFAULTS or INCLUDING ALL: the
+		// column's pg_attrdef row, which an identity column has none of.
+		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (attribute->atthasdef)
+		if opts&tableLikeDefaults != 0 && col.HasDefault && col.Generated == 0 && col.Identity == 0 {
 			cd.Default = col.Default
 			cd.likeExpr = true
 		}
