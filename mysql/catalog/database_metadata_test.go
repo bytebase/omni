@@ -1955,6 +1955,64 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 	require.Equal(t, want, got)
 }
 
+// TestDatabaseMetadataViewCollationAcrossRelations pins, as mysql:8.0.46
+// reports them: a view read by its database's name is that database's view;
+// a view's numeric column has no collation, and carries none into a
+// comparison; and in a UNION a table's column, implicit, outweighs a
+// coercible literal.
+func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE DATABASE a;
+		CREATE DATABASE b;
+		CREATE VIEW a.v AS SELECT 'x' COLLATE utf8mb4_bin AS c;
+		CREATE VIEW b.v AS SELECT 'x' COLLATE utf8mb4_general_ci AS c;
+		USE a;
+		CREATE VIEW w1 AS SELECT c FROM b.v WHERE b.v.c = 'x' COLLATE utf8mb4_general_ci;
+		CREATE VIEW w1c AS SELECT CONCAT(c, 'y') AS k FROM b.v;
+		CREATE VIEW n1 AS SELECT LENGTH('x' COLLATE utf8mb4_bin) AS n;
+		CREATE VIEW n2 AS SELECT n FROM n1 WHERE n = '1' COLLATE utf8mb4_general_ci;
+		CREATE TABLE t (c VARCHAR(5));
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW u1 AS SELECT 'x' AS c UNION SELECT c FROM t;
+		CREATE VIEW u2 AS SELECT c FROM t UNION SELECT 'x';
+		CREATE VIEW u3 AS SELECT 'x' AS c UNION SELECT 'y';
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	results, err = c.Exec("CREATE VIEW w1b AS SELECT c FROM b.v WHERE c = 'x' COLLATE utf8mb4_bin", nil)
+	require.NoError(t, err)
+	assertError(t, results[0].Error, 1267)
+
+	want := map[string]string{
+		"t.c":   "utf8mb4 utf8mb4_0900_ai_ci",
+		"v.c":   "utf8mb4 utf8mb4_bin",
+		"w1c.k": "utf8mb4 utf8mb4_general_ci",
+		"n1.n":  " ",
+		"n2.n":  " ",
+		"u1.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"u2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"u3.c":  "utf8mb4 utf8mb4_general_ci",
+	}
+	got := map[string]string{}
+	schema := c.DatabaseMetadata("a").GetSchemas()[0]
+	for _, tbl := range schema.GetTables() {
+		for _, col := range tbl.GetColumns() {
+			got[tbl.Name+"."+col.Name] = col.CharacterSet + " " + col.Collation
+		}
+	}
+	for _, v := range schema.GetViews() {
+		for _, col := range v.GetColumns() {
+			if name := v.Name + "." + col.Name; want[name] != "" {
+				got[name] = col.CharacterSet + " " + col.Collation
+			}
+		}
+	}
+	require.Equal(t, want, got)
+}
+
 // TestDatabaseMetadataQuotesPartitionColumns pins a KEY or COLUMNS
 // partitioning's column list as mysql:8.0.46's information_schema.PARTITIONS reports
 // it, each name quoted, and that it reloads and renders as one column named a,b.

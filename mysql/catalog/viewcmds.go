@@ -71,7 +71,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 			return err
 		}
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames(), c.literalCollation())
+	columnMetadata, err := inferViewColumnMetadata(c, stmt.Select, viewCols, db, analyzedQuery)
 	if err != nil {
 		return err
 	}
@@ -971,7 +971,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	if err := checkDuplicateViewColumns(viewCols); err != nil {
 		return err
 	}
-	columnMetadata, err := inferViewColumnMetadata(stmt.Select, viewCols, db, c.queryNames(), c.literalCollation())
+	columnMetadata, err := inferViewColumnMetadata(c, stmt.Select, viewCols, db, analyzedQuery)
 	if err != nil {
 		return err
 	}
@@ -1029,8 +1029,10 @@ func (r viewRelationInfo) columnCollation(name string) viewCollationInfo {
 // viewRelations is the base tables and views a view's select list reads, by
 // the name the query gives each, compared as the query compares them.
 type viewRelations struct {
-	names  queryNames
-	byName map[string]viewRelationInfo
+	// catalog holds the databases a qualified name reads its relation from.
+	catalog *Catalog
+	names   queryNames
+	byName  map[string]viewRelationInfo
 	// literal is the collation of a string literal written without a
 	// character set introducer.
 	literal viewCollationInfo
@@ -1057,10 +1059,10 @@ type viewCollationInfo struct {
 	valid      bool
 }
 
-// inferViewColumnMetadata infers a view body's column nullability and
-// collations. literal is the collation a string literal without a character
-// set introducer takes: the session's collation_connection.
-func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Database, names queryNames, literal viewCollationInfo) ([]ViewColumn, error) {
+// inferViewColumnMetadata infers the nullability and collations of the
+// columns of a view body that db holds, in c's session. analyzed is the body
+// analyzed, or nil: a column it types as a number or a time has no collation.
+func inferViewColumnMetadata(c *Catalog, sel *nodes.SelectStmt, columns []string, db *Database, analyzed *Query) ([]ViewColumn, error) {
 	cols := make([]ViewColumn, len(columns))
 	for i, name := range columns {
 		cols[i].Name = name
@@ -1068,7 +1070,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 	if sel == nil {
 		return cols, nil
 	}
-	relations := viewRelations{names: names, byName: map[string]viewRelationInfo{}, literal: literal}
+	relations := viewRelations{catalog: c, names: c.queryNames(), byName: map[string]viewRelationInfo{}, literal: c.literalCollation()}
 	for _, from := range sel.From {
 		collectViewRelations(from, db, false, relations)
 	}
@@ -1083,7 +1085,7 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 		cols[i].Nullable = inferViewExprNullable(rt.Val, relations)
 		if ci, err := inferViewExprCollation(rt.Val, relations); err != nil {
 			return nil, err
-		} else if ci.valid {
+		} else if ci.valid && !isNonStringViewColumn(c, db, analyzed, i) {
 			cols[i].Charset = ci.charset
 			cols[i].Collation = ci.collation
 			cols[i].exprCollation = ci
@@ -1098,6 +1100,9 @@ func inferViewColumnMetadata(sel *nodes.SelectStmt, columns []string, db *Databa
 func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out viewRelations) {
 	switch n := te.(type) {
 	case *nodes.TableRef:
+		if n.Schema != "" {
+			db = out.catalog.GetDatabase(n.Schema)
+		}
 		if db == nil {
 			return
 		}
@@ -1429,6 +1434,25 @@ func inferViewColumnRefCollation(cr *nodes.ColumnRef, relations viewRelations) v
 		out = ci
 	}
 	return out
+}
+
+// isNonStringViewColumn reports whether the analyzed view body types its i-th
+// column as a number or a time, which has no collation whatever its operands
+// have: mysql:8.0.46 reports none for LENGTH('x' COLLATE utf8mb4_bin), and a
+// view over it compares the column as a number.
+func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) bool {
+	if analyzed == nil {
+		return false
+	}
+	meta, ok := resolveQueryTargetMeta(c, db, analyzed, i, true)
+	if !ok {
+		return false
+	}
+	switch parseSetOpColType(meta.colType).cat {
+	case "int", "float", "double", "decimal", "date", "time", "datetime", "timestamp", "year", "bit":
+		return true
+	}
+	return false
 }
 
 // literalCollation is the collation a string literal without a character set

@@ -320,6 +320,9 @@ type viewTargetMeta struct {
 	nullable  bool
 	charset   string
 	collation string
+	// coercible is a collation a string literal gave the column, which a
+	// set operation's other side outweighs when a column gave it its own.
+	coercible bool
 	expr      AnalyzedExpr
 }
 
@@ -371,6 +374,7 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 			} else if lit != nil && lit.IsString && lit.collation.valid && isStringColumnType(meta.colType) {
 				meta.charset = lit.collation.charset
 				meta.collation = lit.collation.collation
+				meta.coercible = true
 			} else if isStringColumnType(meta.colType) && db != nil && db.Charset != "" {
 				meta.charset = db.Charset
 				meta.collation = db.Collation
@@ -403,13 +407,24 @@ func resolveQueryTargetMeta(c *Catalog, db *Database, q *Query, idx int, widenOp
 	}
 	var cs, cl string
 	if isStringColumnType(combinedType) {
-		cs, cl = combineSetOpCollation(db, leftMeta.charset, leftMeta.collation, rightMeta.charset, rightMeta.collation)
+		switch {
+		// A literal's collation is coercible: a column's, implicit, wins over
+		// it, as mysql:8.0.46 types `SELECT 'x' UNION SELECT c FROM t` with
+		// t.c's collation under any collation_connection.
+		case leftMeta.coercible && !rightMeta.coercible && rightMeta.charset != "":
+			cs, cl = rightMeta.charset, rightMeta.collation
+		case rightMeta.coercible && !leftMeta.coercible && leftMeta.charset != "":
+			cs, cl = leftMeta.charset, leftMeta.collation
+		default:
+			cs, cl = combineSetOpCollation(db, leftMeta.charset, leftMeta.collation, rightMeta.charset, rightMeta.collation)
+		}
 	}
 	return viewTargetMeta{
 		colType:   combinedType,
 		nullable:  nullable,
 		charset:   cs,
 		collation: cl,
+		coercible: leftMeta.coercible && rightMeta.coercible,
 	}, true
 }
 
