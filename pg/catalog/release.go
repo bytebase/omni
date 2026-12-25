@@ -1010,6 +1010,13 @@ type release struct {
 	// changes postgres_fdw_get_connections.
 	extensionScripts map[string]string
 
+	// extensionControls are the control files and script directories of
+	// the extensions the release's source tree builds
+	// (extension_controls.tsv), which CREATE and ALTER EXTENSION read for
+	// the default version, a fixed schema and the versions installation
+	// and update scripts reach.
+	extensionControls map[string]*extensionControl
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -1177,6 +1184,7 @@ func newRelease(v Version) release {
 			}
 		}
 	}
+	r.extensionControls = extensionControls()[v]
 	switch {
 	case v < PG14:
 		r.extensionScripts = extensionScripts13

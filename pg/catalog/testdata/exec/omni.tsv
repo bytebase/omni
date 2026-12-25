@@ -263,9 +263,9 @@ aext.update.control_path_relative	18	42602	42602
 aext.update.current	12-18	ok	ok
 aext.update.default	12-18	ok	ok
 aext.update.default/missing:hstore	12-18	42704	42704
-aext.update.downgrade	12-18	22023	ok
+aext.update.downgrade	12-18	22023	22023
 aext.update.nested	12-18	0A000	ok
-aext.update.no_path	12-18	22023	ok
+aext.update.no_path	12-18	22023	22023
 aext.update.search_path_user	12-13	42883	ok
 aext.update.search_path_user	14-18	42939	42939
 aext.update.substitution_comment	16-18	22P02	ok
@@ -7437,7 +7437,7 @@ cext.create.control_path_elsewhere	18	0A000	ok
 cext.create.control_path_relative	18	42602	42602
 cext.create.default_schema	12-18	ok	ok
 cext.create.exists	12-18	42710	42710
-cext.create.fixed_schema	12-18	0A000	ok
+cext.create.fixed_schema	12-18	0A000	0A000
 cext.create.from_no_path	12	22023	ok
 cext.create.from_no_path	13-18	0A000	0A000
 cext.create.from_same	12	22023	22023
@@ -7463,7 +7463,7 @@ cext.create.update_path	12-18	ok	ok
 cext.create.version_dash	12-18	22023	22023
 cext.create.version_double_dash	12-18	22023	22023
 cext.create.version_empty	12-18	22023	22023
-cext.create.version_missing	12-18	22023	ok
+cext.create.version_missing	12-18	22023	22023
 cext.create.version_separator	12-18	22023	22023
 cext.create.with_version	12-18	ok	ok
 cext.create/clauses_on	12-18	ok	ok
