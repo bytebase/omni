@@ -871,6 +871,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			UserCollationOID: colUserCollOIDs[i],
 			ForeignOptions:   slices.Clone(cd.ForeignOptions),
 		}
+		// An inherited column is its parent's, made from the type's OID,
+		// which writes no array bounds, even where the statement declares it
+		// too: MergeAttributes keeps the inherited definition.
+		// pg: src/backend/commands/tablecmds.c — MergeAttributes, BuildDescForRelation
+		if cd.InhCount == 0 {
+			columns[i].Ndims = cd.Ndims
+		}
 	}
 
 	// DefineRelation picks the access method after MergeAttributes and
@@ -2019,6 +2026,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 			TypeMod: typmod,
 			IsArray: isArray,
 		}
+		result.Ndims = typeNameNdims(cd.TypeName)
 	}
 
 	// Handle explicit COLLATE, STORAGE, and COMPRESSION clauses.
