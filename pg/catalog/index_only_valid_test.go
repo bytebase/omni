@@ -1,51 +1,96 @@
 package catalog
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/pg/internal/testcontainer"
 )
 
-// TestIndexOnOnlyValidity: CREATE INDEX ON ONLY a partitioned table that has
-// partitions makes an invalid index (DefineIndex's INDEX_CREATE_INVALID),
-// one on a table with none a valid one, and ALTER INDEX ATTACH PARTITION
-// makes it valid once each partition has a valid index attached, and then
-// the index it is attached to in turn (validatePartitionedIndex), as
-// tablecmds.c does on 12 and 18. The DDL corpus records indisvalid false
-// for ix.create_index.partitioned_only on 12 to 18.
+// TestIndexOnOnlyValidity holds to each pinned server of 12 and 18 the
+// validity of indexes made ON ONLY a partitioned table: an index on a table
+// with partitions is made invalid (DefineIndex's INDEX_CREATE_INVALID), one
+// on a table with none valid, and ALTER INDEX ATTACH PARTITION makes it
+// valid once each partition has a valid index attached, and then the index
+// it is attached to in turn (validatePartitionedIndex). After the setup and
+// after each step, the server's indisvalid of every index is compared with
+// the catalog's. The steps run in a transaction rolled back after.
 func TestIndexOnOnlyValidity(t *testing.T) {
-	const setup = `CREATE TABLE p (a int, k int) PARTITION BY LIST (k);
-CREATE TABLE p1 PARTITION OF p FOR VALUES IN (1);
-CREATE TABLE p2 PARTITION OF p FOR VALUES IN (2) PARTITION BY LIST (a);
-CREATE TABLE p2a PARTITION OF p2 FOR VALUES IN (1);
-CREATE TABLE e (a int, k int) PARTITION BY LIST (k);
-CREATE INDEX ie ON ONLY e (a); CREATE INDEX ip ON ONLY p (a); CREATE INDEX ip1 ON p1 (a);
-CREATE INDEX ip2 ON ONLY p2 (a); CREATE INDEX ip2a ON p2a (a);`
-	steps := []struct{ sql, want string }{
-		{"", "ie=true ip=false ip1=true ip2=false ip2a=true"},
-		{"ALTER INDEX ip ATTACH PARTITION ip1", "ie=true ip=false ip1=true ip2=false ip2a=true"},
-		{"ALTER INDEX ip ATTACH PARTITION ip2", "ie=true ip=false ip1=true ip2=false ip2a=true"},
-		{"ALTER INDEX ip2 ATTACH PARTITION ip2a", "ie=true ip=true ip1=true ip2=true ip2a=true"},
+	setup := []string{
+		`CREATE SCHEMA iov`,
+		`CREATE TABLE iov.p (a int, k int) PARTITION BY LIST (k)`,
+		`CREATE TABLE iov.p1 PARTITION OF iov.p FOR VALUES IN (1)`,
+		`CREATE TABLE iov.p2 PARTITION OF iov.p FOR VALUES IN (2) PARTITION BY LIST (a)`,
+		`CREATE TABLE iov.p2a PARTITION OF iov.p2 FOR VALUES IN (1)`,
+		`CREATE TABLE iov.e (a int, k int) PARTITION BY LIST (k)`,
+		`CREATE INDEX ie ON ONLY iov.e (a)`,
+		`CREATE INDEX ip ON ONLY iov.p (a)`,
+		`CREATE INDEX ip1 ON iov.p1 (a)`,
+		`CREATE INDEX ip2 ON ONLY iov.p2 (a)`,
+		`CREATE INDEX ip2a ON iov.p2a (a)`,
 	}
-	for _, v := range []Version{PG12, PG18} {
-		t.Run(fmt.Sprint(v), func(t *testing.T) {
-			c := NewWithVersion(v)
-			execSQL(t, c, setup)
+	steps := []string{
+		"",
+		`ALTER INDEX iov.ip ATTACH PARTITION iov.ip1`,
+		`ALTER INDEX iov.ip ATTACH PARTITION iov.ip2`,
+		`ALTER INDEX iov.ip2 ATTACH PARTITION iov.ip2a`,
+		`CREATE TABLE iov.p3 PARTITION OF iov.p FOR VALUES IN (3)`,
+	}
+	const query = `SELECT c.relname, i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+WHERE c.relnamespace = 'iov'::regnamespace ORDER BY c.relname`
+	ctx := context.Background()
+	for _, r := range []struct {
+		role    string
+		release Version
+	}{{"pg12", PG12}, {"pg18", PG18}} {
+		t.Run(r.role, func(t *testing.T) {
+			conn, err := testcontainer.OpenRole(t, r.role).Conn(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			if _, err := conn.ExecContext(ctx, "BEGIN"); err != nil {
+				t.Fatal(err)
+			}
+			defer conn.ExecContext(ctx, "ROLLBACK")
+			c := NewWithVersion(r.release)
+			for _, stmt := range setup {
+				if _, err := conn.ExecContext(ctx, stmt); err != nil {
+					t.Fatalf("%s: %v", stmt, err)
+				}
+				execSQL(t, c, stmt)
+			}
 			for _, step := range steps {
-				if step.sql != "" {
-					execSQL(t, c, step.sql)
+				if step != "" {
+					if _, err := conn.ExecContext(ctx, step); err != nil {
+						t.Fatalf("%s: %v", step, err)
+					}
+					execSQL(t, c, step)
 				}
-				var names, got []string
-				for name := range c.schemaByName["public"].Indexes {
-					names = append(names, name)
+				rows, err := conn.QueryContext(ctx, query)
+				if err != nil {
+					t.Fatal(err)
 				}
-				sort.Strings(names)
-				for _, name := range names {
-					got = append(got, fmt.Sprintf("%s=%t", name, !c.schemaByName["public"].Indexes[name].Invalid))
+				var want []string
+				for rows.Next() {
+					var name string
+					var valid bool
+					if err := rows.Scan(&name, &valid); err != nil {
+						t.Fatal(err)
+					}
+					want = append(want, fmt.Sprintf("%s=%t", name, valid))
 				}
-				if s := strings.Join(got, " "); s != step.want {
-					t.Errorf("after %q:\ngot  %s\nwant %s", step.sql, s, step.want)
+				rows.Close()
+				var got []string
+				for name, idx := range c.schemaByName["iov"].Indexes {
+					got = append(got, fmt.Sprintf("%s=%t", name, !idx.Invalid))
+				}
+				sort.Slice(got, func(i, j int) bool { return strings.Split(got[i], "=")[0] < strings.Split(got[j], "=")[0] })
+				if g, w := strings.Join(got, " "), strings.Join(want, " "); g != w {
+					t.Errorf("after %q:\nthe catalog %s\nPostgreSQL  %s", step, g, w)
 				}
 			}
 		})
