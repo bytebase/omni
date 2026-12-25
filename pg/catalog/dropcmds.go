@@ -698,7 +698,7 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 					return errDependentObjects(dropKindStr, t.name)
 				}
 			}
-			if c.autoDependentColumnsNeedCascade('f', t.bp.OID, nil) {
+			if c.autoDependentColumnsNeedCascade('f', t.bp.OID, func(objType byte, oid uint32) bool { return objType == 'f' && dropProcOIDs[oid] }) {
 				return errDependentObjects(dropKindStr, t.name)
 			}
 		}

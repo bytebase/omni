@@ -178,6 +178,8 @@ func TestGeneratedColumnDependsOnObjects(t *testing.T) {
 			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
 		{"drop_fn_view_cascade", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE VIEW v AS SELECT g FROM t;`,
 			`DROP FUNCTION f(int) CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_index_named", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE INDEX ti ON t (g); CREATE VIEW v AS SELECT 'ti'::regclass AS r;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
 		{"drop_fn_view_whole_row", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE VIEW v AS SELECT t FROM t;`,
 			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a,v.t cons=-"},
 		{"drop_fn_check", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED CHECK (g > 0));`,
@@ -397,6 +399,39 @@ func TestGeneratedColumnUnderPlainParent(t *testing.T) {
 	}
 }
 
+// TestGeneratedColumnReadBySQLBody holds DROP FUNCTION of what a generated
+// column's expression calls where a routine's SQL-standard body (14) reads
+// the column, as PostgreSQL 14.25, 15.20 and 18.7 answer it: before 15 the
+// drop takes the column, and the body refuses it (2BP01) unless the
+// statement drops the routine too.
+func TestGeneratedColumnReadBySQLBody(t *testing.T) {
+	const setup = `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE FUNCTION readg() RETURNS int LANGUAGE sql BEGIN ATOMIC SELECT g FROM t; END;`
+	for _, tc := range []struct {
+		name, sql string
+		want      answers
+	}{
+		{"with_reader", `DROP FUNCTION f(int), readg()`, answers{{PG14, "ok"}, {PG15, "2BP01"}}},
+		{"without_reader", `DROP FUNCTION f(int)`, answers{{PG14, "2BP01"}}},
+	} {
+		for v := PG14; v <= PG18; v++ {
+			c := NewWithVersion(v)
+			execSQL(t, c, generationObjects)
+			execSQL(t, c, setup)
+			got := "ok"
+			if err := execSQLErr(c, tc.sql); err != nil {
+				got = errorVerdict(err)
+			}
+			if want := tc.want.at(v); got != want {
+				t.Errorf("%s on %d: got %s, want %s", tc.name, v, got, want)
+				continue
+			}
+			if state := generationState(c); got == "ok" && state != "cols=ct.x,ct.y,t.a cons=-" {
+				t.Errorf("%s on %d: leaves %s", tc.name, v, state)
+			}
+		}
+	}
+}
+
 // TestGeneratedColumnNamesRelation holds a drop of a relation, sequence or
 // index a generated column's expression names by a regclass constant, as
 // PostgreSQL 12.22, 14.25, 15.20 and 18.7 answer it. Before 15 the column
@@ -416,6 +451,8 @@ func TestGeneratedColumnNamesRelation(t *testing.T) {
 	const uq = `CREATE TABLE u (z int CONSTRAINT uq UNIQUE); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('uq'::regclass)::oid::int + a) STORED);`
 	const serial = `CREATE TABLE u (z serial); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('u_z_seq'::regclass)::oid::int + a) STORED);`
 	const identity = `CREATE TABLE u (z int GENERATED ALWAYS AS IDENTITY); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('u_z_seq'::regclass)::oid::int + a) STORED);`
+	// u.h names the index of t.g, which DROP FUNCTION takes along.
+	const indexed = `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE INDEX ti ON t (g); CREATE TABLE u (b int, h int GENERATED ALWAYS AS (('ti'::regclass)::oid::int) STORED);`
 	auto := answers{{PG12, "ok"}, {PG15, "2BP01"}}
 	refused := answers{{PG12, "2BP01"}}
 	before15 := answers{{PG12, "2BP01"}, {PG15, ""}} // refuses what 12 to 14 take
@@ -438,6 +475,8 @@ func TestGeneratedColumnNamesRelation(t *testing.T) {
 		{"table_serial", serial, `DROP TABLE u`, auto, from15},
 		{"table_serial_view", serial + view, `DROP TABLE u`, refused, taken},
 		{"table_identity_view", identity + view, `DROP TABLE u`, refused, taken},
+		{"index_of_taken_column", indexed, `DROP FUNCTION f(int)`, auto, before15},
+		{"index_of_taken_column_view", indexed + ` CREATE VIEW v AS SELECT h FROM u;`, `DROP FUNCTION f(int)`, refused, nil},
 	} {
 		for v := PG12; v <= PG18; v++ {
 			c := NewWithVersion(v)

@@ -672,19 +672,40 @@ func (c *Catalog) takenAlong(dep DepEntry, refType byte, refOIDs ...uint32) bool
 
 // autoDependentColumnsNeedCascade reports whether dropping the object
 // refType refOID needs CASCADE for what depends normally on a generated
-// column the drop takes along (autoDependentColumns): a view, a policy or
-// a trigger reading the column, or a foreign key referencing it.
-// inDrop, when not nil, names the objects the statement drops too.
+// column the drop takes along (autoDependentColumns), or on an index or
+// constraint that goes with the column: a view, a policy, a trigger or a
+// routine body reading the column, a foreign key referencing it, or
+// anything naming its index. inDrop, when not nil, names the objects the
+// statement drops too.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects, reportDependentObjects
 func (c *Catalog) autoDependentColumnsNeedCascade(refType byte, refOID uint32, inDrop func(objType byte, oid uint32) bool) bool {
+	outside := func(dep DepEntry) bool { return inDrop == nil || !inDrop(dep.ObjType, dep.ObjOID) }
 	for _, col := range c.autoDependentColumns(refType, refOID) {
 		if inDrop != nil && inDrop('r', col.ObjOID) {
 			continue
 		}
 		for _, dep := range c.relationDependents(col.ObjOID, int16(col.ObjSubID)) {
-			if dep.Normal && (inDrop == nil || !inDrop(dep.ObjType, dep.ObjOID)) {
-				return true
+			if dep.Normal {
+				if outside(DepEntry{ObjType: dep.ObjType, ObjOID: dep.ObjOID}) {
+					return true
+				}
+				continue
+			}
+			var refs []depKey
+			switch dep.ObjType {
+			case 'i':
+				refs = []depKey{{'i', dep.ObjOID}, {'r', dep.ObjOID}}
+			case 'c':
+				refs = []depKey{{'c', dep.ObjOID}}
+				if con := c.constraints[dep.ObjOID]; con != nil && con.IndexOID != 0 {
+					refs = append(refs, depKey{'i', con.IndexOID}, depKey{'r', con.IndexOID})
+				}
+			}
+			for _, r := range refs {
+				if slices.ContainsFunc(c.findNormalDependents(r.objType, r.objOID), outside) {
+					return true
+				}
 			}
 		}
 	}
