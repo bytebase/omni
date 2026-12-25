@@ -28,7 +28,12 @@ func resolveAccess(statement string, opts resolveOptions) (*analysis.StatementAc
 	if err != nil {
 		return nil, "", err
 	}
-	if sel, ok := root.(*ast.SelectStmt); ok {
+	query := root
+	if explain, ok := root.(*ast.ExplainStmt); ok && explain.Analyze {
+		// ANALYZE runs the query it explains, INTO and all.
+		query = explain.Stmt
+	}
+	if sel, ok := query.(*ast.SelectStmt); ok {
 		writesFile, assignsVariables := selectIntoTargets(sel)
 		if writesFile || assignsVariables && access.Type == analysis.Select {
 			return nil, "", errors.New("SELECT ... INTO sends its rows to a variable or a file, where they are not masked")

@@ -235,6 +235,10 @@ func TestAccessesRefuse(t *testing.T) {
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT name FROM cut INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT id FROM t UNION SELECT name FROM cut INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT table_name FROM information_schema.tables INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
+		{[]string{"mysql", "tidb"}, "EXPLAIN ANALYZE SELECT name FROM t INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
+		{[]string{"mysql"}, "EXPLAIN ANALYZE SELECT name INTO @x FROM t", "SELECT ... INTO"},
+		{[]string{"mariadb"}, "ANALYZE SELECT name FROM t INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
+		{[]string{"mariadb"}, "ANALYZE SELECT name INTO @x FROM t", "SELECT ... INTO"},
 		{[]string{"mssql"}, "SELECT * FROM srv.db.dbo.t", `linked server "srv"`},
 		{[]string{"mssql"}, "SELECT * FROM OPENQUERY(srv, 'SELECT id FROM t')", `linked server "srv"`},
 	} {
