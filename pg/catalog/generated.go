@@ -622,9 +622,7 @@ func mayInline(up *UserProc) bool {
 func (m *mutability) inlineBody(fn uint32, args []AnalyzedExpr, retType uint32) inlining {
 	c := m.c
 	up := c.userProcs[fn]
-	// A stand-in built from a signature has a SQL body of its own, not
-	// the server's.
-	if !c.writtenInSQL(up) || !mayInline(up) || up.signatureStandIn {
+	if !c.writtenInSQL(up) || !mayInline(up) {
 		return inlining{}
 	}
 	params, ok := c.expandedArgs(up, args)

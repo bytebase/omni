@@ -2251,7 +2251,9 @@ func (c *Catalog) declaredStandInFunctionStmt(o *metadataObject) (stmt *nodes.Cr
 
 // standInFunctionStmt builds a function's stand-in from its signature: the
 // argument types and, unless it is a procedure, a text result, so calls by
-// name still resolve. It stands in for a function whose definition does not
+// name still resolve. It is an internal function, as the declared stand-in
+// is, which may take any argument type a SQL function may not (internal,
+// cstring) and whose body no expression inlines. It stands in for a function whose definition does not
 // parse (sync reports an internal function's definition as its prosrc alone)
 // or whose declared form does not install. Its result and attributes are not
 // the server's, so installStandIn marks it (UserProc.signatureStandIn), and
@@ -2264,7 +2266,10 @@ func standInFunctionStmt(schema string, fn *metadata.FunctionMetadata, procedure
 	stmt := &nodes.CreateFunctionStmt{
 		Funcname:   metadataNameList(schema, fn.GetName()),
 		ReturnType: textTypeName(),
-		Options:    sqlFunctionBody("SELECT NULL::text"),
+		Options: &nodes.List{Items: []nodes.Node{
+			&nodes.DefElem{Defname: "language", Arg: &nodes.String{Str: "internal"}},
+			&nodes.DefElem{Defname: "as", Arg: &nodes.List{Items: []nodes.Node{&nodes.String{Str: fn.GetName()}}}},
+		}},
 	}
 	if procedure {
 		stmt.ReturnType = nil
@@ -2282,13 +2287,6 @@ func standInFunctionStmt(schema string, fn *metadata.FunctionMetadata, procedure
 		stmt.Parameters = &nodes.List{Items: params}
 	}
 	return stmt, nil
-}
-
-func sqlFunctionBody(body string) *nodes.List {
-	return &nodes.List{Items: []nodes.Node{
-		&nodes.DefElem{Defname: "language", Arg: &nodes.String{Str: "sql"}},
-		&nodes.DefElem{Defname: "as", Arg: &nodes.List{Items: []nodes.Node{&nodes.String{Str: body}}}},
-	}}
 }
 
 func standInCompositeTypeStmt(schema, name string, ct *metadata.CompositeTypeMetadata) *nodes.CompositeTypeStmt {

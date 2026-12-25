@@ -65,7 +65,7 @@ type UserProc struct {
 	// function's signature alone (standInFunctionStmt in metadata_load.go),
 	// for a definition that does not parse or whose declared form does not
 	// install. Only its argument types and whether it is a procedure are
-	// the server's: its text result, its SQL body and its attributes
+	// the server's: its text result, its body and its attributes
 	// (volatility, strictness, parallel safety, cost, SECURITY DEFINER, SET,
 	// WINDOW, SETOF) are the stand-in's, so nothing is refused for them
 	// (isSignatureStandIn).

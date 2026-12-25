@@ -764,6 +764,9 @@ func TestMetadataIndexStmt(t *testing.T) {
 
 func TestStandInFunctionStmt(t *testing.T) {
 	c := New()
+	// LoadMetadata installs a stand-in, an internal function of the name,
+	// with the server's internal symbols unchecked.
+	c.installingSnapshot = true
 	for _, procedure := range []bool{false, true} {
 		name := "fn"
 		if procedure {
