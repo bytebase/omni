@@ -1,0 +1,9 @@
+# Values MariaDB writes otherwise from a release on, for every object of a kind (README.md,
+# "Differences"): a regular expression rewrites what the older release writes into what the
+# newer writes. Rows of one column apply in turn. A row that accounts for no line fails.
+# Each row cites why.
+# columns: first release, relation.column or relation, regular expression, replacement, note
+11.5	views.COLLATION_CONNECTION	^utf8mb4_general_ci$	utf8mb4_uca1400_ai_ci	character_set_collations makes uca1400_ai_ci the default collation of each Unicode character set from 11.5 (11.8.10 sql/mysqld.cc:359; 11.4.14 names none there), so a session whose character set is utf8mb4 has it as its collation, which an object stores (the baselines: rel.v_plain)
+11.5	triggers.COLLATION_CONNECTION	^utf8mb4_general_ci$	utf8mb4_uca1400_ai_ci	the same, for a trigger (the baselines: rel.trg_plain.INSERT)
+11.5	routines.COLLATION_CONNECTION	^utf8mb4_general_ci$	utf8mb4_uca1400_ai_ci	the same, for a routine (the baselines: rel.PROCEDURE.p_plain)
+11.5	events.COLLATION_CONNECTION	^utf8mb4_general_ci$	utf8mb4_uca1400_ai_ci	the same, for an event (the baselines: rel.ev_plain)

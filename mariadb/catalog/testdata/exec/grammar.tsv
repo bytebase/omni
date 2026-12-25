@@ -1,0 +1,18 @@
+# The grammar forms the corpus's cases must reach on each release (README.md,
+# "Grammar forms"). TestDDLCorpus walks each release's sql_yacc.yy
+# (sources.tsv), the default grammar, from the roots, through every form, into
+# each rule a form names: a stop's forms are no DDL statement's own, and an
+# exempt form is one no case reaches, with what it names. Each form left is one
+# some case of the release reaches (forms/<target>.txt), and each row is used
+# by some release's grammar. The roots are those of the families the corpus
+# holds; create, alter, drop, rename and truncate take their place with the
+# last of them.
+# columns: kind (root, stop or exempt), a rule (a form for exempt), why
+root	sequence_defs	
+root	constraint_def	
+root	references	
+stop	expr	an expression: the parser corpus (mariadb/parser/testdata/compat.tsv) holds its forms, and a DDL statement stores what it reads
+stop	longlong_num	a name or a literal: the parser corpus holds its forms
+stop	table_ident	a name or a literal: the parser corpus holds its forms
+stop	opt_ident	a name or a literal: the parser corpus holds its forms
+stop	ident	a name or a literal: the parser corpus holds its forms
