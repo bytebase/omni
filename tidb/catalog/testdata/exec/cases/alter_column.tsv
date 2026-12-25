@@ -204,7 +204,7 @@ col.rename.partkey	AlterTableRenameColumn	6.5 error 1054 | error 3855			ALTER TA
 col.rename.partkey.columns	AlterTableRenameColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part_cols RENAME COLUMN c TO c2
 col.rename.ttl	AlterTableRenameColumn	success			ALTER TABLE {rel.t_ttl} RENAME COLUMN {rel.t_ttl.created} TO {new.column:made}
 col.rename.swap	AlterTableRenameColumn	error 1060			ALTER TABLE rel.t_plain RENAME COLUMN b TO c, RENAME COLUMN c TO b
-col.rename.partialindex	AlterTableRenameColumn	error 8272	8.5+		ALTER TABLE rel.t_partial RENAME COLUMN b TO b2
+col.rename.partialindex	AlterTableRenameColumn	error 1054	8.5+		ALTER TABLE rel.t_partial RENAME COLUMN b TO b2
 col.default.set	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER COLUMN {rel.t_plain.b} SET DEFAULT 7
 col.default.nokeyword	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER {rel.t_plain.b} SET DEFAULT 7
 col.default.drop	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER COLUMN {rel.t_plain.b} DROP DEFAULT

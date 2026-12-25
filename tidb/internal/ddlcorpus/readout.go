@@ -294,7 +294,7 @@ func objectOf(db string, t map[string]any) (*object, error) {
 	} else if t["sequence"] != nil {
 		o.kind = "SEQUENCE"
 	}
-	o.cached = fmt.Sprint(t["table_cache_status_type"]) == "1"
+	o.cached = fmt.Sprint(t["cache_table_status"]) == "1"
 	if p, ok := t["partition"].(map[string]any); ok {
 		defs, _ := p["definitions"].([]any)
 		for _, d := range defs {
