@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -254,9 +255,9 @@ func TestEngineCompleteStatementIsolation(t *testing.T) {
 	for i := range 2000 {
 		fmt.Fprintf(&sheet, "SELECT col_a, col_b FROM table_%04d WHERE col_a = %d;\n", i, i)
 	}
-	started := time.Now()
-	got = Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
-	require.Less(t, time.Since(started), 2*time.Second)
+	cputime.Within(t, 2*time.Second, "completion", func() {
+		got = Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
+	})
 	require.True(t, has(got, "id", analysis.CandidateColumn), "got %v", got)
 	require.True(t, has(got, "event_id", analysis.CandidateColumn), "got %v", got)
 }

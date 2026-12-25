@@ -26,10 +26,25 @@ func (r *recorder) Helper()             {}
 func (r *recorder) Log(...any)          {}
 func (r *recorder) Logf(string, ...any) {}
 func (r *recorder) Error(args ...any)   { r.errors = append(r.errors, fmt.Sprint(args...)) }
-func (r *recorder) Fatal(args ...any)   { r.fatal = fmt.Sprint(args...); runtime.Goexit() }
+func (r *recorder) Errorf(format string, args ...any) {
+	r.errors = append(r.errors, fmt.Sprintf(format, args...))
+}
+func (r *recorder) Fatal(args ...any) { r.fatal = fmt.Sprint(args...); runtime.Goexit() }
 func (r *recorder) Fatalf(format string, args ...any) {
 	r.fatal = fmt.Sprintf(format, args...)
 	runtime.Goexit()
+}
+
+// reported runs a check and returns what it reported.
+func reported(t *testing.T, check func(testing.TB)) *recorder {
+	r := &recorder{TB: t}
+	done := make(chan bool)
+	go func() {
+		defer close(done)
+		check(r)
+	}()
+	<-done
+	return r
 }
 
 // A judgedCorpus is a corpus of two releases, whose answers and whose
@@ -85,11 +100,8 @@ func (o omni) did(x *Judge) Did {
 // of only2, and returns the first line of each problem.
 func (c *judgedCorpus) check(both map[string]omni, only2 map[string]omni) []string {
 	c.t.Helper()
-	r := &recorder{TB: c.t}
-	done := make(chan bool)
-	go func() {
-		defer close(done)
-		c.Check(r, func() ([]*Judged, error) {
+	r := reported(c.t, func(tb testing.TB) {
+		c.Check(tb, func() ([]*Judged, error) {
 			var out []*Judged
 			for i, tg := range c.Targets {
 				j := c.Target(tg)
@@ -107,8 +119,7 @@ func (c *judgedCorpus) check(both map[string]omni, only2 map[string]omni) []stri
 			}
 			return out, nil
 		})
-	}()
-	<-done
+	})
 	if r.fatal != "" {
 		return []string{"fatal: " + r.fatal}
 	}

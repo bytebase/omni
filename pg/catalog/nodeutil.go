@@ -569,6 +569,18 @@ func convertTypeNameToInternal(tn *nodes.TypeName) TypeName {
 	}
 }
 
+// typeNameNdims is the attndims a column declared with tn gets: the number of
+// array bounds tn writes, which a name such as _int4 or a domain over an
+// array does not.
+//
+// pg: src/backend/commands/tablecmds.c — BuildDescForRelation (attdim = list_length(entry->typeName->arrayBounds))
+func typeNameNdims(tn *nodes.TypeName) int16 {
+	if tn == nil || tn.ArrayBounds == nil {
+		return 0
+	}
+	return int16(len(tn.ArrayBounds.Items))
+}
+
 // defElemString extracts a string value from a DefElem.Arg.
 func defElemString(d *nodes.DefElem) string {
 	if d.Arg == nil {

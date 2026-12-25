@@ -40,6 +40,21 @@ type Table struct {
 	Partitioning        *PartitionInfo
 	SkipDump            bool
 
+	// StorageMedia is the table's STORAGE option, DISK or MEMORY, or "" when
+	// the statement names none.
+	StorageMedia string
+	// Connection is the table's CONNECTION string.
+	Connection string
+	// SecondaryEngineAttribute is the table's SECONDARY_ENGINE_ATTRIBUTE
+	// string.
+	SecondaryEngineAttribute string
+	// InsertMethod and MergeTables are a MERGE table's INSERT_METHOD (NO,
+	// FIRST or LAST, "" for none) and the tables of its UNION, which only a
+	// table of the MERGE engine keeps. A slice is replaced whole, never
+	// changed in place.
+	InsertMethod string
+	MergeTables  []MergeTable
+
 	// droppedByCleanup tracks indexes auto-removed by DROP COLUMN cleanup
 	// during multi-command ALTER TABLE. This allows a subsequent explicit
 	// DROP INDEX in the same ALTER to succeed (matching MySQL 8.0 behavior).
@@ -60,6 +75,13 @@ type Table struct {
 	// ignore them while keeping them in tbl.Indexes for column rewrites, drops,
 	// and foreign-key validation.
 	ignoredGeneratedIndexes map[*Index]bool
+}
+
+// A MergeTable is a table of a MERGE table's UNION, with the database it is
+// in.
+type MergeTable struct {
+	Database string
+	Name     string
 }
 
 // PartitionInfo holds partition metadata for a table.

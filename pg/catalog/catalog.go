@@ -107,6 +107,10 @@ type Catalog struct {
 	// allowImplicitForeignServer lets a server name a wrapper, and a foreign
 	// table a server, that the catalog does not hold.
 	allowImplicitForeignServer bool
+	// sdlKeepsNotValid keeps NOT VALID a CHECK constraint CREATE TABLE
+	// declares NOT VALID, which PostgreSQL makes valid: an SDL has no ALTER
+	// TABLE to add one after, so LoadSDL reads the clause as written.
+	sdlKeepsNotValid bool
 
 	// Comments.
 	comments map[commentKey]string
@@ -164,6 +168,10 @@ type Catalog struct {
 	// roles are the role names the catalog knows. CREATE ROLE records one;
 	// a snapshot carries none, so an unknown role may still exist there.
 	roles map[string]bool
+	// nonSuperusers are the roles CREATE ROLE made without SUPERUSER that no
+	// ALTER ROLE has made superusers since. Of any other role the catalog
+	// does not know whether it is one.
+	nonSuperusers map[string]bool
 	// defaultTablespace is the session's default_tablespace setting, "" for
 	// the database default.
 	defaultTablespace string
@@ -314,6 +322,7 @@ func New() *Catalog {
 		operatorSchemas:    make(map[uint32]uint32),
 		extensionCasts:     make(map[castKey]string),
 		roles:              map[string]bool{"postgres": true},
+		nonSuperusers:      make(map[string]bool),
 		accessMethods:      make(map[uint32]*AccessMethod),
 		accessMethodByName: make(map[string]*AccessMethod),
 		opFamilies:         make(map[uint32]*OpFamily),

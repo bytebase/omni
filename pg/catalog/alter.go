@@ -3916,6 +3916,7 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 		UserCollationOID: userCollOID,
 		ForeignOptions:   slices.Clone(colDef.ForeignOptions),
 		IsLocal:          !recursing,
+		Ndims:            colDef.Ndims,
 	}
 	if recursing {
 		col.InhCount = 1
@@ -5182,6 +5183,8 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 	oldUserCollOID := col.UserCollationOID
 	col.TypeOID = newOID
 	col.TypeMod = newMod
+	// pg: src/backend/commands/tablecmds.c — ATExecAlterColumnType (attndims = list_length(typeName->arrayBounds))
+	col.Ndims = typeNameNdims(cd.TypeName)
 	// pg: ATExecAlterColumnType sets attcollation to the explicit COLLATE OID,
 	// or resets to the new type's default collation when COLLATE is omitted.
 	col.CollationSchema = collSchema

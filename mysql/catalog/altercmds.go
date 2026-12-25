@@ -155,6 +155,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 			return errUnsupportedRowOption(rowOption)
 		}
 		applyAlteredAutoextendSize(tbl, origEngine, hasAutoextendOpt, autoextendBytes)
+		dropMergeOptions(tbl)
 		return nil
 	}
 	// The foreign keys that reference the table follow its new name and the
@@ -1729,10 +1730,11 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			Columns:   idxCols,
 			Unique:    true,
 			Primary:   true,
-			IndexType: "",
+			IndexType: resolveConstraintIndexType(con),
 			Visible:   true,
 		}
 		applyIndexOptions(pkIdx, con.IndexOptions)
+		coerceInnoDBHashIndex(tbl, pkIdx)
 		// Refused before the columns change: MySQL 8.0 leaves them nullable.
 		if !pkIdx.Visible {
 			return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
@@ -2523,6 +2525,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		tbl.AvgRowLength = opt.Value
 	case "tablespace":
 		tbl.Tablespace = opt.Value
+		c.applyKeptTableOption(tbl, opt)
 	case "pack_keys":
 		tbl.PackKeys = opt.Value
 	case "checksum", "table_checksum":
@@ -2535,6 +2538,8 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		} else {
 			tbl.SecondaryEngine = opt.Value
 		}
+	default:
+		c.applyKeptTableOption(tbl, opt)
 	}
 	return nil
 }
@@ -2673,6 +2678,7 @@ func (c *Catalog) buildColumnFromDef(tbl *Table, colDef *nodes.ColumnDef) *Colum
 				col.Charset = normalizeCharsetName(charsetForCollation(col.Collation))
 			}
 		}
+		sizeDeclaredText(col, colDef, tbl.Charset)
 		// A string type with CHARACTER SET binary is the binary type: MySQL
 		// stores `ADD a CHAR BYTE` and `ADD a CHAR COLLATE BINARY` as
 		// `a` binary(1), measured on mysql:8.0.46.
@@ -2756,13 +2762,7 @@ func (c *Catalog) buildColumnFromDef(tbl *Table, colDef *nodes.ColumnDef) *Colum
 		case nodes.ColConstrNotSecondary:
 			col.NotSecondary = true
 		case nodes.ColConstrCollate:
-			collName := cc.Name
-			if collName == "" && cc.Expr != nil {
-				if s, ok := cc.Expr.(*nodes.StringLit); ok {
-					collName = s.Value
-				}
-			}
-			if collName != "" {
+			if collName := collateConstraintName(cc); collName != "" {
 				col.Collation = collName
 				col.CollationExplicit = true
 				if !col.CharsetExplicit {
