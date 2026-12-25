@@ -72,7 +72,8 @@ func textArray(xs []string) string {
 	}
 	out := make([]string, len(xs))
 	for i, x := range xs {
-		if x == "" || strings.ContainsAny(x, `{},"\ `) || strings.EqualFold(x, "null") {
+		// pg: src/backend/utils/adt/arrayfuncs.c — array_out (array_isspace)
+		if x == "" || strings.ContainsAny(x, "{},\"\\ \t\n\r\f\v") || strings.EqualFold(x, "null") {
 			x = `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(x) + `"`
 		}
 		out[i] = x
