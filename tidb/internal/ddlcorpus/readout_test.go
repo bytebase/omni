@@ -30,3 +30,24 @@ func TestObjectOf(t *testing.T) {
 		}
 	}
 }
+
+// TestRowKeys holds that a change of a view asks for the columns of the
+// views on it again, and of no table.
+func TestRowKeys(t *testing.T) {
+	before := &schema{objects: map[string]*object{
+		"rel.t": {db: "rel", name: "t", kind: "TABLE", create: "CREATE TABLE t (a INT)"},
+		"rel.v": {db: "rel", name: "v", kind: "VIEW", create: "CREATE VIEW v AS SELECT a FROM t"},
+		"rel.w": {db: "rel", name: "w", kind: "VIEW", create: "CREATE VIEW w AS SELECT a FROM v"},
+	}}
+	after := &schema{objects: map[string]*object{
+		"rel.t": before.objects["rel.t"],
+		"rel.w": before.objects["rel.w"],
+	}}
+	was, is := before.rowKeys(), after.rowKeys()
+	if was["rel.t"] != is["rel.t"] {
+		t.Error("the table's rows are read again")
+	}
+	if was["rel.w"] == is["rel.w"] {
+		t.Error("the view on the dropped view keeps its rows")
+	}
+}

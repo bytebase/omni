@@ -113,6 +113,24 @@ type schema struct {
 	objects   map[string]*object // by path
 }
 
+// rowKeys are what each object's INFORMATION_SCHEMA rows follow from, by its
+// path: its state, and for a view, whose columns are those of the tables and
+// views it reads, the state of every object.
+func (s *schema) rowKeys() map[string]string {
+	var all strings.Builder
+	keys := map[string]string{}
+	for _, p := range sortedKeys(s.objects) {
+		keys[p] = p + "\x00" + s.objects[p].state()
+		all.WriteString(keys[p] + "\x00")
+	}
+	for p, o := range s.objects {
+		if o.kind == "VIEW" {
+			keys[p] += "\x00" + all.String()
+		}
+	}
+	return keys
+}
+
 // A reader reads a server's schema on a session of its own.
 type reader struct {
 	srv  *testcontainer.Fresh
@@ -165,23 +183,10 @@ func (r *reader) read(ctx context.Context) (*ddlcorpus.Snapshot, *schema, error)
 		return nil, nil, err
 	}
 	paths := sortedKeys(now.objects)
-	// A view's columns follow from the tables it reads.
-	var tables strings.Builder
-	for _, p := range paths {
-		if o := now.objects[p]; o.kind != "VIEW" {
-			tables.WriteString(p + "\x00" + o.state() + "\x00")
-		}
-	}
-	key := func(o *object) string {
-		k := o.path() + "\x00" + o.state()
-		if o.kind == "VIEW" {
-			k += "\x00" + tables.String()
-		}
-		return k
-	}
+	keys := now.rowKeys()
 	var missing []*object
 	for _, p := range paths {
-		if _, ok := r.rows[key(now.objects[p])]; !ok {
+		if _, ok := r.rows[keys[p]]; !ok {
 			missing = append(missing, now.objects[p])
 		}
 	}
@@ -190,7 +195,7 @@ func (r *reader) read(ctx context.Context) (*ddlcorpus.Snapshot, *schema, error)
 		return nil, nil, err
 	}
 	for _, o := range missing {
-		r.rows[key(o)] = read[o.path()]
+		r.rows[keys[o.path()]] = read[o.path()]
 	}
 	r.reads++
 	if r.reads%verifyEvery == 0 {
@@ -203,14 +208,14 @@ func (r *reader) read(ctx context.Context) (*ddlcorpus.Snapshot, *schema, error)
 			return nil, nil, err
 		}
 		for _, o := range all {
-			if was, is := rowsText(r.rows[key(o)]), rowsText(fresh[o.path()]); was != is {
+			if was, is := rowsText(r.rows[keys[o.path()]]), rowsText(fresh[o.path()]); was != is {
 				return nil, nil, fmt.Errorf("INFORMATION_SCHEMA's rows of %s changed while its definition did not:\n%s", o.path(), ddlcorpus.LineDiff(was, is))
 			}
 		}
 	}
 	for _, p := range paths {
 		o := now.objects[p]
-		for _, kr := range r.rows[key(o)] {
+		for _, kr := range r.rows[keys[o.path()]] {
 			row := &ddlcorpus.Row{Name: kr.row.Name, Cols: kr.row.Cols}
 			switch kr.relation {
 			case "tables":
