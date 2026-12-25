@@ -1,6 +1,10 @@
 package parser
 
-import nodes "github.com/bytebase/omni/mssql/ast"
+import (
+	"slices"
+
+	nodes "github.com/bytebase/omni/mssql/ast"
+)
 
 // maxNestingDepth bounds how deeply the parser may descend into nested
 // constructs: statements inside IF, WHILE, BEGIN...END and TRY...CATCH,
@@ -79,6 +83,26 @@ func treeHeightExceeds(root nodes.Node, limit int) bool {
 		}
 	}
 	return false
+}
+
+// inspectTree calls f on each node under root, root among them, in the order
+// of the text, until f returns false. It keeps its own stack: an expression
+// may be a left-deep chain the parser read by a loop, which a recursive walk
+// would overflow the stack on before treeTooHigh sees the tree.
+func inspectTree(root nodes.Node, f func(nodes.Node) bool) {
+	stack := []nodes.Node{root}
+	var kids childLister
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if !f(n) {
+			return
+		}
+		kids.entered, kids.children = false, kids.children[:0]
+		nodes.Walk(&kids, n)
+		slices.Reverse(kids.children)
+		stack = append(stack, kids.children...)
+	}
 }
 
 // childLister is a Visitor that lets Walk enter only the node it starts at,

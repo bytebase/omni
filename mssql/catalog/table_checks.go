@@ -1,0 +1,256 @@
+package catalog
+
+import (
+	"math"
+	"math/big"
+	"slices"
+	"strings"
+
+	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/ast"
+)
+
+// The checks in this file are what SQL Server 2022 answers for the clauses of
+// a column and a key that the parser reads and no name decides (measured on
+// the pinned server).
+
+// identityValueError is Msg 2752 for a seed and Msg 2753 for an increment that
+// an IDENTITY column does not take, or nil: either with a fraction, 1.0 among
+// them, though not 1. alone, an increment of 0, and a seed outside the range of
+// an integer type. A DECIMAL's range is not checked.
+func identityValueError(column *ast.ColumnDef) error {
+	if column.Identity == nil || column.DataType == nil {
+		return nil
+	}
+	low, high := "", ""
+	switch strings.ToLower(column.DataType.Name) {
+	case "tinyint":
+		low, high = "0", "255"
+	case "smallint":
+		low, high = "-32768", "32767"
+	case "int", "integer":
+		low, high = "-2147483648", "2147483647"
+	case "bigint":
+		low, high = "-9223372036854775808", "9223372036854775807"
+	}
+	seed, ok := identityWhole(column.Identity.Seed)
+	if !ok || low != "" && (seed.Cmp(bigInt(low)) < 0 || seed.Cmp(bigInt(high)) > 0) {
+		return mssqlErr(ErrIdentitySeed, "Identity column '%s' contains invalid SEED.", column.Name)
+	}
+	if increment, ok := identityWhole(column.Identity.Increment); !ok || increment.Sign() == 0 {
+		return mssqlErr(ErrIdentityIncrement, "Identity column '%s' contains invalid INCREMENT.", column.Name)
+	}
+	return nil
+}
+
+// identityWhole is the seed or the increment n of an IDENTITY, and whether it
+// is a whole number.
+func identityWhole(n ast.ExprNode) (*big.Int, bool) {
+	whole, fraction, _ := strings.Cut(identityText(n), ".")
+	return bigInt(whole), fraction == ""
+}
+
+// bigInt is the integer s writes, 0 for the empty whole part of .5 and -.5.
+func bigInt(s string) *big.Int {
+	n, ok := new(big.Int).SetString(s, 10)
+	if !ok {
+		return new(big.Int)
+	}
+	return n
+}
+
+// identityNumber is the seed or the increment of an IDENTITY as metadata
+// holds it. One beyond 64 bits, which only a decimal column takes, is the
+// nearest metadata has.
+func identityNumber(n ast.ExprNode) int64 {
+	whole, _ := identityWhole(n)
+	switch {
+	case whole.IsInt64():
+		return whole.Int64()
+	case whole.Sign() < 0:
+		return math.MinInt64
+	default:
+		return math.MaxInt64
+	}
+}
+
+// identityText is the decimal a seed or an increment is written as, its sign
+// before it, and 1 where the column gives none.
+func identityText(n ast.ExprNode) string {
+	switch n := n.(type) {
+	case *ast.UnaryExpr:
+		if n.Op == ast.UnaryMinus {
+			return "-" + identityText(n.Operand)
+		}
+		return identityText(n.Operand)
+	case *ast.Literal:
+		return n.Str
+	}
+	return "1"
+}
+
+// computedColumns says of each computed column of a table, or of a CREATE
+// TABLE's or an ADD's column definitions, whether it is PERSISTED.
+func computedColumns(table *metadata.TableMetadata, defs ...ast.Node) map[string]bool {
+	computed := map[string]bool{}
+	for _, column := range table.GetColumns() {
+		if isComputedColumnType(column.Type) {
+			computed[strings.ToLower(column.Name)] = strings.HasSuffix(strings.ToUpper(strings.TrimSpace(column.Type)), " PERSISTED")
+		}
+	}
+	for _, def := range defs {
+		if column, ok := def.(*ast.ColumnDef); ok && column.Computed != nil {
+			computed[strings.ToLower(column.Name)] = column.Computed.Persisted
+		}
+	}
+	return computed
+}
+
+// computedForeignKeyError is the error of a foreign key on a computed column,
+// or nil: the column is PERSISTED (Msg 1764), an UPDATE takes NO ACTION (Msg
+// 1715) and a DELETE NO ACTION or CASCADE (Msg 1765).
+func computedForeignKeyError(tableName string, columns []string, key *ast.ConstraintDef, computed map[string]bool) error {
+	for _, name := range columns {
+		persisted, ok := computed[strings.ToLower(name)]
+		switch {
+		case !ok:
+		case !persisted:
+			return mssqlErr(ErrFKComputedNotPersisted, "Computed Column '%s' in table '%s' is invalid for use in 'FOREIGN KEY CONSTRAINT' because it is not persisted.", name, tableName)
+		case key.OnUpdate != ast.RefActNone && key.OnUpdate != ast.RefActNoAction:
+			return mssqlErr(ErrFKComputedOnUpdate, "Foreign key '%s' creation failed. Only NO ACTION referential update action is allowed for referencing computed column '%s'.", key.Name, name)
+		case key.OnDelete == ast.RefActSetNull || key.OnDelete == ast.RefActSetDefault:
+			return mssqlErr(ErrFKComputedOnDelete, "Foreign key '%s' creation failed. Only NO ACTION and CASCADE referential delete actions are allowed for referencing computed column '%s'.", key.Name, name)
+		}
+	}
+	return nil
+}
+
+// keyFilestreamError is Msg 1727 for the FILESTREAM_ON of a nonclustered
+// PRIMARY KEY or UNIQUE, or nil. A clustered one takes any name there.
+// hasClustered says whether the table has a clustered index beside the key,
+// which leaves a PRIMARY KEY that names no kind nonclustered.
+func keyFilestreamError(tableName string, key *ast.ConstraintDef, hasClustered bool) error {
+	clustered := key.Type == ast.ConstraintPrimaryKey && !hasClustered
+	if key.Clustered != nil {
+		clustered = *key.Clustered
+	}
+	if key.FilestreamOn == "" || clustered {
+		return nil
+	}
+	return mssqlErr(ErrFilestreamOnNonclustered, "Cannot create non-clustered index '%s' on table '%s' with the FILESTREAM_ON clause.", key.Name, tableName)
+}
+
+// dropConstraintOptionError is the error of an option DROP CONSTRAINT ... WITH
+// gives the index of a table's key, or nil: only a clustered one takes ONLINE =
+// ON (Msg 3745), MAXDOP and MOVE TO (Msg 3748), and FILESTREAM_ON needs a
+// FILESTREAM column (Msg 1716) unless MOVE TO is there too. Metadata does not
+// say that a column is FILESTREAM: any VARBINARY(MAX) may be.
+func dropConstraintOptionError(options *ast.List, table *metadata.TableMetadata, index *metadata.IndexMetadata) error {
+	if options == nil {
+		return nil
+	}
+	var names []string
+	for i := 0; i < len(options.Items); i += 2 { // each a name and its value
+		if name, ok := options.Items[i].(*ast.String); ok {
+			names = append(names, name.Str)
+		}
+	}
+	if index != clusteredIndex(table) {
+		if hasOptionOn(options, "ONLINE") {
+			return mssqlErr(ErrOnlineDropNonClustered, "Only a clustered index can be dropped online.")
+		}
+		if slices.Contains(names, "MAXDOP") || slices.Contains(names, "MOVE") {
+			return mssqlErr(ErrDropIndexClusteredOpt, "Cannot drop non-clustered index '%s' using drop clustered index clause.", index.Name)
+		}
+	}
+	if slices.Contains(names, "FILESTREAM_ON") && !slices.Contains(names, "MOVE") &&
+		!slices.ContainsFunc(table.Columns, func(column *metadata.ColumnMetadata) bool {
+			return normalizeType(column.Type) == "varbinary(max)"
+		}) {
+		return mssqlErr(ErrDropIndexFilestreamOn, "FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns.")
+	}
+	return nil
+}
+
+// bodyKey is a constraint of a table's body with the columns it is on.
+type bodyKey struct {
+	*ast.ConstraintDef
+	columns []string
+}
+
+// bodyKeys lists the constraints in the items of a table's body, a column's
+// among them.
+func bodyKeys(items ...ast.Node) []bodyKey {
+	var keys []bodyKey
+	add := func(item ast.Node, columns ...string) {
+		if constraint, ok := item.(*ast.ConstraintDef); ok {
+			if constraint.Columns != nil {
+				columns = stringNodeList(constraint.Columns)
+			}
+			keys = append(keys, bodyKey{constraint, columns})
+		}
+	}
+	for _, item := range items {
+		if column, ok := item.(*ast.ColumnDef); ok {
+			for _, constraint := range listItems(column.Constraints) {
+				add(constraint, column.Name)
+			}
+			continue
+		}
+		add(item)
+	}
+	return keys
+}
+
+func listItems(list *ast.List) []ast.Node {
+	if list == nil {
+		return nil
+	}
+	return list.Items
+}
+
+// bodyFilestreamError is keyFilestreamError of the keys of a table's body.
+func bodyFilestreamError(tableName string, keys []bodyKey) error {
+	hasClustered := slices.ContainsFunc(keys, func(k bodyKey) bool { return k.Clustered != nil && *k.Clustered })
+	for _, k := range keys {
+		if k.Type != ast.ConstraintPrimaryKey && k.Type != ast.ConstraintUnique {
+			continue
+		}
+		if err := keyFilestreamError(tableName, k.ConstraintDef, hasClustered); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// createTableCheckError is the first error these checks find in a CREATE
+// TABLE, or nil.
+func createTableCheckError(n *ast.CreateTableStmt, tableName string) error {
+	columns := listItems(n.Columns)
+	filestream := false
+	for _, item := range columns {
+		if column, ok := item.(*ast.ColumnDef); ok {
+			if err := identityValueError(column); err != nil {
+				return err
+			}
+			filestream = filestream || column.Filestream
+		}
+	}
+	if n.FilestreamOn != "" && !filestream {
+		return mssqlErr(ErrDropIndexFilestreamOn, "FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns.")
+	}
+	keys := append(bodyKeys(columns...), bodyKeys(listItems(n.Constraints)...)...)
+	if err := bodyFilestreamError(tableName, keys); err != nil {
+		return err
+	}
+	computed := computedColumns(nil, columns...)
+	for _, k := range keys {
+		if k.Type != ast.ConstraintForeignKey {
+			continue
+		}
+		if err := computedForeignKeyError(tableName, k.columns, k.ConstraintDef, computed); err != nil {
+			return err
+		}
+	}
+	return nil
+}

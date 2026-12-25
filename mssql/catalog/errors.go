@@ -28,9 +28,13 @@ const (
 	ErrCollateInvalidType             = 447
 	ErrInvalidCollation               = 448
 	ErrObjectNotFound                 = 1088
+	ErrFKComputedOnUpdate             = 1715
 	ErrDropIndexFilestreamOn          = 1716
+	ErrFilestreamOnNonclustered       = 1727
 	ErrAddDefaultColumnNotFound       = 1752
 	ErrFKCrossDatabase                = 1763
+	ErrFKComputedNotPersisted         = 1764
+	ErrFKComputedOnDelete             = 1765
 	ErrFKInvalidRefTable              = 1767
 	ErrFKColumnNotFound               = 1769
 	ErrFKColumnCountMismatch          = 1774
@@ -53,9 +57,12 @@ const (
 	ErrSchemaNotFound                 = 2760
 	ErrDupObject                      = 2714
 	ErrUnknownColumnType              = 2715
+	ErrTypeWidth                      = 2716
 	ErrIndexNotFound                  = 2727
 	ErrMultipleIdentityColumns        = 2744
 	ErrIdentityColumnType             = 2749
+	ErrIdentitySeed                   = 2752
+	ErrIdentityIncrement              = 2753
 	ErrRowguidcolType                 = 2761
 	ErrCannotDropNotFound             = 3701
 	ErrCannotDropWrongKind            = 3705
@@ -117,6 +124,7 @@ const (
 	ErrAlterColHiddenNotPeriod        = 13735
 	ErrEdgeConstraintNonEdge          = 13930
 	ErrSecurableNotFound              = 15151
+	ErrAliasTypeFromXML               = 15226
 	ErrTransferSchemaBound            = 15348
 	ErrInvalidMaskingFunction         = 16006
 	ErrFileTableDirectoryNonFT        = 33411

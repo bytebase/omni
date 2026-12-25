@@ -203,6 +203,9 @@ func isValidDataType(dt *ast.DataType, allowCursor bool) bool {
 	// built-in types; treat unqualified names against the built-in registry.
 	base := strings.Join(strings.Fields(strings.ToLower(dt.Name)), "")
 	base = strings.TrimPrefix(strings.TrimSuffix(base, "]"), "[")
+	if base == "xml" && dt.Schema != "" && !strings.EqualFold(dt.Schema, "sys") {
+		return false // dbo.XML and dbo.XML(xs) are types of dbo (measured)
+	}
 	if base == "cursor" {
 		return allowCursor
 	}
@@ -1036,7 +1039,7 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 			if !ok {
 				continue
 			}
-			if err := c.tableTypeColumnError(col); err != nil {
+			if err := c.columnTypeError(col); err != nil {
 				return err
 			}
 			if col.Computed == nil && !c.validDataType(col.DataType, false) {
@@ -1082,6 +1085,12 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 		}
 		if !createTableHasPrimaryKey(n) {
 			return mssqlErr(ErrDropPKSystemVersioned, "System versioned temporal table '%s.%s' must have primary key defined.", schemaName, tableName)
+		}
+	}
+
+	if !c.lenientMetadataLoad {
+		if err := createTableCheckError(n, tableName); err != nil {
+			return err
 		}
 	}
 
@@ -1649,7 +1658,7 @@ func (c *Catalog) execCreateXMLIndex(n *ast.CreateXmlIndexStmt) error {
 	if n.Name != "" && indexByName(table, n.Name) != nil {
 		return mssqlErr(ErrDupIndex, "The operation failed because an index or statistics with name '%s' already exists on table '%s'.", n.Name, tableName)
 	}
-	if normalizeType(col.Type) != "xml" {
+	if !isXMLType(col.Type) {
 		return mssqlErr(ErrXmlIndexNonXmlCol, "Column '%s' on table '%s' is not of type XML.", n.XmlColumn, tableName)
 	}
 
@@ -1693,7 +1702,7 @@ func (c *Catalog) execCreateSelectiveXMLIndex(n *ast.CreateSelectiveXmlIndexStmt
 	if n.Name != "" && indexByName(table, n.Name) != nil {
 		return mssqlErr(ErrDupIndex, "The operation failed because an index or statistics with name '%s' already exists on table '%s'.", n.Name, tableName)
 	}
-	if normalizeType(col.Type) != "xml" {
+	if !isXMLType(col.Type) {
 		return mssqlErr(ErrXmlIndexNonXmlCol, "Column '%s' on table '%s' is not of type XML.", n.XmlColumn, tableName)
 	}
 	table.Indexes = append(table.Indexes, &metadata.IndexMetadata{
@@ -2093,6 +2102,11 @@ func (c *Catalog) execCreateOrAlterFunction(n *ast.CreateFunctionStmt, source st
 	}
 	if n.ReturnsTable != nil && selectStarWithoutFrom(n.Body) {
 		return mssqlErr(ErrSelectStarWithoutFrom, "Must specify table to select from.")
+	}
+	if n.ReturnsTable != nil && !c.lenientMetadataLoad {
+		if err := bodyFilestreamError(n.ReturnsTable.Variable, bodyKeys(listItems(n.ReturnsTable.Columns)...)); err != nil {
+			return err
+		}
 	}
 
 	schemaName, name := tableRefSchemaObject(n.Name, c.defaultSchema)
@@ -2804,7 +2818,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		if action.Column.Indexes != nil && len(action.Column.Indexes.Items) > 0 {
 			return mssqlErr(ErrAlterTableIndexDiskTable, "The operation 'ALTER TABLE ADD INDEX' is supported only with memory optimized tables.")
 		}
-		if err := c.tableTypeColumnError(action.Column); err != nil && !c.lenientMetadataLoad {
+		if err := c.columnTypeError(action.Column); err != nil && !c.lenientMetadataLoad {
 			return err
 		}
 		if !c.lenientMetadataLoad && action.Column.Computed == nil && !c.validDataType(action.Column.DataType, false) {
@@ -2821,6 +2835,9 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 			explicitNull := action.Column.Nullable != nil && !action.Column.Nullable.NotNull
 			if !isValidIdentityDataType(action.Column.DataType) || explicitNull {
 				return mssqlErr(ErrIdentityColumnType, "Identity column '%s' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.", action.Column.Name)
+			}
+			if err := identityValueError(action.Column); err != nil {
+				return err
 			}
 		}
 		if action.Column.Constraints != nil {
@@ -2843,6 +2860,11 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 					}
 					addingClustered = true
 				}
+				if !c.lenientMetadataLoad && (cd.Type == ast.ConstraintPrimaryKey || cd.Type == ast.ConstraintUnique) {
+					if err := keyFilestreamError(table.Name, cd, tableHasClusteredIndex(table)); err != nil {
+						return err
+					}
+				}
 				if cd.Type == ast.ConstraintForeignKey {
 					// FOREIGN KEY (x, y) beside a column keys the columns it
 					// names, as extractColumn records them: each is the
@@ -2859,6 +2881,9 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 					}
 					if !c.lenientMetadataLoad {
 						if err := c.validateForeignKeyTarget(table, srcCols, cd); err != nil {
+							return err
+						}
+						if err := computedForeignKeyError(table.Name, srcCols, cd, computedColumns(table, action.Column)); err != nil {
 							return err
 						}
 					}
@@ -2985,18 +3010,14 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 			return nil
 		}
 		name := action.Constraint.Name
-		if hasOnlineOption(action.Options) {
-			isClustered := false
-			for _, idx := range table.Indexes {
-				if idx.IsConstraint && strings.EqualFold(idx.Name, name) &&
-					(strings.EqualFold(idx.Type, "CLUSTERED") || strings.EqualFold(idx.Type, "CLUSTERED COLUMNSTORE") || (idx.Type == "" && idx.Primary)) {
-					isClustered = true
-					break
-				}
+		if index, _ := resolveTableIndex(table, name, false); index != nil && index.IsConstraint && !c.lenientMetadataLoad {
+			if err := dropConstraintOptionError(action.Options, table, index); err != nil {
+				return err
 			}
-			if !isClustered {
-				return mssqlErr(ErrOnlineDropNonClustered, "Only a clustered index can be dropped online.")
-			}
+		} else if schema := c.GetSchema(schemaName); hasOnlineOption(action.Options) && c.lookupSchemaObject(schema, name, false) != kindNone {
+			// Any other object of the name, the table itself among them, is
+			// 3745 too; a name of nothing is 3728 (measured, simulate.tsv).
+			return mssqlErr(ErrOnlineDropNonClustered, "Only a clustered index can be dropped online.")
 		}
 		dropped, err := c.dropTableConstraint(schemaName, table, name)
 		if err != nil {
@@ -3254,6 +3275,11 @@ func (c *Catalog) execAlterTableAddConstraint(table *metadata.TableMetadata, sch
 		if !c.lenientMetadataLoad && !isValidFilegroup(n.OnFilegroup) {
 			return mssqlErr(ErrInvalidFilegroup, "Invalid filegroup '%s' specified.", n.OnFilegroup)
 		}
+		if !c.lenientMetadataLoad {
+			if err := keyFilestreamError(table.Name, n, tableHasClusteredIndex(table)); err != nil {
+				return err
+			}
+		}
 		if n.Name != "" {
 			if schema := c.GetSchema(schemaName); schema != nil && c.lookupSchemaObject(schema, n.Name, false) != kindNone {
 				return mssqlErr(ErrDupObject, "There is already an object named '%s' in the database.", n.Name)
@@ -3315,6 +3341,9 @@ func (c *Catalog) execAlterTableAddConstraint(table *metadata.TableMetadata, sch
 		}
 		if !c.lenientMetadataLoad {
 			if err := c.validateForeignKeyTarget(table, cols, n); err != nil {
+				return err
+			}
+			if err := computedForeignKeyError(table.Name, cols, n, computedColumns(table)); err != nil {
 				return err
 			}
 		}

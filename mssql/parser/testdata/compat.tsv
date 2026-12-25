@@ -19713,3 +19713,646 @@ reject	reject	engine	suite:names	ALTER SCHEMA a TRANSFER .a.a
 reject	reject	engine	suite:names	SELECT .a.a::a
 accept	accept	engine	suite:names	SELECT .a::a(1)
 accept	accept	engine	suite:names	SELECT .[a]::a
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT NULL DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT NOT NULL DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES NOT NULL
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES NULL UNIQUE
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES NULL
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b VARCHAR(9) DEFAULT 'a' WITH VALUES, c INT CONSTRAINT d DEFAULT (1) WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT NEXT VALUE FOR s WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT IDENTITY DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES DEFAULT 1 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES, UNIQUE (b)
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES; SELECT 1
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUE
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH (VALUES)
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 WITH VALUES WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT DEFAULT 0 NOT NULL WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT WITH VALUES DEFAULT 0
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT CHECK (b > 0) WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b INT NULL WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD b AS 1 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD DEFAULT 0 FOR a WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a ADD CONSTRAINT c DEFAULT 0 FOR a WITH VALUES, b INT DEFAULT 0 WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD DEFAULT 0 WITH VALUES FOR a
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD DEFAULT 0 FOR a WITH VALUES WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD DEFAULT 0 FOR a WITH
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ALTER COLUMN a INT DEFAULT 0 WITH VALUES
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ALTER COLUMN a INT WITH VALUES
+reject	reject	engine	suite:default-with-values	CREATE TABLE b (b INT DEFAULT 0 WITH VALUES)
+reject	reject	engine	suite:default-with-values	CREATE TABLE b (b INT CONSTRAINT c DEFAULT 0 WITH VALUES)
+reject	reject	engine	suite:default-with-values	CREATE TABLE b (b INT NOT NULL DEFAULT 0 WITH VALUES, c INT)
+reject	reject	engine	suite:default-with-values	DECLARE @b TABLE (b INT DEFAULT 0 WITH VALUES)
+reject	reject	engine	suite:default-with-values	CREATE TYPE b AS TABLE (b INT DEFAULT 0 WITH VALUES)
+reject	reject	engine	suite:default-with-values	CREATE FUNCTION b() RETURNS @b TABLE (b INT DEFAULT 0 WITH VALUES) AS BEGIN RETURN END
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(100, -5)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-1, -1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(+1, +1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(- 1, + 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(0, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 0)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1.0, 1.0)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1.5, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 1.5)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1., .5)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-1.0, -1.0)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1e2, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 1E0)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY($1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(0x01, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY('1', 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(N'1', 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(@b, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(NULL, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(DEFAULT, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(c, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1 + 1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1 - 1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY((1), 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY((-1), 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(~1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(- -1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(+-1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-+1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-(1), 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY()
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1,)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(,)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 1, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, -)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(2147483648, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(9223372036854775807, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-9223372036854775808, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(9223372036854775808, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 9223372036854775808)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(99999999999999999999, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-99999999999999999999, -1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(12345678901234567890123456789012345678, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(123456789012345678901234567890123456789, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(0.00000000000000000000000000000000000001, 1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY({fn PI()}, 1)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(007, 08)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1.0000000000, 2)
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-1, -1) NOT FOR REPLICATION
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b BIGINT NOT NULL IDENTITY(100, -5) PRIMARY KEY
+accept	accept	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(1, 1) IDENTITY(-1, -1)
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY(-1, -1
+reject	reject	engine	suite:identity-seed	ALTER TABLE a ADD b INT IDENTITY -1, -1
+accept	accept	engine	suite:identity-seed	CREATE TABLE b (b INT IDENTITY(-1, -1))
+accept	accept	engine	suite:identity-seed	CREATE TABLE b (b DECIMAL(38) IDENTITY(-1.0, +2) NOT NULL)
+reject	reject	engine	suite:identity-seed	CREATE TABLE b (b INT IDENTITY())
+reject	reject	engine	suite:identity-seed	CREATE TABLE b (b INT IDENTITY(1))
+accept	accept	engine	suite:identity-seed	DECLARE @b TABLE (b INT IDENTITY(-1, -1))
+reject	reject	engine	suite:identity-seed	DECLARE @b TABLE (b INT IDENTITY(1))
+accept	accept	engine	suite:identity-seed	CREATE TYPE b AS TABLE (b INT IDENTITY(-1, -1))
+accept	accept	engine	suite:identity-seed	CREATE FUNCTION b() RETURNS @b TABLE (b INT IDENTITY(-1, -1)) AS BEGIN RETURN END
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(dbo.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML([dbo].[b])
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML("dbo"."b")
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT dbo.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(CONTENT dbo.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(document b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(content b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML([DOCUMENT] dbo.b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML("CONTENT" b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(CONTENT)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(CONTENT.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT DOCUMENT)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(CONTENT CONTENT.b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT CONTENT b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b c)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(a.dbo.b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(a..b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(dbo..b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(.b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(..b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(a.b.c.d)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML()
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(1)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(MAX)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT MAX)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b, 1)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b, c)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML('b')
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(@b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(dbo.)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT 1)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT, b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(NULL)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT NULL)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(SELECT)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT SELECT)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML((b))
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(sys.sys)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(XML)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT = b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b.*)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(INT)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT b) NOT NULL
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b) SPARSE NULL
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b) COLLATE Latin1_General_BIN
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b) DEFAULT 1 WITH VALUES
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b) COLUMN_SET FOR ALL_SPARSE_COLUMNS
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b)(b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b [XML](b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b [xml](DOCUMENT b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b sys.XML(b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b [sys].[xml](CONTENT dbo.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.XML(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b a.sys.XML(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b sys.INT(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b INT(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b VARCHAR(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b VARCHAR(DOCUMENT b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b VARBINARY(CONTENT)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XMLS(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b NATIONAL XML(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML VARYING(b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ALTER COLUMN a XML(dbo.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ALTER COLUMN a XML(DOCUMENT dbo.b) NOT NULL
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ALTER COLUMN a XML()
+accept	accept	engine	suite:xml-schema-collection	CREATE TABLE b (b XML(DOCUMENT dbo.b) NOT NULL, c XML(CONTENT b), d XML(b))
+accept	accept	engine	suite:xml-schema-collection	CREATE TABLE b (b XML(1))
+accept	accept	engine	suite:xml-schema-collection	DECLARE @b XML(dbo.b)
+accept	accept	engine	suite:xml-schema-collection	DECLARE @b AS XML(DOCUMENT dbo.b) = '<a/>', @c XML(b)
+accept	accept	engine	suite:xml-schema-collection	DECLARE @b XML(1)
+accept	accept	engine	suite:xml-schema-collection	DECLARE @b TABLE (b XML(CONTENT dbo.b))
+accept	accept	engine	suite:xml-schema-collection	CREATE TYPE b AS TABLE (b XML(dbo.b))
+accept	accept	engine	suite:xml-schema-collection	CREATE TYPE b FROM XML(dbo.b)
+accept	accept	engine	suite:xml-schema-collection	CREATE TYPE b FROM XML
+accept	accept	engine	suite:xml-schema-collection	CREATE PROCEDURE b @b XML(dbo.b), @c XML(DOCUMENT b) = NULL OUTPUT AS SELECT 1
+accept	accept	engine	suite:xml-schema-collection	CREATE FUNCTION b(@b XML(dbo.b)) RETURNS XML(CONTENT dbo.b) AS BEGIN RETURN @b END
+accept	accept	engine	suite:xml-schema-collection	CREATE FUNCTION b() RETURNS @b TABLE (b XML(dbo.b)) AS BEGIN RETURN END
+accept	accept	engine	suite:xml-schema-collection	CREATE AGGREGATE b (@b XML(dbo.b)) RETURNS XML(dbo.b) EXTERNAL NAME a.a
+accept	accept	engine	suite:xml-schema-collection	CREATE SEQUENCE b AS XML(b)
+accept	accept	engine	suite:xml-schema-collection	CREATE PARTITION FUNCTION b (XML(b)) AS RANGE LEFT FOR VALUES (1)
+accept	accept	engine	suite:xml-schema-collection	SELECT CAST('<a/>' AS XML(dbo.b))
+accept	accept	engine	suite:xml-schema-collection	SELECT CAST('<a/>' AS XML(DOCUMENT dbo.b))
+reject	reject	engine	suite:xml-schema-collection	SELECT CAST('<a/>' AS XML(DOCUMENT))
+reject	reject	engine	suite:xml-schema-collection	SELECT CAST('<a/>' AS XML())
+accept	accept	engine	suite:xml-schema-collection	SELECT TRY_CAST('<a/>' AS XML(CONTENT dbo.b))
+accept	accept	engine	suite:xml-schema-collection	SELECT CONVERT(XML(dbo.b), '<a/>')
+accept	accept	engine	suite:xml-schema-collection	SELECT CONVERT(XML(DOCUMENT b), '<a/>', 1)
+accept	accept	engine	suite:xml-schema-collection	SELECT TRY_CONVERT(XML(b), '<a/>')
+accept	accept	engine	suite:xml-schema-collection	SELECT * FROM OPENXML(@b, 'a') WITH (b XML(dbo.b))
+accept	accept	engine	suite:xml-schema-collection	SELECT * FROM OPENJSON(@b) WITH (b XML(dbo.b))
+accept	accept	engine	suite:xml-schema-collection	SELECT * FROM OPENJSON(@b) WITH (b XML(dbo.b) '$.b')
+accept	accept	engine	suite:xml-schema-collection	EXEC b WITH RESULT SETS ((b XML(dbo.b)))
+accept	accept	engine	suite:xml-schema-collection	EXEC b WITH RESULT SETS ((b XML(DOCUMENT dbo.b) NOT NULL, c INT))
+reject	reject	engine	suite:xml-schema-collection	EXEC b WITH RESULT SETS ((b XML()))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = NONE)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = COLUMNSTORE)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (data_compression = row)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = b)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = [ROW])
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = 'ROW')
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = OFF)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION =)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION ROW)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH ([DATA_COMPRESSION] = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1, 2, 4 TO 6))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 3))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 + 1 TO 3))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@b))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ('1'))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS ())
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1 TO))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (TO 1))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1,))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1 2))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS 1)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITION (1))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON (1))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW (1))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW, DATA_COMPRESSION = PAGE)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (1))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = OFF)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = b)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = OFF ON PARTITIONS (1 TO 2, 3))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON ON PARTITIONS ())
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON, XML_COMPRESSION = OFF)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON ON PARTITIONS (1), XML_COMPRESSION = OFF ON PARTITIONS (2))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW, XML_COMPRESSION = ON)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (MAXDOP = 1, DATA_COMPRESSION = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW, MAXDOP = 1, ONLINE = OFF)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1), MOVE TO b(a))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (MOVE TO b, DATA_COMPRESSION = ROW, ONLINE = ON)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (ONLINE = ON, XML_COMPRESSION = OFF)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW,)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1, ABORT_AFTER_WAIT = SELF)))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1, ABORT_AFTER_WAIT = SELF))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1, ABORT_AFTER_WAIT = NONE), DATA_COMPRESSION = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (ONLINE = ON, WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = BLOCKERS))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON b)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON 'b')
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (MOVE TO b, FILESTREAM_ON b)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILLFACTOR = 80)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (PAD_INDEX = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (SORT_IN_TEMPDB = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (STATISTICS_NORECOMPUTE = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (IGNORE_DUP_KEY = OFF)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (ALLOW_ROW_LOCKS = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DROP_EXISTING = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (RESUMABLE = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (MAX_DURATION = 1)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (COMPRESSION_DELAY = 0)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (LOB_COMPACTION = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (BUCKET_COUNT = 1)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (COMPRESS_ALL_ROW_GROUPS = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (STATISTICS_INCREMENTAL = ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH ()
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH DATA_COMPRESSION = ROW
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP b WITH (DATA_COMPRESSION = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT IF EXISTS b WITH (DATA_COMPRESSION = PAGE)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = ROW), CONSTRAINT c WITH (XML_COMPRESSION = ON), COLUMN a
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP COLUMN b WITH (DATA_COMPRESSION = ROW)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP COLUMN b, c WITH (DATA_COMPRESSION = ROW)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP INDEX b WITH (DATA_COMPRESSION = ROW)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP INDEX b WITH (MAXDOP = 1)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP INDEX b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON b FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON b(a) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON [PRIMARY] FILESTREAM_ON [PRIMARY]
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON PRIMARY FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON PRIMARY
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON "NULL"
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON [NULL]
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON NULL
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON "default"
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON DEFAULT
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON 'b'
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON N'b'
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON 'b' FILESTREAM_ON 'c'
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON = b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON (b)
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON b(a)
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON a.b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON 1
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON @b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON b ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON b FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) WITH (FILLFACTOR = 80) ON b FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) WITH FILLFACTOR = 80 FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) FILESTREAM_ON b WITH (FILLFACTOR = 80)
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) TEXTIMAGE_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON b TEXTIMAGE_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON b FILESTREAM_ON b, d INT
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON b FILESTREAM b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) ON b (a) FILESTREAM_ON b (a)
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) filestream_on b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY (a) [FILESTREAM_ON] b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE NONCLUSTERED (a) ON b FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) FILESTREAM_ON "NULL"
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY ON b FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY FILESTREAM_ON b NOT NULL
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT CONSTRAINT c UNIQUE CLUSTERED FILESTREAM_ON 'b' DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE FILESTREAM_ON
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE FILESTREAM_ON NULL
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT NOT NULL FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT CHECK (b > 0) FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT REFERENCES a (a) FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD FOREIGN KEY (a) REFERENCES a (a) FILESTREAM_ON b
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD CHECK (a > 0) FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b AS a PERSISTED PRIMARY KEY FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b AS a UNIQUE ON b FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	CREATE TABLE b (b INT PRIMARY KEY ON b FILESTREAM_ON b)
+accept	accept	engine	suite:key-filestream-on	CREATE TABLE b (b INT, UNIQUE (b) FILESTREAM_ON b)
+accept	accept	engine	suite:key-filestream-on	CREATE TABLE b (b INT, UNIQUE (b) FILESTREAM_ON b) FILESTREAM_ON b
+accept	accept	engine	suite:key-filestream-on	CREATE TABLE b (b INT PRIMARY KEY FILESTREAM_ON b, c INT)
+accept	accept	engine	suite:key-filestream-on	DECLARE @b TABLE (b INT PRIMARY KEY FILESTREAM_ON b)
+accept	accept	engine	suite:key-filestream-on	DECLARE @b TABLE (b INT PRIMARY KEY ON b)
+accept	accept	engine	suite:key-filestream-on	DECLARE @b TABLE (b INT, UNIQUE (b) ON b FILESTREAM_ON b)
+accept	accept	engine	suite:key-filestream-on	CREATE TYPE b AS TABLE (b INT PRIMARY KEY FILESTREAM_ON b)
+reject	reject	engine	suite:key-filestream-on	CREATE TYPE b AS TABLE (b INT PRIMARY KEY ON b)
+accept	accept	engine	suite:key-filestream-on	CREATE TYPE b AS TABLE (b INT, UNIQUE (b) FILESTREAM_ON b)
+accept	accept	engine	suite:key-filestream-on	CREATE FUNCTION b() RETURNS @b TABLE (b INT PRIMARY KEY FILESTREAM_ON b) AS BEGIN RETURN END
+accept	accept	engine	suite:key-filestream-on	CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES dbo.c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED FOREIGN KEY REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED FOREIGN KEY (b) REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e FOREIGN KEY REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e FOREIGN KEY (a, b) REFERENCES c (d, e)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED NOT NULL REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED NOT NULL CONSTRAINT e FOREIGN KEY REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) ON DELETE CASCADE ON UPDATE NO ACTION
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) ON DELETE SET NULL
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) ON UPDATE CASCADE NOT FOR REPLICATION
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) NOT NULL
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) REFERENCES e (f)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED PRIMARY KEY REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) CHECK (b > 0) UNIQUE
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED FOREIGN KEY
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED FOREIGN REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED FOREIGN KEY c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED REFERENCES c (d) PERSISTED
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a REFERENCES c (d) PERSISTED
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a FOREIGN KEY REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a FOREIGN KEY (b) REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e FOREIGN KEY REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a UNIQUE REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CHECK (b > 0)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CHECK (b > 0) REFERENCES c (d)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CHECK (b > 0)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a NOT NULL REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED DEFAULT 1
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e DEFAULT 1
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e NOT NULL
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED NOT NULL NOT NULL
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED PRIMARY KEY NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED INDEX e
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a INDEX e
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED INDEX e REFERENCES c (d)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED IDENTITY
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED ROWGUIDCOL
+accept	accept	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a PERSISTED REFERENCES c (d))
+accept	accept	engine	suite:computed-column-key	CREATE TABLE b (b AS a PERSISTED REFERENCES c (d), a INT)
+accept	accept	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a PERSISTED CONSTRAINT e FOREIGN KEY REFERENCES c (d) ON DELETE CASCADE)
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a REFERENCES c (d))
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a CONSTRAINT e FOREIGN KEY REFERENCES c (d))
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (b AS 1 PERSISTED REFERENCES c (d))
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (b AS 1 PERSISTED REFERENCES c (d)) AS EDGE
+accept	accept	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a PERSISTED REFERENCES c (d)) AS NODE
+reject	reject	engine	suite:computed-column-key	DECLARE @b TABLE (a INT, b AS a PERSISTED REFERENCES c (d))
+reject	reject	engine	suite:computed-column-key	DECLARE @b TABLE (a INT, b AS a PERSISTED CONSTRAINT e REFERENCES c (d))
+accept	accept	engine	suite:computed-column-key	DECLARE @b TABLE (a INT, b AS a PERSISTED UNIQUE)
+reject	reject	engine	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS a PERSISTED REFERENCES c (d))
+reject	reject	engine	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS a PERSISTED FOREIGN KEY REFERENCES c (d))
+reject	reject	engine	suite:computed-column-key	CREATE FUNCTION b() RETURNS @b TABLE (a INT, b AS a PERSISTED REFERENCES c (d)) AS BEGIN RETURN END
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY (b) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY (b) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY (b) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY (b) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY (b) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY (b) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED (b) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED (b) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED (b) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED (b) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED (b) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY CLUSTERED (b) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED (b) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED (b) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED (b) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED (b) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED (b) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY NONCLUSTERED (b) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE (b) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED (b) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED (b) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED (b) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED (b) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED (b) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED (b) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED (b) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED (b) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED (b) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED (b) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED (b) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE NONCLUSTERED (b) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE CLUSTERED (a) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE CLUSTERED (a) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE CLUSTERED (a) WITH (FILLFACTOR = 80) FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE CLUSTERED (a) WITH (FILLFACTOR = 80) ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE (a) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE CLUSTERED (a) WITH FILLFACTOR = 80 FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD UNIQUE CLUSTERED (a) WITH FILLFACTOR = 80 ON c FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE FILESTREAM_ON 'c'
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED FILESTREAM_ON 'c'
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT UNIQUE CLUSTERED FILESTREAM_ON c DEFAULT 0
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY FILESTREAM_ON 'c'
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT CONSTRAINT d UNIQUE FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT CONSTRAINT d PRIMARY KEY FILESTREAM_ON c
+accept	accept	engine	suite:key-filestream-on	CREATE TABLE b (b INT UNIQUE FILESTREAM_ON c)
+reject	reject	engine	suite:key-filestream-on	CREATE TABLE b (b INT UNIQUE CLUSTERED FILESTREAM_ON c)
+reject	reject	engine	suite:key-filestream-on	CREATE TABLE b (b INT CONSTRAINT d UNIQUE CLUSTERED FILESTREAM_ON c, c INT)
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD PRIMARY KEY (a) ON PRIMARY
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD b INT PRIMARY KEY ON PRIMARY
+reject	reject	engine	suite:key-filestream-on	CREATE TABLE b (b INT PRIMARY KEY ON PRIMARY)
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD PRIMARY KEY (a) ON [PRIMARY]
+accept	accept	engine	suite:key-filestream-on	ALTER TABLE a ADD PRIMARY KEY (a) ON "default"
+reject	reject	engine	suite:key-filestream-on	ALTER TABLE a ADD PRIMARY KEY (a) ON DEFAULT
+reject	reject	engine	suite:key-filestream-on	CREATE TYPE b AS TABLE (b INT, UNIQUE (b) ON b)
+reject	reject	engine	suite:key-filestream-on	CREATE TYPE b AS TABLE (b INT UNIQUE ON b(b))
+accept	accept	engine	suite:key-filestream-on	CREATE FUNCTION b() RETURNS @b TABLE (b INT PRIMARY KEY ON b) AS BEGIN RETURN END
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(1, b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(MAX, 1)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT 1.b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(1.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(MAX.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(b.MAX)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(CONTENT DOCUMENT)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(CONTENT.CONTENT)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT DOCUMENT.b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(DOCUMENT.DOCUMENT)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.XML(DOCUMENT b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.XML(1)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b c.[xml](dbo.b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.INT(b)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.c(b)
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.c(1)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.XML()
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(1) COLUMN_SET FOR ALL_SPARSE_COLUMNS
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b XML(MAX) COLUMN_SET FOR ALL_SPARSE_COLUMNS
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b sys.XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b INT COLUMN_SET FOR ALL_SPARSE_COLUMNS
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b VARCHAR(10) COLUMN_SET FOR ALL_SPARSE_COLUMNS
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ADD b DECIMAL(1, 2) COLUMN_SET FOR ALL_SPARSE_COLUMNS
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ADD b dbo.c COLUMN_SET FOR ALL_SPARSE_COLUMNS
+reject	reject	engine	suite:xml-schema-collection	CREATE TABLE b (a INT, b XML(b) COLUMN_SET FOR ALL_SPARSE_COLUMNS)
+reject	reject	engine	suite:xml-schema-collection	ALTER TABLE a ALTER COLUMN a XML(b) COLUMN_SET FOR ALL_SPARSE_COLUMNS
+accept	accept	engine	suite:xml-schema-collection	ALTER TABLE a ALTER COLUMN a XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (-1))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ((1)))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1.5))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (N'1'))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (ABS(1)))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ((SELECT 1)))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO b))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO @b))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b + 1))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (DEFAULT))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 + 1 TO 2 + 2))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (CAST(1 AS INT)))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (CASE WHEN 1 = 1 THEN 1 END))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 = 1))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (a.b))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ($PARTITION.b(1)))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (GETDATE()))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON ON PARTITIONS (b))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (XML_COMPRESSION = ON ON PARTITIONS (@b))
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON = b)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON b(a))
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON "NULL")
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON NULL)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON b, FILESTREAM_ON c)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON b, MAXDOP = 1, DATA_COMPRESSION = NONE)
+accept	accept	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON N'b')
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON a.b)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (FILESTREAM_ON PRIMARY)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH (MOVE TO PRIMARY)
+reject	reject	engine	suite:drop-constraint-options	ALTER TABLE a DROP CONSTRAINT b WITH ([FILESTREAM_ON] b)
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+accept	accept	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+accept	accept	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b))
+reject	reject	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b))
+reject	reject	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@b))
+accept	accept	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@b))
+reject	reject	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@b))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@b))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b + 1))
+reject	reject	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b + 1))
+reject	reject	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b + 1))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (b + 1))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO b))
+reject	reject	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO b))
+reject	reject	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO b))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO b))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+accept	accept	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+accept	accept	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (ABS(1)))
+accept	accept	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (ABS(1)))
+accept	accept	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (ABS(1)))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (ABS(1)))
+reject	reject	engine	suite:compression-partitions	ALTER TABLE a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ((SELECT 1)))
+reject	reject	engine	suite:compression-partitions	DROP INDEX b ON a WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ((SELECT 1)))
+reject	reject	engine	suite:compression-partitions	CREATE INDEX b ON a(a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ((SELECT 1)))
+reject	reject	engine	suite:compression-partitions	ALTER INDEX b ON a REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS ((SELECT 1)))
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e CHECK (b > 0)
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e UNIQUE
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e PRIMARY KEY
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e CONSTRAINT f UNIQUE
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CONSTRAINT e INDEX f
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a UNIQUE NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a UNIQUE CHECK (b > 0)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PRIMARY KEY PERSISTED
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED UNIQUE NULL
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CHECK (b > 0) NOT NULL REFERENCES c (d) NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED NOT FOR REPLICATION
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED COLLATE Latin1_General_BIN
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a PERSISTED CHECK NOT FOR REPLICATION (b > 0)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b AS a CONSTRAINT e
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a CHECK (b > 0))
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a NOT NULL)
+accept	accept	engine	suite:computed-column-key	CREATE TABLE b (a INT, b AS a PERSISTED CHECK (b > 0) NOT NULL)
+reject	reject	engine	suite:computed-column-key	DECLARE @b TABLE (a INT, b AS a CHECK (b > 0))
+accept	accept	engine	suite:computed-column-key	DECLARE @b TABLE (a INT, b AS a PERSISTED CHECK (b > 0))
+reject	reject	engine	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS a CHECK (b > 0))
+accept	accept	engine	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS a PERSISTED CHECK (b > 0))
+reject	reject	engine	suite:computed-column-key	CREATE FUNCTION b() RETURNS @b TABLE (a INT, b AS a CHECK (b > 0)) AS BEGIN RETURN END
+accept	accept	engine	suite:computed-column-key	DECLARE @b TABLE (a INT, b AS a PERSISTED NOT NULL)
+reject	reject	engine	suite:computed-column-key	CREATE TABLE b (a INT CONSTRAINT e)
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e
+accept	accept	engine	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e CONSTRAINT f NOT NULL
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e INDEX f
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e IDENTITY
+reject	reject	engine	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e ROWGUIDCOL
+reject	reject	engine	suite:default-with-values	ALTER TABLE a ADD COLUMN b INT DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
+accept	accept	engine	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+reject	reject	engine	suite:default-with-values	CREATE TABLE #b (b INT DEFAULT 0 WITH VALUES)

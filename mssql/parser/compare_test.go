@@ -19152,7 +19152,7 @@ func TestParseCreateTableBnfReview(t *testing.T) {
 			Amount decimal(10,2) NOT NULL,
 			Total AS Amount * 1.1 PERSISTED,
 			CONSTRAINT pk_orders PRIMARY KEY CLUSTERED (OrderID ASC)
-				WITH (PAD_INDEX = ON, FILLFACTOR = 80) ON PRIMARY,
+				WITH (PAD_INDEX = ON, FILLFACTOR = 80) ON [PRIMARY],
 			CONSTRAINT fk_customer FOREIGN KEY (CustomerID) REFERENCES Customers (CustomerID)
 				ON DELETE NO ACTION ON UPDATE CASCADE,
 			CONSTRAINT chk_amount CHECK (Amount > 0),

@@ -45,7 +45,15 @@ type Parser struct {
 	// or a function's returned table is parsed, which take no FOREIGN KEY or
 	// REFERENCES (ThrowSyntaxErrorIfNotCreateAlterTable, TSql160.g:29933).
 	tableTypeBody bool
-	depth         int // nesting depth of the productions being parsed (see enterNesting)
+	// createTypeBody is set while the body of CREATE TYPE ... AS TABLE is
+	// parsed, whose keys name no filegroup (Msg 156, measured), though a
+	// table variable's and a function's returned table's do.
+	createTypeBody bool
+	// alterTableAddColumn is set while a column of ALTER TABLE's ADD list is
+	// parsed, the one place a column's DEFAULT takes WITH VALUES
+	// (defaultColumnConstraint, TSql160.g:29639).
+	alterTableAddColumn bool
+	depth               int // nesting depth of the productions being parsed (see enterNesting)
 
 	// procWhileDepth, procCatchDepth and procRoutineDepth count the WHILE
 	// bodies, CATCH blocks and procedure or function bodies being parsed:
