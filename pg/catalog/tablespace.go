@@ -231,11 +231,11 @@ func (c *Catalog) ExecAlterOwnerStmt(stmt *nodes.AlterOwnerStmt) error {
 		return c.alterForeignServerOwner(stmt)
 	case nodes.OBJECT_LANGUAGE:
 		return c.alterLanguageOwner(stmt)
-	case nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+	case nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_CONVERSION:
 		return c.alterNsObjectOwner(stmt)
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
-		// The catalog keeps none of these; it checks the new owner, then
-		// the schema the name gives.
+	case nodes.OBJECT_STATISTIC_EXT:
+		// The catalog keeps no extended statistics; it checks the new
+		// owner, then the schema the name gives.
 		// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt
 		if stmt.Newowner != nil {
 			if err := c.checkRole(c.ownerRoleName(stmt.Newowner)); err != nil {
@@ -1584,7 +1584,7 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			return ownedCollationOIDs[objOID]
 		case 'l':
 			return ownedLangOIDs[objOID]
-		case 'P', 'M', 'D', 'C':
+		case 'P', 'M', 'D', 'C', 'V':
 			return ownedNsOIDs[objOID]
 		}
 		return false
