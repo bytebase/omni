@@ -147,19 +147,22 @@ func (p *Parser) parseViewStmt(replace bool) (*nodes.ViewStmt, error) {
 //	    | WITH CASCADED CHECK OPTION
 //	    | WITH LOCAL CHECK OPTION
 //	    | /* EMPTY */
+//
+// A bare WITH CHECK OPTION is CASCADED (gram.y:11355, REL_18_7; the same
+// on every release from 12).
 func (p *Parser) parseOptCheckOption() (int, error) {
 	if p.cur.Type != WITH {
 		return VIEW_CHECK_OPTION_NONE, nil
 	}
 	p.advance() // WITH
 
-	option := VIEW_CHECK_OPTION_LOCAL
+	option := VIEW_CHECK_OPTION_CASCADED
 	switch p.cur.Type {
 	case CASCADED:
 		p.advance()
-		option = VIEW_CHECK_OPTION_CASCADED
 	case LOCAL:
 		p.advance()
+		option = VIEW_CHECK_OPTION_LOCAL
 	}
 	if _, err := p.expect(CHECK); err != nil {
 		return 0, err

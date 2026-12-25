@@ -1021,36 +1021,6 @@ ctype.create.rowtype_attribute	12-18	omni	+ pg_attribute  composite type ty.ty_t
 ctype.create.rowtype_attribute	12-18	pg	+ pg_attribute  composite type ty.ty_tc_new column e  attndims = 1
 ctype.create/type:array	12-18	omni	+ pg_attribute  composite type ty.ty_tc_new column a  attndims = 0
 ctype.create/type:array	12-18	pg	+ pg_attribute  composite type ty.ty_tc_new column a  attndims = 1
-cv.create.check_option	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:child	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:child	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:foreign_key	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:foreign_key	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:publication	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:publication	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:trigger	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:trigger	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:view	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:view	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/nameres:rel.t_plain=found	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/nameres:rel.t_plain=found	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/nameres:rel.t_plain=shadowed	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/nameres:rel.t_plain=shadowed	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column oid
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolbypassrls
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolcanlogin
