@@ -357,12 +357,17 @@ func (c *Catalog) alterCollationOwner(stmt *nodes.AlterOwnerStmt) error {
 
 // alterEventTriggerOwner changes the owner recorded for an event trigger.
 func (c *Catalog) alterEventTriggerOwner(stmt *nodes.AlterOwnerStmt) error {
+	// The new owner is looked up before the event trigger.
+	// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt (get_rolespec_oid)
+	if err := c.checkNewOwner(stmt); err != nil {
+		return err
+	}
 	name := extractSimpleObjectName(stmt.Object)
 	evt := c.eventTriggerByName[name]
 	if evt == nil {
 		// A snapshot holds no event trigger.
 		if c.snapshot {
-			return c.checkNewOwner(stmt)
+			return nil
 		}
 		return errUndefinedObject("event trigger", name)
 	}
@@ -370,8 +375,13 @@ func (c *Catalog) alterEventTriggerOwner(stmt *nodes.AlterOwnerStmt) error {
 		return nil
 	}
 	owner := c.ownerRoleName(stmt.Newowner)
-	if err := c.checkRole(owner); err != nil {
-		return err
+	if owner == evt.OwnerName {
+		return nil
+	}
+	// pg: src/backend/commands/event_trigger.c — AlterEventTriggerOwner_internal
+	if c.nonSuperusers[owner] {
+		return &Error{Code: CodeInsufficientPrivilege, Message: fmt.Sprintf(
+			"permission denied to change owner of event trigger %q\nHint: The owner of an event trigger must be a superuser.", name)}
 	}
 	evt.OwnerName = owner
 	return nil
@@ -782,7 +792,44 @@ func (c *Catalog) DefineRole(stmt *nodes.CreateRoleStmt) error {
 		return errDuplicateObject("role", stmt.Role)
 	}
 	c.roles[stmt.Role] = true
+	if superuser, _ := roleSuperuserOption(stmt.Options); !superuser {
+		c.setNonSuperuser(stmt.Role, true)
+	}
 	return nil
+}
+
+// alterRole records what ALTER ROLE makes of a role: a superuser or not.
+// The catalog keeps no other attribute of a role.
+func (c *Catalog) alterRole(stmt *nodes.AlterRoleStmt) {
+	if superuser, given := roleSuperuserOption(stmt.Options); given && stmt.Role != nil {
+		c.setNonSuperuser(c.ownerRoleName(stmt.Role), !superuser)
+	}
+}
+
+// roleSuperuserOption reads the SUPERUSER or NOSUPERUSER a CREATE or ALTER
+// ROLE gives, the last of them, and whether it gives one.
+func roleSuperuserOption(options *nodes.List) (superuser, given bool) {
+	if options == nil {
+		return false, false
+	}
+	for _, item := range options.Items {
+		if d, ok := item.(*nodes.DefElem); ok && d.Defname == "superuser" {
+			superuser, given = defElemBool(d), true
+		}
+	}
+	return superuser, given
+}
+
+// setNonSuperuser records whether a role is known to be no superuser.
+func (c *Catalog) setNonSuperuser(name string, non bool) {
+	if c.nonSuperusers == nil {
+		c.nonSuperusers = make(map[string]bool)
+	}
+	if non {
+		c.nonSuperusers[name] = true
+	} else {
+		delete(c.nonSuperusers, name)
+	}
 }
 
 // roleInUse reports whether any catalog object or ACL/policy entry references
@@ -2306,6 +2353,10 @@ func (c *Catalog) RenameRole(stmt *nodes.RenameStmt) error {
 		delete(c.roles, oldName)
 	}
 	c.roles[stmt.Newname] = true
+	if c.nonSuperusers[oldName] {
+		delete(c.nonSuperusers, oldName)
+		c.nonSuperusers[stmt.Newname] = true
+	}
 	for _, schema := range c.schemas {
 		if schema.OID != PGCatalogNamespace && schema.OID != PGToastNamespace {
 			if schema.Owner == oldName {
@@ -2458,6 +2509,7 @@ func (c *Catalog) RemoveRoles(stmt *nodes.DropRoleStmt) error {
 		} else {
 			delete(c.roles, name)
 		}
+		delete(c.nonSuperusers, name)
 	}
 	return nil
 }
