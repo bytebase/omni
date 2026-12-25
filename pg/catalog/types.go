@@ -63,6 +63,10 @@ type ColumnDef struct {
 	likeExpr bool
 	// defaultText is RawDefault as the statement writes it.
 	defaultText string
+	// Ndims is attndims: the array bounds the definition writes, none for
+	// a column made from a type's OID (a parent's, a LIKE source's, a
+	// typed table's type's, a query's).
+	Ndims int16
 }
 
 // ConstraintType identifies the kind of table constraint.
