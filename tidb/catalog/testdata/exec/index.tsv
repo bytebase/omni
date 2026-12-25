@@ -1645,6 +1645,402 @@ con.fk.enabled.self.samecolumn	1215 A
 con.fk.enabled.types	3780 A				
 con.fk.modify.missingparent	ok A	ok B	ok B	ok C	1146 D
 con.fk.modify.missingparentcolumn	ok A	ok A	ok A	ok B	1054 C
+idx.add	ok A	ok A	ok A	ok A	ok B
+idx.add.asc	ok A	ok A	ok A	ok A	ok B
+idx.add.char0	1167 A	1167 A	1167 A	1167 A	1167 A
+idx.add.clustered	ok A	ok A	ok A	ok A	ok B
+idx.add.comment	ok A	ok A	ok A	ok A	ok B
+idx.add.comment.toolong	1688 A	1688 A	1688 A	1688 A	1688 B
+idx.add.comment.toolong.nonstrict	ok A	ok A	ok A	ok A	ok B
+idx.add.constraint	ok A	ok A	ok A	ok A	ok B
+idx.add.desc	ok A	ok A	ok A	ok A	ok B
+idx.add.disttask.nofastreorg			8200 A	8200 A	8200 B
+idx.add.dropnew	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.add.dupcolumns	ok A	ok A	ok A	ok A	ok B
+idx.add.dupname	1061 A	1061 A	1061 A	1061 B	1061 C
+idx.add.expr	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.aggregate	1111 A	1111 A	1111 A	1111 A	1111 B
+idx.add.expr.arguments	1582 A	1582 A	1582 A	1582 A	1582 A
+idx.add.expr.autoinc	3754 A	3754 A	3754 A	3754 A	3754 A
+idx.add.expr.autoinc.allowed	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.char0	3761 A	3761 A	3761 A	3761 A	3761 A
+idx.add.expr.column	3762 A	3762 A	3762 A	3762 A	3762 B
+idx.add.expr.columntaken	1060 A	1060 A	1060 A	1060 A	1060 B
+idx.add.expr.divzero	ok A	ok A	ok A	1365 B	1365 B
+idx.add.expr.json	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.json.text	3757 A	3757 A	3757 A	3757 A	3757 B
+idx.add.expr.json.value	3753 A	3753 A	3753 A	3753 A	3753 B
+idx.add.expr.lower	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.missingcolumn	1054 A	1054 A	1054 A	1054 A	1054 A
+idx.add.expr.mixed	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.multivalued	1064 A	ok B	ok B	ok B	ok C
+idx.add.expr.multivalued.badvalue		3903 A	3903 B	3903 B	3903 B
+idx.add.expr.multivalued.char		ok A	ok A	ok A	ok B
+idx.add.expr.multivalued.composite		ok A	ok A	ok A	ok B
+idx.add.expr.multivalued.explicitorder		ok A	ok A	ok A	ok B
+idx.add.expr.multivalued.nested		1235 A	1235 A	1235 A	1235 A
+idx.add.expr.multivalued.nolength		1235 A	1235 A	1235 A	1235 B
+idx.add.expr.multivalued.notjson		3146 A	3146 B	3146 B	3146 B
+idx.add.expr.multivalued.null		3903 A	3903 B	3903 B	3903 B
+idx.add.expr.multivalued.object		1235 A	1235 A	1235 A	1235 A
+idx.add.expr.multivalued.outofrange		1690 A	1690 A	1690 A	1690 A
+idx.add.expr.multivalued.toolong		1406 A	1406 A	1406 A	1406 A
+idx.add.expr.multivalued.twoparts		1235 A	1235 A	1235 A	1235 A
+idx.add.expr.multivalued.unique		ok A	ok A	ok A	ok B
+idx.add.expr.multivalued.yeararray		1235 A	1235 A	1235 A	1235 A
+idx.add.expr.noname	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.noname.taken	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.overflow	8202 A	1690 B	1690 B	1690 B	1690 B
+idx.add.expr.pk	3756 A	3756 A	3756 A	3756 A	3756 B
+idx.add.expr.rand	3758 A	3758 A	3758 A	3758 A	3758 A
+idx.add.expr.row	3800 A	3800 A	3800 A	3800 A	3800 A
+idx.add.expr.subquery	3758 A	3758 A	3758 A	3758 A	3758 A
+idx.add.expr.tidbshard	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.toolongname	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add.expr.toomanycolumns	1117 A	1117 A	1117 A	1117 A	1117 B
+idx.add.expr.unique	ok A	ok A	ok A	ok A	ok B
+idx.add.expr.unique.dups	1062 A	1062 A	1062 B	1062 B	1062 B
+idx.add.expr.unsafe	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.add.expr.variable	3758 A	3758 A	3758 A	3758 A	3758 A
+idx.add.expr.vector					1105 A
+idx.add.expr.window	3593 A	3593 A	3593 A	3593 A	3593 A
+idx.add.expr/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/algorithm=instant	1846 A	1846 A	1846 A	1846 A	1846 A
+idx.add.expr/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/case:rel.t_plain.a	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.add.expr/kind:rel.t_plain=fk-child	ok A	ok B	ok B	ok C	ok D
+idx.add.expr/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=global-temporary	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=partitioned	ok A	ok A	ok A	ok A	ok B
+idx.add.expr/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.add.expr/long64:k_new	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add.expr/long65:k_new	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add.expr/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.expr/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.expr/missing:rel.t_plain.a	1054 A	1054 A	1054 A	1054 A	1054 A
+idx.add.fulltext	ok A	ok A	ok A	ok A	ok A
+idx.add.fulltext.missingcolumn	ok A	ok A	ok A	ok A	ok A
+idx.add.fulltext.parser	ok A	ok A	ok A	ok A	ok A
+idx.add.global					ok A
+idx.add.global.expr					ok A
+idx.add.global.notpartitioned					8200 A
+idx.add.global.prefix					ok A
+idx.add.incolumnlist	ok A	ok A	ok A	ok A	ok B
+idx.add.incolumnlist.name.primary	ok A	ok A	ok A	ok A	ok B
+idx.add.incolumnlist.prefix.zero	1391 A	1391 A	1391 A	1391 A	1391 A
+idx.add.incolumnlist.samecolumn	ok A	ok A	ok A	ok A	ok B
+idx.add.infoschema	1142 A	1142 A	1142 A	1142 A	1142 A
+idx.add.invisible	ok A	ok A	ok A	ok A	ok B
+idx.add.json	3152 A	3152 A	3152 A	3152 A	3152 A
+idx.add.key	ok A	ok A	ok A	ok A	ok B
+idx.add.key_block_size	ok A	ok A	ok A	ok A	ok B
+idx.add.many	ok A	ok A	ok A	ok A	ok B
+idx.add.many.dups	1062 A	1062 A	1062 B	1062 B	1062 B
+idx.add.many.same	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.add.many/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.add.many/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.add.many/algorithm=instant	1846 A	1846 A	1846 A	1846 A	1846 A
+idx.add.many/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.many/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.many/kind:rel.t_plain=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.add.many/kind:rel.t_plain=fk-child	ok A	ok B	ok B	ok C	ok D
+idx.add.many/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+idx.add.many/kind:rel.t_plain=global-temporary	ok A	ok A	ok A	ok A	ok B
+idx.add.many/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+idx.add.many/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.add.many/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+idx.add.many/kind:rel.t_plain=partitioned	1503 A	1503 A	1503 A	1503 A	8264 B
+idx.add.many/kind:rel.t_plain=sequence	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.add.many/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.add.many/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.many/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.missingcolumn	1072 A	1072 A	1072 A	1072 A	1072 A
+idx.add.modifycolumn	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.add.multi	ok A	ok A	ok A	ok A	ok B
+idx.add.name.empty	ok A	ok A	ok A	ok A	ok B
+idx.add.name.primary	1280 A	1280 A	1280 A	1280 A	1280 A
+idx.add.name.space	ok A	ok A	ok A	ok A	ok B
+idx.add.name.toolong	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add.noname	ok A	ok A	ok A	ok A	ok B
+idx.add.noname.long	ok A	ok A	ok A	ok A	ok B
+idx.add.noname.primary	ok A	ok A	ok A	ok A	ok B
+idx.add.noname.taken	ok A	ok A	ok A	ok A	ok B
+idx.add.noname.two	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.add.partial	1064 A	1064 A	1064 A	1064 A	8200 B
+idx.add.partial.generated					8200 A
+idx.add.partial.isnull.expr					8200 A
+idx.add.partial.isnull.generated					8200 A
+idx.add.partial.isnull.missingcolumn					8200 A
+idx.add.partial.kind					8200 A
+idx.add.partial.missingcolumn					8200 A
+idx.add.partial.nocolumn					8200 A
+idx.add.partial.nofastreorg					8200 A
+idx.add.partial.notliteral					8200 A
+idx.add.partial.null					8200 A
+idx.add.partial.operator					8200 A
+idx.add.partial.partitioned					8200 A
+idx.add.partial.type.charset					8200 A
+idx.add.partial.type.decimal					8200 A
+idx.add.partial.type.number					8200 A
+idx.add.partial.type.string					8200 A
+idx.add.pk	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.clustered	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.add.pk.comment	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.comment.toolong	1688 A	1688 A	1688 A	1688 A	1688 B
+idx.add.pk.dups	1062 A	1062 A	1062 B	1062 B	1062 B
+idx.add.pk.global					ok A
+idx.add.pk.global.notpartitioned					8200 A
+idx.add.pk.indexname	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.invisible	3522 A	3522 A	3522 A	3522 A	3522 B
+idx.add.pk.missingcolumn	1072 A	1072 A	1072 A	1072 A	1072 A
+idx.add.pk.named	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.named.toolong	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add.pk.nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.nulls	1138 A	1138 A	1138 A	1138 A	1138 A
+idx.add.pk.partitioned	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.partkey.missing	1503 A	1503 A	1503 A	1503 A	8264 B
+idx.add.pk.prefix	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.replace	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.add.pk.replace.nonclustered	1068 A	1068 A	1068 A	1068 A	1068 B
+idx.add.pk.second	1068 A	1068 A	1068 A	1068 A	1068 B
+idx.add.pk.second.nonclustered	1068 A	1068 A	1068 A	1068 A	1068 B
+idx.add.pk.stored	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.two	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.add.pk.using	ok A	ok A	ok A	ok A	ok B
+idx.add.pk.virtual	3106 A	3106 A	3106 A	3106 A	3106 A
+idx.add.pk.withindex	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/algorithm=instant	1846 A	1846 A	1846 A	1846 A	1846 A
+idx.add.pk/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/case:rel.t_plain.a	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/kind:rel.t_plain=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.add.pk/kind:rel.t_plain=fk-child	ok A	ok B	ok B	ok C	ok D
+idx.add.pk/kind:rel.t_plain=fk-parent	1068 A	1068 A	1068 A	1068 A	1068 B
+idx.add.pk/kind:rel.t_plain=global-temporary	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/kind:rel.t_plain=nonclustered	1068 A	1068 A	1068 A	1068 A	1068 B
+idx.add.pk/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+idx.add.pk/kind:rel.t_plain=partitioned	1068 A	1068 A	1068 A	1068 A	1068 B
+idx.add.pk/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.add.pk/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.pk/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.pk/missing:rel.t_plain.a	1072 A	1072 A	1072 A	1072 A	1072 A
+idx.add.prefix	ok A	ok A	ok A	ok A	ok B
+idx.add.prefix.full	ok A	ok A	ok A	ok B	ok C
+idx.add.prefix.int	1089 A	1089 A	1089 A	1089 A	1089 A
+idx.add.prefix.whole	1089 A	1089 A	1089 A	1089 A	1089 A
+idx.add.prefix.zero	1391 A	1391 A	1391 A	1391 A	1391 A
+idx.add.samecolumn	1060 A	1060 A	1060 A	1060 A	1060 A
+idx.add.stored	ok A	ok A	ok A	ok A	ok B
+idx.add.text	1170 A	1170 A	1170 A	1170 A	1170 A
+idx.add.text.prefix	ok A	ok A	ok A	ok A	ok B
+idx.add.toolong	1071 A	1071 B	1071 B	1071 B	1071 B
+idx.add.toolong.nonstrict	1071 A	1071 B	1071 B	1071 B	1071 B
+idx.add.toolong.sum	1071 A	1071 B	1071 B	1071 B	1071 B
+idx.add.toomany	1069 A	1069 A	1069 A	1069 A	1069 B
+idx.add.toomanyparts	1070 A	1070 A	1070 A	1070 A	1070 A
+idx.add.type	ok A	ok A	ok A	ok A	ok B
+idx.add.unique	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.constraint	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.constraint.indexname	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.constraint.noname	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.dups	1062 A	1062 A	1062 B	1062 B	1062 B
+idx.add.unique.global	1064 A	1064 A	1064 A	1064 A	ok B
+idx.add.unique.global.covered					ok A
+idx.add.unique.global.dups					1062 A
+idx.add.unique.global.implicit				ok A	
+idx.add.unique.index	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.key	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.local					ok A
+idx.add.unique.nulls	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.partitioned	ok A	ok A	ok A	ok A	ok B
+idx.add.unique.partkey.missing	1503 A	1503 A	1503 A	1503 A	8264 B
+idx.add.unique/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/algorithm=instant	1846 A	1846 A	1846 A	1846 A	1846 A
+idx.add.unique/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/case:rel.t_plain.a	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.add.unique/kind:rel.t_plain=fk-child	ok A	ok B	ok B	ok C	ok D
+idx.add.unique/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=global-temporary	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=partitioned	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.add.unique/long64:u_new	ok A	ok A	ok A	ok A	ok B
+idx.add.unique/long65:u_new	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add.unique/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.unique/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add.unique/missing:rel.t_plain.a	1072 A	1072 A	1072 A	1072 A	1072 A
+idx.add.using	ok A	ok A	ok A	ok A	ok B
+idx.add.using.after	ok A	ok A	ok A	ok A	ok B
+idx.add.using.hash	ok A	ok A	ok A	ok A	ok B
+idx.add.using.hnsw					8200 A
+idx.add.vector					8200 A
+idx.add.vector.partitioned					8200 A
+idx.add.vector.temporary					8006 A
+idx.add.vectorcolumn					8200 A
+idx.add.virtual	ok A	ok A	ok A	ok A	ok B
+idx.add/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.add/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.add/algorithm=instant	1846 A	1846 A	1846 A	1846 A	1846 A
+idx.add/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+idx.add/case:rel.t_plain.b	ok A	ok A	ok A	ok A	ok B
+idx.add/clauses-on	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.add/kind:rel.t_plain=fk-child	ok A	ok B	ok B	ok C	ok D
+idx.add/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=global-temporary	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=partitioned	ok A	ok A	ok A	ok A	ok B
+idx.add/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.add/long64:k_new	ok A	ok A	ok A	ok A	ok B
+idx.add/long65:k_new	1059 A	1059 A	1059 A	1059 A	1059 B
+idx.add/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.add/missing:rel.t_plain.b	1072 A	1072 A	1072 A	1072 A	1072 A
+idx.drop	ok A	ok A	ok A	ok A	ok B
+idx.drop.autoinc	1075 A	ok B	ok B	ok B	ok C
+idx.drop.column.after	ok A	ok A	ok A	ok A	ok B
+idx.drop.column.and.index	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.drop.column.before	ok A	ok A	ok A	ok A	ok B
+idx.drop.fkindex	ok A	1553 B	1553 B	1553 B	1553 B
+idx.drop.fkindex.covered	ok A	ok B	ok B	ok C	ok D
+idx.drop.fkindex.replaced	ok A	1553 B	1553 B	1553 B	1553 B
+idx.drop.fulltext	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.functional	ok A	ok A	ok A	ok A	ok B
+idx.drop.global					ok A
+idx.drop.key	ok A	ok A	ok A	ok A	ok B
+idx.drop.missing	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.multivalued		ok A	ok A	ok A	ok B
+idx.drop.partial					ok A
+idx.drop.pk	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.drop.pk.autoinc	1075 A	ok B	ok B	ok B	ok C
+idx.drop.pk.byname	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.drop.pk.byname.nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.common	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.drop.pk.implicitpk	3522 A	3522 A	3522 A	3522 A	3522 A
+idx.drop.pk.nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.nonclustered/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.nonclustered/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.nonclustered/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.nonclustered/case-db:rel.t_nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.nonclustered/case:rel.t_nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=fk-child	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=fk-parent	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=global-temporary	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=mixed-case	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=other-db	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=partitioned	8200 A	8200 A	8200 A	8200 A	8200 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=sequence	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.drop.pk.nonclustered/kind:rel.t_nonclustered=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.drop.pk.nonclustered/missing-db:rel.t_nonclustered	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.drop.pk.nonclustered/missing:rel.t_nonclustered	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.drop.pk.none	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop.pk.referenced	ok A	1553 B	1553 B	1553 B	1553 B
+idx.drop.pk.requirepk	3750 A	3750 A	3750 A	3750 A	3750 B
+idx.drop.prefix	ok A	ok A	ok A	ok A	ok B
+idx.drop.readd	1061 A	1061 A	1061 A	1061 B	1061 C
+idx.drop.twice	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.drop.two	ok A	ok A	ok A	ok A	ok B
+idx.drop.unique	ok A	ok A	ok A	ok A	ok B
+idx.drop.virtual	ok A	ok A	ok A	ok A	ok B
+idx.drop/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.drop/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.drop/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+idx.drop/case-db:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+idx.drop/case:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+idx.drop/case:rel.t_idx.k_b	ok A	ok A	ok A	ok A	ok B
+idx.drop/clauses-on	ok A	ok A	ok A	ok A	ok B
+idx.drop/missing-db:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.drop/missing:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.drop/missing:rel.t_idx.k_b	1091 A	1091 A	1091 A	1091 A	1091 B
+idx.drop/missing:rel.t_idx.k_b+if-exists	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable.withadd	ok A	ok A	ok A	ok A	ok B
+idx.keys.disable/algorithm=copy	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/algorithm=inplace	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/algorithm=instant	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/case-db:rel.t_idx	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/case:rel.t_idx	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=cached	8242 A	8242 A	8242 A	8242 A	8242 B
+idx.keys.disable/kind:rel.t_idx=fk-child	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=fk-parent	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=global-temporary	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=mixed-case	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=nonclustered	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=other-db	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=partitioned	ok A	ok A	ok A	ok A	ok A
+idx.keys.disable/kind:rel.t_idx=sequence	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.keys.disable/kind:rel.t_idx=view	1347 A	1347 A	1347 A	1347 A	1347 B
+idx.keys.disable/missing-db:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.keys.disable/missing:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.keys.enable	ok A	ok A	ok A	ok A	ok A
+idx.rename	ok A	ok A	ok A	ok A	ok B
+idx.rename.case	ok A	ok A	ok A	ok A	ok B
+idx.rename.dropped	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.rename.dup	1061 A	1061 A	1061 A	1061 A	1061 A
+idx.rename.empty	ok A	ok A	ok A	ok A	ok B
+idx.rename.fkindex	ok A	ok B	ok B	ok C	ok D
+idx.rename.functional					ok A
+idx.rename.functional.readd					ok A
+idx.rename.key	ok A	ok A	ok A	ok A	ok B
+idx.rename.missing	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.rename.pk	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.rename.pk.nonclustered	ok A	ok A	ok A	ok A	ok B
+idx.rename.same	ok A	ok A	ok A	ok A	ok A
+idx.rename.swap	1061 A	1061 A	1061 A	1061 A	1061 A
+idx.rename.topk	ok A	ok A	ok A	ok A	ok B
+idx.rename.two	ok A	ok A	ok A	ok A	ok B
+idx.rename.unique	ok A	ok A	ok A	ok A	ok B
+idx.rename/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.rename/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.rename/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+idx.rename/case-db:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+idx.rename/case:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+idx.rename/case:rel.t_idx.k_b	ok A	ok A	ok A	ok A	ok B
+idx.rename/long64:k_new	ok A	ok A	ok A	ok A	ok B
+idx.rename/long65:k_new	ok A	ok A	ok A	ok A	ok B
+idx.rename/missing-db:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.rename/missing:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.rename/missing:rel.t_idx.k_b	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.visibility.dropped	8200 A	8200 A	8200 A	8200 A	8200 A
+idx.visibility.generated.redundant	1176 A	ok B	ok B	ok B	ok C
+idx.visibility.implicitpk	3522 A	3522 A	3522 A	3522 A	3522 A
+idx.visibility.invisible	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/case-db:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/case:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/case:rel.t_idx.k_b	ok A	ok A	ok A	ok A	ok B
+idx.visibility.invisible/kind:rel.t_idx=fk-child	ok A	ok B	ok B	ok C	ok D
+idx.visibility.invisible/missing-db:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.visibility.invisible/missing:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+idx.visibility.invisible/missing:rel.t_idx.k_b	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.visibility.missing	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.visibility.new	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.visibility.pk	1176 A	1176 A	1176 A	1176 A	1176 A
+idx.visibility.pk.nonclustered	3522 A	3522 A	3522 A	3522 A	3522 A
+idx.visibility.same	ok A	ok A	ok A	ok A	ok A
+idx.visibility.two	ok A	ok A	ok A	ok A	ok B
+idx.visibility.unique	ok A	ok A	ok A	ok A	ok B
+idx.visibility.visible	ok A	ok A	ok A	ok A	ok B
 part.add.affinity					8200 A
 part.add.empty	8200 A	ok B	ok B	ok B	ok B
 part.add.hash.count	8200 A	ok B	ok B	ok B	ok C
@@ -2296,3 +2692,1500 @@ part.truncate/case:rel.t_part.p0	ok A	ok A	ok A	ok A	ok A
 part.truncate/missing-db:rel.t_part	1146 A	1146 A	1146 A	1146 A	1146 A
 part.truncate/missing:rel.t_part	1146 A	1146 A	1146 A	1146 A	1146 A
 part.truncate/missing:rel.t_part.p0	1735 A	1735 A	1735 A	1735 A	1735 B
+ci.create	ok A	ok A	ok A	ok A	ok B
+ci.create.algorithm.unknown	1800 A	1800 A	1800 A	1800 A	1800 A
+ci.create.algorithmlock	ok A	ok A	ok A	ok A	ok B
+ci.create.cached	8242 A	8242 A	8242 A	8242 A	8242 B
+ci.create.char0	1167 A	1167 A	1167 A	1167 A	1167 A
+ci.create.columns	ok A	ok A	ok A	ok A	ok B
+ci.create.comment.toolong	1688 A	1688 A	1688 A	1688 A	1688 B
+ci.create.dupname	1061 A	1061 A	1061 A	1061 B	1061 C
+ci.create.emptytable	1103 A	1103 A	1103 A	1103 A	1103 A
+ci.create.expr	ok A	ok A	ok A	ok A	ok B
+ci.create.expr.autoinc	3754 A	3754 A	3754 A	3754 A	3754 A
+ci.create.expr.escape	1210 A	1210 A	1210 A	1210 A	1210 A
+ci.create.expr.multivalued	1064 A	ok B	ok B	ok B	ok C
+ci.create.expr.multivalued.twoparts		1235 A	1235 A	1235 A	1235 A
+ci.create.fulltext	8200 A	8200 A	8200 A	8200 A	8200 B
+ci.create.global.notpartitioned					8200 A
+ci.create.hypo			ok A	ok A	ok A
+ci.create.infoschema	1142 A	1142 A	1142 A	1142 A	1142 A
+ci.create.lock	ok A	ok A	ok A	ok A	ok B
+ci.create.lockalgorithm	ok A	ok A	ok A	ok A	ok B
+ci.create.missingcolumn	1072 A	1072 A	1072 A	1072 A	1072 A
+ci.create.name.empty	1280 A	1280 A	1280 A	1280 A	1280 A
+ci.create.name.toolong	1059 A	1059 A	1059 A	1059 A	1059 B
+ci.create.options	ok A	ok A	ok A	ok A	ok B
+ci.create.options.using	ok A	ok A	ok A	ok A	ok B
+ci.create.partial					8200 A
+ci.create.partial.partitioned					8200 A
+ci.create.pkname	1280 A	1280 A	1280 A	1280 A	1280 A
+ci.create.prefix.int	1089 A	1089 A	1089 A	1089 A	1089 A
+ci.create.rtree	ok A	ok A	ok A	ok A	ok B
+ci.create.samecolumn	1060 A	1060 A	1060 A	1060 A	1060 A
+ci.create.shadowed	8200 A	8200 A	8200 A	8200 A	8200 A
+ci.create.spatial	8200 A	8200 A	8200 A	8200 A	8200 B
+ci.create.temporary	8200 A	8200 A	8200 A	8200 A	8200 A
+ci.create.text	1170 A	1170 A	1170 A	1170 A	1170 A
+ci.create.toolong	1071 A	1071 B	1071 B	1071 B	1071 B
+ci.create.toomany	1069 A	1069 A	1069 A	1069 A	1069 B
+ci.create.type	ok A	ok A	ok A	ok A	ok B
+ci.create.unique	ok A	ok A	ok A	ok A	ok B
+ci.create.unique.dups	1062 A	1062 A	1062 B	1062 B	1062 B
+ci.create.unique.global					ok A
+ci.create.unique.partkey.missing	1503 A	1503 A	1503 A	1503 A	8264 B
+ci.create.unique/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+ci.create.unique/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+ci.create.unique/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+ci.create.unique/case:rel.t_plain.a	ok A	ok A	ok A	ok A	ok B
+ci.create.unique/long64:u_new	ok A	ok A	ok A	ok A	ok B
+ci.create.unique/long65:u_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ci.create.unique/missing:rel.t_plain.a	1072 A	1072 A	1072 A	1072 A	1072 A
+ci.create.unqualified	1046 A	1046 A	1046 A	1046 A	1046 A
+ci.create.unqualified.use	ok A	ok A	ok A	ok A	ok B
+ci.create.using	ok A	ok A	ok A	ok A	ok B
+ci.create.using.after	ok A	ok A	ok A	ok A	ok B
+ci.create.vector	1064 A	1064 A	1064 A	1064 A	8200 B
+ci.create.vector.cached					8242 A
+ci.create.virtual.divzero	ok A	ok A	ok A	1365 B	1365 B
+ci.create/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+ci.create/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+ci.create/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+ci.create/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+ci.create/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+ci.create/case:rel.t_plain.b	ok A	ok A	ok A	ok A	ok B
+ci.create/clauses-on	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=fk-child	ok A	ok B	ok B	ok C	ok D
+ci.create/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=global-temporary	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=partitioned	ok A	ok A	ok A	ok A	ok B
+ci.create/kind:rel.t_plain=view	1105 A	1105 A	1105 A	1105 A	1105 A
+ci.create/long64:k_new	ok A	ok A	ok A	ok A	ok B
+ci.create/long65:k_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ci.create/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.create/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.create/missing:rel.t_plain.b	1072 A	1072 A	1072 A	1072 A	1072 A
+ci.drop	ok A	ok A	ok A	ok A	ok B
+ci.drop.cached	8242 A	8242 A	8242 A	8242 A	8242 B
+ci.drop.emptytable	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.drop.fkautoindex	1091 A	1553 B	1553 B	1553 B	1553 B
+ci.drop.fkindex	ok A	1553 B	1553 B	1553 B	1553 B
+ci.drop.functional	ok A	ok A	ok A	ok A	ok B
+ci.drop.hypo			ok A	ok A	ok A
+ci.drop.ifexists.missingtable	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.drop.infoschema	1142 A	1142 A	1142 A	1142 A	1142 A
+ci.drop.lockalgorithm	ok A	ok A	ok A	ok A	ok B
+ci.drop.missing	1091 A	1091 A	1091 A	1091 A	1091 B
+ci.drop.pk	8200 A	8200 A	8200 A	8200 A	8200 B
+ci.drop.pk.nonclustered	ok A	ok A	ok A	ok A	ok B
+ci.drop.pk.none	1091 A	1091 A	1091 A	1091 A	1091 B
+ci.drop.temporary	8200 A	8200 A	8200 A	8200 A	8200 A
+ci.drop.unique	ok A	ok A	ok A	ok A	ok B
+ci.drop.unqualified	1046 A	1046 A	1046 A	1046 A	1046 A
+ci.drop/algorithm=copy	ok A	ok A	ok A	ok A	ok B
+ci.drop/algorithm=inplace	ok A	ok A	ok A	ok A	ok B
+ci.drop/algorithm=instant	ok A	ok A	ok A	ok A	ok B
+ci.drop/case-db:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+ci.drop/case:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+ci.drop/case:rel.t_idx.k_b	ok A	ok A	ok A	ok A	ok B
+ci.drop/clauses-on	ok A	ok A	ok A	ok A	ok B
+ci.drop/missing-db:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.drop/missing-db:rel.t_idx+if-exists	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.drop/missing:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+ci.drop/missing:rel.t_idx.k_b	1091 A	1091 A	1091 A	1091 A	1091 B
+ci.drop/missing:rel.t_idx.k_b+if-exists	ok A	ok A	ok A	ok A	ok A
+ct.affinity					ok A
+ct.affinity.invalid					8266 A
+ct.affinity.none					ok A
+ct.affinity.partition					ok A
+ct.affinity.partition.notpartitioned					8266 A
+ct.affinity.partition/case:rel					ok A
+ct.affinity.partition/case:t_new					ok A
+ct.affinity.partition/collision:t_new=t_plain					1050 A
+ct.affinity.partition/long64:t_new					ok A
+ct.affinity.partition/long65:t_new					1059 A
+ct.affinity.partition/missing:rel					1049 A
+ct.affinity.table.partitioned					8266 A
+ct.affinity/case:rel					ok A
+ct.affinity/case:t_new					ok A
+ct.affinity/collision:t_new=t_plain					1050 A
+ct.affinity/long64:t_new					ok A
+ct.affinity/long65:t_new					1059 A
+ct.affinity/missing:rel					1049 A
+ct.autoidcache	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache.many	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache.many/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache.many/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache.many/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autoidcache.many/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache.many/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autoidcache.many/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autoidcache.overflow	1105 A	1105 A	1105 A	1105 A	1105 B
+ct.autoidcache/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autoidcache/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoidcache/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autoidcache/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autoinc	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.default	1105 A	1105 A	1105 A	1067 B	1067 B
+ct.autoinc.default.currentdate				1067 A	1067 A
+ct.autoinc.default.expr	ok A	ok A	ok A	1067 B	1067 C
+ct.autoinc.default.first	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.autoinc.float	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.float/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.float/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.float/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autoinc.float/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.float/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autoinc.float/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autoinc.force	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.nokey	1075 A	ok B	ok B	ok B	ok C
+ct.autoinc.nokey.myisam	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.secondpart	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.secondpart.notfirst	1075 A	ok B	ok B	ok B	ok C
+ct.autoinc.secondpart/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.secondpart/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.secondpart/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autoinc.secondpart/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.secondpart/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autoinc.secondpart/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autoinc.two	1075 A	1075 A	1075 A	1075 A	1075 A
+ct.autoinc.unique	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.unique/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.unique/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.unique/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autoinc.unique/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc.unique/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autoinc.unique/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autoinc.varchar	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.autoinc/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autoinc/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autoinc/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autoinc/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autoinc/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autorandom	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.autoinc	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.bits	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.bits.toomany	8216 A	8216 A	8216 B	8216 B	8216 C
+ct.autorandom.bits.zero	8216 A	8216 A	8216 B	8216 B	8216 C
+ct.autorandom.bits/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.bits/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.bits/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autorandom.bits/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.bits/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autorandom.bits/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autorandom.composite	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.composite.second	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.composite/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.composite/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.composite/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autorandom.composite/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autorandom.composite/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autorandom.composite/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.autorandom.default	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.incremental.toofew	8216 A	8216 A	8216 B	8216 B	8216 C
+ct.autorandom.int	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.nokey	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.nonclustered	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.otherkey	8216 A	8216 A	8216 A	8216 A	8216 B
+ct.autorandom.range	ok A	ok A	ok B	ok B	ok C
+ct.autorandom.range.toofew	8216 A	8216 A	8216 B	8216 B	8216 C
+ct.autorandom/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.autorandom/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autorandom/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.autorandom/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.autorandom/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.autorandom/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.bit.toolong	1439 A	1439 A	1439 A	1439 A	1439 A
+ct.bit.zero	3013 A	3013 A	3013 A	3013 A	3013 A
+ct.char.toolong	1074 A	1074 A	1074 A	1074 A	1074 A
+ct.charset.binary	ok A	ok A	ok A	ok A	ok B
+ct.charset.binary/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.charset.binary/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.binary/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.charset.binary/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.binary/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.charset.binary/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.charset.column	ok A	ok A	ok A	ok A	ok B
+ct.charset.column/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.charset.column/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.column/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.charset.column/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.column/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.charset.column/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.charset.conflict	1302 A	1302 A	1302 A	1302 A	1302 B
+ct.charset.conflict.collation	1302 A	1302 A	1302 A	1302 A	1302 B
+ct.charset.database	ok A	ok A	ok A	ok A	ok B
+ct.charset.database/case:db_latin1	ok A	ok A	ok A	ok A	ok B
+ct.charset.database/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.database/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.database/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.charset.database/missing:db_latin1	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.charset.gb18030	1115 A	1115 A	1115 A	1115 A	1115 A
+ct.charset.gbk	ok A	ok A	ok A	ok A	ok B
+ct.charset.gbk/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.charset.gbk/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.gbk/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.charset.gbk/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.gbk/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.charset.gbk/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.charset.mismatch	1253 A	1253 A	1253 A	1253 A	1253 B
+ct.charset.mismatch.table	1253 A	1253 A	1253 A	1253 A	1253 B
+ct.charset.table	ok A	ok A	ok A	ok A	ok B
+ct.charset.table/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.charset.table/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.table/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.charset.table/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.charset.table/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.charset.table/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.charset.unknown	1115 A	1115 A	1115 A	1115 A	1115 A
+ct.charset.utf8			ok A	ok A	ok B
+ct.charset.utf8/case:rel			ok A	ok A	ok B
+ct.charset.utf8/case:t_new			ok A	ok A	ok B
+ct.charset.utf8/collision:t_new=t_plain			1050 A	1050 A	1050 B
+ct.charset.utf8/long64:t_new			ok A	ok A	ok B
+ct.charset.utf8/long65:t_new			1059 A	1059 A	1059 B
+ct.charset.utf8/missing:rel			1049 A	1049 A	1049 B
+ct.check	ok A	ok A	ok B	ok B	ok C
+ct.check.ai			3818 A	3818 A	3818 B
+ct.check.column.constant			1105 A	1105 A	1105 B
+ct.check.column.notnull	ok A	ok A	ok B	ok B	ok C
+ct.check.column.othercolumn			3813 A	3813 A	3813 B
+ct.check.column.twocolumns			3813 A	3813 A	3813 B
+ct.check.column.uppercase			3813 A	3813 A	3813 B
+ct.check.default			3814 A	3814 A	3814 A
+ct.check.dupname	1061 A	1061 A	1061 A	3822 B	3822 C
+ct.check.dupname.database			ok A	3822 B	3822 B
+ct.check.fkaction			3823 A	3823 A	3823 A
+ct.check.fkaction.checkfirst			3823 A	3823 A	3823 A
+ct.check.indexname	1061 A	1061 A	1061 A	1061 B	1061 C
+ct.check.missingcolumn	ok A	ok A	ok B	ok B	ok C
+ct.check.name.toolong			1059 A	1059 A	1059 A
+ct.check.nameconst.argument	1210 A	1210 A	1210 A	1210 A	1210 A
+ct.check.nameconst.count	1582 A	1582 A	1582 A	1582 A	1582 A
+ct.check.nonboolean			3812 A	3812 A	3812 A
+ct.check.on			ok A	ok B	ok C
+ct.check.on.generated			ok A	ok B	ok C
+ct.check.on.implicitname			ok A	ok B	ok C
+ct.check.on.missingcolumn			3820 A	3820 A	3820 B
+ct.check.on.true			ok A	ok B	ok C
+ct.check.on/case:rel			ok A	ok B	ok C
+ct.check.on/case:t_new			ok A	ok B	ok C
+ct.check.on/collision:chk_new=fk_child			ok A	ok B	ok C
+ct.check.on/collision:t_new=t_plain			1050 A	1050 A	1050 B
+ct.check.on/long64:chk_new			ok A	ok B	ok C
+ct.check.on/long64:t_new			1059 A	1059 A	1059 A
+ct.check.on/long65:chk_new			1059 A	1059 A	1059 A
+ct.check.on/long65:t_new			1059 A	1059 A	1059 A
+ct.check.on/missing:rel			1049 A	1049 A	1049 B
+ct.check.parameter	1149 A	1149 A	1149 A	1149 A	1149 A
+ct.check.rand			3814 A	3814 A	3814 A
+ct.check.subquery			3815 A	3815 A	3815 A
+ct.check.subquery.derived	1248 A	1248 A	1248 A	1248 A	1248 A
+ct.check.subquery.foundrows					1235 A
+ct.check.subquery.groupby	1235 A	1235 A	1235 A	1235 A	1235 A
+ct.check.subquery.lock					1109 A
+ct.check.subquery.samealias	1066 A	1066 A	1066 A	1066 A	1066 A
+ct.check.subquery.tablesample	8128 A	8128 A	8128 A	8128 A	8128 A
+ct.check.subquery.union	1221 A	1221 A	1221 A	1221 A	1221 A
+ct.check.variable			3816 A	3816 A	3816 A
+ct.check/case:rel	ok A	ok A	ok B	ok B	ok C
+ct.check/case:t_new	ok A	ok A	ok B	ok B	ok C
+ct.check/collision:chk_new=fk_child	ok A	ok A	ok B	ok B	ok C
+ct.check/collision:t_new=t_plain	1050 A	1050 A	1050 B	1050 B	1050 C
+ct.check/long64:chk_new	ok A	ok A	ok B	ok B	ok C
+ct.check/long64:t_new	ok A	ok A	ok B	ok B	ok C
+ct.check/long65:chk_new	ok A	ok A	ok B	ok B	ok C
+ct.check/long65:t_new	1059 A	1059 A	1059 B	1059 B	1059 C
+ct.check/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.collation	ok A	ok A	ok A	ok A	ok B
+ct.collation.0900	1273 A	1273 A	ok B	ok B	ok C
+ct.collation.default.session			ok A	ok A	ok B
+ct.collation.unknown	1273 A	1273 A	1273 A	1273 A	1273 A
+ct.collation.unsupported	1273 A	1273 A	1273 A	1273 A	1273 A
+ct.collation/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.collation/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.collation/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.collation/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.collation/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.collation/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.column	ok A	ok A	ok A	ok A	ok B
+ct.column.dup	1060 A	1060 A	1060 A	1060 A	1060 B
+ct.column.dupcase	1060 A	1060 A	1060 A	1060 A	1060 B
+ct.column.format	ok A	ok A	ok A	ok A	ok B
+ct.column.format.default	ok A	ok A	ok A	ok A	ok B
+ct.column.format.default/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.column.format.default/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.column.format.default/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.column.format.default/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.column.format.default/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.column.format.default/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.column.format/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.column.format/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.column.format/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.column.format/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.column.format/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.column.format/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.column.notnull.highnot	ok A	ok A	ok A	ok A	ok B
+ct.column.qualified	ok A	ok A	ok A	ok A	ok B
+ct.column.qualified.otherdb	1102 A	1102 A	1102 A	1102 A	1102 A
+ct.column.qualified.othertable	1103 A	1103 A	1103 A	1103 A	1103 A
+ct.column.reserved.tidb_rowid	1166 A	1166 A	1166 A	1166 A	1166 B
+ct.column.trailingspace	1166 A	1166 A	1166 A	1166 A	1166 A
+ct.column/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.column/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.column/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.column/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.column/long64:x	ok A	ok A	ok A	ok A	ok B
+ct.column/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.column/long65:x	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.column/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.columns.toomany	1117 A	1117 A	1117 A	1117 A	1117 B
+ct.comment.column	ok A	ok A	ok A	ok A	ok B
+ct.comment.column.toolong	1629 A	1629 A	1629 A	1629 A	1629 B
+ct.comment.column/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.comment.column/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.comment.column/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.comment.column/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.comment.column/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.comment.column/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.comment.index.toolong	1688 A	1688 A	1688 A	1688 A	1688 B
+ct.comment.table.toolong	1628 A	1628 A	1628 A	1628 A	1628 B
+ct.comment.table.toolong.nonstrict	ok A	ok A	ok A	ok A	ok B
+ct.database.star				1049 A	1049 B
+ct.datetime.precision	1426 A	1426 A	1426 A	1426 A	1426 B
+ct.decimal.precision	1426 A	1426 A	1426 A	1426 A	1426 B
+ct.decimal.scale	1427 A	1427 A	1427 A	1427 A	1427 A
+ct.decimal.scale.toobig	1425 A	1425 A	1425 A	1425 A	1425 A
+ct.decimal.zero	ok A	ok A	ok A	ok A	ok B
+ct.default.binary.undecodable	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.bit.toolong	1067 A	1067 A	1067 B	1067 A	1067 C
+ct.default.charset.unconvertible	ok A	ok A	ok A	ok A	ok B
+ct.default.currentdate		ok A	ok A	ok A	ok B
+ct.default.date.invalid	1292 A	1067 B	1067 B	1067 B	1067 C
+ct.default.datetime.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.datetime.zero	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.datetime.zero.nonstrict	ok A	ok A	ok A	ok A	ok B
+ct.default.enum.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.enum.number	ok A	ok A	ok A	ok A	ok B
+ct.default.enum.number.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.expr	ok A	ok A	ok A	ok B	ok C
+ct.default.expr.arguments	1582 A	1582 A	1582 A	1582 A	1582 A
+ct.default.expr.dateformat	3770 A	3770 A	3770 A	ok B	ok C
+ct.default.expr.dateformat.constant	3770 A	3770 A	3770 A	3770 B	3770 C
+ct.default.expr.dateformat.format	3770 A	3770 A	3770 A	3770 B	3770 C
+ct.default.expr.disallowed	3770 A	3770 A	3770 A	3770 A	3770 B
+ct.default.expr.json	3770 A	3770 A	3770 A	3770 A	ok B
+ct.default.expr.replace				ok A	ok B
+ct.default.expr.replace.constant				3770 A	3770 B
+ct.default.expr.strtodate	3770 A	3770 A	3770 A	ok B	ok C
+ct.default.expr.strtodate.function	3770 A	3770 A	3770 A	3770 B	3770 C
+ct.default.expr.text	1101 A	1101 A	ok B	ok C	ok D
+ct.default.expr.upper	3770 A	3770 A	3770 A	ok B	ok C
+ct.default.expr.upper.constant	3770 A	3770 A	3770 A	3770 B	3770 C
+ct.default.expr.upper.delimiter	3770 A	3770 A	3770 A	3770 B	3770 C
+ct.default.expr.uuidtobin	3770 A	3770 A	3770 A	ok B	ok C
+ct.default.expr/case:rel	ok A	ok A	ok A	ok B	ok C
+ct.default.expr/case:t_new	ok A	ok A	ok A	ok B	ok C
+ct.default.expr/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.default.expr/long64:t_new	ok A	ok A	ok A	ok B	ok C
+ct.default.expr/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.default.expr/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.default.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.json.literal	1101 A	1101 A	1101 A	1101 A	1101 B
+ct.default.literal	ok A	ok A	ok A	ok A	ok B
+ct.default.literal.converted	ok A	ok A	ok A	ok A	ok B
+ct.default.literal/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.default.literal/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.default.literal/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.default.literal/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.default.literal/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.default.literal/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.default.notnull.null	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.now	ok A	ok A	ok A	ok A	ok B
+ct.default.now.int	1067 A	1067 A	1067 A	1067 A	1067 A
+ct.default.now.precision	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.now/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.default.now/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.default.now/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.default.now/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.default.now/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.default.now/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.default.outofrange	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.pk.null	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.pk.null.table	1171 A	1171 A	1171 A	1171 A	1171 B
+ct.default.sequence	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence.notsequence	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence.type	8228 A	8228 A	8228 A	8228 A	8228 B
+ct.default.sequence/case-db:rel.s_plain	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence/case:rel	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence/case:rel.s_plain	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence/case:t_new	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.default.sequence/long64:t_new	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.default.sequence/missing-db:rel.s_plain	ok A	ok A	ok A	ok B	ok C
+ct.default.sequence/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.default.sequence/missing:rel.s_plain	ok A	ok A	ok A	ok B	ok C
+ct.default.serial	ok A	ok A	ok A	ok A	ok B
+ct.default.serial/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.default.serial/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.default.serial/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.default.serial/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.default.serial/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.default.serial/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.default.set.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.set.number.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.string.toolong	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.default.text.empty.nonstrict	ok A	ok A	ok A	ok A	ok B
+ct.default.text.literal	1101 A	1101 A	1101 A	1101 A	1101 B
+ct.default.time.invalid	1292 A	1292 A	1292 A	1292 A	1292 A
+ct.default.twice	ok A	ok A	ok A	ok A	ok B
+ct.default.vector					ok A
+ct.default.vector.literal					1105 A
+ct.double.length	1149 A	1149 A	1149 A	1149 A	1149 A
+ct.enum.dup	1291 A	1291 A	1291 A	1291 A	1291 B
+ct.enum.dup.case	ok A	ok A	ok A	ok A	ok B
+ct.enum.dup.collation	1291 A	1291 A	1291 A	1291 A	1291 B
+ct.enum.hex	ok A	ok A	ok A	ok A	ok B
+ct.enum.toolong	3505 A	3505 A	3505 A	3505 A	3505 B
+ct.exists.sequence	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.exists.view	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk	ok A	ok B	ok B	ok C	ok D
+ct.fk.actions	ok A	ok B	ok B	ok C	ok D
+ct.fk.actions/case:rel	ok A	ok B	ok B	ok C	ok D
+ct.fk.actions/case:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk.actions/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk.actions/long64:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk.actions/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk.actions/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.fk.columncount	1239 A	1239 A	1239 A	1239 A	1239 B
+ct.fk.crossdb	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/case-db:rel.t_parent	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/case:other	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/case:rel.t_parent	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk.crossdb/kind:rel.t_parent=cached	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.crossdb/kind:rel.t_parent=fk-child	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.crossdb/kind:rel.t_parent=global-temporary	ok A	1215 B	1215 B	1215 B	1215 B
+ct.fk.crossdb/kind:rel.t_parent=mixed-case	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.crossdb/kind:rel.t_parent=nonclustered	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/kind:rel.t_parent=other-db	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.crossdb/kind:rel.t_parent=partitioned	ok A	1506 B	1506 B	1506 B	1506 B
+ct.fk.crossdb/kind:rel.t_parent=sequence	ok A	3734 B	3734 B	3734 B	3734 B
+ct.fk.crossdb/kind:rel.t_parent=view	ok A	3780 B	3780 B	3780 B	3780 B
+ct.fk.crossdb/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.fk.crossdb/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk.crossdb/missing-db:rel.t_parent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.fk.crossdb/missing:other	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.fk.crossdb/missing:rel.t_parent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.fk.dupname	1826 A	1826 A	1826 A	1826 A	1826 B
+ct.fk.generated.cascade	3104 A	3104 A	3104 A	3104 A	3104 B
+ct.fk.generated.setnull	3104 A	3104 A	3104 A	3104 A	3104 B
+ct.fk.generatedname.taken	1215 A	1215 A	1215 A	1215 A	1215 B
+ct.fk.indexname	ok A	ok B	ok B	ok C	ok D
+ct.fk.indexname.taken	ok A	1061 B	1061 B	1061 B	1061 C
+ct.fk.indexname.taken.enabled	1061 A				
+ct.fk.inline	ok A	ok A	ok A	ok A	ok B
+ct.fk.inline/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.fk.inline/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.fk.inline/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk.inline/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.fk.inline/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk.inline/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.fk.match	ok A	ok B	ok B	ok C	ok D
+ct.fk.missingcolumn	1072 A	1072 A	1072 A	1072 A	1072 B
+ct.fk.missingparent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.fk.missingparent.checksoff	ok A	ok B	ok B	ok C	ok D
+ct.fk.missingparent.enabled	1824 A	1824 A	1824 A	1824 A	1824 A
+ct.fk.missingparentcolumn	ok A	3734 B	3734 B	3734 B	3734 B
+ct.fk.nocolumns	1239 A	1239 A	1239 A	1239 A	1239 B
+ct.fk.noindex	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.noname	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/case-db:rel.t_parent	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/case:rel	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/case:rel.t_parent	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/case:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk.noname/kind:rel.t_parent=cached	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.noname/kind:rel.t_parent=fk-child	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.noname/kind:rel.t_parent=global-temporary	ok A	1215 B	1215 B	1215 B	1215 B
+ct.fk.noname/kind:rel.t_parent=mixed-case	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.noname/kind:rel.t_parent=nonclustered	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/kind:rel.t_parent=other-db	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk.noname/kind:rel.t_parent=partitioned	ok A	1506 B	1506 B	1506 B	1506 B
+ct.fk.noname/kind:rel.t_parent=sequence	ok A	3734 B	3734 B	3734 B	3734 B
+ct.fk.noname/kind:rel.t_parent=view	ok A	3780 B	3780 B	3780 B	3780 B
+ct.fk.noname/long64:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk.noname/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk.noname/missing-db:rel.t_parent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.fk.noname/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.fk.noname/missing:rel.t_parent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.fk.referred	ok A	ok A	ok A	ok A	ok B
+ct.fk.referred.types	ok A	3780 B	3780 B	3780 B	3780 B
+ct.fk.self	ok A	ok B	ok B	ok C	ok D
+ct.fk.self.samecolumn	ok A	1215 B	1215 B	1215 B	1215 B
+ct.fk.setnull.notnull	1830 A	1830 A	1830 A	1830 A	1830 B
+ct.fk.storedbase	1215 A	1215 A	1215 A	1215 A	1215 B
+ct.fk.ttlparent	ok A	8152 B	8152 B	8152 B	8152 B
+ct.fk.types	ok A	3780 B	3780 B	3780 B	3780 B
+ct.fk.unqualified.parent	ok A	ok B	ok B	ok C	ok D
+ct.fk.unqualified.parent/case:rel	ok A	ok B	ok B	ok C	ok D
+ct.fk.unqualified.parent/case:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk.unqualified.parent/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk.unqualified.parent/long64:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk.unqualified.parent/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk.unqualified.parent/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.fk.virtual	3733 A	3733 A	3733 A	3733 A	3733 B
+ct.fk/case-db:rel.t_parent	ok A	ok B	ok B	ok C	ok D
+ct.fk/case:rel	ok A	ok B	ok B	ok C	ok D
+ct.fk/case:rel.t_parent	ok A	ok B	ok B	ok C	ok D
+ct.fk/case:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk/collision:fk_new=fk_child	ok A	ok B	ok B	ok C	ok D
+ct.fk/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.fk/kind:rel.t_parent=cached	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk/kind:rel.t_parent=fk-child	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk/kind:rel.t_parent=global-temporary	ok A	1215 B	1215 B	1215 B	1215 B
+ct.fk/kind:rel.t_parent=mixed-case	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk/kind:rel.t_parent=nonclustered	ok A	ok B	ok B	ok C	ok D
+ct.fk/kind:rel.t_parent=other-db	ok A	1822 B	1822 B	1822 B	1822 B
+ct.fk/kind:rel.t_parent=partitioned	ok A	1506 B	1506 B	1506 B	1506 B
+ct.fk/kind:rel.t_parent=sequence	ok A	3734 B	3734 B	3734 B	3734 B
+ct.fk/kind:rel.t_parent=view	ok A	3780 B	3780 B	3780 B	3780 B
+ct.fk/long64:fk_new	ok A	ok B	ok B	ok C	ok D
+ct.fk/long64:t_new	ok A	ok B	ok B	ok C	ok D
+ct.fk/long65:fk_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.fk/missing-db:rel.t_parent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.fk/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.fk/missing:rel.t_parent	ok A	1824 B	1824 B	1824 B	1824 B
+ct.float.precision	1063 A	1063 A	1063 A	1063 A	1063 A
+ct.float.scale	1427 A	1427 A	1427 A	1427 A	1427 A
+ct.float.scale.toobig	1425 A	1425 A	1425 A	1425 A	1425 A
+ct.float.width	1439 A	1439 A	1439 A	1439 A	1439 A
+ct.generated	ok A	ok A	ok A	ok A	ok B
+ct.generated.aggregate	1111 A	1111 A	1111 A	1111 A	1111 B
+ct.generated.ai	3109 A	3109 A	3109 A	3109 A	3109 B
+ct.generated.ai.allowed	ok A	ok A	ok A	ok A	ok B
+ct.generated.arguments	1582 A	1582 A	1582 A	1582 A	1582 A
+ct.generated.array		1235 A	1235 A	1235 A	1235 A
+ct.generated.attributes	ok A	ok A	ok A	ok A	ok B
+ct.generated.attributes/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.generated.attributes/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated.attributes/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.generated.attributes/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated.attributes/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.generated.attributes/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.generated.cast.datetime	1426 A	1426 A	1426 A	1426 A	1426 B
+ct.generated.cast.precision	1426 A	1426 A	1426 A	1426 A	1426 B
+ct.generated.cast.scale	1427 A	1427 A	1427 A	1427 A	1427 A
+ct.generated.cast.scale.toobig	1425 A	1425 A	1425 A	1425 A	1425 A
+ct.generated.chain	ok A	ok A	ok A	ok A	ok B
+ct.generated.collate	ok A	ok A	ok A	ok A	ok B
+ct.generated.collate/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.generated.collate/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated.collate/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.generated.collate/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated.collate/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.generated.collate/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.generated.default			1221 A	1221 A	1221 A
+ct.generated.function	3102 A	3102 A	1305 B	1305 B	1305 B
+ct.generated.indexed	ok A	ok A	ok A	ok A	ok B
+ct.generated.indexed/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.generated.indexed/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated.indexed/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.generated.indexed/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated.indexed/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.generated.indexed/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.generated.later	3107 A	3107 A	3107 A	3107 A	3107 A
+ct.generated.missingcolumn	1054 A	1054 A	1054 A	1054 A	1054 A
+ct.generated.otherdb	1102 A	1102 A	1102 A	1102 A	1102 A
+ct.generated.othertable	1103 A	1103 A	1103 A	1103 A	1103 A
+ct.generated.rand	3102 A	3102 A	3102 A	3102 A	3102 A
+ct.generated.row	3764 A	3764 A	3764 A	3764 A	3764 A
+ct.generated.self	3107 A	3107 A	3107 A	3107 A	3107 A
+ct.generated.subquery	3102 A	3102 A	3102 A	3102 A	3102 A
+ct.generated.window	3593 A	3593 A	3593 A	3593 A	3593 A
+ct.generated/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.generated/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.generated/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.generated/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.generated/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.ifnotexists.dupcolumn	ok A	ok A	ok A	ok A	ok A
+ct.ifnotexists.invalid	1067 A	1067 A	1067 A	1067 A	1067 B
+ct.index.blob	1170 A	1170 A	1170 A	1170 A	1170 A
+ct.index.char0	1167 A	1167 A	1167 A	1167 A	1167 A
+ct.index.dup	ok A	ok A	ok A	ok A	ok B
+ct.index.dup/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.index.dup/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.dup/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.index.dup/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.dup/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.dup/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.index.dupcolumn	1060 A	1060 A	1060 A	1060 A	1060 A
+ct.index.dupname	1061 A	1061 A	1061 A	1061 B	1061 C
+ct.index.dupname.case	1061 A	1061 A	1061 A	1061 B	1061 C
+ct.index.expr	ok A	ok A	ok A	ok A	ok B
+ct.index.expr.aggregate	1111 A	1111 A	1111 A	1111 A	1111 B
+ct.index.expr.autoinc	3754 A	3754 A	3754 A	3754 A	3754 A
+ct.index.expr.column	3762 A	3762 A	3762 A	3762 A	3762 B
+ct.index.expr.const	8200 A	8200 A	8200 A	8200 A	8200 B
+ct.index.expr.const.lower	3761 A	3761 A	3761 A	3761 A	3761 A
+ct.index.expr.default	1146 A	1146 A	1146 A	ok B	ok C
+ct.index.expr.json	3753 A	3753 A	3753 A	3753 A	3753 A
+ct.index.expr.missingcolumn	1054 A	1054 A	1054 A	1054 A	1054 A
+ct.index.expr.name.taken	1060 A	1060 A	1060 A	1060 A	1060 B
+ct.index.expr.name.toolong	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.expr.pk	8200 A	8200 A	8200 A	8200 A	8200 B
+ct.index.expr.pk.operator	3756 A	3756 A	3756 A	3756 A	3756 B
+ct.index.expr.rand	3758 A	3758 A	3758 A	3758 A	3758 A
+ct.index.expr.row	3800 A	3800 A	3800 A	3800 A	3800 A
+ct.index.expr.vector					ok A
+ct.index.expr.window	3593 A	3593 A	3593 A	3593 A	3593 A
+ct.index.expr/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.index.expr/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.expr/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.index.expr/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.expr/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.expr/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.index.fulltext.parser.missing	ok A	ok A	ok A	ok A	ok B
+ct.index.global					ok A
+ct.index.global.clustered					8200 A
+ct.index.global.inline					ok A
+ct.index.global.inline/case:rel					ok A
+ct.index.global.inline/case:t_new					ok A
+ct.index.global.inline/collision:t_new=t_plain					1050 A
+ct.index.global.inline/long64:t_new					ok A
+ct.index.global.inline/long65:t_new					1059 A
+ct.index.global.inline/missing:rel					1049 A
+ct.index.global.notpartitioned					8200 A
+ct.index.global.session				ok A	8264 B
+ct.index.global/case:rel					ok A
+ct.index.global/case:t_new					ok A
+ct.index.global/collision:t_new=t_plain					1050 A
+ct.index.global/long64:t_new					ok A
+ct.index.global/long65:t_new					1059 A
+ct.index.global/missing:rel					1049 A
+ct.index.hnsw					8200 A
+ct.index.json	3152 A	3152 A	3152 A	3152 A	3152 A
+ct.index.local					ok A
+ct.index.missingcolumn	1072 A	1072 A	1072 A	1072 A	1072 A
+ct.index.mv		ok A	ok A	ok A	ok B
+ct.index.mv.nested		1235 A	1235 A	1235 A	1235 A
+ct.index.mv.string		3146 A	3146 B	3146 B	3146 B
+ct.index.mv.two		1235 A	1235 A	1235 A	1235 A
+ct.index.mv/case:rel		ok A	ok A	ok A	ok B
+ct.index.mv/case:t_new		ok A	ok A	ok A	ok B
+ct.index.mv/collision:t_new=t_plain		1050 A	1050 A	1050 A	1050 B
+ct.index.mv/long64:t_new		ok A	ok A	ok A	ok B
+ct.index.mv/long65:t_new		1059 A	1059 A	1059 A	1059 B
+ct.index.mv/missing:rel		1049 A	1049 A	1049 A	1049 B
+ct.index.name	ok A	ok A	ok A	ok A	ok B
+ct.index.name.empty	1280 A	1280 A	1280 A	1280 A	1280 A
+ct.index.name.primary	1280 A	1280 A	1280 A	1280 A	1280 A
+ct.index.name/long64:k_new	ok A	ok A	ok A	ok A	ok B
+ct.index.name/long65:k_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.noname	ok A	ok A	ok A	ok A	ok B
+ct.index.noname/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.index.noname/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.noname/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.index.noname/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.noname/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.noname/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.index.options	ok A	ok A	ok A	ok A	ok B
+ct.index.options/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.index.options/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.options/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.index.options/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.options/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.options/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.index.partial					ok A
+ct.index.partial.expression					8200 A
+ct.index.partial.generated					8200 A
+ct.index.partial.missingcolumn					8200 A
+ct.index.partial.partitioned					8200 A
+ct.index.partial.pk					8200 A
+ct.index.partial.type					8200 A
+ct.index.partial/case:rel					ok A
+ct.index.partial/case:t_new					ok A
+ct.index.partial/collision:t_new=t_plain					1050 A
+ct.index.partial/long64:t_new					ok A
+ct.index.partial/long65:t_new					1059 A
+ct.index.partial/missing:rel					1049 A
+ct.index.prefix	ok A	ok A	ok A	ok B	ok C
+ct.index.prefix.int	1089 A	1089 A	1089 A	1089 A	1089 A
+ct.index.prefix.longer	1089 A	1089 A	1089 A	1089 A	1089 A
+ct.index.prefix.toobig	1071 A	1071 B	1071 B	1071 B	1071 B
+ct.index.prefix.zero	1391 A	1391 A	1391 A	1391 A	1391 A
+ct.index.prefix/case:rel	ok A	ok A	ok A	ok B	ok C
+ct.index.prefix/case:t_new	ok A	ok A	ok A	ok B	ok C
+ct.index.prefix/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.index.prefix/long64:t_new	ok A	ok A	ok A	ok B	ok C
+ct.index.prefix/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.prefix/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.index.table	ok A	ok A	ok A	ok A	ok B
+ct.index.table/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.index.table/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.table/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.index.table/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.index.table/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.index.table/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.index.toolong	1071 A	1071 B	1071 B	1071 B	1071 B
+ct.index.toolong.nonstrict	ok A	ok B	ok B	ok B	ok C
+ct.index.toolong.total	1071 A	1071 B	1071 B	1071 B	1071 B
+ct.index.toolong.utf8mb4	1071 A	1071 B	1071 B	1071 B	1071 B
+ct.index.toomany	1069 A	1069 A	1069 A	1069 A	1069 B
+ct.index.toomanyparts	1070 A	1070 A	1070 A	1070 A	1070 A
+ct.index.unique.clustered	8200 A	8200 A	8200 A	8200 A	8200 B
+ct.index.unique.invisible.promoted	3522 A	3522 A	3522 A	3522 A	3522 A
+ct.index.using	ok A	ok A	ok A	ok A	ok B
+ct.index.vector					8200 A
+ct.index.vector.argument					8200 A
+ct.index.vector.column					1149 A
+ct.index.vector.expression					8200 A
+ct.index.vector.function					8200 A
+ct.index.vector.invisible					8200 A
+ct.index.vector.missingcolumn					1054 A
+ct.index.vector.nodimension					1105 A
+ct.index.vector.twice					1061 A
+ct.index.vector.type					8200 A
+ct.information_schema	1142 A	1142 A	1142 A	1142 A	1142 A
+ct.keyword.afterdot	ok A	ok A	ok A	ok A	ok B
+ct.keyword.quoted	ok A	ok A	ok A	ok A	ok B
+ct.like	ok A	ok A	ok A	ok A	ok B
+ct.like.autorandom	ok A	ok A	ok A	ok A	ok B
+ct.like.autorandom/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like.autorandom/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.autorandom/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.autorandom/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.autorandom/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.autorandom/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.cached	ok A	ok A	ok A	ok A	ok B
+ct.like.check	ok A	ok A	ok A	ok A	ok B
+ct.like.check.on			ok A	ok B	ok C
+ct.like.check/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like.check/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.check/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.check/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.check/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.check/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.expression	ok A	ok A	ok A	ok A	ok B
+ct.like.fk	ok A	ok A	ok A	ok A	ok B
+ct.like.fk/case-db:rel.t_child	ok A	ok A	ok A	ok A	ok B
+ct.like.fk/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like.fk/case:rel.t_child	ok A	ok A	ok A	ok A	ok B
+ct.like.fk/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.fk/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.fk/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.fk/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.fk/missing-db:rel.t_child	1146 A	1146 A	1146 A	1146 A	1146 A
+ct.like.fk/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.fromglobaltemporary	8006 A	8006 A	8006 A	8006 A	8006 A
+ct.like.fromtemporary	8006 A	8006 A	8006 A	8006 A	8006 A
+ct.like.generated	ok A	ok A	ok A	ok A	ok B
+ct.like.generated/case-db:rel.t_gen	ok A	ok A	ok A	ok A	ok B
+ct.like.generated/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like.generated/case:rel.t_gen	ok A	ok A	ok A	ok A	ok B
+ct.like.generated/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.generated/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.generated/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.generated/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.generated/missing-db:rel.t_gen	1146 A	1146 A	1146 A	1146 A	1146 A
+ct.like.generated/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.global					ok A
+ct.like.information_schema	ok A	ok A	ok A	ok A	ok B
+ct.like.mv		ok A	ok A	ok A	ok B
+ct.like.nonclustered	ok A	ok A	ok A	ok A	ok B
+ct.like.options	ok A	ok A	ok A	ok A	ok B
+ct.like.options/case-db:rel.t_opts	ok A	ok A	ok A	ok A	ok B
+ct.like.options/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like.options/case:rel.t_opts	ok A	ok A	ok A	ok A	ok B
+ct.like.options/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.options/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.options/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.options/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.options/missing-db:rel.t_opts	1146 A	1146 A	1146 A	1146 A	1146 A
+ct.like.options/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.otherdb	ok A	ok A	ok A	ok A	ok B
+ct.like.otherdb/case:other	ok A	ok A	ok A	ok A	ok B
+ct.like.otherdb/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.otherdb/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.otherdb/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.otherdb/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.otherdb/missing:other	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.paren	ok A	ok A	ok A	ok A	ok B
+ct.like.paren/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like.paren/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.paren/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.paren/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like.paren/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.paren/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.partial					ok A
+ct.like.partitioned	ok A	ok B	ok A	ok A	ok C
+ct.like.partitioned/case:rel	ok A	ok B	ok A	ok A	ok C
+ct.like.partitioned/case:t_new	ok A	ok B	ok A	ok A	ok C
+ct.like.partitioned/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.partitioned/long64:t_new	ok A	ok B	ok A	ok A	ok C
+ct.like.partitioned/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.partitioned/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.policy	ok A	ok A	ok A	ok A	ok B
+ct.like.policy.partition	ok A	ok A	ok A	ok A	ok B
+ct.like.self	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.sequence	ok A	ok A	ok A	ok B	ok C
+ct.like.shard	ok A	ok A	ok A	ok A	ok B
+ct.like.ttl	ok A	ok B	ok B	ok B	ok C
+ct.like.ttl/case:rel	ok A	ok B	ok B	ok B	ok C
+ct.like.ttl/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.like.ttl/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like.ttl/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.like.ttl/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like.ttl/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like.unqualified	1146 A	1146 A	1146 A	1146 A	1146 A
+ct.like.vector					ok A
+ct.like.view	1347 A	1347 A	1347 A	1347 A	1347 B
+ct.like/case-db:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+ct.like/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.like/case:rel.t_idx	ok A	ok A	ok A	ok A	ok B
+ct.like/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like/clauses-on	ok A	ok A	ok A	ok A	ok B
+ct.like/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.like/collision:t_new=t_plain+if-not-exists	ok A	ok A	ok A	ok A	ok A
+ct.like/kind:rel.t_idx=fk-parent	ok A	ok A	ok A	ok A	ok B
+ct.like/kind:rel.t_idx=mixed-case	ok A	ok A	ok A	ok A	ok B
+ct.like/kind:rel.t_idx=other-db	ok A	ok A	ok A	ok A	ok B
+ct.like/kind:rel.t_idx=partitioned	ok A	ok A	ok A	ok A	ok B
+ct.like/kind:rel.t_idx=sequence	1347 A	1347 A	1347 A	1347 A	1347 B
+ct.like/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.like/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.like/missing-db:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+ct.like/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.like/missing:rel.t_idx	1146 A	1146 A	1146 A	1146 A	1146 A
+ct.name.db.toolong	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.name.dot	ok A	ok A	ok A	ok A	ok B
+ct.name.empty	1103 A	1103 A	1103 A	1103 A	1103 A
+ct.name.fourbyte	ok A	ok A	ok A	ok A	ok B
+ct.name.trailingspace	1103 A	1103 A	1103 A	1103 A	1103 A
+ct.nocolumns	1113 A	1113 A	1113 A	1113 A	1113 A
+ct.nocolumns.keyonly	1113 A	1113 A	1113 A	1113 A	1113 A
+ct.notnull	ok A	ok A	ok A	ok A	ok B
+ct.notnull/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.notnull/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.notnull/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.notnull/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.notnull/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.notnull/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.onupdate.int	1294 A	1294 A	1294 A	1294 A	1294 B
+ct.onupdate.precision	1294 A	1294 A	1294 A	1294 A	1294 B
+ct.options	ok A	ok A	ok A	ok A	ok B
+ct.options.commas	ok A	ok A	ok A	ok A	ok B
+ct.options.commas/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.commas/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.commas/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.commas/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.commas/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.commas/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.compressed	ok A	ok A	ok A	ok A	ok B
+ct.options.compressed/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.compressed/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.compressed/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.compressed/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.compressed/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.compressed/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.encryption	ok A	ok A	ok A	ok A	ok B
+ct.options.encryption.bad	1525 A	1525 A	1525 A	1525 A	1525 A
+ct.options.encryption/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.encryption/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.encryption/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.encryption/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.encryption/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.encryption/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.engine.unknown	1286 A	1286 A	1286 A	1286 A	1286 A
+ct.options.engine.unknown.substitution	1286 A	1286 A	1286 A	1286 A	1286 A
+ct.options.ignored	ok A	ok A	ok A	ok A	ok B
+ct.options.insert_method	8233 A	8233 A	8233 A	8233 A	8233 A
+ct.options.memory	ok A	ok A	ok A	ok A	ok B
+ct.options.memory/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.memory/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.memory/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.memory/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.memory/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.memory/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.myisam	ok A	ok A	ok A	ok A	ok B
+ct.options.myisam/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.myisam/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.myisam/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.myisam/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.myisam/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.myisam/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.row_format	ok A	ok A	ok A	ok A	ok B
+ct.options.secondary_engine	ok A	ok A	ok A	ok A	ok B
+ct.options.secondary_engine/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.secondary_engine/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.secondary_engine/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.secondary_engine/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.secondary_engine/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.secondary_engine/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.stats	ok A	ok A	ok A	ok A	ok B
+ct.options.stats/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options.stats/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.stats/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options.stats/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options.stats/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options.stats/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.options.storage	ok A	ok A	ok A	ok A	ok B
+ct.options.union	8232 A	8232 A	8232 A	8232 A	8232 A
+ct.options/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.options/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.options/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.options/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.options/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.columns.blob	1659 A	1659 A	1659 A	1659 A	1659 B
+ct.part.columns.dupfield	1652 A	1652 A	1652 A	1652 A	1652 A
+ct.part.columns.listlength	1653 A	1653 A	1653 A	1653 A	1653 A
+ct.part.columns.missing	1488 A	1488 A	1488 A	1488 A	1488 B
+ct.part.columns.null	1064 A	1064 A	1064 A	1566 B	1566 B
+ct.part.columns.order	1493 A	1493 A	1493 A	1493 A	1493 B
+ct.part.columns.valuetype	1654 A	1654 A	1654 A	1654 A	1654 B
+ct.part.comment.toolong	1793 A	1793 A	1793 A	1793 A	1793 B
+ct.part.definition.options	ok A	ok A	ok A	ok A	ok B
+ct.part.dupname	1517 A	1517 A	1517 A	1517 A	1517 A
+ct.part.expr.constant	1486 A	1486 A	1486 A	1486 A	1486 A
+ct.part.expr.dayofweek	1486 A	1486 A	1486 A	1486 A	1486 A
+ct.part.expr.decimal	1491 A	1491 A	1491 A	1491 A	1491 A
+ct.part.expr.missingcolumn	1054 A	1054 A	1054 A	1054 A	1054 A
+ct.part.expr.timestamp	1486 A	1486 A	1486 A	1486 A	1486 A
+ct.part.fk	ok A	1506 B	1506 B	1506 B	1506 B
+ct.part.func.ascii	1564 A	1564 A	1564 A	1564 A	1564 A
+ct.part.hash	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.count	1484 A	1484 A	1484 A	1484 A	1484 A
+ct.part.hash.default	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.definitions	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.definitions/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.definitions/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.definitions/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.hash.definitions/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.definitions/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.hash.definitions/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.hash.multibyte.div	ok A	ok A	ok A	ok A	ok B
+ct.part.hash.subpartition	1500 A	ok B	1500 A	1500 A	1500 C
+ct.part.hash.toomany	1499 A	1499 A	1499 A	1499 A	1499 A
+ct.part.hash.type	1659 A	1659 A	1659 A	1659 A	1659 A
+ct.part.hash.values	1480 A	1480 A	1480 A	1480 A	1480 A
+ct.part.hash.zero	1504 A	1504 A	1504 A	1504 A	1504 A
+ct.part.hash/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.part.hash/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.hash/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.hash/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.hash/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.hash/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.interval	ok A	ok A	ok A	ok A	ok B
+ct.part.interval.bounds	ok A	ok A	ok A	ok A	ok B
+ct.part.interval.columns	ok A	ok B	ok B	ok B	ok C
+ct.part.interval.columns.valuetype	1654 A	1654 A	1654 A	1654 A	1654 B
+ct.part.interval.columns/case:rel	ok A	ok B	ok B	ok B	ok C
+ct.part.interval.columns/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.interval.columns/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.interval.columns/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.interval.columns/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.interval.columns/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.interval.columntype	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.definitions	ok A	ok A	ok A	ok A	ok B
+ct.part.interval.definitions.count	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.definitions.options	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.definitions.value	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.nobounds	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.toomany					1499 A
+ct.part.interval.twocolumns	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.uneven	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.unit	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval.valuetype	1697 A	1697 A	1697 A	1697 A	1697 A
+ct.part.interval.zero	8200 A	8200 A	8200 A	8200 A	8200 A
+ct.part.interval/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.part.interval/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.interval/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.interval/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.interval/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.interval/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.key	ok A	ok B	ok B	ok B	ok C
+ct.part.key.algorithm	ok A	ok B	ok B	ok B	ok C
+ct.part.key.dupfield	ok A	1652 B	1652 B	1652 B	1652 B
+ct.part.key.nopk	ok A	ok A	ok A	1105 B	1105 B
+ct.part.key.pk	ok A	ok A	ok A	ok B	ok C
+ct.part.key.pk.textprefix	ok A	ok A	ok A	1659 B	1659 C
+ct.part.key.subpartition	ok A	ok A	1500 B	1500 B	1500 C
+ct.part.key.unique	ok A	ok A	ok A	ok B	ok C
+ct.part.key.vector					1659 A
+ct.part.key/case:rel	ok A	ok B	ok B	ok B	ok C
+ct.part.key/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.key/collision:t_new=t_plain	1050 A	1050 B	1050 B	1050 B	1050 C
+ct.part.key/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.key/long65:t_new	1059 A	1059 B	1059 B	1059 B	1059 C
+ct.part.key/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.linear.hash	ok A	ok A	ok A	ok A	ok B
+ct.part.linear.key	ok A	ok B	ok B	ok B	ok C
+ct.part.list	ok A	ok A	ok A	ok A	ok B
+ct.part.list.columns	ok A	ok B	ok B	ok B	ok C
+ct.part.list.columns/case:rel	ok A	ok B	ok B	ok B	ok C
+ct.part.list.columns/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.list.columns/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.list.columns/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.list.columns/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.list.columns/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.list.default	ok A	ok A	ok B	ok B	ok C
+ct.part.list.default.twice			1495 A	1495 A	1495 A
+ct.part.list.default.value			ok A	ok A	ok B
+ct.part.list.duplicate	1495 A	1495 A	1495 A	1495 A	1495 A
+ct.part.list.lessthan	1480 A	1480 A	1480 A	1480 A	1480 A
+ct.part.list.novalues	1479 A	1479 A	1479 A	1479 A	1479 A
+ct.part.list.null.twice	1495 A	1495 A	1495 A	1495 A	1495 A
+ct.part.list.row	1658 A	1658 A	1658 A	1658 A	1658 A
+ct.part.list.undefined	1492 A	1492 A	1492 A	1492 A	1492 A
+ct.part.list.value.function	1564 A	1564 A	1564 A	1564 A	1564 A
+ct.part.list/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.part.list/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.list/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.list/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.list/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.list/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.name.toolong	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.name.toolong.hash	ok A	ok A	ok A	ok A	ok B
+ct.part.name.trailingspace	1567 A	1567 A	1567 B	1567 B	1567 B
+ct.part.notinkey	1503 A	1503 B	1503 C	1503 B	1503 C
+ct.part.notinkey.nonclustered	1503 A	1503 A	1503 B	1503 A	8264 C
+ct.part.notinkey.unique	1503 A	1503 A	1503 B	1503 A	8264 C
+ct.part.range	ok A	ok A	ok A	ok A	ok B
+ct.part.range.columns	ok A	ok B	ok B	ok B	ok C
+ct.part.range.columns/case:rel	ok A	ok B	ok B	ok B	ok C
+ct.part.range.columns/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.range.columns/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.range.columns/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.part.range.columns/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.range.columns/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.range.default	1480 A	1480 A	1480 A	1480 A	1480 A
+ct.part.range.expression	ok A	ok A	ok A	ok A	ok B
+ct.part.range.expression/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.part.range.expression/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.range.expression/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.range.expression/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.range.expression/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.range.expression/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.range.in	1480 A	1480 A	1480 A	1480 A	1480 A
+ct.part.range.maxvalue.notlast	1481 A	1481 A	1481 A	1481 A	1481 A
+ct.part.range.novalues	1479 A	1479 A	1479 A	1479 A	1479 A
+ct.part.range.null	1659 A	1659 A	1659 A	1659 A	1659 A
+ct.part.range.order	1493 A	1493 A	1493 A	1493 A	1493 A
+ct.part.range.toomanyvalues	1657 A	1657 A	1657 A	1657 A	1657 A
+ct.part.range.undefined	1492 A	1492 A	1492 A	1492 A	1492 A
+ct.part.range.unixtimestamp	ok A	ok A	ok A	ok A	ok B
+ct.part.range.unsigned.negative	1563 A	1563 A	1563 A	1563 A	1563 A
+ct.part.range.value.decimal	1697 A	1697 A	1697 A	1697 A	1697 A
+ct.part.range/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.part.range/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.range/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.part.range/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.part.range/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.part.range/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.part.sub	ok A	ok B	ok A	ok A	ok C
+ct.part.sub.count	1485 A	1485 A	1485 A	1485 A	1485 A
+ct.part.sub.definitions	ok A	ok B	ok A	ok A	ok C
+ct.part.systemtime	ok A	ok A	ok A	ok A	ok B
+ct.part.systemtime.limit	ok A	ok A	ok A	ok A	ok B
+ct.part.systemtime.one	4128 A	4128 A	4128 A	4128 A	4128 A
+ct.part.updateindexes					ok A
+ct.part.updateindexes.clustered					1503 A
+ct.part.updateindexes.missing					1280 A
+ct.part.updateindexes/case:rel					ok A
+ct.part.updateindexes/case:t_new					ok A
+ct.part.updateindexes/collision:t_new=t_plain					1050 A
+ct.part.updateindexes/long64:t_new					ok A
+ct.part.updateindexes/long65:t_new					1059 A
+ct.part.updateindexes/missing:rel					1049 A
+ct.pk.blob	1170 A	1170 A	1170 A	1170 A	1170 A
+ct.pk.clustered	ok A	ok A	ok A	ok A	ok B
+ct.pk.clustered.inline	ok A	ok A	ok A	ok A	ok B
+ct.pk.clustered/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.clustered/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.clustered/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.clustered/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.clustered/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.clustered/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.clusteredindex.intonly	ok A	ok A	ok A	ok A	ok B
+ct.pk.clusteredindex.intonly.string	ok A	ok A	ok A	ok A	ok B
+ct.pk.clusteredindex.off	ok A	ok A	ok A	ok A	ok B
+ct.pk.generated.virtual	3106 A	3106 A	3106 A	3106 A	3106 A
+ct.pk.generated.virtual.table	3106 A	3106 A	3106 A	3106 A	3106 A
+ct.pk.inline	ok A	ok A	ok A	ok A	ok B
+ct.pk.inline/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.inline/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.inline/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.inline/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.inline/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.inline/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.invisible	3522 A	3522 A	3522 A	3522 A	3522 B
+ct.pk.invisible.nonclustered	3522 A	3522 A	3522 A	3522 A	3522 A
+ct.pk.key	ok A	ok A	ok A	ok A	ok B
+ct.pk.key/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.key/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.key/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.key/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.key/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.key/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.missingcolumn	1072 A	1072 A	1072 A	1072 A	1072 A
+ct.pk.nonclustered	ok A	ok A	ok A	ok A	ok B
+ct.pk.nonclustered.inline	ok A	ok A	ok A	ok A	ok B
+ct.pk.nonclustered/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.nonclustered/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.nonclustered/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.nonclustered/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.nonclustered/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.nonclustered/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.nullable	1171 A	1171 A	1171 A	1171 A	1171 B
+ct.pk.options	ok A	ok A	ok A	ok A	ok B
+ct.pk.options.int	ok A	ok A	ok A	ok A	ok B
+ct.pk.prefix	ok A	ok A	ok A	ok A	ok B
+ct.pk.prefix/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.prefix/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.prefix/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.prefix/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.prefix/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.prefix/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.string	ok A	ok A	ok A	ok A	ok B
+ct.pk.string/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.string/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.string/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.string/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.string/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.string/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.table	ok A	ok A	ok A	ok A	ok B
+ct.pk.table/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.pk.table/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.table/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.pk.table/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.pk.table/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.pk.table/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.pk.two	1068 A	1068 A	1068 A	1068 A	1068 A
+ct.pk.two.table	1068 A	1068 A	1068 A	1068 A	1068 A
+ct.plain	ok A	ok A	ok A	ok A	ok B
+ct.plain/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.plain/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.plain/clauses-on	ok A	ok A	ok A	ok A	ok B
+ct.plain/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.plain/collision:t_new=t_plain+if-not-exists	ok A	ok A	ok A	ok A	ok A
+ct.plain/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.plain/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.plain/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.policy	ok A	ok A	ok A	ok A	ok B
+ct.policy.database	ok A	ok A	ok A	ok A	ok B
+ct.policy.default	ok A	ok A	ok A	ok A	ok B
+ct.policy.ignored	ok A	ok A	ok A	ok A	ok B
+ct.policy.missing	8239 A	8239 A	8239 A	8239 A	8239 B
+ct.policy.partition	ok A	ok A	ok A	ok A	ok B
+ct.policy.partition.missing	8239 A	8239 A	8239 A	8239 A	8239 B
+ct.policy.partition/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.policy.partition/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.policy.partition/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.policy.partition/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.policy.partition/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.policy.partition/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.policy.quoted	ok A	ok A	ok A	ok A	ok B
+ct.policy.setdefault	ok A	ok A	ok A	ok A	ok B
+ct.policy/case:p_two	ok A	ok A	ok A	ok A	ok B
+ct.policy/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.policy/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.policy/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.policy/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.policy/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.policy/missing:p_two	8239 A	8239 A	8239 A	8239 A	8239 B
+ct.policy/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.quoted	ok A	ok A	ok A	ok A	ok B
+ct.require_primary_key	3750 A	3750 A	3750 A	3750 A	3750 A
+ct.select	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.select.columns	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.select.paren	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.select.replace	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.select.union	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.select.with	1105 A	1105 A	1105 A	1105 A	1105 A
+ct.set.comma	1367 A	1367 A	1367 A	1367 A	1367 A
+ct.set.toomany	1097 A	1097 A	1097 A	1097 A	1097 A
+ct.shard	ok A	ok A	ok A	ok A	ok B
+ct.shard.capped	ok A	ok A	ok A	ok A	ok B
+ct.shard.capped/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.shard.capped/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.shard.capped/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.shard.capped/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.shard.capped/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.shard.capped/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.shard.clustered	8200 A	8200 A	8200 A	8200 A	8200 B
+ct.shard.presplit.alone	ok A	ok A	ok A	ok A	ok B
+ct.shard.presplit.capped	ok A	ok A	ok A	ok A	ok B
+ct.shard.session					ok A
+ct.shard/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.shard/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.shard/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.shard/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.shard/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.shard/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.system.engine	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.timestamp.first	ok A	ok A	ok A	ok A	ok B
+ct.timestamp.first/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.timestamp.first/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.timestamp.first/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.timestamp.first/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.timestamp.first/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.timestamp.first/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.ttl	ok A	ok B	ok B	ok B	ok C
+ct.ttl.enable.alone	8150 A	8150 B	8150 A	8150 A	8150 C
+ct.ttl.interval.string	ok A	ok B	ok B	ok B	ok C
+ct.ttl.jobinterval		ok A	ok A	ok A	ok B
+ct.ttl.jobinterval.alone		8150 A	8150 B	8150 B	8150 C
+ct.ttl.jobinterval/case:rel		ok A	ok A	ok A	ok B
+ct.ttl.jobinterval/case:t_new		ok A	ok A	ok A	ok B
+ct.ttl.jobinterval/collision:t_new=t_plain		1050 A	1050 A	1050 A	1050 B
+ct.ttl.jobinterval/long64:t_new		ok A	ok A	ok A	ok B
+ct.ttl.jobinterval/long65:t_new		1059 A	1059 A	1059 A	1059 B
+ct.ttl.jobinterval/missing:rel		1049 A	1049 A	1049 A	1049 B
+ct.ttl.missingcolumn	1054 A	1054 A	1054 A	1054 A	1054 A
+ct.ttl.off	ok A	ok B	ok B	ok B	ok C
+ct.ttl.pk.float	ok A	8153 B	8153 B	8153 B	8153 C
+ct.ttl.referred	ok A	8152 B	8152 B	8152 B	8152 C
+ct.ttl.type	8148 A	8148 A	8148 A	8148 A	8148 A
+ct.ttl/case:rel	ok A	ok B	ok B	ok B	ok C
+ct.ttl/case:t_new	ok A	ok B	ok B	ok B	ok C
+ct.ttl/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.ttl/long64:t_new	ok A	ok B	ok B	ok B	ok C
+ct.ttl/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.ttl/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.alias	ok A	ok A	ok A	ok A	ok B
+ct.types.alias.new			ok A	ok A	ok B
+ct.types.alias.string	ok A	ok A	ok B	ok B	ok C
+ct.types.alias/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.alias/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.alias/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.alias/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.alias/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.alias/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.bare	ok A	ok A	ok A	ok A	ok B
+ct.types.bare/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.bare/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.bare/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.bare/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.bare/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.bare/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.binaryattr	ok A	ok A	ok A	ok A	ok B
+ct.types.binaryattr.charset	ok A	ok A	ok A	ok A	ok B
+ct.types.binaryattr/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.binaryattr/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.binaryattr/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.binaryattr/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.binaryattr/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.binaryattr/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.blob.widened	ok A	ok A	ok A	ok A	ok B
+ct.types.decimal	ok A	ok A	ok A	ok A	ok B
+ct.types.decimal/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.decimal/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.decimal/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.decimal/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.decimal/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.decimal/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.displaywidth	ok A	ok A	ok B	ok B	ok C
+ct.types.displaywidth/case:rel	ok A	ok A	ok B	ok B	ok C
+ct.types.displaywidth/case:t_new	ok A	ok A	ok B	ok B	ok C
+ct.types.displaywidth/collision:t_new=t_plain	1050 A	1050 A	1050 B	1050 B	1050 C
+ct.types.displaywidth/long64:t_new	ok A	ok A	ok B	ok B	ok C
+ct.types.displaywidth/long65:t_new	1059 A	1059 A	1059 B	1059 B	1059 C
+ct.types.displaywidth/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.enum	ok A	ok A	ok A	ok A	ok B
+ct.types.enum/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.enum/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.enum/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.enum/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.enum/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.enum/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.floatmd	ok A	ok A	ok A	ok A	ok B
+ct.types.floatmd/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.floatmd/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.floatmd/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.floatmd/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.floatmd/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.floatmd/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.integer	ok A	ok A	ok A	ok A	ok B
+ct.types.integer/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.integer/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.integer/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.integer/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.integer/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.integer/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.json	ok A	ok A	ok A	ok A	ok B
+ct.types.json/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.json/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.json/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.json/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.json/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.json/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.length.long	ok A	ok A	ok A	ok A	ok B
+ct.types.length.long/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.length.long/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.length.long/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.length.long/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.length.long/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.length.long/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.length.toobig	1439 A	1439 A	1439 A	1439 A	1439 A
+ct.types.length.ulonglong	ok A	ok A	ok A	ok A	ok B
+ct.types.national	ok A	ok A	ok A	ok A	ok B
+ct.types.national/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.national/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.national/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.national/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.national/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.national/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.string	ok A	ok A	ok A	ok A	ok B
+ct.types.string/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.types.string/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.string/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.types.string/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.types.string/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.types.string/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.temporal	ok A	ok A	ok B	ok B	ok C
+ct.types.temporal/case:rel	ok A	ok A	ok B	ok B	ok C
+ct.types.temporal/case:t_new	ok A	ok A	ok B	ok B	ok C
+ct.types.temporal/collision:t_new=t_plain	1050 A	1050 A	1050 B	1050 B	1050 C
+ct.types.temporal/long64:t_new	ok A	ok A	ok B	ok B	ok C
+ct.types.temporal/long65:t_new	1059 A	1059 A	1059 B	1059 B	1059 C
+ct.types.temporal/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.types.textattr	ok A	ok A	ok A	ok A	ok B
+ct.types.unicode	1115 A	1115 A	1115 A	1115 A	1115 A
+ct.types.vector					ok A
+ct.types.vector.dimensions.toomany					1105 A
+ct.types.vector.double					1064 A
+ct.types.vector.key					8200 A
+ct.types.vector/case:rel					ok A
+ct.types.vector/case:t_new					ok A
+ct.types.vector/collision:t_new=t_plain					1050 A
+ct.types.vector/long64:t_new					ok A
+ct.types.vector/long65:t_new					1059 A
+ct.types.vector/missing:rel					1049 A
+ct.unique.inline	ok A	ok A	ok A	ok A	ok B
+ct.unique.inline/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.unique.inline/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.unique.inline/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.unique.inline/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.unique.inline/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.unique.inline/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.unique.notnull.implicitpk	ok A	ok A	ok A	ok A	ok B
+ct.unique.notnull.implicitpk/case:rel	ok A	ok A	ok A	ok A	ok B
+ct.unique.notnull.implicitpk/case:t_new	ok A	ok A	ok A	ok A	ok B
+ct.unique.notnull.implicitpk/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+ct.unique.notnull.implicitpk/long64:t_new	ok A	ok A	ok A	ok A	ok B
+ct.unique.notnull.implicitpk/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+ct.unique.notnull.implicitpk/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+ct.unqualified	1046 A	1046 A	1046 A	1046 A	1046 A
+ct.unqualified.use	ok A	ok A	ok A	ok A	ok B
+ct.varchar.rowsize	ok A	ok A	ok A	ok A	ok B
+ct.varchar.toolong	1074 A	1074 A	1074 A	1074 A	1074 A
+ct.varchar.toolong.nonstrict	ok A	ok A	ok A	ok A	ok B
+ct.year.width	1818 A	1818 A	1818 A	1818 A	1818 A
+tmp.global	ok A	ok A	ok A	ok A	ok B
+tmp.global.fk	1215 A	1215 A	1215 A	1215 A	1215 A
+tmp.global.like	ok A	ok A	ok A	ok A	ok B
+tmp.global.like.ttl	8151 A	8151 A	8151 A	8151 A	8151 B
+tmp.global.like/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/case:rel	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/case:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+tmp.global.like/kind:rel.t_plain=cached	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/kind:rel.t_plain=fk-child	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/kind:rel.t_plain=global-temporary	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.global.like/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/kind:rel.t_plain=partitioned	1562 A	1562 A	1562 A	1562 A	1562 A
+tmp.global.like/kind:rel.t_plain=sequence	1347 A	1347 A	1347 A	1347 A	1347 B
+tmp.global.like/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+tmp.global.like/long64:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.global.like/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+tmp.global.like/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+tmp.global.like/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+tmp.global.like/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+tmp.global.options	ok A	ok A	ok A	ok A	ok B
+tmp.global.options/case:rel	ok A	ok A	ok A	ok A	ok B
+tmp.global.options/case:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.global.options/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+tmp.global.options/long64:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.global.options/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+tmp.global.options/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+tmp.global.partition	1562 A	1562 A	1562 A	1562 A	1562 B
+tmp.global.preserve	8200 A	8200 A	8200 A	8200 A	8200 B
+tmp.global.shard	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.global/case:rel	ok A	ok A	ok A	ok A	ok B
+tmp.global/case:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.global/clauses-on	ok A	ok A	ok A	ok A	ok B
+tmp.global/collision:t_new=t_plain	1050 A	1050 A	1050 A	1050 A	1050 B
+tmp.global/collision:t_new=t_plain+if-not-exists	ok A	ok A	ok A	ok A	ok A
+tmp.global/long64:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.global/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+tmp.global/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 B
+tmp.local	ok A	ok A	ok A	ok A	ok B
+tmp.local.affinity					8266 A
+tmp.local.autorandom	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.exists	1050 A	1050 A	1050 A	1050 A	1050 A
+tmp.local.fk	1215 A	1215 A	1215 A	1215 A	1215 A
+tmp.local.ifnotexists	ok A	ok A	ok A	ok A	ok A
+tmp.local.like	ok A	ok A	ok A	ok A	ok B
+tmp.local.like.autorandom	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.like.keys	ok A	ok A	ok A	ok A	ok B
+tmp.local.like.partitioned	1562 A	1562 A	1562 A	1562 A	1562 A
+tmp.local.like.policy	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.like.presplit	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.like.shard	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.like.ttl	ok A	ok B	ok B	ok B	ok C
+tmp.local.like/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/case:rel	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/case:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/collision:t_new=t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=cached	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=fk-child	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=fk-parent	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=global-temporary	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.like/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/kind:rel.t_plain=sequence	1347 A	1347 A	1347 A	1347 A	1347 B
+tmp.local.like/kind:rel.t_plain=view	1347 A	1347 A	1347 A	1347 A	1347 B
+tmp.local.like/long64:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/long65:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local.like/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+tmp.local.like/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 A
+tmp.local.like/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
+tmp.local.options	ok A	ok A	ok A	ok A	ok B
+tmp.local.options/case:rel	ok A	ok A	ok A	ok A	ok B
+tmp.local.options/case:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local.options/collision:t_new=t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.local.options/long64:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local.options/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+tmp.local.options/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 A
+tmp.local.partition	1562 A	1562 A	1562 A	1562 A	1562 B
+tmp.local.policy	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.policy.database	ok A	ok A	ok A	ok A	ok B
+tmp.local.presplit	8006 A	8006 A	8006 A	8006 A	8006 B
+tmp.local.shadow	ok A	ok A	ok A	ok A	ok B
+tmp.local.shard	8006 A	8006 A	8006 A	8006 A	8006 A
+tmp.local.ttl	8151 A	8151 A	8151 A	8151 A	8151 B
+tmp.local/case:rel	ok A	ok A	ok A	ok A	ok B
+tmp.local/case:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local/clauses-on	ok A	ok A	ok A	ok A	ok B
+tmp.local/collision:t_new=t_plain	ok A	ok A	ok A	ok A	ok B
+tmp.local/collision:t_new=t_plain+if-not-exists	ok A	ok A	ok A	ok A	ok B
+tmp.local/long64:t_new	ok A	ok A	ok A	ok A	ok B
+tmp.local/long65:t_new	1059 A	1059 A	1059 A	1059 A	1059 B
+tmp.local/missing:rel	1049 A	1049 A	1049 A	1049 A	1049 A

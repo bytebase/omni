@@ -1,0 +1,3123 @@
+# create_index: what each setup changed from the baseline before its cases ran, on each release. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 2 rows
++ columns  rel.t_plain.x
+      CHARACTER_MAXIMUM_LENGTH = 0
+      CHARACTER_OCTET_LENGTH = 0
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(0)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          `x` char(0) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 2 rows
++ columns  rel.t_plain.x
+      CHARACTER_MAXIMUM_LENGTH = 0
+      CHARACTER_OCTET_LENGTH = 0
+      CHARACTER_SET_NAME = utf8mb4
+      COLLATION_NAME = utf8mb4_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = char(0)
+      DATA_TYPE = char
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          `x` char(0) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD COLUMN x INT AS (a / (b - 10)) VIRTUAL
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 2 rows
++ columns  rel.t_plain.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = `a` / (`b` - 10)
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          `x` int(11) GENERATED ALWAYS AS (`a` / (`b` - 10)) VIRTUAL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 2 rows
++ columns  rel.t_plain.x
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = VIRTUAL GENERATED
+      GENERATION_EXPRESSION = `a` / (`b` - 10)
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          `x` int GENERATED ALWAYS AS (`a` / (`b` - 10)) VIRTUAL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)
+-- 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: CREATE TABLE rel.t_keys (a INT, b INT, KEY k1 (a), KEY k2 (a), KEY k3 (a), KEY k4 (a), KEY k5 (a), KEY k6 (a), KEY k7 (a), KEY k8 (a), KEY k9 (a), KEY k10 (a), KEY k11 (a), KEY k12 (a), KEY k13 (a), KEY k14 (a), KEY k15 (a), KEY k16 (a), KEY k17 (a), KEY k18 (a), KEY k19 (a), KEY k20 (a), KEY k21 (a), KEY k22 (a), KEY k23 (a), KEY k24 (a), KEY k25 (a), KEY k26 (a), KEY k27 (a), KEY k28 (a), KEY k29 (a), KEY k30 (a), KEY k31 (a), KEY k32 (a), KEY k33 (a), KEY k34 (a), KEY k35 (a), KEY k36 (a), KEY k37 (a), KEY k38 (a), KEY k39 (a), KEY k40 (a), KEY k41 (a), KEY k42 (a), KEY k43 (a), KEY k44 (a), KEY k45 (a), KEY k46 (a), KEY k47 (a), KEY k48 (a), KEY k49 (a), KEY k50 (a), KEY k51 (a), KEY k52 (a), KEY k53 (a), KEY k54 (a), KEY k55 (a), KEY k56 (a), KEY k57 (a), KEY k58 (a), KEY k59 (a), KEY k60 (a), KEY k61 (a), KEY k62 (a), KEY k63 (a), KEY k64 (a))
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 132 rows
++ columns  rel.t_keys.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_keys.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_keys
+      text = CREATE TABLE `t_keys` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          KEY `k1` (`a`),
+          KEY `k2` (`a`),
+          KEY `k3` (`a`),
+          KEY `k4` (`a`),
+          KEY `k5` (`a`),
+          KEY `k6` (`a`),
+          KEY `k7` (`a`),
+          KEY `k8` (`a`),
+          KEY `k9` (`a`),
+          KEY `k10` (`a`),
+          KEY `k11` (`a`),
+          KEY `k12` (`a`),
+          KEY `k13` (`a`),
+          KEY `k14` (`a`),
+          KEY `k15` (`a`),
+          KEY `k16` (`a`),
+          KEY `k17` (`a`),
+          KEY `k18` (`a`),
+          KEY `k19` (`a`),
+          KEY `k20` (`a`),
+          KEY `k21` (`a`),
+          KEY `k22` (`a`),
+          KEY `k23` (`a`),
+          KEY `k24` (`a`),
+          KEY `k25` (`a`),
+          KEY `k26` (`a`),
+          KEY `k27` (`a`),
+          KEY `k28` (`a`),
+          KEY `k29` (`a`),
+          KEY `k30` (`a`),
+          KEY `k31` (`a`),
+          KEY `k32` (`a`),
+          KEY `k33` (`a`),
+          KEY `k34` (`a`),
+          KEY `k35` (`a`),
+          KEY `k36` (`a`),
+          KEY `k37` (`a`),
+          KEY `k38` (`a`),
+          KEY `k39` (`a`),
+          KEY `k40` (`a`),
+          KEY `k41` (`a`),
+          KEY `k42` (`a`),
+          KEY `k43` (`a`),
+          KEY `k44` (`a`),
+          KEY `k45` (`a`),
+          KEY `k46` (`a`),
+          KEY `k47` (`a`),
+          KEY `k48` (`a`),
+          KEY `k49` (`a`),
+          KEY `k50` (`a`),
+          KEY `k51` (`a`),
+          KEY `k52` (`a`),
+          KEY `k53` (`a`),
+          KEY `k54` (`a`),
+          KEY `k55` (`a`),
+          KEY `k56` (`a`),
+          KEY `k57` (`a`),
+          KEY `k58` (`a`),
+          KEY `k59` (`a`),
+          KEY `k60` (`a`),
+          KEY `k61` (`a`),
+          KEY `k62` (`a`),
+          KEY `k63` (`a`),
+          KEY `k64` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_keys.k1.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k10.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k11.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k12.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k13.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k14.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k15.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k16.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k17.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k18.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k19.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k2.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k20.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k21.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k22.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k23.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k24.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k25.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k26.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k27.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k28.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k29.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k3.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k30.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k31.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k32.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k33.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k34.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k35.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k36.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k37.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k38.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k39.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k4.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k40.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k41.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k42.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k43.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k44.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k45.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k46.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k47.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k48.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k49.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k5.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k50.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k51.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k52.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k53.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k54.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k55.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k56.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k57.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k58.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k59.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k6.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k60.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k61.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k62.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k63.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k64.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k7.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k8.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k9.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tables  rel.t_keys
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
++ tidb_indexes  rel.t_keys.k1.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k10.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k11.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k12.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k13.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k14.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k15.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k16.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k17.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k18.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k19.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k2.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k20.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k21.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k22.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k23.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k24.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k25.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k26.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k27.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k28.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k29.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k3.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k30.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k31.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k32.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k33.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k34.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k35.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k36.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k37.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k38.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k39.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k4.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k40.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k41.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k42.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k43.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k44.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k45.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k46.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k47.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k48.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k49.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k5.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k50.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k51.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k52.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k53.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k54.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k55.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k56.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k57.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k58.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k59.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k6.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k60.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k61.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k62.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k63.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k64.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k7.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k8.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k9.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+changes: 132 rows
++ columns  rel.t_keys.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = MUL
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_keys.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_keys
+      text = CREATE TABLE `t_keys` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          KEY `k1` (`a`),
+          KEY `k2` (`a`),
+          KEY `k3` (`a`),
+          KEY `k4` (`a`),
+          KEY `k5` (`a`),
+          KEY `k6` (`a`),
+          KEY `k7` (`a`),
+          KEY `k8` (`a`),
+          KEY `k9` (`a`),
+          KEY `k10` (`a`),
+          KEY `k11` (`a`),
+          KEY `k12` (`a`),
+          KEY `k13` (`a`),
+          KEY `k14` (`a`),
+          KEY `k15` (`a`),
+          KEY `k16` (`a`),
+          KEY `k17` (`a`),
+          KEY `k18` (`a`),
+          KEY `k19` (`a`),
+          KEY `k20` (`a`),
+          KEY `k21` (`a`),
+          KEY `k22` (`a`),
+          KEY `k23` (`a`),
+          KEY `k24` (`a`),
+          KEY `k25` (`a`),
+          KEY `k26` (`a`),
+          KEY `k27` (`a`),
+          KEY `k28` (`a`),
+          KEY `k29` (`a`),
+          KEY `k30` (`a`),
+          KEY `k31` (`a`),
+          KEY `k32` (`a`),
+          KEY `k33` (`a`),
+          KEY `k34` (`a`),
+          KEY `k35` (`a`),
+          KEY `k36` (`a`),
+          KEY `k37` (`a`),
+          KEY `k38` (`a`),
+          KEY `k39` (`a`),
+          KEY `k40` (`a`),
+          KEY `k41` (`a`),
+          KEY `k42` (`a`),
+          KEY `k43` (`a`),
+          KEY `k44` (`a`),
+          KEY `k45` (`a`),
+          KEY `k46` (`a`),
+          KEY `k47` (`a`),
+          KEY `k48` (`a`),
+          KEY `k49` (`a`),
+          KEY `k50` (`a`),
+          KEY `k51` (`a`),
+          KEY `k52` (`a`),
+          KEY `k53` (`a`),
+          KEY `k54` (`a`),
+          KEY `k55` (`a`),
+          KEY `k56` (`a`),
+          KEY `k57` (`a`),
+          KEY `k58` (`a`),
+          KEY `k59` (`a`),
+          KEY `k60` (`a`),
+          KEY `k61` (`a`),
+          KEY `k62` (`a`),
+          KEY `k63` (`a`),
+          KEY `k64` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_keys.k1.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k10.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k11.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k12.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k13.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k14.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k15.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k16.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k17.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k18.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k19.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k2.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k20.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k21.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k22.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k23.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k24.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k25.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k26.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k27.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k28.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k29.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k3.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k30.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k31.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k32.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k33.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k34.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k35.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k36.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k37.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k38.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k39.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k4.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k40.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k41.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k42.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k43.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k44.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k45.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k46.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k47.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k48.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k49.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k5.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k50.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k51.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k52.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k53.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k54.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k55.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k56.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k57.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k58.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k59.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k6.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k60.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k61.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k62.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k63.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k64.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k7.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k8.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_keys.k9.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tables  rel.t_keys
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
++ tidb_indexes  rel.t_keys.k1.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k10.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k11.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k12.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k13.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k14.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k15.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k16.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k17.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k18.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k19.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k2.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k20.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k21.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k22.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k23.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k24.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k25.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k26.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k27.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k28.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k29.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k3.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k30.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k31.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k32.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k33.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k34.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k35.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k36.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k37.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k38.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k39.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k4.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k40.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k41.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k42.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k43.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k44.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k45.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k46.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k47.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k48.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k49.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k5.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k50.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k51.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k52.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k53.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k54.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k55.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k56.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k57.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k58.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k59.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k6.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k60.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k61.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k62.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k63.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k64.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k7.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k8.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_keys.k9.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_plain (x INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
++ show create temporary table  rel.t_plain
+      text = CREATE TEMPORARY TABLE `t_plain` (
+          `x` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 1 rows
++ show create temporary table  rel.t_plain
+      text = CREATE TEMPORARY TABLE `t_plain` (
+          `x` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT, KEY k_a (a))
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int(11) DEFAULT NULL,
+          KEY `k_a` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int DEFAULT NULL,
+          KEY `k_a` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: USE rel
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
