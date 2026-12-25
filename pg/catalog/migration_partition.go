@@ -351,7 +351,7 @@ func generateTableInheritOps(from, to *Catalog, entry RelationDiffEntry) []Migra
 	resolveParents := func(c *Catalog, oids []uint32) []inheritParent {
 		parents := make([]inheritParent, 0, len(oids))
 		for _, oid := range oids {
-			rel := c.GetRelationByOID(oid)
+			rel := c.relationOrSystem(oid)
 			if rel == nil || rel.Schema == nil {
 				continue
 			}
@@ -683,7 +683,7 @@ func formatInheritsClause(c *Catalog, rel *Relation) string {
 
 	var parents []string
 	for _, parentOID := range rel.InhParents {
-		parentRel := c.GetRelationByOID(parentOID)
+		parentRel := c.relationOrSystem(parentOID)
 		if parentRel == nil {
 			continue
 		}

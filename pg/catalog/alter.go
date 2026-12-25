@@ -4341,6 +4341,12 @@ func (c *Catalog) notNullConstraintName(rel *Relation, attnum int16) string {
 			return con.Name
 		}
 	}
+	// A system catalog's not-null constraints are its primary key's, which
+	// ADD PRIMARY KEY named when initdb ran.
+	// pg: src/backend/catalog/genbki.pl — system_constraints
+	if c.isSystemRelation(rel) && attnum >= 1 && int(attnum) <= len(rel.Columns) && rel.Columns[attnum-1].NotNull {
+		return makePGObjectName(rel.Name, rel.Columns[attnum-1].Name, "not_null")
+	}
 	return ""
 }
 
@@ -6878,10 +6884,15 @@ func (c *Catalog) atDropInherit(rel *Relation, rv *nodes.RangeVar) error {
 		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of a partition"}
 	}
 
+	// A system catalog a table inherits from is found as any parent is.
 	// pg: src/backend/commands/tablecmds.c — ATExecDropInherit (table_openrv), RemoveInheritance
-	parent, isSeq, err := c.openTableLikeRelation(rv.Schemaname, rv.Relname)
-	if err != nil {
-		return err
+	parent := c.systemRelationNamed(rv.Schemaname, rv.Relname)
+	var isSeq bool
+	if parent == nil {
+		var err error
+		if parent, isSeq, err = c.openTableLikeRelation(rv.Schemaname, rv.Relname); err != nil {
+			return err
+		}
 	}
 	if isSeq {
 		return &Error{Code: CodeUndefinedTable,
