@@ -47,8 +47,6 @@ at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depen
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table constraint t_partitioned_q_fkey on rel.t_partitioned (P)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table rel.t_partition (S)
-at.add_column.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint t_plain_c_fkey on rel.t_plain  confdelsetcols = ∅
-at.add_column.foreign_key_set_null_columns	15-18	pg	+ pg_constraint  table constraint t_plain_c_fkey on rel.t_plain  confdelsetcols = {3}
 at.add_column.identity	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.identity	12-13	pg	+ pg_type  type rel.t_plain_c_seq
 at.add_column.identity_owned_by	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
@@ -88,10 +86,6 @@ at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indn
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indoption = 0
 at.add_constraint.exclude_options	12-18	pg	+ pg_depend  index rel.ex_new → table column rel.t_plain.a (a)
 at.add_constraint.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint ex_new on rel.t_plain (i)
-at.add_constraint.foreign_key_set_default_columns	15-18	omni	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = ∅
-at.add_constraint.foreign_key_set_default_columns	15-18	pg	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = {1}
-at.add_constraint.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = ∅
-at.add_constraint.foreign_key_set_null_columns	15-18	pg	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = {1}
 at.add_constraint.foreign_key_to_partitioned	18	pg	+ pg_constraint  table constraint fk_new_1 on rel.t_plain
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_constraint  table constraint t_plain_a_fkey on rel.t_plain
 at.add_constraint.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint fk_new_1 on rel.t_plain → index rel.t_partition_k_key (n)
@@ -700,10 +694,6 @@ ct.create.exclude_expression	12-18	pg	+ pg_depend  table constraint t_ct_new_exp
 ct.create.exclude_expression	12-18	pg	+ pg_index  index rel.t_ct_new_expr_excl
 ct.create.exclude_options	12-18	pg	+ pg_depend  index rel.ex_ct → table column rel.t_ct_new.a (a)
 ct.create.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint ex_ct on rel.t_ct_new (i)
-ct.create.foreign_key_set_default_columns	15-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = ∅
-ct.create.foreign_key_set_default_columns	15-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = {1}
-ct.create.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = ∅
-ct.create.foreign_key_set_null_columns	15-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = {1}
 ct.create.foreign_key_to_partitioned	12-17	pg	+ pg_constraint  table constraint t_ct_new_a_fkey1 on rel.t_ct_new
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new
 ct.create.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_ct_new_a_fkey1 on rel.t_ct_new → index rel.t_partition_k_key (n)
