@@ -44,6 +44,17 @@ func TestKinit(t *testing.T) {
 	require.Equal(t, filepath.Join(dir, "krb5.conf"), os.Getenv("KRB5_CONFIG"))
 }
 
+func TestKinitRefusesConfigSyntax(t *testing.T) {
+	fakeKinit(t, "0")
+	for _, login := range []*Kerberos{
+		{Realm: "EXAMPLE.COM\n[plugins]"},
+		{KDCHost: "kdc\n[plugins]"},
+		{KDCPort: "88\n[plugins]"},
+	} {
+		require.ErrorContains(t, kinit(context.Background(), login, t.TempDir()), "must contain only")
+	}
+}
+
 func TestKinitFailure(t *testing.T) {
 	fakeKinit(t, "1")
 	err := kinit(context.Background(), &Kerberos{Primary: "etl", Realm: "EXAMPLE.COM"}, t.TempDir())
