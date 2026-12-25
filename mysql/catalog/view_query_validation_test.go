@@ -39,6 +39,11 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		{"unknown_func_schema_qualified", "CREATE VIEW v AS SELECT db2.no_such_fn() FROM t", ErrNoSuchFunction},
 		{"unknown_func_missing_arg_col", "CREATE VIEW v AS SELECT no_such_fn(missing_col) FROM t", ErrNoSuchFunction},
 		{"unknown_func_missing_schema", "CREATE VIEW v AS SELECT no_such_db.fn() FROM t", ErrNoSuchFunction},
+		// A stored function's arguments are columns of the query, as a
+		// builtin's are (mysql:8.0.46 answers 1054).
+		{"stored_func_missing_arg_col", "CREATE VIEW v AS SELECT db1.my_fn(missing_col) FROM t", ErrNoSuchColumn},
+		{"stored_func_other_schema_missing_arg_col", "CREATE VIEW v AS SELECT db2.other_fn(missing_col) FROM t", ErrNoSuchColumn},
+		{"missing_col_beside_stored_func", "CREATE VIEW v AS SELECT missing_col, db1.my_fn(a) FROM t", ErrNoSuchColumn},
 
 		// Temporal literal validation (1525).
 		{"invalid_date_literal", "CREATE VIEW v AS SELECT DATE 's' FROM t", ErrWrongValue},

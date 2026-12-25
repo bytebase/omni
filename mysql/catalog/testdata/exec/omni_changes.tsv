@@ -1977,9 +1977,6 @@ col.drop.unique/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.
 col.drop.unique/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text -   KEY `k_prefix` (`c`(5))
 col.drop.unique/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text -   UNIQUE KEY `u_c` (`c`)
 col.drop.unique/case:rel.t_idx	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_idx  text -   `c` varchar(20) DEFAULT NULL
-col.drop.viewcol	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -1987,11 +1984,9 @@ col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_nested  IS
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/algorithm=copy	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/algorithm=copy	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/algorithm=copy	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -1999,11 +1994,9 @@ col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  r
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/algorithm=inplace	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/algorithm=inplace	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/algorithm=inplace	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -2011,14 +2004,9 @@ col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/algorithm=inplace	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/algorithm=instant	8.0.29-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.drop.viewcol/algorithm=instant	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/algorithm=instant	8.0.29-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/algorithm=instant	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -2026,6 +2014,7 @@ col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  re
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
@@ -2036,10 +2025,8 @@ col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ tables  rel.T_PLAIN
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- columns  rel.t_plain.b
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- columns  rel.t_plain.c
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- columns  rel.t_plain.d
-col.drop.viewcol/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- show create table  rel.t_plain
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_plain
-col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain  EVENT_OBJECT_TABLE = T_PLAIN
 col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
@@ -2052,11 +2039,9 @@ col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ columns  rel.t_plain
 col.drop.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text -   `a` int DEFAULT NULL
 col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/case:rel.t_plain.a	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -2064,11 +2049,9 @@ col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ view
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/case:rel.t_plain.a	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/lock=exclusive	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/lock=exclusive	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -2076,11 +2059,9 @@ col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  r
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=exclusive	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/lock=none	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/lock=none	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/lock=none	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -2088,11 +2069,9 @@ col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=none	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/lock=shared	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.drop.viewcol/lock=shared	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.drop.viewcol/lock=shared	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_func  IS_UPDATABLE = 
@@ -2100,6 +2079,7 @@ col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_plain  IS_UPDATABLE = 
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop.viewcol/lock=shared	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.drop/algorithm=copy	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  rel.v_check  IS_UPDATABLE = 
@@ -2766,24 +2746,6 @@ col.rename.swap/case:rel.t_plain.c	8.0.11-9.7.4/lctn0	mysql	~ show create view  
 col.rename.swap/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create view  rel.v_check  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `rel`.`v_check` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`C` AS `c` from `rel`.`t_plain` where (`rel`.`t_plain`.`b` > 0) WITH CASCADED CHECK OPTION
 col.rename.swap/case:rel.t_plain.c	8.0.11-9.7.4/lctn0	mysql	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`C` AS `c` from `rel`.`t_plain`
 col.rename.swap/case:rel.t_plain.c	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`C` AS `c` from `rel`.`t_plain`
-col.rename.viewcol	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/algorithm=copy	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/algorithm=copy	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/algorithm=copy	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/algorithm=copy	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/algorithm=inplace	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/algorithm=inplace	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/algorithm=inplace	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/algorithm=inplace	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/algorithm=instant	8.0.28-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/algorithm=instant	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/algorithm=instant	8.0.28-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/algorithm=instant	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a2
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -2793,34 +2755,12 @@ col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ tables  rel.T_PLA
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- columns  rel.t_plain.b
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- columns  rel.t_plain.c
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- columns  rel.t_plain.d
-col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- show create table  rel.t_plain
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	- tables  rel.t_plain
-col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	~ triggers  rel.trg_plain  EVENT_OBJECT_TABLE = T_PLAIN
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	+ columns  rel.t_plain.a2
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text +   `a2` int DEFAULT NULL
 col.rename.viewcol/case:rel.t_plain	8.0.46-9.7.4/lctn2	omni	~ show create table  rel.t_plain  text -   `a` int DEFAULT NULL
-col.rename.viewcol/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/case:rel.t_plain.a	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/case:rel.t_plain.a	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/lock=exclusive	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/lock=exclusive	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/lock=exclusive	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/lock=none	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/lock=none	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/lock=none	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/lock=none	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/lock=shared	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/lock=shared	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/lock=shared	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/lock=shared	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/long64:a2	8.0.11-9.7.4/lctn0	mysql	- columns  rel.v_func.f
-col.rename.viewcol/long64:a2	8.0.46-9.7.4/lctn1,lctn2	mysql	- columns  rel.v_func.f
-col.rename.viewcol/long64:a2	8.0.11-9.7.4/lctn0	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-col.rename.viewcol/long64:a2	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 col.rename/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.a
 col.rename/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.b2
 col.rename/case:rel.t_plain	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.T_PLAIN.c
@@ -6010,6 +5950,7 @@ ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  other.v_cross
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_check.a
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_check.b
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_check.c
+ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_func.f
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_nested.a
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_nested.b
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  rel.v_plain.a
@@ -6024,6 +5965,7 @@ ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text - CREATE TABLE `t_plain` (
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_nested' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 ct.temporary.shadow	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 ct.temporary/collision:t_new=t_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	- columns  other.v_cross.a
@@ -6916,6 +6858,7 @@ dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  other.v_cross.b
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_check.a
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_check.b
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_check.c
+dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_func.f
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_nested.a
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_nested.b
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_plain.a
@@ -6930,6 +6873,7 @@ dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text - CREATE TEMPORARY TABLE `t_plain` (
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = VIEW
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = VIEW
+dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = VIEW
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = VIEW
 dt.drop.shadowed	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = VIEW
 dt.drop.tables	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- show create trigger  rel.trg_plain
@@ -7069,6 +7013,7 @@ dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  other.v_cross.b
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_check.a
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_check.b
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_check.c
+dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_func.f
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_nested.a
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_nested.b
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_plain.a
@@ -7083,6 +7028,7 @@ dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ show create table  rel.t_plain  text - CREATE TEMPORARY TABLE `t_plain` (
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = VIEW
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_check  TABLE_COMMENT = VIEW
+dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_func  TABLE_COMMENT = VIEW
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_nested  TABLE_COMMENT = VIEW
 dt.drop.temporary	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ tables  rel.v_plain  TABLE_COMMENT = VIEW
 dt.drop.unqualified.use	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- show create trigger  rel.trg_plain
