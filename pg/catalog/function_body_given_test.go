@@ -16,6 +16,16 @@ func TestFunctionBodyGiven(t *testing.T) {
 		{"no_body_bad_return", `CREATE FUNCTION f() RETURNS nosuch LANGUAGE sql`, "42704"},
 		{"duplicate_bad_arg", `CREATE FUNCTION f(x nosuch) RETURNS integer LANGUAGE sql AS 'SELECT 1' RETURN 1`, "42704"},
 	}
+	// A shell the result type made goes with the statement.
+	for _, v := range []Version{PG14, PG18} {
+		c := NewWithVersion(v)
+		if err := execSQLErr(c, `CREATE FUNCTION f() RETURNS phantom LANGUAGE c`); err == nil {
+			t.Fatalf("no body on %d: accepted", v)
+		}
+		if err := execSQLErr(c, `CREATE TYPE phantom`); err != nil {
+			t.Errorf("shell after a failed CREATE FUNCTION on %d: CREATE TYPE phantom: %v", v, err)
+		}
+	}
 	for _, tc := range cases {
 		for _, v := range []Version{PG14, PG18} {
 			c := NewWithVersion(v)

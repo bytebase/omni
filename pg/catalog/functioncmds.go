@@ -67,6 +67,26 @@ type UserProc struct {
 //
 // pg: src/backend/commands/functioncmds.c — CreateFunction
 func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
+	// A shell the result type made goes with a statement that fails after.
+	// pg: src/backend/commands/functioncmds.c — compute_return_type (TypeShellMake)
+	firstOID := c.oidGen.next
+	err := c.createFunction(stmt)
+	if err != nil {
+		for oid, t := range c.typeByOID {
+			if oid >= firstOID && !t.IsDefined {
+				delete(c.typeByOID, oid)
+				if key := (typeKey{ns: t.Namespace, name: t.TypeName}); c.typeByName[key] == t {
+					delete(c.typeByName, key)
+				}
+				delete(c.typeOwners, oid)
+				delete(c.snapshotShells, oid)
+			}
+		}
+	}
+	return err
+}
+
+func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 	schemaName, name := qualifiedName(stmt.Funcname)
 	orReplace := stmt.IsOrReplace
 
