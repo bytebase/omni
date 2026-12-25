@@ -125,7 +125,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				// LIKE clause: copy columns (and optionally constraints/indexes/defaults)
 				// from the source table.
 				// pg: src/backend/commands/tablecmds.c — expandTableLikeClause
-				likeDefs, likeCons, likeSrc, likeOpts, err := c.expandTableLikeClause(n)
+				likeDefs, likeCons, likeSrc, likeOpts, err := c.expandTableLikeClause(n, relkind == 'f')
 				if err != nil {
 					return err
 				}
@@ -2334,11 +2334,12 @@ func (c *Catalog) typeNameForOID(typeOID uint32, typmod int32) TypeName {
 	return TypeName{Schema: schemaName, Name: typ.TypeName, TypeMod: typmod}
 }
 
-// expandTableLikeClause copies columns and optionally constraints from a source table.
+// expandTableLikeClause copies columns and optionally constraints from a source table
+// into a new table, a foreign one when foreign is set.
 // Returns the source relation and options for deferred index/comment cloning.
 //
 // pg: src/backend/commands/tablecmds.c — expandTableLikeClause
-func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]ColumnDef, []ConstraintDef, *Relation, uint32, error) {
+func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause, foreign bool) ([]ColumnDef, []ConstraintDef, *Relation, uint32, error) {
 	if clause.Relation == nil {
 		return nil, nil, nil, 0, errInvalidParameterValue("LIKE requires a table name")
 	}
@@ -2407,6 +2408,15 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (CREATE_TABLE_LIKE_STORAGE)
 		if opts&tableLikeStorage != 0 {
 			cd.storage = col.Storage
+		}
+
+		// INCLUDING COMPRESSION copies the column's compression method,
+		// which a release before 14 has none of, into a table that is not
+		// foreign.
+		// pg: src/backend/parser/parse_utilcmd.c:1094 (REL_14_25) — transformTableLikeClause (CREATE_TABLE_LIKE_COMPRESSION)
+		// pg: src/backend/parser/parse_utilcmd.c:1243 (REL_18_7) — transformTableLikeClause (!cxt->isforeign)
+		if opts&tableLikeCompression != 0 && !foreign {
+			cd.Compression = columnExplicitCompression(col)
 		}
 
 		colDefs = append(colDefs, cd)
