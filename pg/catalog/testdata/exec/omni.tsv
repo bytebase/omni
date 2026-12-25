@@ -2599,7 +2599,7 @@ at.alter_column_type.generated_cast	12-18	42804	42804
 at.alter_column_type.generated_using	12-18	42611	42611
 at.alter_column_type.identity	12-18	ok	ok
 at.alter_column_type.identity_maxvalue	12-18	22023	22023
-at.alter_column_type.identity_owned_sequence	12	XX000	ok
+at.alter_column_type.identity_owned_sequence	12	XX000	XX000
 at.alter_column_type.identity_owned_sequence	13-18	ok	ok
 at.alter_column_type.identity_start	12-18	22023	22023
 at.alter_column_type.identity_type	12-18	22023	22023
@@ -4080,7 +4080,7 @@ at.drop_identity.foreign.not_foreign	12-18	42809	42809
 at.drop_identity.foreign/clauses_on	12-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:check	12-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:generated	12-18	ok	ok
-at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	12	XX000	ok
+at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	12	XX000	XX000
 at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	13-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:statistics	12-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:trigger_when	12-18	ok	ok
@@ -4132,7 +4132,7 @@ at.drop_identity/dependent:rel.t_plain.a:check	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:foreign_key	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:generated	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:index	12-18	ok	ok
-at.drop_identity/dependent:rel.t_plain.a:owned_sequence	12	XX000	ok
+at.drop_identity/dependent:rel.t_plain.a:owned_sequence	12	XX000	XX000
 at.drop_identity/dependent:rel.t_plain.a:owned_sequence	13-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:policy	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:statistics	12-18	ok	ok
