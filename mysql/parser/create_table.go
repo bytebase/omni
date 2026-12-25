@@ -1504,11 +1504,18 @@ func (p *Parser) parseTableOption() (*nodes.TableOption, bool, error) {
 		// sql/sql_yacc.yy.
 		p.advance()
 		p.matchEqual()
-		names, err := p.parseParenTableNameListOpt()
+		tables, err := p.parseParenTableNameListOpt()
 		if err != nil {
 			return nil, false, err
 		}
-		return &nodes.TableOption{Loc: nodes.Loc{Start: start, End: p.prev.End}, Name: "UNION", Value: strings.Join(names, ",")}, true, nil
+		names := make([]string, len(tables))
+		for i, ref := range tables {
+			names[i] = ref.Name
+			if ref.Schema != "" {
+				names[i] = ref.Schema + "." + ref.Name
+			}
+		}
+		return &nodes.TableOption{Loc: nodes.Loc{Start: start, End: p.prev.End}, Name: "UNION", Value: strings.Join(names, ","), Tables: tables}, true, nil
 
 	case kwINDEX:
 		// INDEX DIRECTORY [=] 'path' (as table option)
@@ -2282,25 +2289,21 @@ func (p *Parser) parseSubPartitionDef() (*nodes.SubPartitionDef, error) {
 // parseParenTableNameListOpt parses a parenthesized, possibly empty list of
 // table names, each optionally qualified by a database name. It is the value
 // of the UNION table option.
-func (p *Parser) parseParenTableNameListOpt() ([]string, error) {
+func (p *Parser) parseParenTableNameListOpt() ([]*nodes.TableRef, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	var names []string
+	var tables []*nodes.TableRef
 	if p.cur.Type == ')' {
 		p.advance()
-		return names, nil
+		return tables, nil
 	}
 	for {
 		ref, err := p.parseTableRef()
 		if err != nil {
 			return nil, err
 		}
-		if ref.Schema != "" {
-			names = append(names, ref.Schema+"."+ref.Name)
-		} else {
-			names = append(names, ref.Name)
-		}
+		tables = append(tables, ref)
 		if p.cur.Type != ',' {
 			break
 		}
@@ -2309,7 +2312,7 @@ func (p *Parser) parseParenTableNameListOpt() ([]string, error) {
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
-	return names, nil
+	return tables, nil
 }
 
 // parseMatchType reads the FULL, PARTIAL or SIMPLE a MATCH clause takes. The
