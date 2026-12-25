@@ -789,7 +789,7 @@ func (n *namer) indexValues(idx *Index) map[string]string {
 		"indkey":         intVector(idx.Columns),
 		"indoption":      intVector(option),
 		"indimmediate":   boolText(con == nil || !con.Deferrable),
-		"indisvalid":     "true",
+		"indisvalid":     boolText(!idx.Invalid),
 	}
 	if n.c.Version() >= 15 {
 		v["indnullsnotdistinct"] = boolText(idx.NullsNotDistinct)
