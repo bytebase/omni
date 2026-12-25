@@ -24,8 +24,18 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	rv := into.Rel
 	mvName := rv.Relname
 
-	schema, err := c.relationCreationSchema(rv)
-	if err != nil {
+	// Parse analysis reads the query, and refuses what a materialized view
+	// may not be, before the target's schema is looked up; a prepared
+	// statement is run only after it is.
+	// pg: src/backend/parser/analyze.c — transformCreateTableAsStmt
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs
+	var schema *Schema
+	lookupSchema := func() error {
+		if schema != nil {
+			return nil
+		}
+		var err error
+		schema, err = c.relationCreationSchema(rv)
 		return err
 	}
 
@@ -34,6 +44,9 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	var execPrep *preparedStmt
 	selStmt, ok := stmt.Query.(*nodes.SelectStmt)
 	if !ok {
+		if err := lookupSchema(); err != nil {
+			return err
+		}
 		// A prepared statement is run only after the target relation name is checked.
 		if _, exists := schema.Relations[mvName]; exists {
 			if stmt.IfNotExists {
@@ -90,6 +103,15 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 			Code:    CodeFeatureNotSupported,
 			Message: "materialized views must not use temporary tables or views",
 		}
+	}
+	if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_MATVIEW && rv.Relpersistence == 'u' {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "materialized views cannot be unlogged",
+		}
+	}
+	if err := lookupSchema(); err != nil {
+		return err
 	}
 	if execPrep != nil && execPrep.hasResultCols && analyzedQuery != nil && !c.snapshot {
 		outEntries := nonJunkTargetEntries(analyzedQuery.TargetList)
