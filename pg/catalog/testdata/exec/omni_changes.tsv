@@ -755,22 +755,14 @@ ct.create.identity_unlogged_table	12-14	pg	+ pg_class  sequence rel.t_ct_new_a_s
 ct.create.identity_unlogged_table	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_unlogged_table	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-17	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13015
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	18	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13016
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_inherits  table rel.t_ct_new 1  inhparent = table pg_catalog.pg_class
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-17	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13015
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	18	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13016
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_inherits  table rel.t_ct_new 1  inhparent = table pg_catalog.pg_class
 ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
@@ -785,17 +777,9 @@ ct.create.inherits_identity	12-18	omni	+ pg_attribute  table rel.t_ct_new column
 ct.create.inherits_identity	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
 ct.create.inherits_identity	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  atthasdef = false
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_defaults	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
