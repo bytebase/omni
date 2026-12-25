@@ -2534,7 +2534,7 @@ at.alter_column_type.collate_dots	12-18	42601	42601
 at.alter_column_type.collate_missing	12-18	42704	42704
 at.alter_column_type.collate_uncollatable	12-18	42804	42804
 at.alter_column_type.default_cast	12-18	42804	42804
-at.alter_column_type.domain_check_operator	12-18	42883	ok
+at.alter_column_type.domain_check_operator	12-18	42883	42883
 at.alter_column_type.domain_rowtype_rows	12-13	0A000	0A000
 at.alter_column_type.domain_rowtype_rows	14-18	22P07	0A000
 at.alter_column_type.dropped_before	12-18	42703	42703

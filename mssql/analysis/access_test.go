@@ -42,6 +42,9 @@ func TestResolveAccessLinkedServer(t *testing.T) {
 		{"SELECT s.name FROM sys.objects AS s, OPENQUERY(srv, 'SELECT a FROM t') AS o", linkedServerError{Server: "srv", PassThrough: true}},
 		{"SELECT * FROM OPENROWSET('SQLNCLI', 'x', 'SELECT 1')", linkedServerError{}},
 		{"SELECT * FROM OPENDATASOURCE('MSOLEDBSQL', 'x').db.dbo.t", linkedServerError{}},
+		// A variable takes the rows as well.
+		{"DECLARE @v INT = (SELECT MAX(a) FROM srv.db.dbo.t)", linkedServerError{Server: "srv", Table: "db.dbo.t"}},
+		{"SET @v = (SELECT MAX(a) FROM OPENQUERY(srv, 'SELECT a FROM t') AS o)", linkedServerError{Server: "srv", PassThrough: true}},
 	} {
 		_, _, err := resolveAccess(tc.statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
 		linked, ok := err.(*linkedServerError)
@@ -91,6 +94,12 @@ func TestResolveAccessTables(t *testing.T) {
 		// another server.
 		{statement: "SELECT dbo.[OPENROWSET](1) FROM t", tables: set(table("db", "t"))},
 		{statement: "SELECT * FROM dbo.[OPENQUERY](5)", tables: set(table("db", "OPENQUERY")), unexpanded: set(table("db", "OPENQUERY"))},
+		// What a variable is set to is read like any query.
+		{statement: "DECLARE @v INT = (SELECT MAX(a) FROM t)", tables: set(table("db", "t"))},
+		{statement: "DECLARE @a INT = 1, @b INT = 1 + (SELECT MAX(t2.a) FROM other.dbo.t2 WHERE t2.a > 1)", tables: set(table("other", "t2")), conditions: true},
+		{statement: "SET @v = (SELECT MAX(a) FROM v_other)", tables: set(table("db", "v_other")), behind: set(table("other", "t2"))},
+		{statement: "SET @c = CURSOR FOR SELECT a FROM t", tables: set(table("db", "t"))},
+		{statement: "SET @v = 1", tables: set()},
 		// The table sources no span models.
 		{statement: "SELECT * FROM CONTAINSTABLE(t, a, 'x') AS k", tables: set(table("db", "t")), conditions: true},
 		{statement: "SELECT * FROM t JOIN FREETEXTTABLE(other.dbo.t2, *, 'x') AS k ON 1 = 1", tables: set(table("db", "t"), table("other", "t2")), conditions: true},
