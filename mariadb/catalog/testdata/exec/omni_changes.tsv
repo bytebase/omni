@@ -1,0 +1,742 @@
+id	targets	side	change
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_period.Table.p
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ columns  rel.t_vers_cols.re  IS_NULLABLE = NO
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ columns  rel.t_vers_cols.rs  IS_NULLABLE = NO
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ columns  rel.v_func.f  COLUMN_TYPE = int(11)
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_period.u_p.2  COLUMN_NAME = e
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_period.u_p.3
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ routines  rel.PACKAGE BODY.pkg_plain
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ routines  rel.PACKAGE.pkg_plain
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+(baseline)	10.7.8/lctn0	mariadb	+ show create table  rel.t_invis  text +   `i` int(11) NOT NULL INVISIBLE DEFAULT 1
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.t_part_key  text +  PARTITION BY KEY ()
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.t_self  text +   CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_geo.sp_g.1  SUB_PART = 32
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_period.u_p.2  COLUMN_NAME = e
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_period.u_p.3
+(baseline)	10.7.8-11.8.10/lctn0	mariadb	+ table_constraints  rel.t_period.CHECK.p
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ columns  rel.t_vers_cols.re  IS_NULLABLE = YES
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ columns  rel.t_vers_cols.rs  IS_NULLABLE = YES
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ columns  rel.v_func.f  COLUMN_TYPE = int
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_period.u_p.2  COLUMN_NAME = p
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+(baseline)	10.7.8/lctn0	omni	+ show create table  rel.t_invis  text +   `i` int(11) NOT NULL DEFAULT 1 INVISIBLE
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ show create table  rel.t_part_key  text +  PARTITION BY KEY (`a`)
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ show create table  rel.t_self  text +   CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `rel`.`t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_geo.sp_g.1  SUB_PART = ∅
+(baseline)	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_period.u_p.2  COLUMN_NAME = p
+(setup) CREATE TABLE rel.t_mp (a INT, b INT) ENGINE = MyISAM PARTITION BY HASH (a)	10.7.8-11.8.10/lctn0	omni	+ show create table  rel.t_mp  text + PARTITIONS 1
+(setup) CREATE TABLE rel.t_uc (x INT, UNIQUE KEY u_x (x), CONSTRAINT fk_uc FOREIGN KEY (x) REFERENCES rel.t_parent (a))	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.t_uc  text +   CONSTRAINT `fk_uc` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+(setup) CREATE TABLE rel.t_uc (x INT, UNIQUE KEY u_x (x), CONSTRAINT fk_uc FOREIGN KEY (x) REFERENCES rel.t_parent (a))	10.7.8-11.8.10/lctn0	omni	+ show create table  rel.t_uc  text +   CONSTRAINT `fk_uc` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+(setup) DO NEXTVAL(rel.s_opts)	10.7.8-11.8.10/lctn0	unjudged	sequence row
+con.any.drop.fk/algorithm=copy	10.7.8-11.8.10/lctn0	omni	- key_column_usage  rel.t_child.fk_child.1
+con.any.drop.fk/algorithm=copy	10.7.8-11.8.10/lctn0	omni	- referential_constraints  rel.t_child.fk_child
+con.any.drop.fk/algorithm=copy	10.7.8-11.8.10/lctn0	omni	- table_constraints  rel.t_child.FOREIGN KEY.fk_child
+con.any.drop.fk/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.check.add.constraint.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.CONSTRAINT_1  CHECK_CLAUSE = `a` > 0
+con.check.add.constraint.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `CONSTRAINT_1` CHECK (`a` > 0)
+con.check.add.constraint.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.CONSTRAINT_1  CHECK_CLAUSE = `A` > 0
+con.check.add.constraint.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `CONSTRAINT_1` CHECK (`A` > 0)
+con.check.add.fkcolumn/case:rel.t_child.b	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_child.Table.chk_new  CHECK_CLAUSE = `b` > 0
+con.check.add.fkcolumn/case:rel.t_child.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `chk_new` CHECK (`b` > 0)
+con.check.add.fkcolumn/case:rel.t_child.b	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_child.Table.chk_new  CHECK_CLAUSE = `B` > 0
+con.check.add.fkcolumn/case:rel.t_child.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `chk_new` CHECK (`B` > 0)
+con.check.add.generated/case:rel.t_gen.g	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_gen.Table.chk_new  CHECK_CLAUSE = `g` > 0
+con.check.add.generated/case:rel.t_gen.g	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_gen  text +   CONSTRAINT `chk_new` CHECK (`g` > 0)
+con.check.add.generated/case:rel.t_gen.g	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_gen.Table.chk_new  CHECK_CLAUSE = `G` > 0
+con.check.add.generated/case:rel.t_gen.g	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_gen  text +   CONSTRAINT `chk_new` CHECK (`G` > 0)
+con.check.add.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.CONSTRAINT_1  CHECK_CLAUSE = `a` > 0
+con.check.add.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `CONSTRAINT_1` CHECK (`a` > 0)
+con.check.add.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.CONSTRAINT_1  CHECK_CLAUSE = `A` > 0
+con.check.add.noname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `CONSTRAINT_1` CHECK (`A` > 0)
+con.check.add.null/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `b` > 5
+con.check.add.null/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`b` > 5)
+con.check.add.null/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `B` > 5
+con.check.add.null/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`B` > 5)
+con.check.add.second.noname/case:rel.t_check.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_check.Table.CONSTRAINT_1  CHECK_CLAUSE = `a` > -10
+con.check.add.second.noname/case:rel.t_check.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_check  text +   CONSTRAINT `CONSTRAINT_1` CHECK (`a` > -10)
+con.check.add.second.noname/case:rel.t_check.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_check.Table.CONSTRAINT_1  CHECK_CLAUSE = `A` > -10
+con.check.add.second.noname/case:rel.t_check.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_check  text +   CONSTRAINT `CONSTRAINT_1` CHECK (`A` > -10)
+con.check.add.twocolumns/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` < `b` or `b` is null
+con.check.add.twocolumns/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` < `b` or `b` is null)
+con.check.add.twocolumns/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `A` < `b` or `b` is null
+con.check.add.twocolumns/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`A` < `b` or `b` is null)
+con.check.add.twocolumns/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` < `b` or `b` is null
+con.check.add.twocolumns/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` < `b` or `b` is null)
+con.check.add.twocolumns/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` < `B` or `B` is null
+con.check.add.twocolumns/case:rel.t_plain.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` < `B` or `B` is null)
+con.check.add.violated.checksoff/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` > 1
+con.check.add.violated.checksoff/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` > 1)
+con.check.add.violated.checksoff/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `A` > 1
+con.check.add.violated.checksoff/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`A` > 1)
+con.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` > 0
+con.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` > 0)
+con.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `A` > 0
+con.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`A` > 0)
+con.check.column.modify/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create view  other.v_cross  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_cross` AS select `rel`.`t_plain`.`A` AS `a`,`rel`.`t_plain`.`b` AS `b` from `rel`.`t_plain`
+con.check.column.modify/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_check  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_check` AS select `t_plain`.`A` AS `a`,`t_plain`.`b` AS `b`,`t_plain`.`c` AS `c` from `t_plain` where `t_plain`.`b` > 0 WITH CASCADED CHECK OPTION
+con.check.column.modify/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_func  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_func` AS select `rel`.`f_plain`(`t_plain`.`A`) AS `f` from `t_plain`
+con.check.column.modify/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_plain` AS select `t_plain`.`A` AS `a`,`t_plain`.`b` AS `b`,`t_plain`.`c` AS `c` from `t_plain`
+con.fk.add	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.cascade	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.cascade/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.cascade/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.cascade/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.cascade/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.cascade/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.cascade/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.composite	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`a`, `b`) REFERENCES `t_cp` (`x`, `y`)
+con.fk.add.composite	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`a`, `b`) REFERENCES `rel`.`t_cp` (`x`, `y`)
+con.fk.add.constraint.noname	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = b
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.b.1
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `b` (`b`)
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = B
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.B.1
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `B` (`B`)
+con.fk.add.constraint.noname/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.b.1  COLLATION = ∅
+con.fk.add.constraint.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.b.1  INDEX_TYPE = HASH
+con.fk.add.constraint.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.b.1  COLLATION = A
+con.fk.add.constraint.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.b.1  INDEX_TYPE = BTREE
+con.fk.add.constraint.noname/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.constraint.noname/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.constraint.noname/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  other.t_plain.fk_new.1  COLUMN_NAME = b
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  other.t_plain.fk_new.1  COLUMN_NAME = b
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  other.t_plain  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  other.t_plain  text +   KEY `fk_new` (`b`)
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  other.t_plain.fk_new.1  COLUMN_NAME = B
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	omni	+ statistics  other.t_plain.fk_new.1  COLUMN_NAME = B
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	omni	~ show create table  other.t_plain  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.crossdb/case:other.t_plain.b	10.7.8-11.8.10/lctn0	omni	~ show create table  other.t_plain  text +   KEY `fk_new` (`B`)
+con.fk.add.existingindex	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/case:rel.t_idx.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_idx.fk_new.1  COLUMN_NAME = b
+con.fk.add.existingindex/case:rel.t_idx.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/case:rel.t_idx.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_idx.fk_new.1  COLUMN_NAME = B
+con.fk.add.existingindex/case:rel.t_idx.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/kind:rel.t_idx=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/kind:rel.t_idx=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/kind:rel.t_idx=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.existingindex/kind:rel.t_idx=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.existingindex/kind:rel.t_idx=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.existingindex/kind:rel.t_idx=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.existingindex/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.existingindex/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.existingindex/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_idx  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.ifnotexists/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.ifnotexists/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.ifnotexists/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.ifnotexists/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.ifnotexists/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.ifnotexists/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.ifnotexists/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.indexname/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.indexname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.indexname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.indexname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.indexname/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.indexname/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.indexname/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/collision:x=a+if-not-exists	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/collision:x=a+if-not-exists	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`a`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/kind:rel.t_empty=fk-parent	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_parent  text +   CONSTRAINT `t_parent_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/kind:rel.t_empty=fk-parent	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_parent  text +   CONSTRAINT `t_parent_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.x.1  COLLATION = ∅
+con.fk.add.inline/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.x.1  INDEX_TYPE = HASH
+con.fk.add.inline/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.x.1  COLLATION = A
+con.fk.add.inline/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.x.1  INDEX_TYPE = BTREE
+con.fk.add.inline/kind:rel.t_empty=mixed-case	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.T_Mixed  text +   CONSTRAINT `T_Mixed_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/kind:rel.t_empty=mixed-case	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.T_Mixed  text +   CONSTRAINT `T_Mixed_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`x`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.inline/long64:x	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) REFERENCES `t_parent` (`a`)
+con.fk.add.inline/long64:x	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.1
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	mariadb	+ referential_constraints  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	mariadb	+ table_constraints  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.FOREIGN KEY.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll  text +   CONSTRAINT `llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll_ibfk_1` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`)
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll_ibfk_1.1
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	omni	+ referential_constraints  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll_ibfk_1
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	omni	+ table_constraints  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll.FOREIGN KEY.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll_ibfk_1
+con.fk.add.longtable	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll  text +   CONSTRAINT `llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll_ibfk_1` FOREIGN KEY (`a`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.match.partial/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.match.partial/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.match.partial/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.match.partial/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.match.partial/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.partial/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.partial/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.match.simple/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.match.simple/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.match.simple/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.match.simple/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.match.simple/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match.simple/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match.simple/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.match/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.match/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.match/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.match/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.match/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.match/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.match/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.missingparent.checksoff	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_none` (`a`)
+con.fk.add.missingparent.checksoff	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_none` (`a`)
+con.fk.add.nocolumns	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`)
+con.fk.add.nocolumns	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.nocolumns.inplace	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`)
+con.fk.add.nocolumns.inplace	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`a`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = b
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.b.1
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `b` (`b`)
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.t_empty_ibfk_1.1  COLUMN_NAME = B
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.B.1
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `B` (`B`)
+con.fk.add.noname/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.b.1  COLLATION = ∅
+con.fk.add.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.b.1  INDEX_TYPE = HASH
+con.fk.add.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.b.1  COLLATION = A
+con.fk.add.noname/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.b.1  INDEX_TYPE = BTREE
+con.fk.add.noname/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.noname/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.noname/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.parentnonunique	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.parentnonunique/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.parentnonunique/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.parentnonunique/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.parentnonunique/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.parentnonunique/kind:rel.t_empty=mixed-case	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.T_Mixed  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/kind:rel.t_empty=mixed-case	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.T_Mixed  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/kind:rel.t_empty=versioned	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_versioned  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/kind:rel.t_empty=versioned	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_versioned  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/kind:rel.t_idx=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_child` (`b`)
+con.fk.add.parentnonunique/kind:rel.t_idx=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_child` (`b`)
+con.fk.add.parentnonunique/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnonunique/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_idx` (`b`)
+con.fk.add.parentnonunique/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_idx` (`b`)
+con.fk.add.parentnotlocked	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.parentnotlocked	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `t_empty_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.rows.checksoff	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `t_plain_ibfk_1` FOREIGN KEY (`a`) REFERENCES `t_parent` (`a`)
+con.fk.add.rows.checksoff	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `t_plain_ibfk_1` FOREIGN KEY (`a`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.self	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_tree  text +   CONSTRAINT `t_tree_ibfk_1` FOREIGN KEY (`parent`) REFERENCES `t_tree` (`id`)
+con.fk.add.self	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_tree  text +   CONSTRAINT `t_tree_ibfk_1` FOREIGN KEY (`parent`) REFERENCES `rel`.`t_tree` (`id`)
+con.fk.add.setdefault	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.setdefault/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.setdefault/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.setdefault/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.setdefault/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.setdefault/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setdefault/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.setdefault/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.setnull	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull.update	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.setnull.update/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.setnull.update/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.setnull.update/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.setnull.update/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.setnull.update/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull.update/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON UPDATE SET NULL
+con.fk.add.setnull/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.setnull/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.setnull/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.setnull/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.setnull/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.setnull/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.setnull/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE SET NULL
+con.fk.add.stored	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_gen  text +   CONSTRAINT `t_gen_ibfk_1` FOREIGN KEY (`s`) REFERENCES `t_parent` (`a`) ON DELETE CASCADE
+con.fk.add.stored	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_gen  text +   CONSTRAINT `t_gen_ibfk_1` FOREIGN KEY (`s`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE CASCADE
+con.fk.add.twice	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.twice/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.twice/case:rel.t_child.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_child.t_child_ibfk_1.1  COLUMN_NAME = b
+con.fk.add.twice/case:rel.t_child.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice/case:rel.t_child.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_child.t_child_ibfk_1.1  COLUMN_NAME = B
+con.fk.add.twice/case:rel.t_child.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.twice/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.twice/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.twice/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.twice/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add.twice/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `t_child_ibfk_1` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add.updatefirst	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add.updatefirst/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add.updatefirst/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add.updatefirst/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add.updatefirst/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add.updatefirst/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add.updatefirst/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) ON DELETE NO ACTION
+con.fk.add/algorithm=copy	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/algorithm=copy	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = b
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   KEY `fk_new` (`b`)
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_empty.fk_new.1  COLUMN_NAME = B
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`B`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/case:rel.t_empty.b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   KEY `fk_new` (`B`)
+con.fk.add/clauses-on	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/clauses-on	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/collision:fk_new=chk_b	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `chk_b` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/kind:rel.t_empty=fk-child	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  COLLATION = ∅
+con.fk.add/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = HASH
+con.fk.add/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  COLLATION = A
+con.fk.add/kind:rel.t_empty=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.fk_new.1  INDEX_TYPE = BTREE
+con.fk.add/lock=exclusive	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/lock=exclusive	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/lock=none	11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/lock=none	11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/lock=shared	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/lock=shared	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.fk.add/long64:fk_new	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.fk.add/long64:fk_new	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.oracle.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` > 0
+con.oracle.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` > 0)
+con.oracle.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `A` > 0
+con.oracle.check.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`A` > 0)
+con.oracle.fk.add	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+con.oracle.fk.add	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_empty  text +   CONSTRAINT `fk_new` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+con.pk.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
+con.pk.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = a
+con.pk.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   PRIMARY KEY (`a`)
+con.pk.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
+con.pk.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_plain.PRIMARY.1  COLUMN_NAME = A
+con.pk.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   PRIMARY KEY (`A`)
+con.pk.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.PRIMARY.1  COLLATION = ∅
+con.pk.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.PRIMARY.1  INDEX_TYPE = HASH
+con.pk.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.PRIMARY.1  COLLATION = A
+con.pk.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.PRIMARY.1  INDEX_TYPE = BTREE
+con.unique.add.indexname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_plain.u_idx.1  COLUMN_NAME = a
+con.unique.add.indexname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_plain.u_idx.1  COLUMN_NAME = a
+con.unique.add.indexname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_idx` (`a`)
+con.unique.add.indexname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_plain.u_idx.1  COLUMN_NAME = A
+con.unique.add.indexname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_plain.u_idx.1  COLUMN_NAME = A
+con.unique.add.indexname/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_idx` (`A`)
+con.unique.add.indexname/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.u_idx.1  COLLATION = ∅
+con.unique.add.indexname/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.u_idx.1  INDEX_TYPE = HASH
+con.unique.add.indexname/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.u_idx.1  COLLATION = A
+con.unique.add.indexname/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.u_idx.1  INDEX_TYPE = BTREE
+con.unique.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = a
+con.unique.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = a
+con.unique.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
+con.unique.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ key_column_usage  rel.t_plain.u_new.1  COLUMN_NAME = A
+con.unique.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_plain.u_new.1  COLUMN_NAME = A
+con.unique.add/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
+con.unique.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.u_new.1  COLLATION = ∅
+con.unique.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	mariadb	+ statistics  rel.t_memory.u_new.1  INDEX_TYPE = HASH
+con.unique.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.u_new.1  COLLATION = A
+con.unique.add/kind:rel.t_plain=memory	10.7.8-11.8.10/lctn0	omni	+ statistics  rel.t_memory.u_new.1  INDEX_TYPE = BTREE
+con.wait/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `a` > 0
+con.wait/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	mariadb	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`a` > 0)
+con.wait/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	+ check_constraints  rel.t_plain.Table.chk_new  CHECK_CLAUSE = `A` > 0
+con.wait/case:rel.t_plain.a	10.7.8-11.8.10/lctn0	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_new` CHECK (`A` > 0)
+seq.alter.restart	10.7.8-11.8.10/lctn0	unjudged	sequence row
+seq.alter.restart.bare	10.7.8-11.8.10/lctn0	unjudged	sequence row
+seq.alter.restart.with	10.7.8-11.8.10/lctn0	unjudged	sequence row
+seq.alter.restart/clauses-on	10.7.8-11.8.10/lctn0	unjudged	sequence row
+seq.altertable.off	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.s_plain
+seq.altertable.off	11.8.10/lctn0	mariadb	- sequences  rel.s_plain
+seq.altertable.off	10.7.8-11.8.10/lctn0	mariadb	- show create sequence  rel.s_plain
+seq.altertable.off	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.s_plain  TABLE_TYPE = BASE TABLE
+seq.create.charset	10.7.8-11.8.10/lctn0	mariadb	+ tables  rel.s_new  TABLE_COLLATION = latin1_swedish_ci
+seq.create.charset	10.7.8-11.8.10/lctn0	omni	+ tables  rel.s_new  TABLE_COLLATION = utf8mb4_general_ci
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  other.v_cross.a
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  other.v_cross.b
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_check.a
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_check.b
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_check.c
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_func.f
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_nested.a
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_nested.b
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_plain.a
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_plain.b
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_plain.c
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_check  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_check` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `t_plain` where `rel`.`t_plain`.`b` > 0 WITH CASCADED CHECK OPTION
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_func  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_func` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `t_plain`
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `t_plain`
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.a  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.a  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.b  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.b  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.a  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.a  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.b  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.b  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.c  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.c  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.a  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.a  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.a  IS_NULLABLE = NO
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.b  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.b  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.b  IS_NULLABLE = NO
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.a  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.a  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.b  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.b  DATA_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.c  COLUMN_TYPE = 
+seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.c  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  other.v_cross.a
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  other.v_cross.b
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_check.a
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_check.b
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_check.c
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_func.f
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_nested.a
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_nested.b
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_plain.a
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_plain.b
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	- columns  rel.v_plain.c
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_check  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_check` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `t_plain` where `rel`.`t_plain`.`b` > 0 WITH CASCADED CHECK OPTION
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_func  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_func` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `t_plain`
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ show create view  rel.v_plain  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_plain` AS select `rel`.`t_plain`.`a` AS `a`,`rel`.`t_plain`.`b` AS `b`,`rel`.`t_plain`.`c` AS `c` from `t_plain`
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_check  TABLE_COMMENT = View 'rel.v_check' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_func  TABLE_COMMENT = View 'rel.v_func' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_nested  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.replace.table	10.7.8-11.8.10/lctn0	mariadb	~ tables  rel.v_plain  TABLE_COMMENT = View 'rel.v_plain' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.a  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.a  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.b  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  other.v_cross.b  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.a  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.a  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.b  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.b  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.c  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_check.c  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.a  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.a  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.a  IS_NULLABLE = NO
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.b  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.b  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_nested.b  IS_NULLABLE = NO
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.a  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.a  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.b  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.b  DATA_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.c  COLUMN_TYPE = 
+seq.create.replace.table	10.7.8-11.8.10/lctn0	omni	~ columns  rel.v_plain.c  DATA_TYPE = 
+seq.create.zero	11.8.10/lctn0	mariadb	+ sequences  rel.s_new  INCREMENT = 0
+seq.create.zero	10.7.8-11.8.10/lctn0	mariadb	+ show create sequence  rel.s_new  text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 0 cache 1000 nocycle ENGINE=InnoDB
+seq.create.zero	11.8.10/lctn0	omni	+ sequences  rel.s_new  INCREMENT = 1
+seq.create.zero	10.7.8-11.8.10/lctn0	omni	+ show create sequence  rel.s_new  text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 cache 1000 nocycle ENGINE=InnoDB
+seq.create/collision:s_new=s_plain+or-replace	10.7.8-11.8.10/lctn0	unjudged	innodb_tables
+seq.drop.two/missing-db:rel.s_plain	11.8.10/lctn0	mariadb	- sequences  rel.s_opts
+seq.drop.two/missing-db:rel.s_plain	10.7.8-11.8.10/lctn0	mariadb	- show create sequence  rel.s_opts
+seq.drop.two/missing-db:rel.s_plain	10.7.8-11.8.10/lctn0	mariadb	- tables  rel.s_opts
+seq.drop.two/missing:rel.s_plain	11.8.10/lctn0	mariadb	- sequences  rel.s_opts
+seq.drop.two/missing:rel.s_plain	10.7.8-11.8.10/lctn0	mariadb	- show create sequence  rel.s_opts
+seq.drop.two/missing:rel.s_plain	10.7.8-11.8.10/lctn0	mariadb	- tables  rel.s_opts
+seq.table.select	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.t_new
+seq.table.select	10.7.8-11.8.10/lctn0	mariadb	+ tables  rel.t_new
+seq.table.select/case:t_new	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.T_NEW
+seq.table.select/case:t_new	10.7.8-11.8.10/lctn0	mariadb	+ tables  rel.T_NEW
+seq.table.select/long64:t_new	10.7.8-11.8.10/lctn0	mariadb	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+seq.table.select/long64:t_new	10.7.8-11.8.10/lctn0	mariadb	+ tables  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+seq.view.nextval	10.7.8-11.8.10/lctn0	mariadb	+ columns  rel.v_new.n  COLUMN_TYPE = bigint(20)
+seq.view.nextval	10.7.8-11.8.10/lctn0	mariadb	+ columns  rel.v_new.n  DATA_TYPE = bigint
+seq.view.nextval	10.7.8-11.8.10/lctn0	omni	+ columns  rel.v_new.n  COLUMN_TYPE = 
+seq.view.nextval	10.7.8-11.8.10/lctn0	omni	+ columns  rel.v_new.n  DATA_TYPE = 
