@@ -109,6 +109,7 @@ col.modify.nokeyword	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} 
 col.modify.first	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.b} INT FIRST
 col.modify.after	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.b} INT AFTER {rel.t_plain.c}
 col.modify.after.self	AlterTableModifyColumn	error 1054			ALTER TABLE rel.t_plain MODIFY COLUMN b INT AFTER b
+col.modify.after.self.data	AlterTableModifyColumn	error 1054			ALTER TABLE rel.t_plain MODIFY COLUMN b VARCHAR(10) AFTER b
 col.modify.two	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} BIGINT, MODIFY COLUMN {rel.t_plain.b} BIGINT
 col.modify.year2	AlterTableModifyColumn	error 1818			ALTER TABLE rel.t_plain MODIFY COLUMN b YEAR(2)
 col.modify.truncate	AlterTableModifyColumn	error 1265			ALTER TABLE rel.t_plain MODIFY COLUMN d VARCHAR(2)
