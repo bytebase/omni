@@ -430,6 +430,12 @@ at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = O
+at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_a_seq  typowner = role owner_a
+at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_c_seq  typowner = role owner_a
+at.owner_to.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
@@ -1210,6 +1216,31 @@ ix.create_index.opclass_options	13-18	pg	+ pg_attribute  index rel.ix_new column
 ix.create_index.whole_row	14-18	pg	+ pg_depend  index rel.ix_new → type rel.t_ix_types (n)
 odep.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
 odep.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
+own.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+own.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proowner = role owner_a
+own.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+own.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proowner = role owner_a
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	+ pg_shdepend  schema pg_catalog → role owner_a (o)
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspacl = {owner_a=UC/owner_a,=U/owner_a}
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspowner = role owner_a
+own.schema/system:sch_pm_plain=public	15-18	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=U/owner_a}
+own.schema/system:sch_pm_plain=public	12-14	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=UC/owner_a}
+own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	+ pg_shdepend  type integer → role owner_a (o)
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typowner = role owner_a
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typowner = role owner_a
+pol.create.public_and_role	12-18	omni	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [role owner_a, -]
+pol.create.public_and_role	12-18	omni	+ pg_shdepend  policy p_tr_new on rel.t_plain → role owner_a (r)
+pol.create.public_and_role	12-18	pg	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [-]
 pol.create.subquery	12-18	omni	+ pg_depend  policy p_tr_new on rel.t_plain → table rel.t_tr_log (n)
 pol.create.subquery	12-18	pg	+ pg_depend  policy p_tr_new on rel.t_plain → table column rel.t_tr_log.a (n)
 range.create	12-13	omni	+ pg_depend  type ty.r_tb_new_multirange → schema ty (n)
