@@ -77,8 +77,10 @@ func (c *Catalog) systemRelations() *systemRelations {
 // does, less the catalogs of pg_catalog named in absent.
 func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 	types := map[string]*BuiltinType{}
+	typesByOID := map[uint32]*BuiltinType{}
 	for i := range BuiltinTypes {
 		types[BuiltinTypes[i].TypeName] = &BuiltinTypes[i]
+		typesByOID[BuiltinTypes[i].OID] = &BuiltinTypes[i]
 	}
 	schemas := map[string]*Schema{}
 	out := &systemRelations{byName: map[[2]string]*Relation{}, byOID: map[uint32]*Relation{}}
@@ -111,8 +113,20 @@ func readSystemRelations(pg18 bool, absent ...string) *systemRelations {
 			if typ == nil {
 				typ = types["record"] // _pg_statistic, an array of rows
 			}
+			// A catalog's collatable column is under "C", as genbki.pl
+			// writes it, and so is every collatable column of
+			// information_schema, whose domains are under "C".
+			// pg: src/backend/catalog/genbki.pl — morph_row_for_pgattr (attcollation)
+			// pg: src/backend/catalog/information_schema.sql — CREATE DOMAIN character_data ... COLLATE "C"
+			coll, collName := typ.Collation, ""
+			if elem := typesByOID[typ.Elem]; coll == 0 && typ.Category == 'A' && elem != nil {
+				coll = elem.Collation // an array is collatable as its element is
+			}
+			if coll != 0 && coll != C_COLLATION_OID && (f[3] == "r" || f[1] == "information_schema") {
+				coll, collName = C_COLLATION_OID, "C"
+			}
 			rel.colByName[name] = len(rel.Columns)
-			rel.Columns = append(rel.Columns, &Column{AttNum: int16(j + 1), Name: name, TypeOID: typ.OID, TypeMod: -1, Collation: typ.Collation,
+			rel.Columns = append(rel.Columns, &Column{AttNum: int16(j + 1), Name: name, TypeOID: typ.OID, TypeMod: -1, Collation: coll, CollationName: collName,
 				NotNull: f[1] == "pg_catalog" && f[3] == "r" && notNull[[2]string{f[2], name}]})
 		}
 		out.byName[[2]string{f[1], f[2]}] = rel
