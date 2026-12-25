@@ -76,11 +76,7 @@ func (c *Catalog) createEvent(stmt *nodes.CreateEventStmt, authored bool) error 
 		return nil
 	}
 
-	// MySQL always sets a definer. Default to `root`@`%` when not specified.
-	definer := stmt.Definer
-	if definer == "" {
-		definer = "`root`@`%`"
-	}
+	definer := c.definer(stmt.Definer)
 
 	enable := status
 	// A one-time event whose time has passed and that is ON COMPLETION
@@ -205,9 +201,11 @@ func (c *Catalog) alterEvent(stmt *nodes.AlterEventStmt) error {
 		}
 	}
 
-	// Update definer if specified.
-	if stmt.Definer != "" {
-		event.Definer = stmt.Definer
+	// ALTER EVENT makes the account that runs it the event's definer unless
+	// it names one: mysql:8.0.46 gives an event `nobody`@`%` made the
+	// definer `root`@`localhost` when root alters its comment.
+	if stmt.Definer != "" || c.currentUser != "" {
+		event.Definer = c.definer(stmt.Definer)
 	}
 
 	// Update schedule if specified.

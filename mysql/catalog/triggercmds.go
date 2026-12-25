@@ -52,11 +52,7 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt) error {
 		return nil
 	}
 
-	// MySQL always sets a definer. Default to `root`@`%` when not specified.
-	definer := stmt.Definer
-	if definer == "" {
-		definer = "`root`@`%`"
-	}
+	definer := c.definer(stmt.Definer)
 	if err := validateTriggerBody(stmt.Timing, stmt.Event, stmt.BodyText); err != nil {
 		return err
 	}
