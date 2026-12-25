@@ -594,29 +594,19 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 
 	db := c.GetDatabase(dbName)
 	if db == nil {
+		// A temporary table outlives its database (orphanedTemporary), and
+		// the session still reads it: mysql:8.0.46 runs
+		// CREATE TABLE z AS SELECT a FROM rel.t after DROP DATABASE rel.
+		if tbl := c.orphanedTemporary[c.databaseKey(dbName)][c.relationKey(ref.Name)]; tbl != nil {
+			return tableRangeEntry(dbName, tbl, ref), tbl.Columns, nil
+		}
 		return nil, nil, errUnknownDatabase(dbName)
 	}
 
 	// Check for a table first, then a view.
 	tbl := db.openTable(ref.Name)
 	if tbl != nil {
-		eref := ref.Name
-		if ref.Alias != "" {
-			eref = ref.Alias
-		}
-		colNames := make([]string, len(tbl.Columns))
-		for i, col := range tbl.Columns {
-			colNames[i] = col.Name
-		}
-		rte := &RangeTableEntryQ{
-			Kind:      RTERelation,
-			DBName:    db.Name,
-			TableName: tbl.Name,
-			Alias:     ref.Alias,
-			ERef:      eref,
-			ColNames:  colNames,
-		}
-		return rte, tbl.Columns, nil
+		return tableRangeEntry(db.Name, tbl, ref), tbl.Columns, nil
 	}
 
 	// Check views.
@@ -647,6 +637,27 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 	}
 
 	return nil, nil, errNoSuchTable(dbName, ref.Name)
+}
+
+// tableRangeEntry is the range table entry of a table a reference names in
+// the database dbName.
+func tableRangeEntry(dbName string, tbl *Table, ref *nodes.TableRef) *RangeTableEntryQ {
+	eref := ref.Name
+	if ref.Alias != "" {
+		eref = ref.Alias
+	}
+	colNames := make([]string, len(tbl.Columns))
+	for i, col := range tbl.Columns {
+		colNames[i] = col.Name
+	}
+	return &RangeTableEntryQ{
+		Kind:      RTERelation,
+		DBName:    dbName,
+		TableName: tbl.Name,
+		Alias:     ref.Alias,
+		ERef:      eref,
+		ColNames:  colNames,
+	}
 }
 
 // viewAlgorithmFromString converts a string algorithm value to ViewAlgorithm.

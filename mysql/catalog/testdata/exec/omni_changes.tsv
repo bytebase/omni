@@ -6703,36 +6703,14 @@ db.create.utf8/long64:d_new	5.7.16-5.7.44/lctn1,lctn2	omni	+ schemata  d_newxxxx
 db.create.utf8/long64:d_new	5.7.16-8.0.14/lctn0	omni	+ show create database  d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE DATABASE `d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` /*!40100 DEFAULT CHARACTER SET utf8mb3 */
 db.create.utf8/long64:d_new	5.7.16-5.7.44/lctn1,lctn2	omni	+ show create database  d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE DATABASE `d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` /*!40100 DEFAULT CHARACTER SET utf8mb3 */
 db.create.utf8/long64:d_new	8.0.16-8.0.28/lctn0	omni	+ show create database  d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE DATABASE `d_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` /*!40100 DEFAULT CHARACTER SET utf8mb3 */ /*!80016 DEFAULT ENCRYPTION='N' */
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  other.v_cross.a
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  other.v_cross.b
 db.drop.everything	8.0.11-9.7.4/lctn0	mysql	~ show create view  other.v_cross  text = ERROR 1049: Unknown database 'rel'
 db.drop.everything	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create view  other.v_cross  text = ERROR 1049: Unknown database 'rel'
-db.drop.everything	8.0.11-9.7.4/lctn0	mysql	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-db.drop.everything	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 db.drop.everything	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  COLUMN_TYPE = 
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  DATA_TYPE = 
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  NUMERIC_PRECISION = ∅
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  NUMERIC_SCALE = ∅
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  COLUMN_TYPE = 
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  DATA_TYPE = 
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  NUMERIC_PRECISION = ∅
-db.drop.everything	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  NUMERIC_SCALE = ∅
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  other.v_cross.a
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- columns  other.v_cross.b
+db.drop.everything	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 db.drop.referenced.checksoff	8.0.11-9.7.4/lctn0	mysql	~ show create view  other.v_cross  text = ERROR 1049: Unknown database 'rel'
 db.drop.referenced.checksoff	8.0.46-9.7.4/lctn1,lctn2	mysql	~ show create view  other.v_cross  text = ERROR 1049: Unknown database 'rel'
-db.drop.referenced.checksoff	8.0.11-9.7.4/lctn0	mysql	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
-db.drop.referenced.checksoff	8.0.46-9.7.4/lctn1,lctn2	mysql	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 db.drop.referenced.checksoff	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  COLUMN_TYPE = 
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  DATA_TYPE = 
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  NUMERIC_PRECISION = ∅
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.a  NUMERIC_SCALE = ∅
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  COLUMN_TYPE = 
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  DATA_TYPE = 
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  NUMERIC_PRECISION = ∅
-db.drop.referenced.checksoff	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	~ columns  other.v_cross.b  NUMERIC_SCALE = ∅
+db.drop.referenced.checksoff	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	~ tables  other.v_cross  TABLE_COMMENT = View 'other.v_cross' references invalid table(s) or column(s) or function(s) or definer/invoker of view lack rights to use them
 dt.drop	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- show create trigger  rel.trg_plain
 dt.drop	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	- triggers  rel.trg_plain
 dt.drop	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	~ views  other.v_cross  IS_UPDATABLE = 
