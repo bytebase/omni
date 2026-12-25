@@ -9969,7 +9969,7 @@ cv.create.options	12-18	ok	ok
 cv.create.options/opts:out_of_range	12-18	22023	22023
 cv.create.options/opts:unknown	12-18	22023	22023
 cv.create.over_function	12-18	ok	ok
-cv.create.over_record_function	12-18	42601	0A000
+cv.create.over_record_function	12-18	42601	42601
 cv.create.over_record_function_columns	12-18	ok	ok
 cv.create.over_view	12-18	ok	ok
 cv.create.pg_catalog	12-18	42501	42501
