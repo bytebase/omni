@@ -12801,7 +12801,7 @@ opt.rename.orphan.selfvirtual	8.0.11/lctn0	ok	ok
 opt.rename.orphan.selfvirtual	8.0.12-9.7.4/lctn0	3733	ok
 opt.rename.orphan.selfvirtual	8.0.46-9.7.4/lctn1,lctn2	3733	ok
 opt.rename.otherdb	5.7.16-9.7.4/lctn0,lctn1,lctn2	ok	ok
-opt.rename.otherdb.trigger	5.7.16-9.7.4/lctn0,lctn1,lctn2	1435	ok
+opt.rename.otherdb.trigger	5.7.16-9.7.4/lctn0,lctn1,lctn2	1435	1435
 opt.rename.otherdb/algorithm=copy	5.7.16-9.7.4/lctn0,lctn1,lctn2	ok	ok
 opt.rename.otherdb/algorithm=inplace	5.7.16-9.7.4/lctn0,lctn1,lctn2	ok	ok
 opt.rename.otherdb/algorithm=instant	5.7.16-8.0.11/lctn0	1800	ok
@@ -16341,7 +16341,7 @@ rt.rename.otherdb.fk/missing:other	5.7.16-5.7.44/lctn0,lctn1,lctn2	1025	1049
 rt.rename.otherdb.fk/missing:other	8.0.11-9.7.4/lctn0	1049	1049
 rt.rename.otherdb.fk/missing:other	8.0.46-9.7.4/lctn1,lctn2	1049	1049
 rt.rename.otherdb.fkname57	5.7.16-5.7.44/lctn0,lctn1,lctn2	1050	ok
-rt.rename.otherdb.trigger	5.7.16-9.7.4/lctn0,lctn1,lctn2	1435	ok
+rt.rename.otherdb.trigger	5.7.16-9.7.4/lctn0,lctn1,lctn2	1435	1435
 rt.rename.otherdb/case-db:rel.t_idx	5.7.16-5.7.44/lctn0	1017	1049
 rt.rename.otherdb/case-db:rel.t_idx	8.0.11-9.7.4/lctn0	1049	1049
 rt.rename.otherdb/case-db:rel.t_idx	5.7.16-9.7.4/lctn1,lctn2	ok	ok

@@ -66,6 +66,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		return errNoSuchTable(db.Name, tableName)
 	}
+	if err := c.alterRenameKeepsTriggers(db, tbl, stmt.Commands); err != nil {
+		return err
+	}
 	// PERFORMANCE_SCHEMA holds the performance schema's own tables: on a table
 	// that exists MySQL answers 1031 for it, after the prepare-time checks and
 	// before the commands (mysql:8.0.46).
@@ -155,11 +158,13 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 			return errUnsupportedRowOption(rowOption)
 		}
 		applyAlteredAutoextendSize(tbl, origEngine, hasAutoextendOpt, autoextendBytes)
+		dropMergeOptions(tbl)
 		return nil
 	}
-	// The foreign keys that reference the table follow its new name and the
-	// columns the statement renamed, once nothing can undo the statement; a
-	// key the statement adds already names the columns as they end.
+	// The foreign keys that reference the table, and its triggers, follow its
+	// new name and the columns the statement renamed, once nothing can undo
+	// the statement; a key the statement adds already names the columns as
+	// they end.
 	origDB, origName := db, tbl.Name
 	existing := make(map[*Constraint]bool, len(tbl.Constraints))
 	for _, con := range tbl.Constraints {
@@ -171,6 +176,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		if renames := alterColumnRenames(stmt.Commands); len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
 			c.retargetReferences(tbl, origDB, origName, renames, existing)
+		}
+		if tbl.Name != origName {
+			retargetTriggers(origDB, origName, tbl.Name)
 		}
 	}
 	if tbl.Partitioning == nil && repartition == nil {
@@ -1729,10 +1737,11 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			Columns:   idxCols,
 			Unique:    true,
 			Primary:   true,
-			IndexType: "",
+			IndexType: resolveConstraintIndexType(con),
 			Visible:   true,
 		}
 		applyIndexOptions(pkIdx, con.IndexOptions)
+		coerceInnoDBHashIndex(tbl, pkIdx)
 		// Refused before the columns change: MySQL 8.0 leaves them nullable.
 		if !pkIdx.Visible {
 			return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
@@ -2180,6 +2189,38 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	return errKeyDoesNotExist(cmd.Name, tbl.Name)
 }
 
+// alterRenameKeepsTriggers refuses a statement that moves a table with a
+// trigger to another database: a table's triggers live in its database,
+// which it cannot leave while it has one. mysql:8.0.46 answers 1435 for the
+// statement's last RENAME, the one it carries out, before the commands and
+// before it looks for a table of the new name (sql_table.cc,
+// mysql_alter_table): `RENAME TO other.tmp, RENAME TO rel.u` keeps the table
+// and its triggers in rel. A database that is not there is the command's to
+// answer.
+func (c *Catalog) alterRenameKeepsTriggers(db *Database, tbl *Table, commands []*nodes.AlterTableCmd) error {
+	if tbl.Temporary {
+		return nil
+	}
+	var last *nodes.AlterTableCmd
+	for _, cmd := range commands {
+		if cmd != nil && cmd.Type == nodes.ATRenameTable {
+			last = cmd
+		}
+	}
+	if last == nil {
+		return nil
+	}
+	schema := ""
+	if last.NewTable != nil {
+		schema = last.NewTable.Schema
+	}
+	newDB, err := c.resolveDatabase(schema)
+	if err != nil || newDB == db || !tableHasTriggers(db, tbl.Name) {
+		return nil
+	}
+	return errTriggerInWrongSchema()
+}
+
 // alterRenameTable moves a table to a new name.
 func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTableCmd, preExprs map[nodes.ExprNode]bool) error {
 	newTable := cmd.NewTable
@@ -2523,6 +2564,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		tbl.AvgRowLength = opt.Value
 	case "tablespace":
 		tbl.Tablespace = opt.Value
+		c.applyKeptTableOption(tbl, opt)
 	case "pack_keys":
 		tbl.PackKeys = opt.Value
 	case "checksum", "table_checksum":
@@ -2535,6 +2577,8 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		} else {
 			tbl.SecondaryEngine = opt.Value
 		}
+	default:
+		c.applyKeptTableOption(tbl, opt)
 	}
 	return nil
 }
@@ -2673,6 +2717,7 @@ func (c *Catalog) buildColumnFromDef(tbl *Table, colDef *nodes.ColumnDef) *Colum
 				col.Charset = normalizeCharsetName(charsetForCollation(col.Collation))
 			}
 		}
+		sizeDeclaredText(col, colDef, tbl.Charset)
 		// A string type with CHARACTER SET binary is the binary type: MySQL
 		// stores `ADD a CHAR BYTE` and `ADD a CHAR COLLATE BINARY` as
 		// `a` binary(1), measured on mysql:8.0.46.
@@ -2756,13 +2801,7 @@ func (c *Catalog) buildColumnFromDef(tbl *Table, colDef *nodes.ColumnDef) *Colum
 		case nodes.ColConstrNotSecondary:
 			col.NotSecondary = true
 		case nodes.ColConstrCollate:
-			collName := cc.Name
-			if collName == "" && cc.Expr != nil {
-				if s, ok := cc.Expr.(*nodes.StringLit); ok {
-					collName = s.Value
-				}
-			}
-			if collName != "" {
+			if collName := collateConstraintName(cc); collName != "" {
 				col.Collation = collName
 				col.CollationExplicit = true
 				if !col.CharsetExplicit {

@@ -760,6 +760,12 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	// DECLARE and PRINT, as Select; those have no result columns. Return early
 	// if the root isn't a real SELECT.
 	if access.Type != analysis.Select || !isSelect {
+		// Nothing below looks for a read of another server.
+		if access.Type == analysis.Select || access.Type == analysis.SelectInfoSchema {
+			if err := linkedServerRead(root); err != nil {
+				return nil, nil, err
+			}
+		}
 		return span, q.untracedError(root), nil
 	}
 
@@ -2592,7 +2598,7 @@ func (w *accessTableWalker) walk(n ast.Node) {
 	case *ast.PredictTableRef:
 		w.walk(v.Data)
 		w.subqueries(v.Model)
-	case *ast.ValuesClause:
+	case *ast.ValuesClause, *ast.DeclareStmt, *ast.SetStmt:
 		w.subqueries(v)
 	case *ast.TableVarRef, *ast.TableVarMethodCallRef:
 		// Table variables are not physical tables.

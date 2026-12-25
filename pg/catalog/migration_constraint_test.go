@@ -206,11 +206,13 @@ func TestMigrationConstraint(t *testing.T) {
 			CREATE TABLE parent (id int PRIMARY KEY);
 			CREATE TABLE child (id int, parent_id int);
 		`
+		// CREATE TABLE makes its foreign keys valid, NOT VALID or not;
+		// ALTER TABLE adds one NOT VALID.
 		toSQL := `
 			CREATE TABLE parent (id int PRIMARY KEY);
-			CREATE TABLE child (id int, parent_id int,
-				CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id)
-				NOT VALID);
+			CREATE TABLE child (id int, parent_id int);
+			ALTER TABLE child ADD CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id)
+				NOT VALID;
 		`
 		from, err := LoadSQL(fromSQL)
 		if err != nil {
