@@ -401,7 +401,8 @@ func (c *Catalog) removeRulesForRelation(rel *Relation) {
 func (c *Catalog) createOnSelectRule(rel *Relation, s *nodes.RuleStmt) error {
 	// Parse analysis of the WHERE and the actions comes first.
 	// pg: src/backend/parser/parse_utilcmd.c — transformRuleStmt
-	if _, _, err := c.analyzeRule(rel, s); err != nil {
+	_, actions, err := c.analyzeRule(rel, s)
+	if err != nil {
 		return err
 	}
 	// pg: src/backend/rewrite/rewriteDefine.c:321 (REL_16_16) — DefineQueryRewrite
@@ -428,6 +429,12 @@ func (c *Catalog) createOnSelectRule(rel *Relation, s *nodes.RuleStmt) error {
 		return &Error{
 			Code:    CodeFeatureNotSupported,
 			Message: "rules on SELECT must have action INSTEAD SELECT",
+		}
+	}
+	if len(actions) == 1 && actions[0].query != nil && actions[0].query.hasModifyingCTE() {
+		return &Error{
+			Code:    CodeFeatureNotSupported,
+			Message: "rules on SELECT must not contain data-modifying statements in WITH",
 		}
 	}
 	if s.WhereClause != nil {

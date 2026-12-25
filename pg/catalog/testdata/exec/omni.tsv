@@ -12637,7 +12637,7 @@ rule.create.select_column_name	12-18	42P17	42P17
 rule.create.select_column_size	12-18	42P17	42P17
 rule.create.select_column_type	12-18	42P17	42P17
 rule.create.select_insert	12-18	0A000	0A000
-rule.create.select_modifying_cte	12-18	0A000	ok
+rule.create.select_modifying_cte	12-18	0A000	0A000
 rule.create.select_multiple	12-18	0A000	0A000
 rule.create.select_new	12-18	42P17	42P17
 rule.create.select_nothing	12-18	0A000	0A000
