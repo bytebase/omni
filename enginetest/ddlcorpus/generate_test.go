@@ -1,6 +1,7 @@
 package ddlcorpus
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -189,6 +190,68 @@ func TestGenerateOwnMutations(t *testing.T) {
 	}
 }
 
+// TestGenerateValues: a dialect names the kinds of value a template marks,
+// which its own mutations write otherwise; a value of another kind fails,
+// naming the case, in its statement and in its setup.
+func TestGenerateValues(t *testing.T) {
+	d := testDialect()
+	d.Values = []string{"column", "type"}
+	d.Mutate = func(s *Subject) ([]Generated, error) {
+		if want := []string{"CREATE TABLE u (a INT)"}; !slices.Equal(s.Written.Setup, want) {
+			t.Errorf("the setup is %q, want %q", s.Written.Setup, want)
+		}
+		var out []Generated
+		for i, tok := range s.Template.Toks {
+			if tok.Kind != Value {
+				continue
+			}
+			stmt, err := s.Template.Write(s.Objects, Rendering{}.With(fmt.Sprintf("value:%d", i), "<"+tok.Text+">"))
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, s.Mutation(tok.Path, stmt))
+		}
+		return out, nil
+	}
+	const column = `z DECIMAL(10, 2) DEFAULT ('a,"b')`
+	got := generate(t, d, Case{ID: "x", Setup: "CREATE TABLE u (a {type:INT})", Statement: "ALTER TABLE rel.t ADD {column:" + column + "}, w {type:NCHAR (3)}"})
+	want := []string{
+		"x: ALTER TABLE rel.t ADD " + column + ", w NCHAR (3)",
+		"x/column: ALTER TABLE rel.t ADD <" + column + ">, w NCHAR (3)",
+		"x/type: ALTER TABLE rel.t ADD " + column + ", w <NCHAR (3)>",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("-want +got:\n%s", diff)
+	}
+
+	for _, tc := range []struct {
+		values []string
+		cs     Case
+		want   string
+	}{
+		{nil, Case{Statement: "ALTER TABLE {rel.t} ADD {column:z INT}"}, "x: {column:...} is a value of a kind the dialect does not list"},
+		{d.Values, Case{Statement: "ALTER TABLE {rel.t} ADD CHECK ({expr:a > 0})"}, "x: {expr:...} is a value of a kind the dialect does not list"},
+		{d.Values, Case{Setup: "CREATE TABLE u ({name:a} INT)", Statement: "DROP TABLE {rel.t}"}, "x: setup: {name:...} is a value of a kind the dialect does not list"},
+		{nil, Case{Statement: "ALTER TABLE rel.t ADD z {type:INT} CHECK ({expr:z > 0}) {opts:a=1} COLLATE {coll:c}, COMMENT '{1: 2}'"}, ""},
+	} {
+		d := testDialect()
+		d.Values = tc.values
+		tc.cs.ID = "x"
+		objs, err := NewObjects(d, slices.Clone(testObjects))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := &Corpus{Dialect: func(Target) *Dialect { return d }, Families: []*Family{{Name: "f", Cases: []Case{tc.cs}}}}
+		msg := ""
+		if _, err := c.Generate(Target{Release: MustVersion("8.5")}, objs); err != nil {
+			msg = err.Error()
+		}
+		if msg != tc.want {
+			t.Errorf("%q after %q: got %q, want %q", tc.cs.Statement, tc.cs.Setup, msg, tc.want)
+		}
+	}
+}
+
 func TestObjectsMarkers(t *testing.T) {
 	objs, err := NewObjects(testDialect(), slices.Clone(testObjects))
 	if err != nil {
@@ -199,7 +262,7 @@ func TestObjectsMarkers(t *testing.T) {
 		{"ALTER TABLE {rel.t} DROP COLUMN {rel.t.gone}", "the fixture has no part rel.t.gone of an object (column)"},
 		{"DROP FUNCTION {rel.t:sig}", "a routine is an object marker, {rel.t}, not a signature"},
 	} {
-		if _, err := ParseTemplate(tc.statement, nil).Write(objs, Rendering{}); err == nil || err.Error() != tc.want {
+		if _, err := ParseTemplate(tc.statement, nil, nil).Write(objs, Rendering{}); err == nil || err.Error() != tc.want {
 			t.Errorf("%s: got %v, want %s", tc.statement, err, tc.want)
 		}
 	}
