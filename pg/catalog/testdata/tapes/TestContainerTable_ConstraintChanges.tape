@@ -7046,31 +7046,23 @@
 > exec
 | SET search_path TO "test_27", public;
 |
-| CREATE TABLE parent (
-|     id integer PRIMARY KEY
-| );
 | CREATE TABLE t1 (
-|     id integer PRIMARY KEY,
-|     parent_id integer,
-|     CONSTRAINT t1_parent_fk FOREIGN KEY (parent_id) REFERENCES parent(id) ON UPDATE CASCADE
+|     a integer,
+|     b text
 | );
 |
 < ok 0 -
 > exec
 | SET search_path TO "test_27", public;
-| ALTER TABLE t1 DROP CONSTRAINT t1_parent_fk;
-| ALTER TABLE t1 ADD CONSTRAINT t1_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id) ON UPDATE SET NULL
+| ALTER TABLE t1 ADD CONSTRAINT t1_ex EXCLUDE USING btree (b COLLATE "C" text_ops DESC WITH =, a WITH =, b NULLS FIRST WITH =)
 < ok 0 -
 > exec
 | SET search_path TO "test_28", public;
 |
-| CREATE TABLE parent (
-|     id integer PRIMARY KEY
-| );
 | CREATE TABLE t1 (
-|     id integer PRIMARY KEY,
-|     parent_id integer,
-|     CONSTRAINT t1_parent_fk FOREIGN KEY (parent_id) REFERENCES parent(id) ON UPDATE SET NULL
+|     a integer,
+|     b text,
+|     CONSTRAINT t1_ex EXCLUDE USING btree (b COLLATE "C" text_ops DESC NULLS FIRST WITH =, a ASC NULLS LAST WITH =, b NULLS FIRST WITH =)
 | );
 |
 < ok 0 -
@@ -7089,11 +7081,6 @@
 < column "relkind" "TEXT"
 < row
 : string
-| parent
-: string
-| r
-< row
-: string
 | t1
 : string
 | r
@@ -7103,11 +7090,6 @@
 < result
 < column "relname" "NAME"
 < column "relkind" "TEXT"
-< row
-: string
-| parent
-: string
-| r
 < row
 : string
 | t1
@@ -7134,13 +7116,13 @@
 < column "ordinal_position" "INT4"
 < row
 : string
-| parent
+| t1
 : string
-| id
+| a
 : string
 | integer
 : string
-| NO
+| YES
 : null
 : null
 : null
@@ -7149,22 +7131,9 @@
 : string
 | t1
 : string
-| id
+| b
 : string
-| integer
-: string
-| NO
-: null
-: null
-: null
-: int64 1
-< row
-: string
-| t1
-: string
-| parent_id
-: string
-| integer
+| text
 : string
 | YES
 : null
@@ -7185,13 +7154,13 @@
 < column "ordinal_position" "INT4"
 < row
 : string
-| parent
+| t1
 : string
-| id
+| a
 : string
 | integer
 : string
-| NO
+| YES
 : null
 : null
 : null
@@ -7200,22 +7169,9 @@
 : string
 | t1
 : string
-| id
+| b
 : string
-| integer
-: string
-| NO
-: null
-: null
-: null
-: int64 1
-< row
-: string
-| t1
-: string
-| parent_id
-: string
-| integer
+| text
 : string
 | YES
 : null
@@ -7235,14 +7191,9 @@
 < column "indexdef" "TEXT"
 < row
 : string
-| parent_pkey
+| t1_ex
 : string
-| CREATE UNIQUE INDEX parent_pkey ON test_27.parent USING btree (id)
-< row
-: string
-| t1_pkey
-: string
-| CREATE UNIQUE INDEX t1_pkey ON test_27.t1 USING btree (id)
+| CREATE INDEX t1_ex ON test_27.t1 USING btree (b COLLATE "C" DESC, a, b NULLS FIRST)
 > query ^
 : string
 | test_28
@@ -7251,14 +7202,9 @@
 < column "indexdef" "TEXT"
 < row
 : string
-| parent_pkey
+| t1_ex
 : string
-| CREATE UNIQUE INDEX parent_pkey ON test_28.parent USING btree (id)
-< row
-: string
-| t1_pkey
-: string
-| CREATE UNIQUE INDEX t1_pkey ON test_28.t1 USING btree (id)
+| CREATE INDEX t1_ex ON test_28.t1 USING btree (b COLLATE "C" DESC, a, b NULLS FIRST)
 > query
 |
 | 		SELECT con.conname, con.contype::text,
@@ -7278,31 +7224,13 @@
 < column "pg_get_constraintdef" "TEXT"
 < row
 : string
-| parent_pkey
+| t1_ex
 : string
-| p
-: string
-| parent
-: string
-| PRIMARY KEY (id)
-< row
-: string
-| t1_parent_fk
-: string
-| f
+| x
 : string
 | t1
 : string
-| FOREIGN KEY (parent_id) REFERENCES test_27.parent(id) ON UPDATE SET NULL
-< row
-: string
-| t1_pkey
-: string
-| p
-: string
-| t1
-: string
-| PRIMARY KEY (id)
+| EXCLUDE USING btree (b COLLATE "C" DESC WITH =, a WITH =, b NULLS FIRST WITH =)
 > query ^
 : string
 | test_28
@@ -7313,31 +7241,13 @@
 < column "pg_get_constraintdef" "TEXT"
 < row
 : string
-| parent_pkey
+| t1_ex
 : string
-| p
-: string
-| parent
-: string
-| PRIMARY KEY (id)
-< row
-: string
-| t1_parent_fk
-: string
-| f
+| x
 : string
 | t1
 : string
-| FOREIGN KEY (parent_id) REFERENCES parent(id) ON UPDATE SET NULL
-< row
-: string
-| t1_pkey
-: string
-| p
-: string
-| t1
-: string
-| PRIMARY KEY (id)
+| EXCLUDE USING btree (b COLLATE "C" DESC WITH =, a WITH =, b NULLS FIRST WITH =)
 > query
 |
 | 		SELECT p.proname,
@@ -7600,4 +7510,1056 @@
 < ok 0 -
 > exec
 | DROP SCHEMA IF EXISTS "test_27" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "test_29" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "test_29"
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "test_30" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "test_30"
+< ok 0 -
+> exec
+| SET search_path TO "test_29", public;
+|
+| CREATE TABLE t1 (
+|     a integer,
+|     b text,
+|     CONSTRAINT t1_ex EXCLUDE USING btree (b WITH =, a WITH =)
+| );
+|
+< ok 0 -
+> exec
+| SET search_path TO "test_29", public;
+| ALTER TABLE t1 DROP CONSTRAINT t1_ex;
+| ALTER TABLE t1 ADD CONSTRAINT t1_ex EXCLUDE USING btree (b COLLATE "C" WITH =, a DESC NULLS LAST WITH =)
+< ok 0 -
+> exec
+| SET search_path TO "test_30", public;
+|
+| CREATE TABLE t1 (
+|     a integer,
+|     b text,
+|     CONSTRAINT t1_ex EXCLUDE USING btree (b COLLATE "C" WITH =, a DESC NULLS LAST WITH =)
+| );
+|
+< ok 0 -
+> query
+|
+| 		SELECT c.relname, c.relkind::text
+| 		FROM pg_class c
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE n.nspname = $1
+| 		  AND c.relkind IN ('r', 'v', 'm', 'f', 'p')
+| 		ORDER BY c.relname
+: string
+| test_29
+< result
+< column "relname" "NAME"
+< column "relkind" "TEXT"
+< row
+: string
+| t1
+: string
+| r
+> query ^
+: string
+| test_30
+< result
+< column "relname" "NAME"
+< column "relkind" "TEXT"
+< row
+: string
+| t1
+: string
+| r
+> query
+|
+| 		SELECT table_name, column_name, data_type, is_nullable,
+| 		       column_default, identity_generation, generation_expression,
+| 		       ordinal_position
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| test_29
+< result
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "VARCHAR"
+< column "is_nullable" "VARCHAR"
+< column "column_default" "VARCHAR"
+< column "identity_generation" "VARCHAR"
+< column "generation_expression" "VARCHAR"
+< column "ordinal_position" "INT4"
+< row
+: string
+| t1
+: string
+| a
+: string
+| integer
+: string
+| YES
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| t1
+: string
+| b
+: string
+| text
+: string
+| YES
+: null
+: null
+: null
+: int64 2
+> query ^
+: string
+| test_30
+< result
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "VARCHAR"
+< column "is_nullable" "VARCHAR"
+< column "column_default" "VARCHAR"
+< column "identity_generation" "VARCHAR"
+< column "generation_expression" "VARCHAR"
+< column "ordinal_position" "INT4"
+< row
+: string
+| t1
+: string
+| a
+: string
+| integer
+: string
+| YES
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| t1
+: string
+| b
+: string
+| text
+: string
+| YES
+: null
+: null
+: null
+: int64 2
+> query
+|
+| 		SELECT indexname, indexdef
+| 		FROM pg_indexes
+| 		WHERE schemaname = $1
+| 		ORDER BY indexname
+: string
+| test_29
+< result
+< column "indexname" "NAME"
+< column "indexdef" "TEXT"
+< row
+: string
+| t1_ex
+: string
+| CREATE INDEX t1_ex ON test_29.t1 USING btree (b COLLATE "C", a DESC NULLS LAST)
+> query ^
+: string
+| test_30
+< result
+< column "indexname" "NAME"
+< column "indexdef" "TEXT"
+< row
+: string
+| t1_ex
+: string
+| CREATE INDEX t1_ex ON test_30.t1 USING btree (b COLLATE "C", a DESC NULLS LAST)
+> query
+|
+| 		SELECT con.conname, con.contype::text,
+| 		       c.relname,
+| 		       pg_get_constraintdef(con.oid)
+| 		FROM pg_constraint con
+| 		JOIN pg_class c ON c.oid = con.conrelid
+| 		JOIN pg_namespace n ON n.oid = con.connamespace
+| 		WHERE n.nspname = $1
+| 		ORDER BY c.relname, con.conname
+: string
+| test_29
+< result
+< column "conname" "NAME"
+< column "contype" "TEXT"
+< column "relname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< row
+: string
+| t1_ex
+: string
+| x
+: string
+| t1
+: string
+| EXCLUDE USING btree (b COLLATE "C" WITH =, a DESC NULLS LAST WITH =)
+> query ^
+: string
+| test_30
+< result
+< column "conname" "NAME"
+< column "contype" "TEXT"
+< column "relname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< row
+: string
+| t1_ex
+: string
+| x
+: string
+| t1
+: string
+| EXCLUDE USING btree (b COLLATE "C" WITH =, a DESC NULLS LAST WITH =)
+> query
+|
+| 		SELECT p.proname,
+| 		       pg_get_function_result(p.oid),
+| 		       pg_get_function_arguments(p.oid),
+| 		       p.prosrc,
+| 		       l.lanname,
+| 		       p.provolatile::text,
+| 		       p.proisstrict,
+| 		       CASE WHEN p.prosecdef THEN 'definer' ELSE 'invoker' END,
+| 		       p.proleakproof,
+| 		       p.proparallel::text
+| 		FROM pg_proc p
+| 		JOIN pg_namespace n ON n.oid = p.pronamespace
+| 		JOIN pg_language l ON l.oid = p.prolang
+| 		WHERE n.nspname = $1
+| 		ORDER BY p.proname, pg_get_function_arguments(p.oid)
+: string
+| test_29
+< result
+< column "proname" "NAME"
+< column "pg_get_function_result" "TEXT"
+< column "pg_get_function_arguments" "TEXT"
+< column "prosrc" "TEXT"
+< column "lanname" "NAME"
+< column "provolatile" "TEXT"
+< column "proisstrict" "BOOL"
+< column "case" "TEXT"
+< column "proleakproof" "BOOL"
+< column "proparallel" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "proname" "NAME"
+< column "pg_get_function_result" "TEXT"
+< column "pg_get_function_arguments" "TEXT"
+< column "prosrc" "TEXT"
+< column "lanname" "NAME"
+< column "provolatile" "TEXT"
+< column "proisstrict" "BOOL"
+< column "case" "TEXT"
+< column "proleakproof" "BOOL"
+< column "proparallel" "TEXT"
+> query
+|
+| 		SELECT tg.tgname, c.relname,
+| 		       pg_get_triggerdef(tg.oid)
+| 		FROM pg_trigger tg
+| 		JOIN pg_class c ON c.oid = tg.tgrelid
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE n.nspname = $1
+| 		  AND NOT tg.tgisinternal
+| 		ORDER BY c.relname, tg.tgname
+: string
+| test_29
+< result
+< column "tgname" "NAME"
+< column "relname" "NAME"
+< column "pg_get_triggerdef" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "tgname" "NAME"
+< column "relname" "NAME"
+< column "pg_get_triggerdef" "TEXT"
+> query
+|
+| 		SELECT s.sequencename, s.data_type,
+| 		       s.start_value, s.increment_by,
+| 		       s.min_value, s.max_value, s.cycle
+| 		FROM pg_sequences s
+| 		WHERE s.schemaname = $1
+| 		ORDER BY s.sequencename
+: string
+| test_29
+< result
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "increment_by" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "cycle" "BOOL"
+> query ^
+: string
+| test_30
+< result
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "increment_by" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "cycle" "BOOL"
+> query
+|
+| 		SELECT t.typname,
+| 		       string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder)
+| 		FROM pg_type t
+| 		JOIN pg_namespace n ON n.oid = t.typnamespace
+| 		JOIN pg_enum e ON e.enumtypid = t.oid
+| 		WHERE n.nspname = $1
+| 		GROUP BY t.typname
+| 		ORDER BY t.typname
+: string
+| test_29
+< result
+< column "typname" "NAME"
+< column "string_agg" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "typname" "NAME"
+< column "string_agg" "TEXT"
+> query
+|
+| 		SELECT viewname, definition, NULL::text
+| 		FROM pg_views
+| 		WHERE schemaname = $1
+| 		ORDER BY viewname
+: string
+| test_29
+< result
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "text" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "text" "TEXT"
+> query
+|
+| 		SELECT
+| 			CASE c.classoid
+| 				WHEN 'pg_class'::regclass THEN
+| 					CASE rel.relkind
+| 						WHEN 'r' THEN 'TABLE'
+| 						WHEN 'v' THEN 'VIEW'
+| 						WHEN 'm' THEN 'MATERIALIZED VIEW'
+| 						WHEN 'S' THEN 'SEQUENCE'
+| 						WHEN 'i' THEN 'INDEX'
+| 						ELSE 'RELATION'
+| 					END
+| 				WHEN 'pg_type'::regclass THEN 'TYPE'
+| 				WHEN 'pg_proc'::regclass THEN 'FUNCTION'
+| 				WHEN 'pg_namespace'::regclass THEN 'SCHEMA'
+| 				ELSE c.classoid::regclass::text
+| 			END AS object_type,
+| 			CASE c.classoid
+| 				WHEN 'pg_class'::regclass THEN rel.relname
+| 				WHEN 'pg_type'::regclass THEN typ.typname
+| 				WHEN 'pg_proc'::regclass THEN pro.proname
+| 				WHEN 'pg_namespace'::regclass THEN nsp.nspname
+| 				ELSE c.objoid::text
+| 			END AS object_name,
+| 			d.description
+| 		FROM pg_description d
+| 		JOIN (
+| 			SELECT objoid, classoid,
+| 			       CASE WHEN classoid = 'pg_class'::regclass THEN (SELECT relnamespace FROM pg_class WHERE oid = objoid)
+| 			            WHEN classoid = 'pg_type'::regclass THEN (SELECT typnamespace FROM pg_type WHERE oid = objoid)
+| 			            WHEN classoid = 'pg_proc'::regclass THEN (SELECT pronamespace FROM pg_proc WHERE oid = objoid)
+| 			            WHEN classoid = 'pg_namespace'::regclass THEN objoid
+| 			            ELSE 0
+| 			       END AS nsoid
+| 			FROM pg_description
+| 			WHERE objsubid = 0
+| 		) c ON c.objoid = d.objoid AND c.classoid = d.classoid
+| 		LEFT JOIN pg_class rel ON d.classoid = 'pg_class'::regclass AND d.objoid = rel.oid
+| 		LEFT JOIN pg_type typ ON d.classoid = 'pg_type'::regclass AND d.objoid = typ.oid
+| 		LEFT JOIN pg_proc pro ON d.classoid = 'pg_proc'::regclass AND d.objoid = pro.oid
+| 		LEFT JOIN pg_namespace nsp ON d.classoid = 'pg_namespace'::regclass AND d.objoid = nsp.oid
+| 		JOIN pg_namespace fns ON fns.oid = c.nsoid
+| 		WHERE fns.nspname = $1
+| 		  AND d.objsubid = 0
+| 		ORDER BY object_type, object_name
+: string
+| test_29
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query
+|
+| 		SELECT 'COLUMN' AS object_type,
+| 		       c.relname || '.' || a.attname AS object_name,
+| 		       d.description
+| 		FROM pg_description d
+| 		JOIN pg_class c ON d.objoid = c.oid
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = d.objsubid
+| 		WHERE n.nspname = $1
+| 		  AND d.classoid = 'pg_class'::regclass
+| 		  AND d.objsubid > 0
+| 		ORDER BY c.relname, a.attnum
+: string
+| test_29
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query
+|
+| 		SELECT pol.polname, c.relname,
+| 		       pol.polcmd::text,
+| 		       CASE WHEN pol.polpermissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
+| 		       array_to_string(
+| 		           ARRAY(SELECT rolname FROM pg_roles WHERE oid = ANY(pol.polroles)), ','
+| 		       ),
+| 		       pg_get_expr(pol.polqual, pol.polrelid),
+| 		       pg_get_expr(pol.polwithcheck, pol.polrelid)
+| 		FROM pg_policy pol
+| 		JOIN pg_class c ON c.oid = pol.polrelid
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE n.nspname = $1
+| 		ORDER BY c.relname, pol.polname
+: string
+| test_29
+< result
+< column "polname" "NAME"
+< column "relname" "NAME"
+< column "polcmd" "TEXT"
+< column "case" "TEXT"
+< column "array_to_string" "TEXT"
+< column "pg_get_expr" "TEXT"
+< column "pg_get_expr" "TEXT"
+> query ^
+: string
+| test_30
+< result
+< column "polname" "NAME"
+< column "relname" "NAME"
+< column "polcmd" "TEXT"
+< column "case" "TEXT"
+< column "array_to_string" "TEXT"
+< column "pg_get_expr" "TEXT"
+< column "pg_get_expr" "TEXT"
+> exec
+| DROP SCHEMA IF EXISTS "test_30" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "test_29" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "test_31" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "test_31"
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "test_32" CASCADE
+< ok 0 -
+> exec
+| CREATE SCHEMA "test_32"
+< ok 0 -
+> exec
+| SET search_path TO "test_31", public;
+|
+| CREATE TABLE parent (
+|     id integer PRIMARY KEY
+| );
+| CREATE TABLE t1 (
+|     id integer PRIMARY KEY,
+|     parent_id integer,
+|     CONSTRAINT t1_parent_fk FOREIGN KEY (parent_id) REFERENCES parent(id) ON UPDATE CASCADE
+| );
+|
+< ok 0 -
+> exec
+| SET search_path TO "test_31", public;
+| ALTER TABLE t1 DROP CONSTRAINT t1_parent_fk;
+| ALTER TABLE t1 ADD CONSTRAINT t1_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id) ON UPDATE SET NULL
+< ok 0 -
+> exec
+| SET search_path TO "test_32", public;
+|
+| CREATE TABLE parent (
+|     id integer PRIMARY KEY
+| );
+| CREATE TABLE t1 (
+|     id integer PRIMARY KEY,
+|     parent_id integer,
+|     CONSTRAINT t1_parent_fk FOREIGN KEY (parent_id) REFERENCES parent(id) ON UPDATE SET NULL
+| );
+|
+< ok 0 -
+> query
+|
+| 		SELECT c.relname, c.relkind::text
+| 		FROM pg_class c
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE n.nspname = $1
+| 		  AND c.relkind IN ('r', 'v', 'm', 'f', 'p')
+| 		ORDER BY c.relname
+: string
+| test_31
+< result
+< column "relname" "NAME"
+< column "relkind" "TEXT"
+< row
+: string
+| parent
+: string
+| r
+< row
+: string
+| t1
+: string
+| r
+> query ^
+: string
+| test_32
+< result
+< column "relname" "NAME"
+< column "relkind" "TEXT"
+< row
+: string
+| parent
+: string
+| r
+< row
+: string
+| t1
+: string
+| r
+> query
+|
+| 		SELECT table_name, column_name, data_type, is_nullable,
+| 		       column_default, identity_generation, generation_expression,
+| 		       ordinal_position
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| test_31
+< result
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "VARCHAR"
+< column "is_nullable" "VARCHAR"
+< column "column_default" "VARCHAR"
+< column "identity_generation" "VARCHAR"
+< column "generation_expression" "VARCHAR"
+< column "ordinal_position" "INT4"
+< row
+: string
+| parent
+: string
+| id
+: string
+| integer
+: string
+| NO
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| t1
+: string
+| id
+: string
+| integer
+: string
+| NO
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| t1
+: string
+| parent_id
+: string
+| integer
+: string
+| YES
+: null
+: null
+: null
+: int64 2
+> query ^
+: string
+| test_32
+< result
+< column "table_name" "NAME"
+< column "column_name" "NAME"
+< column "data_type" "VARCHAR"
+< column "is_nullable" "VARCHAR"
+< column "column_default" "VARCHAR"
+< column "identity_generation" "VARCHAR"
+< column "generation_expression" "VARCHAR"
+< column "ordinal_position" "INT4"
+< row
+: string
+| parent
+: string
+| id
+: string
+| integer
+: string
+| NO
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| t1
+: string
+| id
+: string
+| integer
+: string
+| NO
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| t1
+: string
+| parent_id
+: string
+| integer
+: string
+| YES
+: null
+: null
+: null
+: int64 2
+> query
+|
+| 		SELECT indexname, indexdef
+| 		FROM pg_indexes
+| 		WHERE schemaname = $1
+| 		ORDER BY indexname
+: string
+| test_31
+< result
+< column "indexname" "NAME"
+< column "indexdef" "TEXT"
+< row
+: string
+| parent_pkey
+: string
+| CREATE UNIQUE INDEX parent_pkey ON test_31.parent USING btree (id)
+< row
+: string
+| t1_pkey
+: string
+| CREATE UNIQUE INDEX t1_pkey ON test_31.t1 USING btree (id)
+> query ^
+: string
+| test_32
+< result
+< column "indexname" "NAME"
+< column "indexdef" "TEXT"
+< row
+: string
+| parent_pkey
+: string
+| CREATE UNIQUE INDEX parent_pkey ON test_32.parent USING btree (id)
+< row
+: string
+| t1_pkey
+: string
+| CREATE UNIQUE INDEX t1_pkey ON test_32.t1 USING btree (id)
+> query
+|
+| 		SELECT con.conname, con.contype::text,
+| 		       c.relname,
+| 		       pg_get_constraintdef(con.oid)
+| 		FROM pg_constraint con
+| 		JOIN pg_class c ON c.oid = con.conrelid
+| 		JOIN pg_namespace n ON n.oid = con.connamespace
+| 		WHERE n.nspname = $1
+| 		ORDER BY c.relname, con.conname
+: string
+| test_31
+< result
+< column "conname" "NAME"
+< column "contype" "TEXT"
+< column "relname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< row
+: string
+| parent_pkey
+: string
+| p
+: string
+| parent
+: string
+| PRIMARY KEY (id)
+< row
+: string
+| t1_parent_fk
+: string
+| f
+: string
+| t1
+: string
+| FOREIGN KEY (parent_id) REFERENCES test_31.parent(id) ON UPDATE SET NULL
+< row
+: string
+| t1_pkey
+: string
+| p
+: string
+| t1
+: string
+| PRIMARY KEY (id)
+> query ^
+: string
+| test_32
+< result
+< column "conname" "NAME"
+< column "contype" "TEXT"
+< column "relname" "NAME"
+< column "pg_get_constraintdef" "TEXT"
+< row
+: string
+| parent_pkey
+: string
+| p
+: string
+| parent
+: string
+| PRIMARY KEY (id)
+< row
+: string
+| t1_parent_fk
+: string
+| f
+: string
+| t1
+: string
+| FOREIGN KEY (parent_id) REFERENCES parent(id) ON UPDATE SET NULL
+< row
+: string
+| t1_pkey
+: string
+| p
+: string
+| t1
+: string
+| PRIMARY KEY (id)
+> query
+|
+| 		SELECT p.proname,
+| 		       pg_get_function_result(p.oid),
+| 		       pg_get_function_arguments(p.oid),
+| 		       p.prosrc,
+| 		       l.lanname,
+| 		       p.provolatile::text,
+| 		       p.proisstrict,
+| 		       CASE WHEN p.prosecdef THEN 'definer' ELSE 'invoker' END,
+| 		       p.proleakproof,
+| 		       p.proparallel::text
+| 		FROM pg_proc p
+| 		JOIN pg_namespace n ON n.oid = p.pronamespace
+| 		JOIN pg_language l ON l.oid = p.prolang
+| 		WHERE n.nspname = $1
+| 		ORDER BY p.proname, pg_get_function_arguments(p.oid)
+: string
+| test_31
+< result
+< column "proname" "NAME"
+< column "pg_get_function_result" "TEXT"
+< column "pg_get_function_arguments" "TEXT"
+< column "prosrc" "TEXT"
+< column "lanname" "NAME"
+< column "provolatile" "TEXT"
+< column "proisstrict" "BOOL"
+< column "case" "TEXT"
+< column "proleakproof" "BOOL"
+< column "proparallel" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "proname" "NAME"
+< column "pg_get_function_result" "TEXT"
+< column "pg_get_function_arguments" "TEXT"
+< column "prosrc" "TEXT"
+< column "lanname" "NAME"
+< column "provolatile" "TEXT"
+< column "proisstrict" "BOOL"
+< column "case" "TEXT"
+< column "proleakproof" "BOOL"
+< column "proparallel" "TEXT"
+> query
+|
+| 		SELECT tg.tgname, c.relname,
+| 		       pg_get_triggerdef(tg.oid)
+| 		FROM pg_trigger tg
+| 		JOIN pg_class c ON c.oid = tg.tgrelid
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE n.nspname = $1
+| 		  AND NOT tg.tgisinternal
+| 		ORDER BY c.relname, tg.tgname
+: string
+| test_31
+< result
+< column "tgname" "NAME"
+< column "relname" "NAME"
+< column "pg_get_triggerdef" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "tgname" "NAME"
+< column "relname" "NAME"
+< column "pg_get_triggerdef" "TEXT"
+> query
+|
+| 		SELECT s.sequencename, s.data_type,
+| 		       s.start_value, s.increment_by,
+| 		       s.min_value, s.max_value, s.cycle
+| 		FROM pg_sequences s
+| 		WHERE s.schemaname = $1
+| 		ORDER BY s.sequencename
+: string
+| test_31
+< result
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "increment_by" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "cycle" "BOOL"
+> query ^
+: string
+| test_32
+< result
+< column "sequencename" "NAME"
+< column "data_type" "-"
+< column "start_value" "INT8"
+< column "increment_by" "INT8"
+< column "min_value" "INT8"
+< column "max_value" "INT8"
+< column "cycle" "BOOL"
+> query
+|
+| 		SELECT t.typname,
+| 		       string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder)
+| 		FROM pg_type t
+| 		JOIN pg_namespace n ON n.oid = t.typnamespace
+| 		JOIN pg_enum e ON e.enumtypid = t.oid
+| 		WHERE n.nspname = $1
+| 		GROUP BY t.typname
+| 		ORDER BY t.typname
+: string
+| test_31
+< result
+< column "typname" "NAME"
+< column "string_agg" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "typname" "NAME"
+< column "string_agg" "TEXT"
+> query
+|
+| 		SELECT viewname, definition, NULL::text
+| 		FROM pg_views
+| 		WHERE schemaname = $1
+| 		ORDER BY viewname
+: string
+| test_31
+< result
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "text" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "viewname" "NAME"
+< column "definition" "TEXT"
+< column "text" "TEXT"
+> query
+|
+| 		SELECT
+| 			CASE c.classoid
+| 				WHEN 'pg_class'::regclass THEN
+| 					CASE rel.relkind
+| 						WHEN 'r' THEN 'TABLE'
+| 						WHEN 'v' THEN 'VIEW'
+| 						WHEN 'm' THEN 'MATERIALIZED VIEW'
+| 						WHEN 'S' THEN 'SEQUENCE'
+| 						WHEN 'i' THEN 'INDEX'
+| 						ELSE 'RELATION'
+| 					END
+| 				WHEN 'pg_type'::regclass THEN 'TYPE'
+| 				WHEN 'pg_proc'::regclass THEN 'FUNCTION'
+| 				WHEN 'pg_namespace'::regclass THEN 'SCHEMA'
+| 				ELSE c.classoid::regclass::text
+| 			END AS object_type,
+| 			CASE c.classoid
+| 				WHEN 'pg_class'::regclass THEN rel.relname
+| 				WHEN 'pg_type'::regclass THEN typ.typname
+| 				WHEN 'pg_proc'::regclass THEN pro.proname
+| 				WHEN 'pg_namespace'::regclass THEN nsp.nspname
+| 				ELSE c.objoid::text
+| 			END AS object_name,
+| 			d.description
+| 		FROM pg_description d
+| 		JOIN (
+| 			SELECT objoid, classoid,
+| 			       CASE WHEN classoid = 'pg_class'::regclass THEN (SELECT relnamespace FROM pg_class WHERE oid = objoid)
+| 			            WHEN classoid = 'pg_type'::regclass THEN (SELECT typnamespace FROM pg_type WHERE oid = objoid)
+| 			            WHEN classoid = 'pg_proc'::regclass THEN (SELECT pronamespace FROM pg_proc WHERE oid = objoid)
+| 			            WHEN classoid = 'pg_namespace'::regclass THEN objoid
+| 			            ELSE 0
+| 			       END AS nsoid
+| 			FROM pg_description
+| 			WHERE objsubid = 0
+| 		) c ON c.objoid = d.objoid AND c.classoid = d.classoid
+| 		LEFT JOIN pg_class rel ON d.classoid = 'pg_class'::regclass AND d.objoid = rel.oid
+| 		LEFT JOIN pg_type typ ON d.classoid = 'pg_type'::regclass AND d.objoid = typ.oid
+| 		LEFT JOIN pg_proc pro ON d.classoid = 'pg_proc'::regclass AND d.objoid = pro.oid
+| 		LEFT JOIN pg_namespace nsp ON d.classoid = 'pg_namespace'::regclass AND d.objoid = nsp.oid
+| 		JOIN pg_namespace fns ON fns.oid = c.nsoid
+| 		WHERE fns.nspname = $1
+| 		  AND d.objsubid = 0
+| 		ORDER BY object_type, object_name
+: string
+| test_31
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query
+|
+| 		SELECT 'COLUMN' AS object_type,
+| 		       c.relname || '.' || a.attname AS object_name,
+| 		       d.description
+| 		FROM pg_description d
+| 		JOIN pg_class c ON d.objoid = c.oid
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = d.objsubid
+| 		WHERE n.nspname = $1
+| 		  AND d.classoid = 'pg_class'::regclass
+| 		  AND d.objsubid > 0
+| 		ORDER BY c.relname, a.attnum
+: string
+| test_31
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "object_type" "TEXT"
+< column "object_name" "TEXT"
+< column "description" "TEXT"
+> query
+|
+| 		SELECT pol.polname, c.relname,
+| 		       pol.polcmd::text,
+| 		       CASE WHEN pol.polpermissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
+| 		       array_to_string(
+| 		           ARRAY(SELECT rolname FROM pg_roles WHERE oid = ANY(pol.polroles)), ','
+| 		       ),
+| 		       pg_get_expr(pol.polqual, pol.polrelid),
+| 		       pg_get_expr(pol.polwithcheck, pol.polrelid)
+| 		FROM pg_policy pol
+| 		JOIN pg_class c ON c.oid = pol.polrelid
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE n.nspname = $1
+| 		ORDER BY c.relname, pol.polname
+: string
+| test_31
+< result
+< column "polname" "NAME"
+< column "relname" "NAME"
+< column "polcmd" "TEXT"
+< column "case" "TEXT"
+< column "array_to_string" "TEXT"
+< column "pg_get_expr" "TEXT"
+< column "pg_get_expr" "TEXT"
+> query ^
+: string
+| test_32
+< result
+< column "polname" "NAME"
+< column "relname" "NAME"
+< column "polcmd" "TEXT"
+< column "case" "TEXT"
+< column "array_to_string" "TEXT"
+< column "pg_get_expr" "TEXT"
+< column "pg_get_expr" "TEXT"
+> exec
+| DROP SCHEMA IF EXISTS "test_32" CASCADE
+< ok 0 -
+> exec
+| DROP SCHEMA IF EXISTS "test_31" CASCADE
 < ok 0 -
