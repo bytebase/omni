@@ -8,15 +8,15 @@ import "fmt"
 // own copy of such a change is left to the parent's, since running it on the
 // child too fails or adds a second copy.
 
-// inheritsFrom returns the regular inheritance parents of rel: a partition's
-// parent is not one.
+// inheritsFrom returns the regular inheritance parents of rel, a system
+// catalog among them: a partition's parent is not one.
 func inheritsFrom(c *Catalog, rel *Relation) []*Relation {
 	if rel == nil || isPartitionRelation(rel) {
 		return nil
 	}
 	var parents []*Relation
 	for _, oid := range rel.InhParents {
-		if parent := c.GetRelationByOID(oid); parent != nil && parent.Schema != nil {
+		if parent := c.relationOrSystem(oid); parent != nil && parent.Schema != nil {
 			parents = append(parents, parent)
 		}
 	}
