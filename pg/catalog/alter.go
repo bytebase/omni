@@ -4368,6 +4368,12 @@ func (c *Catalog) notNullConstraintName(rel *Relation, attnum int16) string {
 			return con.Name
 		}
 	}
+	// A system catalog's not-null constraints are its primary key's, which
+	// ADD PRIMARY KEY named when initdb ran.
+	// pg: src/backend/catalog/genbki.pl — system_constraints
+	if c.isSystemRelation(rel) && attnum >= 1 && int(attnum) <= len(rel.Columns) && rel.Columns[attnum-1].NotNull {
+		return makePGObjectName(rel.Name, rel.Columns[attnum-1].Name, "not_null")
+	}
 	return ""
 }
 
@@ -5065,6 +5071,11 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 	// An identity column's sequence takes the new type. A partition's
 	// column may run its parent's sequence.
 	// pg: src/backend/commands/tablecmds.c — ATExecAlterColumnType (attidentity)
+	if col.Identity != 0 {
+		if err := c.checkOneOwnedSequence(rel, col.AttNum); err != nil {
+			return err
+		}
+	}
 	if seq := c.identitySequenceOf(rel, col.AttNum); col.Identity != 0 && seq != nil {
 		return c.AlterSequenceStmt(&nodes.AlterSeqStmt{
 			Sequence:    &nodes.RangeVar{Schemaname: seq.Schema.Name, Relname: seq.Name},
@@ -6905,10 +6916,15 @@ func (c *Catalog) atDropInherit(rel *Relation, rv *nodes.RangeVar) error {
 		return &Error{Code: CodeWrongObjectType, Message: "cannot change inheritance of a partition"}
 	}
 
+	// A system catalog a table inherits from is found as any parent is.
 	// pg: src/backend/commands/tablecmds.c — ATExecDropInherit (table_openrv), RemoveInheritance
-	parent, isSeq, err := c.openTableLikeRelation(rv.Schemaname, rv.Relname)
-	if err != nil {
-		return err
+	parent := c.systemRelationNamed(rv.Schemaname, rv.Relname)
+	var isSeq bool
+	if parent == nil {
+		var err error
+		if parent, isSeq, err = c.openTableLikeRelation(rv.Schemaname, rv.Relname); err != nil {
+			return err
+		}
 	}
 	if isSeq {
 		return &Error{Code: CodeUndefinedTable,
