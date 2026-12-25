@@ -151,7 +151,7 @@ func (c *Catalog) resolveRoutineRef(de *nodes.DefElem, expectedArgs []uint32, ex
 	}
 	schemaName, funcName := splitDefElemQualifiedName(de)
 	if funcName == "" {
-		return "", 0, errUndefinedFunction(formatted, expectedArgs)
+		return "", 0, c.errUndefinedFunction(formatted, expectedArgs)
 	}
 	oid, err := c.resolveRoutineRefByName(schemaName, funcName, formatted, expectedArgs, expectedRet, retTypeName)
 	if err != nil {
@@ -215,7 +215,7 @@ func (c *Catalog) resolveRoutineRefByName(schemaName, funcName, displayName stri
 	if foundWrongRet {
 		return 0, errInvalidObjectDefinition("function " + displayName + " must return type " + retTypeName)
 	}
-	return 0, errUndefinedFunction(funcName, expectedArgs)
+	return 0, c.errUndefinedFunction(funcName, expectedArgs)
 }
 
 func parseRoutineRefName(ref string) (schemaName, funcName string) {
