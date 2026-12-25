@@ -12,13 +12,33 @@ type Answer struct {
 	Code      string // "" for ok, else the engine's error code
 	Site      string // the check that refused, as the engine names it
 	File      string // the source file the site is in
-	Message   string
-	Lines     []string // the result's other lines, rendered: an error's fields, rows affected
-	Notes     []string // warnings and notices, rendered
-	Changes   []string // each changed row: a header line, then its columns
+	// Line is the line of File, 0 when the engine names none. No answer file
+	// holds it: a line moves with every patch, and would tell apart answers
+	// that agree.
+	Line    int
+	Message string
+	Lines   []string // the result's other lines, rendered: an error's fields, rows affected
+	// More are the errors the engine answered after the first, which the
+	// fields above are of, in order.
+	More []Error
+	// Ended says the refusal ended the transaction the case ran in, which
+	// undid its setup too: Changes then start from the fixture.
+	Ended   bool
+	Notes   []string // warnings and notices, rendered
+	Changes []string // each changed row: a header line, then its columns
 	// SetupChanges is what the setup changed from the baseline, as Changes
 	// holds a statement's; the setup files hold it.
 	SetupChanges []string
+}
+
+// An Error is an error after an answer's first.
+type Error struct {
+	Code    string
+	Site    string // as an Answer's
+	File    string
+	Line    int
+	Message string
+	Lines   []string // its other fields, rendered: a state, a severity
 }
 
 // OK reports whether the statement succeeded.
@@ -40,17 +60,20 @@ func (a *Answer) Text() string {
 		fmt.Fprintf(&b, "message: %s\n", IndentLines(lessFinalNewlines(a.Message), messageIndent))
 	default:
 		fmt.Fprintf(&b, "result: ERROR %s\n", a.Code)
-		if a.Site != "" {
-			if a.File != "" {
-				fmt.Fprintf(&b, "site: %s (%s)\n", a.Site, a.File)
-			} else {
-				fmt.Fprintf(&b, "site: %s\n", a.Site)
-			}
-		}
-		fmt.Fprintf(&b, "message: %s\n", IndentLines(lessFinalNewlines(a.Message), messageIndent))
+		writeError(&b, "", a.Site, a.File, a.Message)
 	}
 	for _, l := range a.Lines {
 		b.WriteString(l + "\n")
+	}
+	for _, e := range a.More {
+		fmt.Fprintf(&b, "%s%s\n", thenPrefix, e.Code)
+		writeError(&b, "  ", e.Site, e.File, e.Message)
+		for _, l := range e.Lines {
+			b.WriteString("  " + IndentLines(l, "  ") + "\n")
+		}
+	}
+	if a.Ended {
+		b.WriteString(endedLine + "\n")
 	}
 	for _, n := range a.Notes {
 		b.WriteString(n + "\n")
@@ -59,7 +82,24 @@ func (a *Answer) Text() string {
 	return b.String()
 }
 
-const messageIndent = "         "
+const (
+	messageIndent = "         "
+	// thenPrefix starts the line of an error after the first, whose other
+	// lines are indented under it.
+	thenPrefix = "then: ERROR "
+	endedLine  = "transaction: ended"
+)
+
+// writeError writes an error's site and message, each line after indent.
+func writeError(b *strings.Builder, indent, site, file, message string) {
+	if site != "" && file != "" {
+		site += " (" + file + ")"
+	}
+	if site != "" {
+		fmt.Fprintf(b, "%ssite: %s\n", indent, site)
+	}
+	fmt.Fprintf(b, "%smessage: %s\n", indent, IndentLines(lessFinalNewlines(message), indent+messageIndent))
+}
 
 // SetupText is what the setup changed, as the setup files hold it.
 func (a *Answer) SetupText() string { return changesText(a.SetupChanges) }
@@ -130,7 +170,8 @@ func IndentLines(s, indent string) string {
 // final newline says nothing of what ran or why it failed.
 func lessFinalNewlines(s string) string { return strings.TrimRight(s, "\n") }
 
-// ResultOf is an answer's result, as the index writes it: ok or the code.
+// ResultOf is an answer's result, as the index writes it: ok or the code,
+// the first error's when there are several.
 func ResultOf(text string) string {
 	for _, l := range strings.Split(text, "\n") {
 		if r, ok := strings.CutPrefix(l, "result: "); ok {
@@ -143,13 +184,15 @@ func ResultOf(text string) string {
 	return "?"
 }
 
-// WithoutSite is an answer's text less its site line, which a release
-// build cannot name and a debug build can: the two builds' answers agree
-// when these do.
+// WithoutSite is an answer's text less the site of each error, which a
+// release build cannot name and a debug build can: the two builds' answers
+// agree when these do.
 func WithoutSite(text string) string {
 	var b strings.Builder
+	then := false // in the lines of an error after the first
 	for _, l := range strings.SplitAfter(text, "\n") {
-		if !strings.HasPrefix(l, "site: ") {
+		then = strings.HasPrefix(l, thenPrefix) || then && strings.HasPrefix(l, " ")
+		if !strings.HasPrefix(l, "site: ") && !(then && strings.HasPrefix(l, "  site: ")) {
 			b.WriteString(l)
 		}
 	}
