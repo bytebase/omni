@@ -752,7 +752,22 @@ func (w *queryDepWalker) changes(q *Query) {
 //
 // pg: src/backend/parser/parse_collate.c — assign_collations_walker (Var, SubLink)
 func (c *Catalog) lacksCollation(levels *queryLevels, expr AnalyzedExpr) bool {
-	return c.lacksCollationIn(levels, expr, collationMemo{})
+	return c.lacksCollationAt(levels, expr, collationMemo{})
+}
+
+// lacksCollationAt is lacksCollationIn for an output column: an expression
+// whose inputs' implicit collations conflict has none, which the conflict
+// passes up to every expression above it that COLLATE does not settle, so
+// it is judged once for the column, not again for each input.
+//
+// pg: src/backend/parser/parse_collate.c — assign_collations_walker (COLLATE_CONFLICT)
+func (c *Catalog) lacksCollationAt(levels *queryLevels, expr AnalyzedExpr, memo collationMemo) bool {
+	if expr != nil && isComputedExpr(expr) && c.typeCollation(expr.exprType()) != 0 && c.collationConflicts(expr) {
+		if _, ok := memo.explicit(expr); !ok {
+			return true
+		}
+	}
+	return c.lacksCollationIn(levels, expr, memo)
 }
 
 // queryLevels is a query and, through outer, the queries enclosing it. A
@@ -809,7 +824,7 @@ func (c *Catalog) lacksCollationIn(levels *queryLevels, expr AnalyzedExpr, memo 
 			}
 		case RTEJoin:
 			if int(v.AttNum) <= len(rte.JoinAliasVars) {
-				return c.lacksCollationIn(owner, rte.JoinAliasVars[v.AttNum-1], memo)
+				return c.lacksCollationAt(owner, rte.JoinAliasVars[v.AttNum-1], memo)
 			}
 			return false
 		}
@@ -820,13 +835,13 @@ func (c *Catalog) lacksCollationIn(levels *queryLevels, expr AnalyzedExpr, memo 
 		if te == nil {
 			return false
 		}
-		return c.lacksCollationIn(&queryLevels{query: sub, outer: owner}, te.Expr, memo)
+		return c.lacksCollationAt(&queryLevels{query: sub, outer: owner}, te.Expr, memo)
 	case *SubLinkExpr:
 		if (v.SubLinkType != SubLinkExprType && v.SubLinkType != SubLinkArrayType) || v.SubQuery == nil {
 			return false
 		}
 		te := nonJunkTargetEntry(v.SubQuery.TargetList, 1)
-		return te != nil && c.lacksCollationIn(&queryLevels{query: v.SubQuery, outer: levels}, te.Expr, memo)
+		return te != nil && c.lacksCollationAt(&queryLevels{query: v.SubQuery, outer: levels}, te.Expr, memo)
 	case *ConstExpr, *ParamExpr, *CollateExprQ:
 		return false
 	}

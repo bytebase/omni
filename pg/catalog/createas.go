@@ -119,10 +119,21 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		}
 	}
 
+	// Before 14 a name another relation holds is found only when the
+	// relation is created, after each column's collation is checked; IF NOT
+	// EXISTS looks first.
+	// pg: src/backend/commands/createas.c (REL_13_23) — ExecCreateTableAs (if_not_exists)
+	if !c.release.ctasNameCheckedFirst && !stmt.IfNotExists {
+		if err := c.checkCreateAsCollations(analyzedQuery, into); err != nil {
+			return err
+		}
+	}
+
 	// The query is read before the target name is checked: CREATE TABLE a AS
 	// SELECT zzz names a column that does not exist even when a does. Only
 	// then is a name another relation holds a duplicate (42P07), whether that
 	// relation is a table or an index.
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs (CreateTableAsRelExists)
 	if _, exists := schema.Relations[mvName]; exists {
 		if stmt.IfNotExists {
 			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", mvName))
@@ -186,6 +197,10 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 				Collation: te.Expr.exprCollation(),
 			})
 		}
+	}
+
+	if err := c.checkCreateAsCollations(analyzedQuery, into); err != nil {
+		return err
 	}
 
 	// Apply explicit column names from INTO clause if provided: too few name
@@ -923,6 +938,33 @@ func (c *Catalog) checkExecuteStmt(execStmt *nodes.ExecuteStmt) (*preparedStmt, 
 		}
 	}
 	return prep, nil
+}
+
+// checkCreateAsCollations refuses a column of a collatable type that has no
+// collation, as one whose inputs' implicit collations conflict (a UNION of
+// two collations, c || d) has none, under the name the INTO list gives it.
+//
+// pg: src/backend/commands/createas.c — intorel_startup, create_ctas_nodata
+func (c *Catalog) checkCreateAsCollations(q *Query, into *nodes.IntoClause) error {
+	if q == nil {
+		return nil
+	}
+	var names []string
+	if into.ColNames != nil {
+		names = stringListItems(into.ColNames)
+	}
+	for i, te := range nonJunkTargetEntries(q.TargetList) {
+		if !c.lacksCollation(&queryLevels{query: q}, te.Expr) {
+			continue
+		}
+		name := te.ResName
+		if i < len(names) {
+			name = names[i]
+		}
+		return &Error{Code: CodeIndeterminateCollation,
+			Message: fmt.Sprintf("no collation was derived for column %q with collatable type %s", name, c.formatType(te.Expr.exprType(), te.Expr.exprTypMod()))}
+	}
+	return nil
 }
 
 // checkSearchCycleRewrite refuses a query the rewriter cannot expand: a
