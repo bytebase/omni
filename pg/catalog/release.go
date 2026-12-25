@@ -683,6 +683,13 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// sqlValidatorReadsAllArgs (14): the SQL function validator refuses a
+	// pseudo-type among all the arguments, OUT ones too, but a record or
+	// record[] output column. Before, it reads the input arguments alone.
+	//
+	// pg: src/backend/catalog/pg_proc.c — fmgr_sql_validator
+	sqlValidatorReadsAllArgs bool
+
 	// ctasNameCheckedFirst (14): CREATE TABLE AS and CREATE MATERIALIZED
 	// VIEW refuse a name another relation holds (42P07) before the query
 	// runs. Before, only IF NOT EXISTS looks first, and a name is found
@@ -1071,6 +1078,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		sqlValidatorReadsAllArgs:          v >= PG14,
 		ctasNameCheckedFirst:              v >= PG14,
 		alterTableForeignByRelkind:        v >= PG13,
 		enumLabelsMultiInsert:             v >= PG16,

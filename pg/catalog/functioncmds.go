@@ -738,13 +738,21 @@ func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 			return errInvalidFunctionDefinition(fmt.Sprintf("SQL functions cannot return type %s", c.FormatType(retOID, -1)))
 		}
 	}
-	// Nor take a pseudo-type argument but a polymorphic one, or a record or
-	// record[] output column.
+	// Nor take a pseudo-type argument but a polymorphic one, or from 14 a
+	// record or record[] output column; before 14 only the input arguments
+	// are read.
 	// pg: src/backend/catalog/pg_proc.c — fmgr_sql_validator
-	if langIsSQL {
+	if langIsSQL && !c.release.sqlValidatorReadsAllArgs {
+		for _, t := range argOIDs {
+			if bt := c.typeByOID[t]; bt != nil && bt.Type == 'p' && !isPolymorphicType(t) {
+				return errInvalidFunctionDefinition(fmt.Sprintf("SQL functions cannot have arguments of type %s", c.FormatType(t, -1)))
+			}
+		}
+	}
+	if langIsSQL && c.release.sqlValidatorReadsAllArgs {
 		for i, t := range allArgTypes {
 			bt := c.typeByOID[t]
-			if bt == nil || bt.Type != 'p' || isPolymorphic(t) {
+			if bt == nil || bt.Type != 'p' || isPolymorphicType(t) {
 				continue
 			}
 			if (t == RECORDOID || t == RECORDARRAYOID) && i < len(allArgModes) && (allArgModes[i] == 'o' || allArgModes[i] == 't') {

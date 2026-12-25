@@ -19,6 +19,10 @@ func TestCreateFunctionChecks(t *testing.T) {
 		{name: "record argument", sql: "CREATE FUNCTION f(r record) RETURNS integer LANGUAGE sql AS 'SELECT 1'", pg12: "42P13", pg18: "42P13"},
 		{name: "record output column", sql: "CREATE FUNCTION f(OUT r record) LANGUAGE sql AS 'SELECT ROW(1)'", pg12: "", pg18: ""},
 		{name: "polymorphic argument", sql: "CREATE FUNCTION f(x anyelement) RETURNS integer LANGUAGE sql AS 'SELECT 1'", pg12: "", pg18: ""},
+		// Before 14 only the input arguments are read (13.23 takes this,
+		// 14.25 refuses it).
+		{name: "void output column", sql: "SET check_function_bodies = off; CREATE FUNCTION f(OUT x void) LANGUAGE sql AS ''", pg12: "", pg18: "42P13"},
+		{name: "variadic any", sql: "SET check_function_bodies = off; CREATE FUNCTION f(VARIADIC x \"any\") RETURNS int LANGUAGE sql AS ''", pg12: "42P13", pg18: "42P13"},
 		{name: "out beside table", sql: "CREATE FUNCTION f(OUT a integer) RETURNS TABLE (b integer) LANGUAGE sql AS 'SELECT 1'", pg12: "42601", pg18: "42601"},
 		{name: "inout beside table, missing language", sql: "CREATE FUNCTION f(INOUT a integer) RETURNS TABLE (b integer) LANGUAGE nosuchlang AS 'SELECT 1'", pg12: "42601", pg18: "42601"},
 		{name: "in beside table", sql: "CREATE FUNCTION f(IN a integer) RETURNS TABLE (b integer) LANGUAGE sql AS 'SELECT 1'", pg12: "", pg18: ""},
