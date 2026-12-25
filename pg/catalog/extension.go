@@ -815,11 +815,6 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 	if c.nsObjs != nil {
 		memberNs = c.nsObjs.sorted(func(o *nsObject) bool { return inExtDrop(o.OID) })
 	}
-	if cascade {
-		if err := c.refusePinnedNsReached(memberNs); err != nil {
-			return err
-		}
-	}
 
 	if !cascade {
 		extLabel := exts[0].Name

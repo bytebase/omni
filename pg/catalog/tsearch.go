@@ -628,59 +628,26 @@ func (c *Catalog) removeNsObjects(stmt *nodes.DropStmt) error {
 			return errDependentObjects(o.desc(), o.Name)
 		}
 	}
-	if cascade {
-		if err := c.refusePinnedNsReached(targets); err != nil {
-			return err
-		}
-	}
 	for _, o := range targets {
 		c.dropNsObject(o, cascade)
 	}
 	return nil
 }
 
-// nsObjectsDropOwnedTakes returns, by OID, the objects of these kinds a
-// DROP OWNED ... CASCADE of owners takes first: those they own, those of
-// the extensions it drops (inOwnedExt), and those depending on a routine
-// they own.
-func (c *Catalog) nsObjectsDropOwnedTakes(owners map[string]bool, inOwnedExt func(uint32) bool) []*nsObject {
-	if c.nsObjs == nil {
-		return nil
-	}
-	return c.nsObjs.sorted(func(o *nsObject) bool {
-		if o.OwnerName != "" && owners[o.OwnerName] || inOwnedExt(o.OID) {
-			return true
-		}
-		return slices.ContainsFunc(o.funcs, func(fn uint32) bool {
-			up := c.userProcs[fn]
-			return up != nil && (owners[up.OwnerName] || inOwnedExt(fn))
-		})
-	})
-}
-
-// refusePinnedNsReached refuses a cascaded drop of targets that reaches an
-// object of these kinds initdb pinned, as a pinned configuration a user's
-// dictionary was mapped in: PostgreSQL checks every object it reaches.
+// refuseDroppedPinnedNsObjects refuses a cascading statement whose trial
+// run, on c, the catalog it was cloned from, dropped a text search object
+// or conversion initdb pinned: a cascade that reaches one by any path, such
+// as the pinned configuration simple mapped to a user's dictionary, is
+// refused, as PostgreSQL checks every object it reaches.
 //
 // pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
-func (c *Catalog) refusePinnedNsReached(targets []*nsObject) error {
-	seen := map[uint32]bool{}
-	queue := slices.Clone(targets)
-	for _, o := range targets {
-		seen[o.OID] = true
+func (c *Catalog) refuseDroppedPinnedNsObjects(before *Catalog) error {
+	if before.nsObjs == nil {
+		return nil
 	}
-	for len(queue) > 0 {
-		o := queue[0]
-		queue = queue[1:]
-		for _, d := range c.nsDependents(o) {
-			if seen[d.OID] || !c.dependsKnown(d, o) {
-				continue
-			}
-			if d.pinned {
-				return pinnedDropError(d.desc(), quoteIdentifier(d.Name))
-			}
-			seen[d.OID] = true
-			queue = append(queue, d)
+	for _, o := range before.nsObjs.sorted(func(o *nsObject) bool { return o.pinned }) {
+		if c.nsObjs == nil || c.nsObjs.byOID[o.OID] == nil {
+			return pinnedDropError(o.desc(), quoteIdentifier(o.Name))
 		}
 	}
 	return nil

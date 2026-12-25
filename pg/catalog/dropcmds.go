@@ -696,21 +696,6 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 		}
 	}
 
-	// A cascade that reaches a pinned text search object through one that
-	// depends on a routine the drop takes is refused.
-	if cascade {
-		var reached []*nsObject
-		for _, t := range targets {
-			for _, dep := range c.findNormalDependents('f', t.bp.OID) {
-				if o := c.nsObjectByDep(dep.ObjType, dep.ObjOID); o != nil {
-					reached = append(reached, o)
-				}
-			}
-		}
-		if err := c.refusePinnedNsReached(reached); err != nil {
-			return err
-		}
-	}
 	for _, t := range targets {
 		if c.userProcs[t.bp.OID] == nil {
 			continue

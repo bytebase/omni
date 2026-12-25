@@ -145,9 +145,6 @@ func (c *Catalog) RemoveSchemas(stmt *nodes.DropStmt) error {
 		if err := c.refusePinnedNsObjectIn(s); err != nil {
 			return err
 		}
-		if err := c.refusePinnedNsReached(c.nsObjectsIn(s)); err != nil {
-			return err
-		}
 	}
 	if !cascade {
 		for _, s := range targets {

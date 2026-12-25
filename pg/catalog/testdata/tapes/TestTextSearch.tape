@@ -2046,6 +2046,25 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
 < ok 0 -
 > exec
@@ -4630,6 +4649,25 @@
 < ok 0 -
 > exec
 | DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
@@ -7236,6 +7274,25 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
 < ok 0 -
 > exec
@@ -9824,6 +9881,25 @@
 < ok 0 -
 > exec
 | DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
@@ -12430,6 +12506,25 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2
 < ok 0 -
 > exec
@@ -15018,6 +15113,25 @@
 < ok 0 -
 > exec
 | DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
@@ -17619,6 +17733,25 @@
 < ok 0 -
 > exec
 | DROP SCHEMA tss2 CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn
+< ok 0 -
+> exec
+| DROP SCHEMA tss CASCADE
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec

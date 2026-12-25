@@ -250,6 +250,8 @@ var tsearchCases = []tsearchCase{
 	{name: "discard.dependent", setup: []string{`CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION tss.c ALTER MAPPING FOR word WITH pg_temp.dt`, `DISCARD TEMP`},
 		sql: `COMMENT ON TEXT SEARCH CONFIGURATION tss.c IS 'x'`},
 	{name: "drop_schema.cascade_pinned", setup: []string{`CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn`}, sql: `DROP SCHEMA tss2 CASCADE`},
+	{name: "drop_schema.function_cascade_pinned", setup: []string{`CREATE TEXT SEARCH TEMPLATE tss2.tn (INIT = tss.ini, LEXIZE = tss.lz)`, `CREATE TEXT SEARCH DICTIONARY tss2.dn (TEMPLATE = tss2.tn)`,
+		`ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss2.dn`}, sql: `DROP SCHEMA tss CASCADE`},
 	{name: "drop.cascade_pinned", setup: []string{`ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2`}, sql: `DROP TEXT SEARCH DICTIONARY tss.d2 CASCADE`},
 	{name: "drop.function_cascade_pinned", setup: []string{`ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2`}, sql: `DROP FUNCTION tss.ini(internal) CASCADE`},
 	{name: "owner.drop_owned_cascade_pinned", setup: []string{`ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r`, `ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2`}, sql: `DROP OWNED BY tsr_r CASCADE`},

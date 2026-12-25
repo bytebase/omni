@@ -1410,11 +1410,6 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		}
 		ownedNsOIDs[o.OID] = true
 	}
-	if cascade {
-		if err := c.refusePinnedNsReached(c.nsObjectsDropOwnedTakes(owners, inOwnedExt)); err != nil {
-			return err
-		}
-	}
 
 	type ownedColl struct {
 		schema *Schema

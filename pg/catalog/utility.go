@@ -95,6 +95,9 @@ func (c *Catalog) processCascading(stmt nodes.Node) error {
 		}
 		taken = append(taken, exts)
 	}
+	if err := trial.refuseDroppedPinnedNsObjects(c); err != nil {
+		return err
+	}
 	if err := c.processUtility(stmt); err != nil {
 		return err
 	}
