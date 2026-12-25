@@ -30,12 +30,16 @@ func (c *Catalog) viewUpdatable(db *Database, sel *nodes.SelectStmt, algorithm s
 		return false
 	}
 	ctes := map[string]*nodes.CommonTableExpr{}
+	// A parenthesized query's trailing ORDER BY is the query's too: mysql:8.0.46
+	// stores (SELECT a FROM t) ORDER BY (SELECT MAX(a) FROM t) as not updatable.
+	var orderBy []*nodes.OrderByItem
 	for {
 		for _, cte := range sel.CTEs {
 			if cte != nil && cte.Name != "" {
 				ctes[toLower(cte.Name)] = cte
 			}
 		}
+		orderBy = append(orderBy, sel.OrderBy...)
 		if sel.ParenSource == nil {
 			break
 		}
@@ -71,7 +75,7 @@ func (c *Catalog) viewUpdatable(db *Database, sel *nodes.SelectStmt, algorithm s
 			hasColumn = true
 		}
 	}
-	for _, item := range sel.OrderBy {
+	for _, item := range orderBy {
 		if item != nil && groupsOrWindows(item.Expr) {
 			return false
 		}
@@ -114,7 +118,7 @@ func (c *Catalog) viewUpdatable(db *Database, sel *nodes.SelectStmt, algorithm s
 	}
 	if len(leaves) == 1 && sel.TableSource == nil {
 		if ref, ok := leaves[0].(*nodes.TableRef); ok && c.isBaseTableRef(db, ref, ctes) {
-			if c.subqueriesRead(db, sel, ref, ctes) {
+			if c.subqueriesRead(db, sel, orderBy, ref, ctes) {
 				return false
 			}
 		}
@@ -204,68 +208,87 @@ func (c *Catalog) isBaseTableRef(db *Database, ref *nodes.TableRef, ctes map[str
 	return refDB == nil || refDB.Views[refDB.relationKey(ref.Name)] == nil
 }
 
-// subqueriesRead reports whether a subquery of sel, or a view or common table
-// expression one reads, reads the relation from names.
-func (c *Catalog) subqueriesRead(db *Database, sel *nodes.SelectStmt, from *nodes.TableRef, ctes map[string]*nodes.CommonTableExpr) bool {
+// subqueriesRead reports whether a subquery of sel's select list, WHERE
+// clause or ORDER BY (orderBy), or a view or common table expression one
+// reads, reads the relation from names. A common table expression is read
+// where a reference names it, by the declarations in scope there.
+func (c *Catalog) subqueriesRead(db *Database, sel *nodes.SelectStmt, orderBy []*nodes.OrderByItem, from *nodes.TableRef, ctes map[string]*nodes.CommonTableExpr) bool {
 	want := c.relationRefKey(db, from)
 	seenCTE := map[*nodes.CommonTableExpr]bool{}
 	seenView := map[*View]bool{}
 	found := false
-	var inspect func(n nodes.Node)
-	var readView func(v *View, depth int)
-	visit := func(ref *nodes.TableRef) {
-		if ref.Schema == "" {
-			if cte := ctes[toLower(ref.Name)]; cte != nil {
-				if !seenCTE[cte] {
-					seenCTE[cte] = true
-					inspect(cte.Select)
+	readView := func(v *View) {
+		// Every view is read once, so a chain of any length ends.
+		queue := []*View{v}
+		for len(queue) > 0 && !found {
+			v := queue[0]
+			queue = queue[1:]
+			if seenView[v] {
+				continue
+			}
+			seenView[v] = true
+			list, err := mysqlparser.Parse(v.Definition)
+			if err != nil || list == nil || len(list.Items) != 1 {
+				continue
+			}
+			body, ok := list.Items[0].(*nodes.SelectStmt)
+			if !ok {
+				continue
+			}
+			for _, ref := range selectTableRefs(body) {
+				if c.relationRefKey(v.Database, ref) == want {
+					found = true
+					return
 				}
-				return
-			}
-		}
-		if c.relationRefKey(db, ref) == want {
-			found = true
-			return
-		}
-		if v := c.viewOfRef(db, ref); v != nil {
-			readView(v, 0)
-		}
-	}
-	readView = func(v *View, depth int) {
-		if found || seenView[v] || depth > 16 {
-			return
-		}
-		seenView[v] = true
-		list, err := mysqlparser.Parse(v.Definition)
-		if err != nil || list == nil || len(list.Items) != 1 {
-			return
-		}
-		body, ok := list.Items[0].(*nodes.SelectStmt)
-		if !ok {
-			return
-		}
-		for _, ref := range selectTableRefs(body) {
-			if c.relationRefKey(v.Database, ref) == want {
-				found = true
-				return
-			}
-			if under := c.viewOfRef(v.Database, ref); under != nil {
-				readView(under, depth+1)
+				if under := c.viewOfRef(v.Database, ref); under != nil {
+					queue = append(queue, under)
+				}
 			}
 		}
 	}
-	inspect = func(n nodes.Node) {
-		nodes.Inspect(n, func(n nodes.Node) bool {
+	// inspect walks root with the common table expressions scope declares,
+	// which hold root's own when declared is set.
+	var inspect func(root nodes.Node, scope map[string]*nodes.CommonTableExpr, declared bool)
+	inspect = func(root nodes.Node, scope map[string]*nodes.CommonTableExpr, declared bool) {
+		nodes.Inspect(root, func(n nodes.Node) bool {
 			if found {
 				return false
 			}
 			switch n := n.(type) {
+			case *nodes.SelectStmt:
+				if len(n.CTEs) == 0 || (n == root && declared) {
+					return true
+				}
+				inner := make(map[string]*nodes.CommonTableExpr, len(scope)+len(n.CTEs))
+				for k, cte := range scope {
+					inner[k] = cte
+				}
+				for _, cte := range n.CTEs {
+					if cte != nil && cte.Name != "" {
+						inner[toLower(cte.Name)] = cte
+					}
+				}
+				inspect(n, inner, true)
+				return false
 			case *nodes.CommonTableExpr:
-				// A common table expression is read where a reference names it.
 				return false
 			case *nodes.TableRef:
-				if n != from {
-					visit(n)
+				if n == from {
+					return false
+				}
+				if n.Schema == "" {
+					if cte := scope[toLower(n.Name)]; cte != nil {
+						if !seenCTE[cte] {
+							seenCTE[cte] = true
+							inspect(cte.Select, scope, false)
+						}
+						return false
+					}
+				}
+				if c.relationRefKey(db, n) == want {
+					found = true
+				} else if v := c.viewOfRef(db, n); v != nil {
+					readView(v)
 				}
 				return false
 			}
@@ -273,12 +296,12 @@ func (c *Catalog) subqueriesRead(db *Database, sel *nodes.SelectStmt, from *node
 		})
 	}
 	for _, target := range sel.TargetList {
-		inspect(target)
+		inspect(target, ctes, false)
 	}
-	inspect(sel.Where)
-	for _, item := range sel.OrderBy {
+	inspect(sel.Where, ctes, false)
+	for _, item := range orderBy {
 		if item != nil {
-			inspect(item.Expr)
+			inspect(item.Expr, ctes, false)
 		}
 	}
 	return found

@@ -1,6 +1,9 @@
 package catalog
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // TestViewUpdatable holds each view's IS_UPDATABLE to what mysql:8.0.46
 // stored for the same body (is_updatable_view, sql/sql_view.cc), probed on the
@@ -14,7 +17,12 @@ func TestViewUpdatable(t *testing.T) {
 		CREATE VIEW v_col AS SELECT a FROM t;
 		CREATE VIEW v_expr AS SELECT a + 1 AS x FROM t;
 		CREATE VIEW v_mixed AS SELECT a, a + 1 AS x FROM t;
-		CREATE ALGORITHM = TEMPTABLE VIEW v_temp AS SELECT a FROM t;`)
+		CREATE ALGORITHM = TEMPTABLE VIEW v_temp AS SELECT a FROM t;
+		CREATE VIEW v0 AS SELECT a FROM t;`)
+	// v17 reads t through a chain of 17 views.
+	for i := 1; i <= 17; i++ {
+		mustExec(t, c, fmt.Sprintf("CREATE VIEW v%d AS SELECT a FROM v%d;", i, i-1))
+	}
 	for _, tc := range []struct {
 		body string
 		want bool
@@ -98,6 +106,16 @@ func TestViewUpdatable(t *testing.T) {
 		{"SELECT (SELECT 1 FROM t LIMIT 1) AS s, a FROM t2 WHERE a IN (SELECT a FROM t)", true},
 		{"SELECT a FROM t2 WHERE a IN (SELECT a FROM t) AND d IN (SELECT a FROM t)", true},
 		{"SELECT (SELECT 1 FROM t2 LIMIT 1) AS s, a FROM t2", false},
+		{"SELECT a FROM t WHERE a IN (WITH c AS (SELECT MAX(a) AS a FROM t) SELECT a FROM c)", false},
+		{"SELECT a FROM t WHERE a IN (WITH c AS (SELECT a FROM t2) SELECT a FROM c)", true},
+		{"SELECT a FROM t WHERE a IN (WITH c AS (SELECT a FROM t2) SELECT a FROM c WHERE a IN (SELECT a FROM t))", false},
+		{"SELECT a, (SELECT MAX(a) FROM v17) AS m FROM t", false},
+		{"(SELECT a FROM t) ORDER BY (SELECT MAX(a) FROM t)", false},
+		{"((SELECT a FROM t)) ORDER BY (SELECT MAX(a) FROM t)", false},
+		{"(SELECT a FROM t ORDER BY a) ORDER BY (SELECT MAX(a) FROM t)", false},
+		{"(SELECT a FROM t) ORDER BY (SELECT MAX(a) FROM t2)", true},
+		{"(SELECT a FROM t) ORDER BY a", true},
+		{"(SELECT a FROM t) LIMIT 1", false},
 		// A view or a derived table in FROM is not held to it.
 		{"SELECT a FROM v_col WHERE a IN (SELECT a FROM v_col)", true},
 		{"SELECT a FROM v_col WHERE a IN (SELECT a FROM t)", true},
