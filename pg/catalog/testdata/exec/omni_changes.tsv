@@ -679,10 +679,6 @@ csch.create.elements	12-13	pg	+ pg_depend  type sch_pm_elements.seq_pm_element �
 csch.create.elements	12-13	pg	+ pg_type  type sch_pm_elements.seq_pm_element
 csch.create.elements_owned	12-13	pg	+ pg_depend  type sch_pm_elements_owned.seq_pm_owned → sequence sch_pm_elements_owned.seq_pm_owned (i)
 csch.create.elements_owned	12-13	pg	+ pg_type  type sch_pm_elements_owned.seq_pm_owned
-ct.create.check_not_valid	12-18	omni	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  conbin_text = CHECK ((a > 0)) NOT VALID
-ct.create.check_not_valid	12-18	omni	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  convalidated = false
-ct.create.check_not_valid	12-18	pg	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  conbin_text = CHECK ((a > 0))
-ct.create.check_not_valid	12-18	pg	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  convalidated = true
 ct.create.check_whole_row	12-18	omni	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = ∅
 ct.create.check_whole_row	12-18	pg	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = {0}
 ct.create.column_default_null	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
@@ -706,8 +702,6 @@ ct.create.exclude_expression	12-18	pg	+ pg_depend  table constraint t_ct_new_exp
 ct.create.exclude_expression	12-18	pg	+ pg_index  index rel.t_ct_new_expr_excl
 ct.create.exclude_options	12-18	pg	+ pg_depend  index rel.ex_ct → table column rel.t_ct_new.a (a)
 ct.create.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint ex_ct on rel.t_ct_new (i)
-ct.create.foreign_key_not_valid	12-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  convalidated = false
-ct.create.foreign_key_not_valid	12-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  convalidated = true
 ct.create.foreign_key_set_default_columns	15-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = ∅
 ct.create.foreign_key_set_default_columns	15-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = {1}
 ct.create.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = ∅
