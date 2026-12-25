@@ -39,7 +39,18 @@ func Classify(dir string, answers *ddlcorpus.Answers, eq *ddlcorpus.Equivalences
 		// release that changes one more of them, or one fewer, for every
 		// object of a kind shows it on one release's row alone.
 		ChangedOnOne: true,
+		SameCheck:    sameCheck,
 	})
+}
+
+// sameCheck reports whether two refusals with one code come from one check,
+// beyond what aliases.tsv says. A refusal with no stack names no place, so
+// its code alone stands for it. And 8.3.0 moved the statements' side of DDL,
+// the methods of ddl.ddl that a session calls, to ddl.executor (7.5.8
+// pkg/ddl/ddl_api.go; 8.5.8 pkg/ddl/executor.go).
+func sameCheck(_, a, b, _, _ string) bool {
+	return a == ddlcorpus.NoFrame || b == ddlcorpus.NoFrame ||
+		strings.Replace(a, "ddl.(*ddl).", "ddl.(*executor).", 1) == b
 }
 
 // DifferencesText writes the difference file.

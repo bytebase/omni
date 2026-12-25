@@ -73,7 +73,7 @@ Never answers: 8175 and 8176, with which TiDB cancels a statement to save memory
 
 ## Differences
 
-`differences.txt` compares each case's answers, and the baselines, between neighboring releases, in MySQL's kinds. A row belongs in `rewrites.tsv` or `changes.tsv` only where a release writes, counts or names every object of a kind otherwise, and in `aliases.tsv` where one check moved to another function. What a release does otherwise with a statement stays real. A table with a foreign key shows as rendering on 6.5: that release marks it `/* FOREIGN KEY INVALID */`, makes no index for it, and writes its parent with its database. Write the file again after an edit of a table, and read what moved:
+`differences.txt` compares each case's answers, and the baselines, between neighboring releases, in MySQL's kinds. A row belongs in `rewrites.tsv` or `changes.tsv` only where a release writes, counts or names every object of a kind otherwise, and in `aliases.tsv` where one check moved to another function. What a release does otherwise with a statement stays real. A site needs no row in `aliases.tsv` where 8.3 moved a method of `ddl.ddl` to `ddl.executor` under its name, nor where one of the two is `none`. A table with a foreign key shows as rendering between 6.5 and 7.1 where 6.5 makes no index for the key. Write the file again after an edit of a table, and read what moved:
 
 ```bash
 go test ./tidb/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
@@ -81,7 +81,7 @@ go test ./tidb/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
 
 ## Holding omni to the answers
 
-`TestDDLCorpusExec` runs every case on omni's catalog, on the fixture each release builds, and holds omni to the release's result and to what the statement changed. The catalog models one release, 8.5.5, so an older release's text is written as 8.5's first (`rewrites.tsv`, and for a foreign key 6.5's mark and the database of a parent in the table's own, which releases before 8.1 write).
+`TestDDLCorpusExec` runs every case on omni's catalog, on the fixture each release builds, and holds omni to the release's result and to what the statement changed. The catalog models one release, 8.5.5, so an older release's text is written as 8.5's first (`rewrites.tsv`, and for a foreign key the database of a parent in the table's own, which releases before 8.1 write).
 
 What a statement changed is compared where the catalog holds it: the `SHOW CREATE` texts, a view's column types, and the names of partitions. `enginetest/ddlcorpus`'s `Judge` says what the two files hold and what moves a row. After a fix, `-update-compat` commits the differences that closed or turned into another, and never a case that agreed and no longer does. After a recording, judge again:
 

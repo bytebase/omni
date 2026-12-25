@@ -1,6 +1,6 @@
 # TiDB DDL behavior across releases
 
-Status: 2026-12-25. Design agreed, and the pilot (§11, step 1) done: `ALTER TABLE` on columns, on 6.5.12 and 8.5.8. §11.1 says what it showed, and the sections below hold its corrections. The user gave the go-ahead for the rest the same day: the other families, all five releases and the sweep, recorded in batches of a pull request each, the pilot's first.
+Status: 2026-12-25. Design agreed, and the pilot (§11, step 1) done: `ALTER TABLE` on columns, on 6.5.12 and 8.5.8. §11.1 says what it showed, and the sections below hold its corrections. The user gave the go-ahead for the rest the same day: the other families, all five releases and the sweep, in batches of a pull request each, the pilot's first. The cases of every family are recorded on all five releases since (§11.2), and the batches bring them in by family.
 
 This is the TiDB counterpart of [the MySQL corpus](2026-12-21-mysql-ddl-behavior-across-releases-design.md) and [the PostgreSQL corpus](2026-12-17-pg-ddl-behavior-across-releases-design.md), and it is written as a difference from them. A fact here is one of three: *measured* on a server (§12 says how), *read* in TiDB's source or documentation, or *assumed*. A number with no such word is measured.
 
@@ -169,7 +169,7 @@ A file named `name@<range>.sql` runs on the releases of its range, as MySQL's do
 - **`ALGORITHM`** varies as in MySQL: TiDB compares the clause with the algorithm it would use (`ALGORITHM = INSTANT` on `ADD INDEX` gets 1846).
 - **`LOCK`** does not vary. TiDB parses it and ignores it (read), so three cases hold that instead of the 1,092 mutations MySQL's generator writes for these families.
 
-About 9,400 cases a release, from MySQL's ratio: 10,403 generated from 1,439 written in these families, less the `LOCK` mutations.
+The 2,250 cases written make 4,624 (6.5.12) to 5,234 (8.5.8) a release with their mutations. An earlier version of this section expected about 9,400, from MySQL's ratio. Only what a success case marks is mutated, and most of the cases written here test one refusal or mark nothing.
 
 ## 6. Recording
 
@@ -184,7 +184,7 @@ read the server's log for the statement's lines          (after a refusal)
 read what differs from the baseline                      (after a success and after a refusal)
 ```
 
-Two runs per target, on separate servers: in case order, and in reverse. An answer is written only if both runs agree on all of it, the site included. The pilot's two orders agreed on all 1,227 answers of 6.5.12 and all 1,252 of 8.5.8. The reversed order varies what a server generates: table, index and job ids, schema versions, and how many jobs came before.
+Two runs per target, on separate servers: in case order, and in reverse. An answer is written only if both runs agree on all of it, the site included. The two orders agreed on every answer of all five releases. The reversed order varies what a server generates: table, index and job ids, schema versions, and how many jobs came before.
 
 **A server is replaced after every 500 cases, when it dies, or when a repair does not give the baseline back.** With the garbage collector at its usual pace (§4) a server levels off: after 500 cases it holds 0.4 to 0.5 GB of its own and 256 MB of store.
 
@@ -261,7 +261,7 @@ Measured in the pilot, for each server at a load of 30 to 40. The second recordi
 | 6.5.12 | 0.10 s | 0.12 s | 0.21 s | 0.43 s |
 | 8.5.8 | 0.02 s | 0.09 s | 0.05 s | 0.16 s |
 
-8.5.8 runs DDL several times faster than 6.5.12, and a repair is DDL. 7.1.6 to 8.1.2 are assumed to lie between.
+8.5.8 runs DDL several times faster than 6.5.12, and a repair is DDL. The whole corpus took 8 to 12 minutes a release with 8 servers at once (§11.2).
 
 ### 6.6 Keeping the machine up
 
@@ -269,9 +269,9 @@ The devbox also runs CI and other threads, and has gone down under recordings be
 
 | | Pilot and first recording | Most, once a log shows what a server takes |
 | --- | --- | --- |
-| Servers at once | 4 (2 a run) | 6 (3 a run) |
+| Servers at once | 4 (2 a run) | 8 (4 a run), as the whole corpus was recorded: none took more than 0.9 GB |
 | Limit of each container | 2 GB, of which 1 GB for its tmpfs at most, and no swap (`--memory-swap` equal to `--memory`) | The same |
-| Budget given to the guard | 8 GB | 12 GB |
+| Budget given to the guard | 8 GB | 8 GB |
 
 - **Why 2 GB.** The pilot's servers peaked at 0.8 GB on 6.5.12 and 0.94 GB on 8.5.8, page cache included, once the garbage collector was set (§4). Families that make tables of thousands of partitions may take more. A server is replaced after 500 cases (§6.1). A container that grows past its limit dies alone. With `--memory` alone it could take as much swap again.
 - **One target, or one patch of the sweep, per command.** A stop loses that one only.
@@ -388,7 +388,7 @@ For a case both take, the test compares what the statement changed. For a case b
 
 This goes further than PostgreSQL's comparison. That one compares the rows a statement added and removed, and leaves out a row changed in place. Here nearly every `ALTER TABLE` changes one object's text in place, and omni already writes that text: `TestSimulation` holds it to TiDB's.
 
-**Older releases.** Omni writes 8.5's text. The rows of `rewrites.tsv`, which `differences.txt` needs anyway, turn an older release's text into 8.5's first. Two rules on foreign keys are code, not rows: 6.5's mark `/* FOREIGN KEY INVALID */` goes, and so does the database 6.5 to 7.5 write before a parent, where it is the table's own.
+**Older releases.** Omni writes 8.5's text. The rows of `rewrites.tsv`, which `differences.txt` needs anyway, turn an older release's text into 8.5's first. One rule is code beside its row: the database 6.5 to 7.5 write before a foreign key's parent goes only where it is the table's own.
 
 **What is left out, and why:**
 
@@ -441,15 +441,7 @@ Not needed: several errors in an answer, a range of several spans, an intent tha
 3. **Recording** of all five releases, then sites, waivers and forms.
 4. **The sweep** of every patch from 6.5.0 on, and **the table** of omni against the answers.
 
-| | Estimate | Computed from |
-| --- | --- | --- |
-| Cases a release | 10,000 to 11,500 | About 1,600 written cases, the 200 with a setup now among them (§5), times 6.5 (MySQL's ratio without `LOCK`) to 7.2 (the pilot's) |
-| Runs | 5 targets × 2 | |
-| Servers | 4 at once, 2 a run; at most 6 | §6.6 |
-| Memory | 8 GB, 2 GB a server; at most 12 GB | §6.6. The guard asks for 8 GB more to be free |
-| Machine time to record | 1.5 to 4 hours, 15 to 50 minutes a target | 10,000 to 11,500 cases × 2 runs × 0.16 to 0.49 s ÷ 4 servers (§6.5) |
-| Sweep | 1 to 2 hours | One release's 1,842 statements took 1 to 2 minutes on four servers; 41 patches, one command each |
-| Repository | 40 to 60 MB, about 3 MB compressed | The pilot's files take 1.6 KB a case and release, 1.2 KB without one setup that makes a table of 1,016 columns. Only 184 of 1,227 answers were the same on 6.5.12 and 8.5.8, since 8.5 writes no display width; neighbors that write one share more |
+What they cost is in §11.2.
 
 ### 11.1 What the pilot showed
 
@@ -470,6 +462,28 @@ Omni against the two releases:
 | Same change, where both take or both refuse | 88.9% | 90.6% |
 
 On 8.5.8, 83 of the 113 cases with another change are views that no longer resolve (§9.2).
+
+### 11.2 The five releases
+
+Every family, with its mutations, was recorded on 2026-12-25 in one guarded run a release, with 8 servers at once on the shared devbox at a load of 65 to 90.
+
+| | 6.5.12 | 7.1.6 | 7.5.8 | 8.1.2 | 8.5.8 |
+| --- | --- | --- | --- | --- | --- |
+| Cases | 4,624 | 4,717 | 5,001 | 5,011 | 5,234 |
+| Machine time, both runs | 8 min | 11 min | 9 min | 12 min | 9 min |
+| Most memory of a server | 0.77 GB | 0.86 GB | 0.87 GB | 0.87 GB | 0.87 GB |
+| Cases on which the two runs disagree | 0 | 0 | 0 | 0 | 0 |
+
+The files of all five take 17 MB, and 0.6 MB compressed. An earlier version of this section expected 10,000 to 11,500 cases a release, 1.5 to 4 hours and 40 to 60 MB.
+
+Omni against the families merged so far, columns, constraints and partitions:
+
+| | 6.5.12 | 7.1.6 | 7.5.8 | 8.1.2 | 8.5.8 |
+| --- | --- | --- | --- | --- | --- |
+| Same result | 79.5% | 81.9% | 85.3% | 85.5% | 85.3% |
+| Same change, where both take or both refuse | 90.5% | 91.9% | 91.0% | 91.1% | 92.5% |
+
+An older release refuses statements a later one takes (`REORGANIZE PARTITION` before 7.1, `ALTER TABLE ... PARTITION BY` before 7.5), which omni takes for every release.
 
 ## 12. The probes behind the numbers
 
