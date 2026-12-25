@@ -1222,6 +1222,12 @@ func (n *namer) aclText(code byte, oid uint32, column string, owner string) stri
 		letters := privilegeLetters[strings.ToUpper(g.Privilege)]
 		if strings.EqualFold(g.Privilege, "ALL") || strings.EqualFold(g.Privilege, "ALL PRIVILEGES") {
 			letters = kind.all
+			// ALL on columns grants a column's privileges alone.
+			//
+			// pg: src/include/utils/acl.h — ACL_ALL_RIGHTS_COLUMN
+			if column != "" {
+				letters = "arwx"
+			}
 		}
 		grantor := g.Grantor
 		if grantor == "" {

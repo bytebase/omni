@@ -330,8 +330,24 @@ func (n *namer) sharedDepends(rows map[string]*enginecorpus.Row) {
 			owned('f', oid, n.proc(oid), up.OwnerName, 'f')
 		}
 	}
+	// An array, a relation's row type and a multirange are owned through
+	// the type they go with: a multirange has an owner row of its own only
+	// once ALTER TYPE gave it an owner apart from its range's, which 14 to
+	// 16 allow.
+	//
+	// pg: src/backend/catalog/pg_type.c — GenerateTypeDependencies (isDependentType)
+	// pg: src/backend/commands/typecmds.c — AlterTypeOwner_oid (hasDependEntry)
+	rangeOwner := map[uint32]string{}
+	for _, rt := range c.rangeTypes {
+		if bt := c.typeByOID[rt.OID]; bt != nil && rt.MultirangeOID != 0 {
+			rangeOwner[rt.MultirangeOID] = n.typeOwner(bt)
+		}
+	}
 	for oid, bt := range c.typeByOID {
 		if oid < FirstNormalObjectId || bt.RelID != 0 || bt.Elem != 0 && bt.Category == 'A' {
+			continue
+		}
+		if owner, ok := rangeOwner[oid]; ok && owner == n.typeOwner(bt) {
 			continue
 		}
 		owned('t', oid, "type "+n.typ(oid), n.typeOwner(bt), 'T')

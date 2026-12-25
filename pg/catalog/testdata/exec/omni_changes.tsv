@@ -1225,19 +1225,14 @@ own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_cat
 own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspowner = role owner_a
 own.schema/system:sch_pm_plain=public	15-18	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=U/owner_a}
 own.schema/system:sch_pm_plain=public	12-14	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=UC/owner_a}
-own.type.range	12-18	omni	+ pg_shdepend  type ty.r_plain_multirange → role owner_a (o)
 own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
 own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
-own.type.range/dependent:ty.r_plain:column	12-18	omni	+ pg_shdepend  type ty.r_plain_multirange → role owner_a (o)
 own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
 own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
-own.type.range/dependent:ty.r_plain:domain	12-18	omni	+ pg_shdepend  type ty.r_plain_multirange → role owner_a (o)
 own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
 own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
-own.type.range/dependent:ty.r_plain:function_argument	12-18	omni	+ pg_shdepend  type ty.r_plain_multirange → role owner_a (o)
 own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
 own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
-own.type.range/nameres:ty.r_plain=found	12-18	omni	+ pg_shdepend  type ty.r_plain_multirange → role owner_a (o)
 own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
 own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
 own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	+ pg_shdepend  type integer → role owner_a (o)
