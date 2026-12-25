@@ -1538,9 +1538,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 
 		// Mark implicit sequences as column-owned in the catalog model so
 		// diff/drop logic treats SERIAL and IDENTITY sequences as managed objects.
+		// From 15 a serial's sequence takes the table's persistence; before,
+		// it keeps the one createSequenceInternal gave it, temporary only in
+		// the temporary schema. createIdentitySequence chose an identity
+		// sequence's.
 		for i, si := range serials {
 			seq := createdSeqs[i]
-			seq.Persistence = rel.Persistence
+			if !si.isIdentity && c.release.unloggedSequences {
+				seq.Persistence = c.serialSequencePersistence(rel.Persistence)
+			}
 			if si.isIdentity {
 				c.linkIdentitySequence(seq, rel, rel.Columns[si.colIdx].AttNum)
 				continue

@@ -1063,10 +1063,16 @@ func columnSequenceOptionOps(to *Catalog, schemaName string, rel *Relation, owne
 		defTypeOID = seq.TypeOID
 		bounds = seqBounds[defTypeOID]
 	}
+	// The persistence the column's CREATE TABLE gives seq: from 15 the
+	// table's, before permanent (temporary for a temporary table).
+	given := normalizeRelPersistence(rel.Persistence)
+	if given != 't' {
+		given = to.serialSequencePersistence(given)
+	}
 	defaultSeq := Sequence{
 		Name:        seq.Name,
 		Schema:      seq.Schema,
-		Persistence: normalizeRelPersistence(rel.Persistence),
+		Persistence: given,
 		TypeOID:     defTypeOID,
 		Increment:   1,
 		MinValue:    1,
@@ -1090,8 +1096,7 @@ func columnSequenceOptionOps(to *Catalog, schemaName string, rel *Relation, owne
 		})
 	}
 	seqPers := normalizeRelPersistence(seq.Persistence)
-	relPers := normalizeRelPersistence(rel.Persistence)
-	if seqPers != relPers && relPers != 't' && (seqPers == 'u' || seqPers == 'p') {
+	if seqPers != given && given != 't' && (seqPers == 'u' || seqPers == 'p') {
 		mode := "LOGGED"
 		if seqPers == 'u' {
 			mode = "UNLOGGED"

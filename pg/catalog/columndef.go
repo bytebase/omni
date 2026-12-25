@@ -293,10 +293,7 @@ func (c *Catalog) transformAddColumn(schema *Schema, rel *Relation, atc *nodes.A
 
 	typeOID, typeName := serialType(serial)
 	seqName := c.chooseRelationName(schema, rel.Name, cd.Colname, "seq")
-	persistence := rel.Persistence
-	if persistence == 0 {
-		persistence = 'p'
-	}
+	persistence := c.serialSequencePersistence(rel.Persistence)
 	seqStmt := &nodes.CreateSeqStmt{
 		Sequence: &nodes.RangeVar{Schemaname: schema.Name, Relname: seqName, Relpersistence: persistence, Loc: nodes.NoLoc()},
 		Options:  prependSequenceTypeOption(typeOID, nil),
