@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	omnidriver "github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/catalog"
 	mysqldriver "github.com/bytebase/omni/mysql/driver"
@@ -3411,7 +3412,7 @@ func genScaleSchema(n int) string {
 
 // TestSDLDeepScale is Axis 4: a ~90-table schema. The no-op diff must be empty and fast;
 // adding one column to one table must yield exactly one minimal ALTER, not a re-emit of all
-// tables. Timings are recorded and a pathological (super-linear / multi-second) no-op is
+// tables. Timings, in CPU time, are recorded and a pathological (super-linear / multi-second) no-op is
 // flagged.
 func TestSDLDeepScale(t *testing.T) {
 	ctx := context.Background()
@@ -3424,11 +3425,11 @@ func TestSDLDeepScale(t *testing.T) {
 		t.Run(srv.name, func(t *testing.T) {
 			meta, dbName := syncMetadata(ctx, t, srv, "sdl_deep_scale", schemaDDL)
 
-			// (1) No-op diff: must be empty + record wall-time.
+			// (1) No-op diff: must be empty + record its CPU time.
 			source := dumpSDL(ctx, t, srv, dbName)
-			start := time.Now()
+			start := cputime.Now()
 			noop, err := mysqlDiffSDLMigration(source, schemaDDL, srv.version)
-			elapsed := time.Since(start)
+			elapsed := cputime.Now() - start
 			require.NoError(t, err)
 			if noop != "" {
 				t.Logf("[%s] NON-EMPTY %d-table no-op (%d statements):\n%s", srv.name, tableCount, statementCount(noop), noop)
@@ -3441,9 +3442,9 @@ func TestSDLDeepScale(t *testing.T) {
 			}
 
 			// (2) Production-path no-op timing too.
-			pstart := time.Now()
+			pstart := cputime.Now()
 			prodNoop, err := sdlMigrationFromMetadata(schemaDDL, meta)
-			pelapsed := time.Since(pstart)
+			pelapsed := cputime.Now() - pstart
 			require.NoError(t, err)
 			require.Empty(t, prodNoop, "[%s] %d-table production no-op must be empty", srv.name, tableCount)
 			t.Logf("[%s] SCALE production-path no-op (incl. MetadataToSDL): %s", srv.name, pelapsed)
@@ -3456,9 +3457,9 @@ func TestSDLDeepScale(t *testing.T) {
 				1)
 			require.NotEqual(t, schemaDDL, changed, "[%s] scale change setup must differ", srv.name)
 
-			cstart := time.Now()
+			cstart := cputime.Now()
 			change, err := mysqlDiffSDLMigration(source, changed, srv.version)
-			celapsed := time.Since(cstart)
+			celapsed := cputime.Now() - cstart
 			require.NoError(t, err)
 			t.Logf("[%s] SCALE single-change diff: %s\nplan:\n%s", srv.name, celapsed, change)
 			require.NotEmpty(t, change, "[%s] single-change must produce DDL", srv.name)
@@ -5139,8 +5140,8 @@ CREATE TRIGGER ent_cmb_trg BEFORE UPDATE ON maintenances FOR EACH ROW SET NEW.na
 
 // ----------------------------------------------------------------------------
 // A5(e): scale timing guard on the largest corpus (OpenEMR, 283 tables) — the no-op
-// diff must stay under 30s, and a single-column change must be exactly one ALTER,
-// also computed under 30s.
+// diff must stay under 30s of CPU time, and a single-column change must be exactly one
+// ALTER, also computed under 30s.
 // ----------------------------------------------------------------------------
 
 func TestSDLEnterpriseScaleGuard(t *testing.T) {
@@ -5153,9 +5154,9 @@ func TestSDLEnterpriseScaleGuard(t *testing.T) {
 			dbName := entLoadDDL(ctx, t, srv, "entsdl_scale", entOpenemrSQL)
 			source := dumpSDL(ctx, t, srv, dbName)
 
-			startNoop := time.Now()
+			startNoop := cputime.Now()
 			selfDiff, err := mysqlDiffSDLMigration(source, source, srv.version)
-			noopDur := time.Since(startNoop)
+			noopDur := cputime.Now() - startNoop
 			require.NoError(t, err)
 			require.Empty(t, selfDiff, "openemr no-op diff must be empty:\n%s", selfDiff)
 			t.Logf("[SCALE %s] openemr no-op diff: %v (budget %v)", srv.name, noopDur, budget)
@@ -5163,9 +5164,9 @@ func TestSDLEnterpriseScaleGuard(t *testing.T) {
 
 			// Single-column change: exactly one ALTER, computed within budget.
 			target := addColumnToTable(t, source, "patient_data", "`ent_scale_col` varchar(40) DEFAULT NULL")
-			startOne := time.Now()
+			startOne := cputime.Now()
 			plan, err := mysqlDiffSDLMigration(source, target, srv.version)
-			oneDur := time.Since(startOne)
+			oneDur := cputime.Now() - startOne
 			require.NoError(t, err)
 			t.Logf("[SCALE %s] openemr single-column diff: %v, plan:\n%s", srv.name, oneDur, plan)
 			require.Less(t, oneDur, budget, "openemr single-column diff exceeded the %v budget", budget)

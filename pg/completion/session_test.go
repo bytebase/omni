@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/parser"
 )
@@ -270,9 +271,10 @@ func TestEngineComplete_StatementIsolationAndTrailingBrokenSQL(t *testing.T) {
 	for i := range 2000 {
 		fmt.Fprintf(&sheet, "SELECT col_a, col_b FROM table_%04d WHERE col_a = %d;\n", i, i)
 	}
-	started := time.Now()
-	gotBig := Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
-	require.Less(t, time.Since(started), 2*time.Second)
+	var gotBig []analysis.Candidate
+	cputime.Within(t, 2*time.Second, "completion", func() {
+		gotBig = Engine.Complete(context.Background(), request, sheet.String(), 1, 7)
+	})
 	require.True(t, hasSessionCandidate(gotBig, "id", analysis.CandidateColumn), "got %v", gotBig)
 	require.True(t, hasSessionCandidate(gotBig, "event_id", analysis.CandidateColumn), "got %v", gotBig)
 }
