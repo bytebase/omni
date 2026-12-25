@@ -389,7 +389,7 @@ var releaseGaps = map[string][]releaseGap{
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer NOT NULL GENERATED ALWAYS AS ((x * 2)) STORED ) INHERITS (\"app\".\"gen_parent\");"},
 		}},
 		{releases: "14-16", failures: []gapFailure{
-			{atomicLoad, "omni: failed to load target schema: ERROR: function r14.twice(23) does not exist (SQLSTATE 42883)"},
+			{atomicLoad, "omni: failed to load target schema: ERROR: function r14.twice(integer) does not exist (SQLSTATE 42883)"},
 		}},
 	},
 	"migration_from_empty/sdl_loadable": {

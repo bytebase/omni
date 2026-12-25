@@ -3291,7 +3291,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		if fSchema != "" {
 			funcName = fSchema + "." + funcName
 		}
-		return nil, errUndefinedFunction(funcName, argTypes)
+		return nil, ac.catalog.errUndefinedFunction(funcName, argTypes)
 	}
 
 	proc, declared, err := ac.catalog.resolveFuncOverload(procs, argTypes, argNames, fc.AggStar, fc.FuncVariadic)
@@ -3670,7 +3670,7 @@ func (c *Catalog) checkOrderedSetArgs(proc *BuiltinProc, name string, argTypes [
 		}
 	}
 	if !ok {
-		return errUndefinedFunction(name, argTypes)
+		return c.errUndefinedFunction(name, argTypes)
 	}
 	return nil
 }
@@ -6605,7 +6605,7 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 	}
 
 	if len(candidates) == 0 {
-		return nil, nil, errUndefinedFunction(procs[0].Name, argTypes)
+		return nil, nil, c.errUndefinedFunction(procs[0].Name, argTypes)
 	}
 
 	// 2. Check for exact match first.
@@ -6630,7 +6630,7 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 		}
 	}
 	if len(coercible) == 0 {
-		return nil, nil, errUndefinedFunction(procs[0].Name, argTypes)
+		return nil, nil, c.errUndefinedFunction(procs[0].Name, argTypes)
 	}
 	if len(coercible) == 1 {
 		return coercible[0].proc, buildResolvedArgs(argTypes, coercible[0].argTypes), nil

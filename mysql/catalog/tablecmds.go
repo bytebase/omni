@@ -249,6 +249,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			tbl.AvgRowLength = opt.Value
 		case "tablespace":
 			tbl.Tablespace = opt.Value
+			c.applyKeptTableOption(tbl, opt)
 		case "pack_keys":
 			tbl.PackKeys = opt.Value
 		case "checksum", "table_checksum":
@@ -261,8 +262,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			} else {
 				tbl.SecondaryEngine = opt.Value
 			}
+		default:
+			c.applyKeptTableOption(tbl, opt)
 		}
 	}
+	dropMergeOptions(tbl)
 	hasAutoExtend := false
 	rawAutoExtend := ""
 	for _, opt := range stmt.Options {
@@ -699,10 +703,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				Columns:   idxCols,
 				Unique:    true,
 				Primary:   true,
-				IndexType: "",
+				IndexType: resolveConstraintIndexType(con),
 				Visible:   true,
 			}
 			applyIndexOptions(pkIdx, con.IndexOptions)
+			coerceInnoDBHashIndex(tbl, pkIdx)
 			if !pkIdx.Visible {
 				return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
 			}
@@ -4221,6 +4226,13 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 		Checksum:         srcTbl.Checksum,
 		DelayKeyWrite:    srcTbl.DelayKeyWrite,
 		Temporary:        stmt.Temporary,
+
+		// A MERGE table's INSERT_METHOD and UNION are not copied: on
+		// mysql:8.0.46, CREATE TABLE l LIKE m of a MERGE table m with
+		// INSERT_METHOD=LAST UNION=(t1) makes a MERGE table with neither.
+		StorageMedia:             srcTbl.StorageMedia,
+		Connection:               srcTbl.Connection,
+		SecondaryEngineAttribute: srcTbl.SecondaryEngineAttribute,
 	}
 
 	// Copy columns.

@@ -103,25 +103,38 @@ var _ analysis.QuerySpanResolver = Engine
 // an earlier USE switched to, matching names as TiDB does whatever
 // IgnoreCaseSensitive asks.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	return resolveStatements(ctx, request, statements, resolveQuerySpan, func(span *analysis.ResolvedSpan, database string) { span.Database = database })
+}
+
+// resolveStatements resolves the statements of one session in order, following
+// USE from one to the next. setDatabase records the database an earlier
+// statement switched to on the result of one that runs in it.
+func resolveStatements[T any](
+	ctx context.Context,
+	request analysis.QuerySpanRequest,
+	statements []analysis.QuerySpanStatement,
+	resolve func(statement string, opts resolveOptions) (result T, use string, err error),
+	setDatabase func(result T, database string),
+) ([]T, error) {
 	catalog := unnamedSchemaCatalog(ctx, request.Catalog)
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	results := make([]T, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, resolveOptions{DefaultDatabase: database, Catalog: catalog})
+		result, use, err := resolve(statement.Text, resolveOptions{DefaultDatabase: database, Catalog: catalog})
 		if err != nil {
 			return nil, syntaxError(err, statement.Text, statement.Start)
 		}
 		if database != request.DefaultDatabase {
-			span.Database = database
+			setDatabase(result, database)
 		}
 		if use != "" {
 			if database, err = request.Catalog.DatabaseName(ctx, use); err != nil {
 				return nil, err
 			}
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
+	return results, nil
 }
 
 // unnamedSchemaCatalog reads the request's catalog, each database through its

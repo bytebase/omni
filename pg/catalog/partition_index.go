@@ -1379,13 +1379,14 @@ func (c *Catalog) detachConstraintExpr(parent, part *Relation) (nodes.Node, *Col
 	default:
 		return nil, nil
 	}
-	// The terms are joined as the parser joins a chain of ANDs written
-	// out, so that the constraint is found equal to one written so.
-	expr := quals[0]
-	for _, q := range quals[1:] {
-		expr = &nodes.BoolExpr{Boolop: nodes.AND_EXPR, Args: &nodes.List{Items: []nodes.Node{expr, q}}, Loc: nodes.NoLoc()}
+	// The terms are one AND, as make_ands_explicit joins them, which is
+	// what the parser makes of a chain of ANDs written out, so that the
+	// constraint is found equal to one written so.
+	// pg: src/backend/optimizer/util/clauses.c — make_ands_explicit
+	if len(quals) == 1 {
+		return quals[0], col
 	}
-	return expr, col
+	return &nodes.BoolExpr{Boolop: nodes.AND_EXPR, Args: &nodes.List{Items: quals}, Loc: nodes.NoLoc()}, col
 }
 
 // chooseCheckConstraintName picks the name a CHECK constraint on rel that

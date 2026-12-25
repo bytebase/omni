@@ -146,3 +146,19 @@ func typeName(value any) string {
 	}
 	return "unknown"
 }
+
+// TestWholeLimit: a time limit reads the same however long the client took to
+// send it, and nothing else in a command changes.
+func TestWholeLimit(t *testing.T) {
+	limited := func(limit any) bson.D {
+		return bson.D{{Key: "find", Value: "users"}, {Key: "limit", Value: int64(1)}, {Key: "maxTimeMS", Value: limit}}
+	}
+	for left, want := range map[int64]int64{5000: 5000, 4999: 5000, 1: 5000, 5001: 10000} {
+		command := limited(left)
+		require.Equal(t, limited(want), wholeLimit(command))
+		require.Equal(t, limited(left), command, "the client's command is left as it was")
+	}
+	require.Equal(t, limited("5000"), wholeLimit(limited("5000")))
+	command := bson.D{{Key: "find", Value: "users"}, {Key: "limit", Value: int64(1)}}
+	require.Equal(t, command, wholeLimit(command))
+}

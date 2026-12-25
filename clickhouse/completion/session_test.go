@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -278,9 +279,9 @@ func TestCompleteSessionBudget(t *testing.T) {
 	for i := range 3000 {
 		cols = append(cols, fmt.Sprintf("coalesce(c%d, 1) + %d AS a%d", i, i, i))
 	}
-	start := time.Now()
+	start := cputime.Now()
 	completeAt(t, testRequest(), "SELECT "+strings.Join(cols, ", ")+" FROM orders |")
-	require.Less(t, time.Since(start), 5*time.Second)
+	require.Less(t, cputime.Now()-start, 5*time.Second)
 
 	// Reading the tables in scope is linear in the statement's tokens.
 	names := make([]string, 20000)
@@ -288,10 +289,10 @@ func TestCompleteSessionBudget(t *testing.T) {
 		names[i] = fmt.Sprintf("c%d", i)
 	}
 	stmt := "SELECT " + strings.Join(names, ", ") + " FROM orders"
-	start = time.Now()
+	start = cputime.Now()
 	refs := refsInScope(significantTokens(stmt), len(stmt))
 	require.Len(t, refs, 1)
-	require.Less(t, time.Since(start), time.Second)
+	require.Less(t, cputime.Now()-start, time.Second)
 }
 
 func TestQuoteIdentifierIfNeeded(t *testing.T) {
