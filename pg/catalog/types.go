@@ -63,6 +63,10 @@ type ColumnDef struct {
 	likeExpr bool
 	// defaultText is RawDefault as the statement writes it.
 	defaultText string
+	// likeIdentitySequence is the identity sequence of the column LIKE ...
+	// INCLUDING IDENTITY copies the column's identity from, whose options
+	// the new sequence takes.
+	likeIdentitySequence *Sequence
 }
 
 // ConstraintType identifies the kind of table constraint.
