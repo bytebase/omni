@@ -1813,10 +1813,11 @@ func TestSimulationCausesOracle(t *testing.T) {
 
 		// #144: ALTER OPERATOR / ALTER EVENT TRIGGER OWNER TO move tracked
 		// ownership, so the old owner can be dropped and the new one cannot.
+		// An event trigger's owner must be a superuser.
 		c23 := NewWithVersion(PG17)
 		for _, stmt := range []string{
-			"CREATE ROLE alice",
-			"CREATE ROLE bob",
+			"CREATE ROLE alice SUPERUSER",
+			"CREATE ROLE bob SUPERUSER",
 			"CREATE FUNCTION own_cmp(int, int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT 1'",
 			"CREATE FUNCTION own_evt() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END'",
 			"SET ROLE alice",
