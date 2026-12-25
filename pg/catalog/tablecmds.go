@@ -344,6 +344,10 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	inhGenerated := make(map[string]byte)
 	inhGenerationExpr := make(map[string]string)
 	ownDefault := make(map[string]bool)
+	// The collation and storage the first parent gives each column, which
+	// every other parent's must equal.
+	inhCollation := make(map[string]uint32)
+	inhStorage := make(map[string]byte)
 	for _, cd := range colDefs {
 		if cd.RawDefault != nil || cd.Default != "" || cd.RawGenExpr != nil || cd.GenerationExpr != "" {
 			ownDefault[cd.Name] = true
@@ -449,8 +453,29 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 							"column %q has a type modifier conflict", pcol.Name,
 						))
 					}
-					// Collation must match.
-					// pg: src/backend/commands/tablecmds.c — MergeAttributes (collation check)
+					// Collation must match: every parent's the first's, and
+					// a declared column's, its COLLATE or its type's, the
+					// parents'.
+					// pg: src/backend/commands/tablecmds.c:3474 (REL_18_7) — MergeInheritedAttribute
+					// pg: src/backend/commands/tablecmds.c:3308 (REL_18_7) — MergeChildAttribute
+					if !isPartition && !c.installingSnapshot {
+						if existCD.InhCount > 0 {
+							if inhCollation[pcol.Name] != pcol.Collation {
+								return &Error{Code: CodeCollationMismatch, Message: fmt.Sprintf("inherited column %q has a collation conflict", pcol.Name)}
+							}
+						} else {
+							inhCollation[pcol.Name] = pcol.Collation
+						}
+						if existCD.IsLocal {
+							own, err := c.columnDefCollation(existCD, childOID)
+							if err != nil {
+								return err
+							}
+							if own != pcol.Collation {
+								return &Error{Code: CodeCollationMismatch, Message: fmt.Sprintf("column %q has a collation conflict", pcol.Name)}
+							}
+						}
+					}
 					if existCD.CollationName != "" && pcol.CollationName != "" {
 						childCollSchema := existCD.CollationSchema
 						if existCD.CollClause != nil {
@@ -460,14 +485,34 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						}
 						parentCollSchema := columnCollationSchema(c, pcol)
 						if existCD.CollationName != pcol.CollationName || childCollSchema != parentCollSchema {
-							return errDatatypeMismatch(fmt.Sprintf(
+							return &Error{Code: CodeCollationMismatch, Message: fmt.Sprintf(
 								"column %q has a collation conflict", pcol.Name,
-							))
+							)}
 						}
 					} else if existCD.CollationName == "" && pcol.CollationName != "" {
 						existCD.CollationSchema = columnCollationSchema(c, pcol)
 						existCD.CollationName = pcol.CollationName
 						existCD.UserCollationOID = pcol.UserCollationOID
+					}
+					// Every parent's storage is the first's, and the storage
+					// LIKE ... INCLUDING STORAGE gives a declared column the
+					// parents'; the column takes the parents'. The merged
+					// column is the inherited definition, so a STORAGE the
+					// declared column writes (from 16) is dropped.
+					// pg: src/backend/commands/tablecmds.c:3486 (REL_18_7) — MergeInheritedAttribute
+					// pg: src/backend/commands/tablecmds.c:3322 (REL_18_7) — MergeChildAttribute
+					if !isPartition && !c.installingSnapshot {
+						if existCD.InhCount > 0 {
+							if inhStorage[pcol.Name] != pcol.Storage {
+								return errDatatypeMismatch(fmt.Sprintf("inherited column %q has a storage parameter conflict", pcol.Name))
+							}
+						} else {
+							inhStorage[pcol.Name] = pcol.Storage
+							if existCD.storage != 0 && existCD.storage != pcol.Storage {
+								return errDatatypeMismatch(fmt.Sprintf("column %q has a storage parameter conflict", pcol.Name))
+							}
+						}
+						existCD.storage, existCD.StorageName = pcol.Storage, ""
 					}
 					// A compression method the column is given, by a parent or
 					// as declared, is the one every other must give.
@@ -545,7 +590,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 						UserCollationOID: pcol.UserCollationOID,
 						// pg: src/backend/commands/tablecmds.c:2807 (REL_18_7) — MergeAttributes
 						Compression: columnExplicitCompression(pcol),
+						// The parent's storage too.
+						// pg: src/backend/commands/tablecmds.c — MergeAttributes (def->storage = attribute->attstorage)
+						storage: pcol.Storage,
 					}
+					inhCollation[pcol.Name] = pcol.Collation
+					inhStorage[pcol.Name] = pcol.Storage
 					// Partitions inherit identity from 17; regular inheritance
 					// does not.
 					// pg: src/backend/commands/tablecmds.c:2727 (REL_17_12) — MergeAttributes
@@ -776,6 +826,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		stor, err := c.resolveColumnStorage(typ, cd.StorageName)
 		if err != nil {
 			return err
+		}
+		// A parent's or LIKE's storage, unless the column writes its own.
+		// pg: src/backend/commands/tablecmds.c — BuildDescForRelation (storage, storage_name)
+		if cd.StorageName == "" && cd.storage != 0 {
+			stor = cd.storage
 		}
 		comp, err := c.resolveColumnCompression(typ, cd.Compression)
 		if err != nil {
@@ -1701,6 +1756,21 @@ func dropKindRefusal(name string, relkind byte, removeType nodes.ObjectType) err
 	return errWrongObjectType(name, want)
 }
 
+// columnDefCollation is the collation a column definition gives its column:
+// its COLLATE clause's, else the one it carries (a LIKE column's), else its
+// type's.
+//
+// pg: src/backend/parser/parse_type.c — GetColumnDefCollation
+func (c *Catalog) columnDefCollation(cd *ColumnDef, typeOID uint32) (uint32, error) {
+	if cd.CollClause != nil {
+		_, oid, err := c.resolveColumnCollation(cd.CollClause.Collname, typeOID)
+		if err != nil || oid != 0 {
+			return oid, err
+		}
+	}
+	return c.effectiveColumnCollation(typeOID, cd.CollationName, cd.UserCollationOID), nil
+}
+
 // RemoveRelations handles DROP TABLE/VIEW/MATERIALIZED VIEW for one or more objects.
 //
 // pg: src/backend/commands/tablecmds.c — RemoveRelations
@@ -2278,6 +2348,11 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		// Copy identity if INCLUDING IDENTITY or INCLUDING ALL.
 		if opts&tableLikeIdentity != 0 && col.Identity != 0 {
 			cd.Identity = col.Identity
+		}
+
+		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (CREATE_TABLE_LIKE_STORAGE)
+		if opts&tableLikeStorage != 0 {
+			cd.storage = col.Storage
 		}
 
 		colDefs = append(colDefs, cd)

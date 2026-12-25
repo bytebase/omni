@@ -46,14 +46,18 @@ type ColumnDef struct {
 	UserCollationOID uint32               // inherited/resolved user collation OID, or 0
 	CollClause       *nodes.CollateClause // raw COLLATE clause for resolution check
 	StorageName      string               // explicit STORAGE directive; empty = default
-	Compression      string               // explicit COMPRESSION directive; empty = default
-	ForeignOptions   []string             // per-column FDW options
-	IsFromType       bool                 // true if column came from OF TYPE (typed table)
-	NotNullConName   string               // explicit CONSTRAINT name NOT NULL (PG 18+)
-	NotNullNoInherit bool                 // NOT NULL ... NO INHERIT (PG 18+)
-	InheritedNNName  string               // parent's NOT NULL constraint name when inherited (PG 18+)
-	NotNullLocal     bool                 // locally declared NOT NULL (vs purely inherited)
-	NotNullInhCount  int16                // count of direct parents enforcing NOT NULL
+	// storage is the storage a parent or LIKE ... INCLUDING STORAGE gives
+	// the column (ColumnDef.storage), 0 for none; an explicit STORAGE
+	// (StorageName, ColumnDef.storage_name) overrides it.
+	storage          byte
+	Compression      string   // explicit COMPRESSION directive; empty = default
+	ForeignOptions   []string // per-column FDW options
+	IsFromType       bool     // true if column came from OF TYPE (typed table)
+	NotNullConName   string   // explicit CONSTRAINT name NOT NULL (PG 18+)
+	NotNullNoInherit bool     // NOT NULL ... NO INHERIT (PG 18+)
+	InheritedNNName  string   // parent's NOT NULL constraint name when inherited (PG 18+)
+	NotNullLocal     bool     // locally declared NOT NULL (vs purely inherited)
+	NotNullInhCount  int16    // count of direct parents enforcing NOT NULL
 	// likeExpr marks a default or generation expression LIKE copied, which
 	// PostgreSQL stores once the table exists.
 	likeExpr bool
