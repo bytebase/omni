@@ -1,0 +1,18 @@
+# The objects the kind mutation swaps a marker's table for. columns: object, label, releases
+dbo.v	view	
+dbo.vix	indexed-view	
+dbo.sy	synonym	
+dbo.p	procedure	
+dbo.ft	function	
+dbo.tt	table-type	
+s2.plain	other-schema	
+dbo.empty	empty	
+dbo.clus	clustered	
+dbo.par	fk-parent	
+dbo.child	fk-child	
+dbo.sb	schema-bound	
+dbo.tmp	temporal	
+dbo.tmp_h	history	
+dbo.pt	partitioned	
+dbo.cci	columnstore	
+dbo.cset	column-set	

@@ -1,0 +1,32 @@
+# id, operation, intent, releases, setup, statement
+check.con	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE {dbo.cons} NOCHECK CONSTRAINT {dbo.cons.ck_b}
+check.con.foreign-key	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons NOCHECK CONSTRAINT fk_pid
+check.con.all	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons NOCHECK CONSTRAINT ALL
+check.con.all.none	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.plain NOCHECK CONSTRAINT ALL
+check.con.several	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b, fk_pid
+check.con.enable	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons CHECK CONSTRAINT fk_off
+check.con.enable.with-check	ALTER TABLE CHECK CONSTRAINT	error 547			ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT fk_off
+check.con.enable.with-check.trusted	ALTER TABLE CHECK CONSTRAINT	success		ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b	ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT ck_b
+check.con.enable.untrusted	ALTER TABLE CHECK CONSTRAINT	error 547			ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT ck_untrusted
+check.con.enable.all	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons CHECK CONSTRAINT ALL
+check.con.enable.all.with-check	ALTER TABLE CHECK CONSTRAINT	error 547			ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT ALL
+check.con.enable.with-nocheck	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons WITH NOCHECK CHECK CONSTRAINT fk_off
+check.con.disable.with-check	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons WITH CHECK NOCHECK CONSTRAINT ck_b
+check.con.enable.already	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons CHECK CONSTRAINT ck_b
+check.con.disable.already	ALTER TABLE CHECK CONSTRAINT	success			ALTER TABLE dbo.cons NOCHECK CONSTRAINT fk_off
+check.con.primary-key	ALTER TABLE CHECK CONSTRAINT	error 11415			ALTER TABLE dbo.cons NOCHECK CONSTRAINT pk_cons
+check.con.unique	ALTER TABLE CHECK CONSTRAINT	error 11415			ALTER TABLE dbo.cons NOCHECK CONSTRAINT uq_u
+check.con.default	ALTER TABLE CHECK CONSTRAINT	error 11415			ALTER TABLE dbo.cons NOCHECK CONSTRAINT df_a
+check.con.missing	ALTER TABLE CHECK CONSTRAINT	error 4917			ALTER TABLE dbo.cons NOCHECK CONSTRAINT nope
+check.con.other-table	ALTER TABLE CHECK CONSTRAINT	error 3733			ALTER TABLE dbo.plain NOCHECK CONSTRAINT ck_b
+check.con.several.one-missing	ALTER TABLE CHECK CONSTRAINT	error 4917			ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b, nope
+check.con.case	ALTER TABLE CHECK CONSTRAINT	@ci success | error 4917			ALTER TABLE dbo.cons NOCHECK CONSTRAINT CK_B
+check.con.table.missing	ALTER TABLE CHECK CONSTRAINT	error 4902			ALTER TABLE dbo.t_missing NOCHECK CONSTRAINT ALL
+check.con.view	ALTER TABLE CHECK CONSTRAINT	error 4909			ALTER TABLE dbo.v NOCHECK CONSTRAINT ALL
+check.con.not-for-replication	ALTER TABLE CHECK CONSTRAINT	success		ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK NOT FOR REPLICATION (a > 0)	ALTER TABLE dbo.plain WITH CHECK CHECK CONSTRAINT ck_z
+# Each aimed at a code no case of its operation had reached.
+check.con.table.server	ALTER TABLE CHECK CONSTRAINT	error 117			ALTER TABLE srv.ddl_self.dbo.cons NOCHECK CONSTRAINT ck_b
+check.con.settings.computed	ALTER TABLE CHECK CONSTRAINT	success		ALTER TABLE dbo.comp WITH NOCHECK ADD CONSTRAINT ck_z CHECK (p > 0); SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp WITH CHECK CHECK CONSTRAINT ck_z
+check.con.enable.key-disabled	ALTER TABLE CHECK CONSTRAINT	error 1989		ALTER INDEX pk_par ON dbo.par DISABLE	ALTER TABLE dbo.cons CHECK CONSTRAINT fk_pid
+# Written to reach a pair that no case above reaches (aims.tsv).
+check.con.table.database.missing	ALTER TABLE CHECK CONSTRAINT	error 2702			ALTER TABLE nodb.dbo.cons NOCHECK CONSTRAINT ck_b

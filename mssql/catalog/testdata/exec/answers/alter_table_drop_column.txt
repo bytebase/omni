@@ -1,0 +1,836 @@
+# alter_table_drop_column: what each target did with each case. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== drop.col
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.plain.a
+
+== drop.col.bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.bound DROP COLUMN a
+result: ERROR 5074
+message: The object 'dflt' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.case
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.plain DROP COLUMN A
+result: ok
+changes: 1 rows
+- columns  dbo.plain.a
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN A
+result: ERROR 4924
+message: ALTER TABLE DROP COLUMN failed because column 'A' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset DROP COLUMN cs
+result: ok
+changes: 1 rows
+- columns  dbo.cset.cs
+
+== drop.col.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cci DROP COLUMN a
+result: ok
+changes: 2 rows
+- columns  dbo.cci.a
+- index_columns  dbo.cci.cx_cci.a
+
+== drop.col.columnstore.nonclustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ncci DROP COLUMN a
+result: ERROR 5074
+message: The index 'ix_ncci' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.columnstore.outside
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ncci DROP COLUMN z
+result: ok
+changes: 1 rows
+- columns  dbo.ncci.z
+
+== drop.col.commented
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP COLUMN u
+result: ERROR 5074
+message: The object 'uq_u' is dependent on column 'u'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN u failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.commented.alone
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: EXEC sp_addextendedproperty 'MS_Description', 'c', 'SCHEMA', 'dbo', 'TABLE', 'plain', 'COLUMN', 'a'
+   ALTER TABLE dbo.plain DROP COLUMN a
+result: ok
+changes: 2 rows
+- columns  dbo.plain.a
+- extended_properties  dbo.plain.a.MS_Description
+
+== drop.col.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp DROP COLUMN c
+result: ok
+changes: 3 rows
+- columns  dbo.comp.c
+- computed_columns  dbo.comp.c
+- sql_expression_dependencies  dbo.comp.c on dbo.comp.a
+
+== drop.col.computed.and-source
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp DROP COLUMN q, k
+result: ok
+changes: 5 rows
+- columns  dbo.comp.k
+- columns  dbo.comp.q
+- computed_columns  dbo.comp.q
+- sql_expression_dependencies  dbo.comp.q on dbo.comp.k
+- sql_expression_dependencies  dbo.comp.q on dbo.fs
+
+== drop.col.computed.persisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp DROP COLUMN p
+result: ok
+changes: 3 rows
+- columns  dbo.comp.p
+- computed_columns  dbo.comp.p
+- sql_expression_dependencies  dbo.comp.p on dbo.comp.a
+
+== drop.col.identity
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt DROP COLUMN id
+result: ok
+changes: 2 rows
+- columns  dbo.idt.id
+- identity_columns  dbo.idt.id
+
+== drop.col.last
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (a INT)
+   ALTER TABLE dbo.one DROP COLUMN a
+result: ERROR 4923
+message: ALTER TABLE DROP COLUMN failed because 'a' is the only data column in table 'one'. A table must have at least one data column.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.last.all
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (a INT, b INT)
+   ALTER TABLE dbo.one DROP COLUMN a, b
+result: ERROR 4923
+message: ALTER TABLE DROP COLUMN failed because 'b' is the only data column in table 'one'. A table must have at least one data column.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.last.but-computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (a INT, b AS 1)
+   ALTER TABLE dbo.one DROP COLUMN a
+result: ERROR 4923
+message: ALTER TABLE DROP COLUMN failed because 'a' is the only data column in table 'one'. A table must have at least one data column.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.masked
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.mask DROP COLUMN a
+result: ok
+changes: 2 rows
+- columns  dbo.mask.a
+- masked_columns  dbo.mask.a
+
+== drop.col.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN nope
+result: ERROR 4924
+message: ALTER TABLE DROP COLUMN failed because column 'nope' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.missing.table.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing DROP COLUMN IF EXISTS a
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.col.name.quoted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ADD [z z] INT
+   ALTER TABLE dbo.plain DROP COLUMN [z z]
+result: ok
+changes: 1 rows
+- columns  dbo.plain.z z
+
+== drop.col.no-column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN
+result: ERROR 102
+message: Incorrect syntax near 'COLUMN'.
+level: 15
+state: 1
+changes: none
+
+== drop.col.partitioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.pt DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.pt.a
+
+== drop.col.period.unversioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)
+   ALTER TABLE dbo.tmp DROP COLUMN vf
+result: ERROR 13588
+message: Column 'vf' in table 'ddl_self.dbo.tmp' cannot be dropped because it is a part of period definition.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.qualified
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN plain.a
+result: ERROR 102
+message: Incorrect syntax near '.'.
+level: 15
+state: 1
+changes: none
+
+== drop.col.rule
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.bound DROP COLUMN b
+result: ok
+changes: 1 rows
+- columns  dbo.bound.b
+
+== drop.col.settings.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: SET QUOTED_IDENTIFIER OFF
+   ALTER TABLE dbo.comp DROP COLUMN z
+result: ok
+changes: 1 rows
+- columns  dbo.comp.z
+
+== drop.col.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN a, b
+result: ok
+changes: 2 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+
+== drop.col.several.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN IF EXISTS nope, a, nope2
+result: ERROR 4924
+message: ALTER TABLE DROP COLUMN failed because column 'nope2' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.several.keyword
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN a, COLUMN b
+result: ok
+changes: 2 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+
+== drop.col.several.one-missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN a, nope
+result: ERROR 4924
+message: ALTER TABLE DROP COLUMN failed because column 'nope' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.sparse
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.spar DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.spar.a
+
+== drop.col.table.database.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE nodb.dbo.plain DROP COLUMN a
+result: ERROR 2702
+message: Database 'nodb' does not exist.
+level: 16
+state: 2
+changes: none
+
+== drop.col.table.server
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE srv.ddl_self.dbo.plain DROP COLUMN a
+result: ERROR 117
+message: The object name 'srv.ddl_self.dbo.plain' contains more than the maximum number of prefixes. The maximum is 2.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'a'.
+  level: 15
+  state: 1
+changes: none
+
+== drop.col.temporal
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp DROP COLUMN a
+result: ok
+changes: 2 rows
+- columns  dbo.tmp.a
+- columns  dbo.tmp_h.a
+
+== drop.col.temporal.history
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp_h DROP COLUMN a
+result: ERROR 13551
+message: Drop column operation failed on table 'ddl_self.dbo.tmp_h' because it is not a supported operation on system-versioned temporal tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col.temporal.period
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp DROP COLUMN vf
+result: ERROR 5074
+message: The index 'ix_tmp_h' is dependent on column 'vf'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN vf failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN a, a
+result: ERROR 8168
+message: Cannot create, drop, enable, or disable more than one constraint, column, index, or trigger named 'a' in this context. Duplicate names are not allowed.
+level: 16
+state: 0
+changes: none
+
+== drop.col.used.check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP COLUMN b
+result: ERROR 5074
+message: The object 'ck_b' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp DROP COLUMN a
+result: ERROR 5074
+message: The column 'c' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The column 'p' is dependent on column 'a'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.computed.function
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp DROP COLUMN k
+result: ERROR 5074
+message: The column 'q' is dependent on column 'k'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN k failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP COLUMN a
+result: ERROR 5074
+message: The object 'df_a' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.default.unnamed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP COLUMN n
+result: ERROR 5074
+message: The object 'DF__cons__n__<generated>' is dependent on column 'n'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN n failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.foreign-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP COLUMN pid
+result: ERROR 5074
+message: The object 'fk_child' is dependent on column 'pid'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN pid failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix DROP COLUMN k
+result: ERROR 5074
+message: The index 'ix_k' is dependent on column 'k'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN k failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.index.disabled
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix DROP COLUMN h
+result: ERROR 5074
+message: The index 'ix_off' is dependent on column 'h'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN h failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.index.filter
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix DROP COLUMN g
+result: ERROR 5074
+message: The index 'ix_f' is dependent on column 'g'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN g failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.index.included
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix DROP COLUMN a
+result: ERROR 5074
+message: The index 'ix_k' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.json-index
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.js DROP COLUMN j
+result: ERROR 5074
+message: The index 'ji_j' is dependent on column 'j'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN j failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.partition
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.pt DROP COLUMN id
+result: ERROR 5074
+message: The object 'pt' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.primary-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs
+   ALTER TABLE dbo.par DROP COLUMN id
+result: ERROR 5074
+message: The object 'pk_par' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The object 'fk_off' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_pid' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_child' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.par DROP COLUMN id
+result: ERROR 5074
+message: The object 'pk_par' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The object 'fk_pid' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_child' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_off' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE INDEX i2 ON dbo.cons(a)
+   ALTER TABLE dbo.cons DROP COLUMN a
+result: ERROR 5074
+message: The object 'df_a' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The index 'i2' is dependent on column 'a'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.spatial-index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.geo DROP COLUMN g
+result: ERROR 5074
+message: The index 'si_g' is dependent on column 'g'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN g failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.statistics
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix DROP COLUMN b
+result: ERROR 5074
+message: The statistics 'st_b' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.trigger
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TRIGGER dbo.tr2 ON dbo.trig AFTER UPDATE AS IF UPDATE(a) SET NOCOUNT ON
+   ALTER TABLE dbo.trig DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.trig.a
+
+== drop.col.used.unique
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par DROP COLUMN code
+result: ERROR 5074
+message: The object 'uq_par' is dependent on column 'code'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN code failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.sb DROP COLUMN b
+result: ok
+changes: 1 rows
+- columns  dbo.sb.b
+
+== drop.col.used.view-bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.sb DROP COLUMN a
+result: ERROR 5074
+message: The object 'vsb' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.used.xml-index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.xmlt DROP COLUMN x
+result: ERROR 5074
+message: The index 'xi_x' is dependent on column 'x'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN x failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col.with-constraint
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT df_a, COLUMN a
+result: ok
+changes: 3 rows
+- columns  dbo.cons.a
+- default_constraints  dbo.df_a
+- objects  dbo.df_a
+
+== drop.col.with-constraint.after
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP COLUMN a, CONSTRAINT df_a
+result: ERROR 5074
+message: The object 'df_a' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE DROP COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== drop.col/case-schema:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE DBO.plain DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.plain.a
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE DBO.plain DROP COLUMN a
+result: ERROR 4902
+message: Cannot find the object "DBO.plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.col/case:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.PLAIN DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.plain.a
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.PLAIN DROP COLUMN a
+result: ERROR 4902
+message: Cannot find the object "dbo.PLAIN" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.col/clauses-on
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN IF EXISTS a
+result: ok
+changes: 1 rows
+- columns  dbo.plain.a
+
+== drop.col/kind:dbo.plain=clustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.clus DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.clus.a
+
+== drop.col/kind:dbo.plain=column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.cset.a
+
+== drop.col/kind:dbo.plain=empty
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.empty.a
+
+== drop.col/kind:dbo.plain=fk-child
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.child.a
+
+== drop.col/kind:dbo.plain=fk-parent
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  dbo.par.a
+
+== drop.col/kind:dbo.plain=indexed-view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.vix DROP COLUMN a
+result: ERROR 4909
+message: Cannot alter 'dbo.vix' because it is not a table.
+level: 16
+state: 1
+changes: none
+
+== drop.col/kind:dbo.plain=other-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s2.plain DROP COLUMN a
+result: ok
+changes: 1 rows
+- columns  s2.plain.a
+
+== drop.col/kind:dbo.plain=view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.v DROP COLUMN a
+result: ERROR 4909
+message: Cannot alter 'dbo.v' because it is not a table.
+level: 16
+state: 1
+changes: none
+
+== drop.col/missing-schema:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s_missing.plain DROP COLUMN a
+result: ERROR 4902
+message: Cannot find the object "s_missing.plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.col/missing:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing DROP COLUMN a
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.col/missing:dbo.plain.a
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN zz_missing
+result: ERROR 4924
+message: ALTER TABLE DROP COLUMN failed because column 'zz_missing' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.col/missing:dbo.plain.a+if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP COLUMN IF EXISTS zz_missing
+result: ok
+changes: none

@@ -21,6 +21,8 @@ public static class Program
 {
     public static int Main()
     {
+        if (Environment.GetEnvironmentVariable("MSSQL_HARNESS_FORMS") == "1")
+            return RunForms();
         var lineMode = Environment.GetEnvironmentVariable("MSSQL_HARNESS_LINE") == "1";
         return lineMode ? RunLineMode() : RunSingle();
     }
@@ -50,6 +52,60 @@ public static class Program
             {
                 Console.WriteLine("{\"error\":\"bad base64\"}");
             }
+            Console.Out.Flush();
+        }
+        return 0;
+    }
+
+    // RunForms answers one request a line, each with one line of JSON:
+    //
+    //   roots <class>...                     the statements that are read
+    //   stops <class>...                     the classes that are values
+    //   all                                  every form of the roots' trees
+    //   forms <parser> <on|off> <base64>     the forms of a batch's statements,
+    //                                        read by TSql<parser>Parser with
+    //                                        QUOTED_IDENTIFIER on or off
+    private static int RunForms()
+    {
+        var roots = new HashSet<Type>();
+        var stops = new HashSet<Type>();
+        string? line;
+        while ((line = Console.In.ReadLine()) != null)
+        {
+            var f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var output = new Dictionary<string, object?>();
+            try
+            {
+                switch (f[0])
+                {
+                    case "roots":
+                        roots = f.Skip(1).Select(Forms.Class).ToHashSet();
+                        output["forms"] = new List<string>();
+                        break;
+                    case "stops":
+                        stops = f.Skip(1).Select(Forms.Class).ToHashSet();
+                        output["forms"] = new List<string>();
+                        break;
+                    case "all":
+                        output["forms"] = Forms.All(roots, stops);
+                        break;
+                    case "forms":
+                        var sql = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(f[3]));
+                        var tree = Forms.Parser(f[1], f[2] == "on").Parse(new StringReader(sql), out var errors);
+                        if (errors.Count > 0)
+                            output["errors"] = errors.Select(e => $"{e.Number} {e.Message}").ToList();
+                        output["forms"] = errors.Count > 0 ? new List<string>() : Forms.Of(tree, roots, stops);
+                        break;
+                    default:
+                        output["error"] = $"no request {f[0]}";
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                output["error"] = e.Message;
+            }
+            Console.WriteLine(JsonSerializer.Serialize(output));
             Console.Out.Flush();
         }
         return 0;

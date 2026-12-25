@@ -1,0 +1,71 @@
+# alter_table_check_constraint: what each setup changed from the baseline before its cases ran, on each target. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER INDEX pk_par ON dbo.par DISABLE
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 5 rows
+~ foreign_keys  dbo.fk_child
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ foreign_keys  dbo.fk_pid
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ indexes  dbo.par.pk_par
+      is_disabled: false → true
+~ indexes  dbo.par.uq_par
+      is_disabled: false → true
+- partitions  dbo.par.uq_par.1
+
+== setup
+   setup: ALTER TABLE dbo.comp WITH NOCHECK ADD CONSTRAINT ck_z CHECK (p > 0); SET QUOTED_IDENTIFIER OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ check_constraints  dbo.ck_z
+      definition = ([p]>(0))
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = true
+      is_system_named = false
+      parent_column = p
+      uses_database_collation = true
++ objects  dbo.ck_z
+      parent_object = dbo.comp
+      principal = ∅
+      type_desc = CHECK_CONSTRAINT
++ sql_expression_dependencies  dbo.ck_z on dbo.comp.p
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.comp
+      referenced_class_desc = OBJECT_OR_COLUMN
+
+== setup
+   setup: ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+
+== setup
+   setup: ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK NOT FOR REPLICATION (a > 0)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ check_constraints  dbo.ck_z
+      definition = ([a]>(0))
+      is_disabled = false
+      is_not_for_replication = true
+      is_not_trusted = true
+      is_system_named = false
+      parent_column = a
+      uses_database_collation = true
++ objects  dbo.ck_z
+      parent_object = dbo.plain
+      principal = ∅
+      type_desc = CHECK_CONSTRAINT
++ sql_expression_dependencies  dbo.ck_z on dbo.plain.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.plain
+      referenced_class_desc = OBJECT_OR_COLUMN

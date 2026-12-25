@@ -1,0 +1,354 @@
+# id, operation, intent, releases, setup, statement
+# Types.
+add.col	ALTER TABLE ADD COLUMN	success			ALTER TABLE {dbo.plain} ADD {new.column:z} INT
+add.col.types	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD c1 BIT, c2 TINYINT, c3 SMALLINT, c4 BIGINT, c5 DECIMAL(10,2), c6 NUMERIC, c7 MONEY, c8 SMALLMONEY, c9 REAL, c10 FLOAT, c11 DATE, c12 TIME, c13 DATETIME, c14 DATETIME2, c15 SMALLDATETIME, c16 DATETIMEOFFSET, c17 CHAR(10), c18 VARCHAR(MAX), c19 NCHAR(10), c20 NVARCHAR(10), c21 BINARY(10), c22 VARBINARY(MAX), c23 UNIQUEIDENTIFIER, c24 XML, c25 SQL_VARIANT, c26 HIERARCHYID, c27 GEOMETRY, c28 GEOGRAPHY, c29 TEXT, c30 NTEXT, c31 IMAGE, c32 SYSNAME
+add.col.types.synonyms	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD c1 DEC(10,2), c2 INTEGER, c3 DOUBLE PRECISION, c4 CHARACTER(5), c5 CHAR VARYING(5), c6 CHARACTER VARYING(5), c7 NATIONAL CHAR(5), c8 NATIONAL CHARACTER VARYING(5), c9 NATIONAL TEXT, c10 BINARY VARYING(5), c11 FLOAT(24), c12 FLOAT(25)
+add.col.type.default-length	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z VARCHAR, y NCHAR, x BINARY, w DECIMAL, v TIME, u DATETIME2
+add.col.type.rowversion	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z ROWVERSION
+add.col.type.timestamp.unnamed	ALTER TABLE ADD COLUMN	@cs error 2715 | success			ALTER TABLE dbo.plain ADD TIMESTAMP
+add.col.type.rowversion.second	ALTER TABLE ADD COLUMN	error 2738			ALTER TABLE dbo.types ADD z ROWVERSION
+add.col.type.quoted	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z [int], y "varchar"(10), x [sys].[int]
+add.col.type.unknown	ALTER TABLE ADD COLUMN	error 2715			ALTER TABLE dbo.plain ADD z nosuchtype
+add.col.type.unknown.schema	ALTER TABLE ADD COLUMN	error 2715			ALTER TABLE dbo.plain ADD z s_missing.ty
+add.col.type.alias	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z dbo.ty, y tyn, x dbo.tyn NOT NULL
+add.col.type.alias.notnull.rows	ALTER TABLE ADD COLUMN	error 4901			ALTER TABLE dbo.plain ADD z dbo.ty
+add.col.type.alias.null	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z dbo.ty NULL
+add.col.type.alias.length	ALTER TABLE ADD COLUMN	error 2716			ALTER TABLE dbo.plain ADD z dbo.ty(10) NULL
+add.col.type.table-type	ALTER TABLE ADD COLUMN	error 350			ALTER TABLE dbo.plain ADD z dbo.tt
+add.col.type.other-database	ALTER TABLE ADD COLUMN	error 117			ALTER TABLE dbo.plain ADD z other.dbo.oty
+add.col.type.cursor	ALTER TABLE ADD COLUMN	error 156			ALTER TABLE dbo.plain ADD z CURSOR
+add.col.type.length.int	ALTER TABLE ADD COLUMN	error 2716			ALTER TABLE dbo.plain ADD z INT(5)
+add.col.type.length.zero	ALTER TABLE ADD COLUMN	error 1001			ALTER TABLE dbo.plain ADD z VARCHAR(0)
+add.col.type.length.varchar	ALTER TABLE ADD COLUMN	error 131			ALTER TABLE dbo.plain ADD z VARCHAR(8001)
+add.col.type.length.nvarchar	ALTER TABLE ADD COLUMN	error 2717			ALTER TABLE dbo.plain ADD z NVARCHAR(4001)
+add.col.type.length.char-max	ALTER TABLE ADD COLUMN	error 156			ALTER TABLE dbo.plain ADD z CHAR(MAX)
+add.col.type.precision.decimal	ALTER TABLE ADD COLUMN	error 2750			ALTER TABLE dbo.plain ADD z DECIMAL(39)
+add.col.type.precision.zero	ALTER TABLE ADD COLUMN	error 1001			ALTER TABLE dbo.plain ADD z DECIMAL(0)
+add.col.type.scale	ALTER TABLE ADD COLUMN	error 183			ALTER TABLE dbo.plain ADD z DECIMAL(5,9)
+add.col.type.precision.float	ALTER TABLE ADD COLUMN	error 2750			ALTER TABLE dbo.plain ADD z FLOAT(54)
+add.col.type.precision.time	ALTER TABLE ADD COLUMN	error 1002			ALTER TABLE dbo.plain ADD z TIME(8)
+add.col.type.precision.money	ALTER TABLE ADD COLUMN	error 2716			ALTER TABLE dbo.plain ADD z MONEY(10)
+add.col.type.xml	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z XML(dbo.xs), y XML(DOCUMENT dbo.xs), x XML(CONTENT dbo.xs)
+add.col.type.xml.collection.missing	ALTER TABLE ADD COLUMN	error 6314			ALTER TABLE dbo.plain ADD z XML(dbo.xs_missing)
+add.col.type.json	ALTER TABLE ADD COLUMN	2025+ success | error 2715			ALTER TABLE dbo.plain ADD z JSON
+add.col.type.vector	ALTER TABLE ADD COLUMN	2025+ success | error 2715			ALTER TABLE dbo.plain ADD z VECTOR(3)
+add.col.type.vector.dimensions	ALTER TABLE ADD COLUMN	error 2717	2025+		ALTER TABLE dbo.plain ADD z VECTOR(1999)
+add.col.type.vector.none	ALTER TABLE ADD COLUMN	error 2715	2025+		ALTER TABLE dbo.plain ADD z VECTOR
+add.col.type.vector.default	ALTER TABLE ADD COLUMN	error 1752	2025+		ALTER TABLE dbo.plain ADD z VECTOR(3) DEFAULT '[1,2,3]'
+add.col.type.vector.float16	ALTER TABLE ADD COLUMN	error 195	2025+		ALTER TABLE dbo.plain ADD z VECTOR(3, FLOAT16)
+# Nullability.
+add.col.null	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT NULL
+add.col.notnull.rows	ALTER TABLE ADD COLUMN	error 4901			ALTER TABLE dbo.plain ADD z INT NOT NULL
+add.col.notnull.empty	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT NOT NULL
+add.col.notnull.default	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT 0
+add.col.notnull.default-null	ALTER TABLE ADD COLUMN	error 515			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT NULL
+add.col.null-and-notnull	ALTER TABLE ADD COLUMN	error 8150			ALTER TABLE dbo.plain ADD z INT NULL NOT NULL
+add.col.ansi-null-default-off	ALTER TABLE ADD COLUMN	success		SET ANSI_NULL_DFLT_OFF ON	ALTER TABLE dbo.empty ADD z INT
+# Defaults.
+add.col.default	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT DEFAULT 0
+add.col.default.named	ALTER TABLE ADD COLUMN	success			ALTER TABLE {dbo.plain} ADD {new.column:z} INT CONSTRAINT {new.constraint:df_z} DEFAULT 0
+add.col.default.with-values	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT NULL DEFAULT 0 WITH VALUES
+add.col.default.getdate	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z DATETIME2 NOT NULL DEFAULT GETDATE()
+add.col.default.newid	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID()
+add.col.default.newsequentialid	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z UNIQUEIDENTIFIER NOT NULL DEFAULT NEWSEQUENTIALID()
+add.col.default.newsequentialid.type	ALTER TABLE ADD COLUMN	error 206			ALTER TABLE dbo.plain ADD z INT DEFAULT NEWSEQUENTIALID()
+add.col.default.newsequentialid.expression	ALTER TABLE ADD COLUMN	error 302			ALTER TABLE dbo.plain ADD z VARCHAR(50) DEFAULT CONVERT(VARCHAR(50), NEWSEQUENTIALID())
+add.col.default.sequence	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT DEFAULT (NEXT VALUE FOR dbo.sq)
+add.col.default.sequence.with-values	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT (NEXT VALUE FOR dbo.sq)
+add.col.default.sequence.missing	ALTER TABLE ADD COLUMN	error 208			ALTER TABLE dbo.plain ADD z INT DEFAULT (NEXT VALUE FOR dbo.sq_missing)
+add.col.default.sequence.over	ALTER TABLE ADD COLUMN	error 128			ALTER TABLE dbo.plain ADD z INT DEFAULT (NEXT VALUE FOR dbo.sq OVER (ORDER BY id))
+add.col.default.function	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT DEFAULT dbo.fs(1)
+add.col.default.function.unknown	ALTER TABLE ADD COLUMN	error 195			ALTER TABLE dbo.plain ADD z INT DEFAULT nosuch()
+add.col.default.function.missing	ALTER TABLE ADD COLUMN	error 342			ALTER TABLE dbo.plain ADD z INT DEFAULT dbo.f_missing(1)
+add.col.default.convert.none	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT DEFAULT 'x'
+add.col.default.convert.fails	ALTER TABLE ADD COLUMN	error 245			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT 'x'
+add.col.default.type-clash	ALTER TABLE ADD COLUMN	error 206			ALTER TABLE dbo.plain ADD z XML DEFAULT 1
+add.col.default.truncated	ALTER TABLE ADD COLUMN	error 2628			ALTER TABLE dbo.plain ADD z VARCHAR(2) NOT NULL DEFAULT 'abc'
+add.col.default.overflow	ALTER TABLE ADD COLUMN	error 220			ALTER TABLE dbo.plain ADD z TINYINT NOT NULL DEFAULT 300
+add.col.default.column	ALTER TABLE ADD COLUMN	error 128			ALTER TABLE dbo.plain ADD z INT DEFAULT a
+add.col.default.subquery	ALTER TABLE ADD COLUMN	error 1046			ALTER TABLE dbo.plain ADD z INT DEFAULT (SELECT 1)
+add.col.default.aggregate	ALTER TABLE ADD COLUMN	error 147			ALTER TABLE dbo.plain ADD z INT DEFAULT MAX(1)
+add.col.default.variable	ALTER TABLE ADD COLUMN	error 137			ALTER TABLE dbo.plain ADD z INT DEFAULT @v
+add.col.default.twice	ALTER TABLE ADD COLUMN	error 8148			ALTER TABLE dbo.plain ADD z INT DEFAULT 1 DEFAULT 2
+add.col.default.rowversion	ALTER TABLE ADD COLUMN	error 1755			ALTER TABLE dbo.plain ADD z ROWVERSION DEFAULT 1
+add.col.default.bound	ALTER TABLE ADD COLUMN	success		EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	ALTER TABLE dbo.plain ADD z dbo.tyn
+# Identity.
+add.col.identity	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT IDENTITY
+add.col.identity.seed	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z BIGINT IDENTITY(100,-5) NOT NULL
+add.col.identity.decimal	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z DECIMAL(10,0) IDENTITY(1,1)
+add.col.identity.not-for-replication	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) NOT FOR REPLICATION
+add.col.identity.second	ALTER TABLE ADD COLUMN	error 2744			ALTER TABLE dbo.idt ADD z INT IDENTITY(1,1)
+add.col.identity.type	ALTER TABLE ADD COLUMN	error 2749			ALTER TABLE dbo.plain ADD z VARCHAR(10) IDENTITY(1,1)
+add.col.identity.scale	ALTER TABLE ADD COLUMN	error 2749			ALTER TABLE dbo.plain ADD z DECIMAL(10,2) IDENTITY(1,1)
+add.col.identity.null	ALTER TABLE ADD COLUMN	error 8147			ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) NULL
+add.col.identity.default	ALTER TABLE ADD COLUMN	error 1754			ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) DEFAULT 1
+add.col.identity.increment-zero	ALTER TABLE ADD COLUMN	error 2753			ALTER TABLE dbo.plain ADD z INT IDENTITY(1,0)
+add.col.identity.seed-overflow	ALTER TABLE ADD COLUMN	error 2752			ALTER TABLE dbo.plain ADD z TINYINT IDENTITY(300,1)
+add.col.identity.rows-overflow	ALTER TABLE ADD COLUMN	error 8115			ALTER TABLE dbo.plain ADD z TINYINT IDENTITY(254,1)
+add.col.identity.twice	ALTER TABLE ADD COLUMN	error 8148			ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) IDENTITY(1,1)
+# Computed columns.
+add.col.computed	ALTER TABLE ADD COLUMN	success			ALTER TABLE {dbo.plain} ADD {new.column:z} AS a + 1
+add.col.computed.persisted	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z AS a * 2 PERSISTED
+add.col.computed.persisted.notnull	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS ISNULL(a, 0) PERSISTED NOT NULL
+add.col.computed.persisted.notnull.rows	ALTER TABLE ADD COLUMN	error 515			ALTER TABLE dbo.plain ADD z AS a PERSISTED NOT NULL
+add.col.computed.notnull	ALTER TABLE ADD COLUMN	error 8183			ALTER TABLE dbo.plain ADD z AS a + 1 NOT NULL
+add.col.computed.default	ALTER TABLE ADD COLUMN	error 8183			ALTER TABLE dbo.plain ADD z AS a + 1 DEFAULT 1
+add.col.computed.unknown-column	ALTER TABLE ADD COLUMN	error 207			ALTER TABLE dbo.plain ADD z AS nope + 1
+add.col.computed.on-computed	ALTER TABLE ADD COLUMN	error 1759			ALTER TABLE dbo.comp ADD z2 AS c + 1
+add.col.computed.on-new	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD y INT, z AS y + 1
+add.col.computed.on-itself	ALTER TABLE ADD COLUMN	error 1759			ALTER TABLE dbo.plain ADD z AS z + 1
+add.col.computed.subquery	ALTER TABLE ADD COLUMN	error 1046			ALTER TABLE dbo.plain ADD z AS (SELECT 1)
+add.col.computed.aggregate	ALTER TABLE ADD COLUMN	error 175			ALTER TABLE dbo.plain ADD z AS MAX(a)
+add.col.computed.nondeterministic	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z AS GETDATE()
+add.col.computed.nondeterministic.persisted	ALTER TABLE ADD COLUMN	error 4936			ALTER TABLE dbo.plain ADD z AS GETDATE() PERSISTED
+add.col.computed.function	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z AS dbo.fn(a)
+add.col.computed.function.unbound.persisted	ALTER TABLE ADD COLUMN	error 4936			ALTER TABLE dbo.plain ADD z AS dbo.fn(a) PERSISTED
+add.col.computed.function.bound.persisted	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z AS dbo.fs(a) PERSISTED
+add.col.computed.divide-by-zero	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z AS a / 0
+add.col.computed.divide-by-zero.persisted	ALTER TABLE ADD COLUMN	error 8134			ALTER TABLE dbo.plain ADD z AS a / (a - 1) PERSISTED
+add.col.computed.rewritten	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z AS CASE WHEN a IN (1, 2) AND b LIKE 'x%' THEN CAST(a AS BIGINT) ELSE -1 END
+add.col.computed.primary-key	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS id * 2 PERSISTED PRIMARY KEY
+add.col.computed.foreign-key	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS id * 2 PERSISTED REFERENCES dbo.par(id)
+add.col.computed.foreign-key.words	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS id * 2 PERSISTED CONSTRAINT fk_z FOREIGN KEY REFERENCES dbo.par(id)
+add.col.computed.foreign-key.primary	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS id * 2 PERSISTED REFERENCES dbo.par
+add.col.computed.foreign-key.constant	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS 1 PERSISTED REFERENCES dbo.par(id)
+add.col.computed.foreign-key.not-persisted	ALTER TABLE ADD COLUMN	error 8183			ALTER TABLE dbo.empty ADD z AS id * 2 REFERENCES dbo.par(id)
+add.col.computed.null	ALTER TABLE ADD COLUMN	error 2715			ALTER TABLE dbo.plain ADD z AS NULL
+add.col.computed.type	ALTER TABLE ADD COLUMN	error 156			ALTER TABLE dbo.plain ADD z INT AS a + 1
+# Sparse columns, column sets, masks, ROWGUIDCOL.
+add.col.sparse	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT SPARSE NULL
+add.col.sparse.notnull	ALTER TABLE ADD COLUMN	error 1731			ALTER TABLE dbo.empty ADD z INT SPARSE NOT NULL
+add.col.sparse.default	ALTER TABLE ADD COLUMN	error 1791			ALTER TABLE dbo.plain ADD z INT SPARSE NULL DEFAULT 1
+add.col.sparse.type	ALTER TABLE ADD COLUMN	error 1731			ALTER TABLE dbo.plain ADD z TEXT SPARSE NULL
+add.col.sparse.identity	ALTER TABLE ADD COLUMN	error 1731			ALTER TABLE dbo.plain ADD z INT SPARSE IDENTITY(1,1)
+add.col.sparse.compressed	ALTER TABLE ADD COLUMN	error 11418			ALTER TABLE dbo.page ADD z INT SPARSE NULL
+add.col.column-set	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.column-set.sparse-table	ALTER TABLE ADD COLUMN	error 1734			ALTER TABLE dbo.spar ADD z XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.column-set.second	ALTER TABLE ADD COLUMN	error 1732			ALTER TABLE dbo.cset ADD z XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.column-set.type	ALTER TABLE ADD COLUMN	error 1733			ALTER TABLE dbo.plain ADD z INT COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.masked	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1,"x",1)') NULL, y INT MASKED WITH (FUNCTION = 'random(1,9)') NULL, x VARCHAR(50) MASKED WITH (FUNCTION = 'email()') NULL, w INT MASKED WITH (FUNCTION = 'default()') NULL
+add.col.masked.function	ALTER TABLE ADD COLUMN	error 16002			ALTER TABLE dbo.plain ADD z INT MASKED WITH (FUNCTION = 'nope()') NULL
+add.col.masked.function.type	ALTER TABLE ADD COLUMN	error 16003			ALTER TABLE dbo.plain ADD z INT MASKED WITH (FUNCTION = 'email()') NULL
+add.col.masked.datetime	ALTER TABLE ADD COLUMN	2022+ success | error 16002			ALTER TABLE dbo.plain ADD z DATETIME2 MASKED WITH (FUNCTION = 'datetime("Y")') NULL
+add.col.rowguidcol	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z UNIQUEIDENTIFIER ROWGUIDCOL
+add.col.rowguidcol.type	ALTER TABLE ADD COLUMN	error 2761			ALTER TABLE dbo.plain ADD z INT ROWGUIDCOL
+add.col.rowguidcol.second	ALTER TABLE ADD COLUMN	error 8196			ALTER TABLE dbo.idt ADD z UNIQUEIDENTIFIER ROWGUIDCOL
+add.col.filestream	ALTER TABLE ADD COLUMN	error 1969			ALTER TABLE dbo.plain ADD z VARBINARY(MAX) FILESTREAM NULL
+add.col.encrypted	ALTER TABLE ADD COLUMN	error 33293			ALTER TABLE dbo.empty ADD z INT ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k, ENCRYPTION_TYPE = RANDOMIZED, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256') NULL
+add.col.generated	ALTER TABLE ADD COLUMN	error 13509			ALTER TABLE dbo.empty ADD z DATETIME2 GENERATED ALWAYS AS ROW START
+add.col.generated.transaction	ALTER TABLE ADD COLUMN	2022+ success | error 102			ALTER TABLE dbo.empty ADD z BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL
+add.col.generated.period	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.period.hidden	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD vf DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL DEFAULT '2020-01-01', vt DATETIME2 GENERATED ALWAYS AS ROW END HIDDEN NOT NULL DEFAULT '9999-12-31 23:59:59.9999999', PERIOD FOR SYSTEM_TIME (vf, vt)
+# Collations.
+add.col.collate	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z VARCHAR(10) COLLATE Latin1_General_CS_AS
+add.col.collate.utf8	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z VARCHAR(10) COLLATE Latin1_General_100_CI_AS_SC_UTF8
+add.col.collate.database-default	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z VARCHAR(10) COLLATE DATABASE_DEFAULT
+add.col.collate.unknown	ALTER TABLE ADD COLUMN	error 448			ALTER TABLE dbo.plain ADD z VARCHAR(10) COLLATE nosuch
+add.col.collate.type	ALTER TABLE ADD COLUMN	error 447			ALTER TABLE dbo.plain ADD z INT COLLATE Latin1_General_CS_AS
+add.col.collate.unicode-only	ALTER TABLE ADD COLUMN	error 459			ALTER TABLE dbo.plain ADD z VARCHAR(10) COLLATE Assamese_100_CI_AS
+add.col.collate.alias	ALTER TABLE ADD COLUMN	error 452			ALTER TABLE dbo.empty ADD z dbo.ty COLLATE Latin1_General_CS_AS
+# A column with a constraint.
+add.col.primary-key	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT PRIMARY KEY
+add.col.primary-key.rows	ALTER TABLE ADD COLUMN	error 4901			ALTER TABLE dbo.plain ADD z INT PRIMARY KEY
+add.col.primary-key.duplicate	ALTER TABLE ADD COLUMN	error 1505			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT 1 PRIMARY KEY
+add.col.primary-key.identity	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) CONSTRAINT pk_z PRIMARY KEY NONCLUSTERED WITH (FILLFACTOR = 80)
+add.col.primary-key.null	ALTER TABLE ADD COLUMN	error 8111			ALTER TABLE dbo.empty ADD z INT NULL PRIMARY KEY
+add.col.primary-key.second	ALTER TABLE ADD COLUMN	error 1779			ALTER TABLE dbo.cons ADD z INT IDENTITY(1,1) PRIMARY KEY
+add.col.primary-key.twice	ALTER TABLE ADD COLUMN	error 8110			ALTER TABLE dbo.empty ADD y INT PRIMARY KEY, z INT PRIMARY KEY
+add.col.unique	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT NULL UNIQUE
+add.col.unique.rows	ALTER TABLE ADD COLUMN	error 1505			ALTER TABLE dbo.plain ADD z INT NULL UNIQUE
+add.col.unique.and-primary-key	ALTER TABLE ADD COLUMN	error 8151			ALTER TABLE dbo.empty ADD z INT PRIMARY KEY UNIQUE
+add.col.unique.two	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD y INT UNIQUE, z INT UNIQUE
+add.col.unique.clustered	ALTER TABLE ADD COLUMN	error 1902			ALTER TABLE dbo.clus ADD z INT UNIQUE CLUSTERED
+add.col.unique.type	ALTER TABLE ADD COLUMN	error 1919			ALTER TABLE dbo.empty ADD z VARCHAR(MAX) UNIQUE
+add.col.unique.size	ALTER TABLE ADD COLUMN	success warning 1945			ALTER TABLE dbo.empty ADD z VARCHAR(2000) UNIQUE
+add.col.check	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT CHECK (z > 0)
+add.col.check.named	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT CONSTRAINT ck_z CHECK (z BETWEEN 1 AND 9), y INT CONSTRAINT ck_y CHECK NOT FOR REPLICATION (y IN (1, 2))
+add.col.check.two	ALTER TABLE ADD COLUMN	error 8148			ALTER TABLE dbo.plain ADD z INT CHECK (z > 0) CHECK (z < 9)
+add.col.check.other-column	ALTER TABLE ADD COLUMN	error 8141			ALTER TABLE dbo.plain ADD z INT CHECK (a > 0)
+add.col.check.violated	ALTER TABLE ADD COLUMN	error 547			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT 0 CHECK (z > 0)
+add.col.check.violated.nocheck	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain WITH NOCHECK ADD z INT NOT NULL DEFAULT 0 CHECK (z > 0)
+add.col.check.table	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT, CONSTRAINT ck_z CHECK (z > a)
+add.col.references	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.par(id)
+add.col.references.named	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT CONSTRAINT fk_z FOREIGN KEY REFERENCES dbo.par(id) ON DELETE SET NULL ON UPDATE NO ACTION NOT FOR REPLICATION
+add.col.references.implied-key	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.par
+add.col.references.missing	ALTER TABLE ADD COLUMN	error 1767			ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.t_missing(id)
+add.col.references.missing-column	ALTER TABLE ADD COLUMN	error 1770			ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.par(nope)
+add.col.references.no-key	ALTER TABLE ADD COLUMN	error 1776			ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.par(n)
+add.col.references.type	ALTER TABLE ADD COLUMN	error 1778			ALTER TABLE dbo.plain ADD z BIGINT REFERENCES dbo.par(id)
+add.col.references.violated	ALTER TABLE ADD COLUMN	error 547			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT 99 REFERENCES dbo.par(id)
+add.col.constraint-name.taken	ALTER TABLE ADD COLUMN	error 2714			ALTER TABLE dbo.plain ADD z INT CONSTRAINT pk_par CHECK (z > 0)
+add.col.constraint-name.twice	ALTER TABLE ADD COLUMN	error 8168			ALTER TABLE dbo.plain ADD z INT CONSTRAINT x1 CHECK (z > 0), y INT CONSTRAINT x1 CHECK (y > 0)
+add.col.index	ALTER TABLE ADD COLUMN	error 10785			ALTER TABLE dbo.plain ADD z INT INDEX ix_z NONCLUSTERED
+add.col.index.unique	ALTER TABLE ADD COLUMN	error 10785			ALTER TABLE dbo.empty ADD z INT INDEX ix_z UNIQUE CLUSTERED
+add.col.index.table	ALTER TABLE ADD COLUMN	error 10785			ALTER TABLE dbo.plain ADD z INT, INDEX ix_z (z DESC, a) INCLUDE (b) WHERE z > 1
+# Names.
+add.col.name.taken	ALTER TABLE ADD COLUMN	error 2705			ALTER TABLE dbo.plain ADD a INT
+add.col.name.taken.case	ALTER TABLE ADD COLUMN	@ci error 2705 | success			ALTER TABLE dbo.plain ADD A INT
+add.col.name.twice	ALTER TABLE ADD COLUMN	error 2705			ALTER TABLE dbo.plain ADD z INT, z INT
+add.col.name.quoted	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD [z z] INT, "select" INT, [a]]b] INT
+add.col.name.keyword	ALTER TABLE ADD COLUMN	error 156			ALTER TABLE dbo.plain ADD select INT
+add.col.name.empty	ALTER TABLE ADD COLUMN	error 1038			ALTER TABLE dbo.plain ADD [] INT
+add.col.name.system	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.plain ADD $z INT
+add.col.name.pseudo	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD [$action] INT
+# Forms of the statement.
+add.col.several	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT, y VARCHAR(10) NOT NULL DEFAULT 'y', x AS a + 1
+add.col.several.one-refused	ALTER TABLE ADD COLUMN	error 2715			ALTER TABLE dbo.plain ADD y INT, z nosuchtype
+add.col.keyword-column	ALTER TABLE ADD COLUMN	error 156			ALTER TABLE dbo.plain ADD COLUMN z INT
+add.col.trailing-comma	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.plain ADD z INT,
+add.col.no-type	ALTER TABLE ADD COLUMN	error 173			ALTER TABLE dbo.plain ADD z
+add.col.parentheses	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.plain ADD (z INT)
+add.col.nothing	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.plain ADD
+# The table.
+add.col.table.unqualified	ALTER TABLE ADD COLUMN	success			ALTER TABLE plain ADD z INT
+add.col.table.database	ALTER TABLE ADD COLUMN	success			ALTER TABLE ddl_self.dbo.plain ADD z INT
+add.col.table.database.default-schema	ALTER TABLE ADD COLUMN	success			ALTER TABLE ddl_self..plain ADD z INT
+add.col.table.other-database	ALTER TABLE ADD COLUMN	success			ALTER TABLE other.dbo.plain ADD z INT
+add.col.table.database.missing	ALTER TABLE ADD COLUMN	error 2702			ALTER TABLE db_missing.dbo.plain ADD z INT
+add.col.table.server	ALTER TABLE ADD COLUMN	error 117			ALTER TABLE srv.ddl_self.dbo.plain ADD z INT
+add.col.table.system	ALTER TABLE ADD COLUMN	error 4902			ALTER TABLE sys.objects ADD z INT
+add.col.table.temporary.missing	ALTER TABLE ADD COLUMN	error 4902			ALTER TABLE #nope ADD z INT
+add.col.table.temporary	ALTER TABLE ADD COLUMN	success		CREATE TABLE #n (a INT)	ALTER TABLE #n ADD z INT
+add.col.table.variable	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE @t ADD z INT
+add.col.temporal	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.tmp ADD z INT NULL, y INT NOT NULL DEFAULT 0
+add.col.temporal.computed	ALTER TABLE ADD COLUMN	error 13724			ALTER TABLE dbo.tmp ADD z AS a + 1
+add.col.temporal.identity	ALTER TABLE ADD COLUMN	error 13704			ALTER TABLE dbo.tmp ADD z INT IDENTITY(1,1)
+add.col.temporal.sparse	ALTER TABLE ADD COLUMN	error 11418			ALTER TABLE dbo.tmp ADD z INT SPARSE NULL
+add.col.temporal.rowguidcol	ALTER TABLE ADD COLUMN	error 13723			ALTER TABLE dbo.tmp ADD z UNIQUEIDENTIFIER ROWGUIDCOL NULL
+add.col.columnstore.type	ALTER TABLE ADD COLUMN	error 35343			ALTER TABLE dbo.cci ADD z XML NULL
+add.col.columnstore.computed	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.cci ADD z AS a + 1
+add.col.columnstore.sparse	ALTER TABLE ADD COLUMN	error 35309			ALTER TABLE dbo.cci ADD z INT SPARSE NULL
+add.col.columnstore.primary-key	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.cci ADD z INT IDENTITY(1,1) PRIMARY KEY
+add.col.row-size	ALTER TABLE ADD COLUMN	error 1701			ALTER TABLE dbo.plain ADD z CHAR(8000), y CHAR(100)
+add.col.row-size.variable	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z VARCHAR(8000), y VARCHAR(8000)
+add.col.settings.quoted-identifier-off	ALTER TABLE ADD COLUMN	error 1934		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.plain ADD z AS a + 1 PERSISTED
+add.col.settings.indexed-view	ALTER TABLE ADD COLUMN	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.vb ADD z INT NOT NULL DEFAULT 0
+add.col.compatibility-100	ALTER TABLE ADD COLUMN	error 8152		ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 100	ALTER TABLE dbo.plain ADD z VARCHAR(2) NOT NULL DEFAULT 'abc'
+# Values a transplant replaces.
+add.col.value	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z {column:INT}
+add.col.value.type	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z {type:BIGINT}
+add.col.value.default	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT DEFAULT {default:1}
+add.col.value.name	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT CONSTRAINT {name:ck_z} CHECK (z > 0)
+add.col.value.option	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT UNIQUE WITH ({option:PAD_INDEX = ON})
+# What the documentation says of temporal and wide tables, and the ledger clauses.
+add.col.temporal.column-set	ALTER TABLE ADD COLUMN	error 11418			ALTER TABLE dbo.tmp ADD z XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.temporal.history	ALTER TABLE ADD COLUMN	error 13550			ALTER TABLE dbo.tmp_h ADD z INT
+add.col.temporal.lob.default	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.tmp ADD z VARCHAR(MAX) NOT NULL DEFAULT 'x'
+add.col.temporal.primary-key	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.tmp ADD z INT NOT NULL DEFAULT 1 UNIQUE
+add.col.sparse.column-set-table	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.cset ADD z INT SPARSE NULL, y INT NULL
+add.col.column-set.and-sparse	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT SPARSE NULL, y XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.sparse.alias	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z dbo.tyn SPARSE NULL
+add.col.sparse.geometry	ALTER TABLE ADD COLUMN	error 1731			ALTER TABLE dbo.empty ADD z GEOMETRY SPARSE NULL
+add.col.sparse.primary-key	ALTER TABLE ADD COLUMN	error 1919			ALTER TABLE dbo.empty ADD z INT SPARSE NULL UNIQUE CLUSTERED
+add.col.masked.computed	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z AS a + 1 MASKED WITH (FUNCTION = 'default()')
+add.col.masked.column-set	ALTER TABLE ADD COLUMN	error 16016			ALTER TABLE dbo.cset ADD z INT SPARSE MASKED WITH (FUNCTION = 'default()') NULL
+add.col.identity.partitioned	ALTER TABLE ADD COLUMN	error 1908			ALTER TABLE dbo.pt ADD z INT IDENTITY PRIMARY KEY
+add.col.generated.user	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z VARCHAR(10) GENERATED ALWAYS AS SUSER_SNAME START NOT NULL
+add.col.filestream.on	ALTER TABLE ADD COLUMN	error 1727			ALTER TABLE dbo.empty ADD z INT UNIQUE ON [PRIMARY] FILESTREAM_ON [PRIMARY]
+add.col.constraint.twice-named	ALTER TABLE ADD COLUMN	error 156			ALTER TABLE dbo.empty ADD z INT CONSTRAINT x1 CONSTRAINT x2 CHECK (z > 0)
+# Each aimed at a code no case of its operation had reached.
+add.col.references.no-reference	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z INT CONSTRAINT fk_z FOREIGN KEY
+add.col.unique.columns	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT CONSTRAINT uq_z UNIQUE (z, a)
+add.col.default.convert.variant	ALTER TABLE ADD COLUMN	error 257			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT CAST(1 AS SQL_VARIANT)
+add.col.computed.column-set	ALTER TABLE ADD COLUMN	error 1736			ALTER TABLE dbo.cset ADD z AS CAST(cs AS NVARCHAR(100))
+add.col.computed.foreign-key.table	ALTER TABLE ADD COLUMN	error 1764			ALTER TABLE dbo.empty ADD z AS id * 2, CONSTRAINT fk_z FOREIGN KEY (z) REFERENCES dbo.par (id)
+add.col.computed.foreign-key.set-null	ALTER TABLE ADD COLUMN	error 1765			ALTER TABLE dbo.empty ADD z AS id * 2 PERSISTED REFERENCES dbo.par (id) ON DELETE SET NULL
+add.col.references.temporary	ALTER TABLE ADD COLUMN	error 1766		CREATE TABLE #n (id INT PRIMARY KEY)	ALTER TABLE dbo.empty ADD z INT REFERENCES #n (id)
+add.col.references.implied-key.none	ALTER TABLE ADD COLUMN	error 1773			ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.empty
+add.col.references.several-paths	ALTER TABLE ADD COLUMN	error 1785			ALTER TABLE dbo.child ADD z INT REFERENCES dbo.par (id) ON DELETE CASCADE
+add.col.references.instead-of-trigger	ALTER TABLE ADD COLUMN	error 1787		CREATE TRIGGER dbo.tr2 ON dbo.trig INSTEAD OF DELETE AS SET NOCOUNT ON	ALTER TABLE dbo.trig ADD z INT REFERENCES dbo.par (id) ON DELETE CASCADE
+add.col.unique.name.taken.index	ALTER TABLE ADD COLUMN	error 1913			ALTER TABLE dbo.ix ADD z INT NULL CONSTRAINT ix_k UNIQUE
+add.col.unique.partition-scheme.type	ALTER TABLE ADD COLUMN	error 7726			ALTER TABLE dbo.empty ADD z VARCHAR(10) NULL UNIQUE ON ps(z)
+add.col.references.composite	ALTER TABLE ADD COLUMN	error 8140			ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.par2 (x, y)
+add.col.sparse.default.bound	ALTER TABLE ADD COLUMN	error 11411		EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	ALTER TABLE dbo.empty ADD z dbo.tyn SPARSE NULL
+add.col.temporal.history.primary-key	ALTER TABLE ADD COLUMN	error 13558			ALTER TABLE dbo.tmp_h ADD z INT IDENTITY PRIMARY KEY
+add.col.temporal.history.check	ALTER TABLE ADD COLUMN	error 13564			ALTER TABLE dbo.tmp_h ADD z INT CHECK (z > 0)
+add.col.default.float.overflow	ALTER TABLE ADD COLUMN	error 232			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT 1e10
+add.col.default.date.invalid	ALTER TABLE ADD COLUMN	error 241			ALTER TABLE dbo.plain ADD z DATE NOT NULL DEFAULT 'x'
+add.col.default.datetime.range	ALTER TABLE ADD COLUMN	error 242			ALTER TABLE dbo.plain ADD z DATETIME NOT NULL DEFAULT '2020-13-45'
+add.col.computed.type.unknown	ALTER TABLE ADD COLUMN	error 243			ALTER TABLE dbo.empty ADD z AS CAST(a AS nosuchtype)
+add.col.default.smallint.overflow	ALTER TABLE ADD COLUMN	error 244			ALTER TABLE dbo.plain ADD z SMALLINT NOT NULL DEFAULT '99999'
+add.col.default.int.overflow	ALTER TABLE ADD COLUMN	error 248			ALTER TABLE dbo.plain ADD z INT NOT NULL DEFAULT '99999999999'
+add.col.default.binary	ALTER TABLE ADD COLUMN	error 257			ALTER TABLE dbo.plain ADD z VARBINARY(10) NOT NULL DEFAULT 'abc'
+add.col.check.xml-method	ALTER TABLE ADD COLUMN	error 423			ALTER TABLE dbo.empty ADD z XML CHECK (z.exist('/a') = 1)
+add.col.computed.xml-method	ALTER TABLE ADD COLUMN	error 435			ALTER TABLE dbo.xmlt ADD z AS x.value('(/a)[1]', 'INT')
+add.col.references.xml	ALTER TABLE ADD COLUMN	error 1778			ALTER TABLE dbo.empty ADD z XML REFERENCES dbo.par (id)
+add.col.references.primary-key.disabled	ALTER TABLE ADD COLUMN	error 1771		ALTER INDEX pk_par ON dbo.par DISABLE	ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.par (id)
+add.col.references.primary-key.nonclustered.disabled	ALTER TABLE ADD COLUMN	error 1776		CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_one PRIMARY KEY NONCLUSTERED); ALTER INDEX pk_one ON dbo.one DISABLE	ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.one (id)
+add.col.references.computed	ALTER TABLE ADD COLUMN	error 1784		ALTER TABLE dbo.empty ADD z AS a * 2 GO CREATE UNIQUE INDEX ux2 ON dbo.empty(z)	ALTER TABLE dbo.plain ADD z INT REFERENCES dbo.empty (z)
+add.col.references.rowversion.cascade	ALTER TABLE ADD COLUMN	error 1786		ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE	ALTER TABLE dbo.plain ADD z ROWVERSION REFERENCES dbo.empty (rv) ON DELETE CASCADE
+add.col.references.identity.cascade	ALTER TABLE ADD COLUMN	error 1788			ALTER TABLE dbo.empty ADD z INT IDENTITY REFERENCES dbo.par (id) ON UPDATE CASCADE
+add.col.row-size.data	ALTER TABLE ADD COLUMN	success		CREATE TABLE dbo.one (id INT NOT NULL, y VARCHAR(8000)) GO INSERT dbo.one VALUES (1, REPLICATE('x', 8000))	ALTER TABLE dbo.one ADD z CHAR(200) NOT NULL DEFAULT 'x'
+add.col.row-size.fixed	ALTER TABLE ADD COLUMN	error 1701		CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7950)) GO INSERT dbo.one VALUES (1, 'x')	ALTER TABLE dbo.one ADD z CHAR(100) NOT NULL DEFAULT 'x'
+add.col.row-size.compressed	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.page ADD z CHAR(8000)
+add.col.unique.name.taken.statistics	ALTER TABLE ADD COLUMN	error 1913			ALTER TABLE dbo.ix ADD z INT NULL CONSTRAINT st_b UNIQUE
+add.col.settings.table	ALTER TABLE ADD COLUMN	error 1935		SET ANSI_NULLS OFF GO CREATE TABLE dbo.one (id INT NOT NULL, z AS id + 1) GO SET ANSI_NULLS ON	ALTER TABLE dbo.one ADD y AS id + 2 UNIQUE
+add.col.unique.size.rows	ALTER TABLE ADD COLUMN	error 1946		CREATE TABLE dbo.one (id INT NOT NULL) GO INSERT dbo.one VALUES (1)	ALTER TABLE dbo.one ADD z VARCHAR(2000) NOT NULL DEFAULT REPLICATE('x', 1900) UNIQUE
+add.col.unique.geometry	ALTER TABLE ADD COLUMN	error 1919			ALTER TABLE dbo.empty ADD z GEOMETRY UNIQUE
+add.col.unique.partition-scheme.missing	ALTER TABLE ADD COLUMN	error 1921			ALTER TABLE dbo.empty ADD z INT UNIQUE ON nops(z)
+add.col.computed.function.unbound.unique	ALTER TABLE ADD COLUMN	error 2729			ALTER TABLE dbo.empty ADD z AS dbo.fn(a) UNIQUE
+add.col.computed.function.reads.unique	ALTER TABLE ADD COLUMN	error 2709		CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END	ALTER TABLE dbo.empty ADD z AS dbo.fd(a) UNIQUE
+add.col.computed.function.reads.persisted	ALTER TABLE ADD COLUMN	error 4934		CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END	ALTER TABLE dbo.empty ADD z AS dbo.fd(a) PERSISTED
+add.col.computed.clr.persisted	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS geometry::Point(1, 1, 0) PERSISTED
+add.col.unique.partition-scheme.columns	ALTER TABLE ADD COLUMN	error 2726			ALTER TABLE dbo.empty ADD z INT UNIQUE ON ps(z, id)
+add.col.computed.nondeterministic.unique	ALTER TABLE ADD COLUMN	error 2729			ALTER TABLE dbo.empty ADD z AS GETDATE() UNIQUE
+add.col.computed.imprecise.unique	ALTER TABLE ADD COLUMN	error 2799			ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT) UNIQUE
+add.col.computed.clr.unique	ALTER TABLE ADD COLUMN	error 2799			ALTER TABLE dbo.geo ADD z AS g.STArea() UNIQUE
+add.col.type.length.zero.float	ALTER TABLE ADD COLUMN	error 1001			ALTER TABLE dbo.empty ADD z FLOAT(0)
+add.col.type.length.zero.binary	ALTER TABLE ADD COLUMN	error 1001			ALTER TABLE dbo.empty ADD z BINARY(0)
+add.col.computed.synonym	ALTER TABLE ADD COLUMN	error 2788		CREATE SYNONYM dbo.syf FOR dbo.fs	ALTER TABLE dbo.empty ADD z AS dbo.syf(a)
+add.col.computed.text	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.types ADD z AS c_text
+add.col.check.text	ALTER TABLE ADD COLUMN	error 1760			ALTER TABLE dbo.types ADD z TEXT CHECK (z IS NOT NULL)
+add.col.computed.partition.database	ALTER TABLE ADD COLUMN	error 208			ALTER TABLE dbo.empty ADD z AS other.$PARTITION.pf(a)
+add.col.computed.partition	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z AS $PARTITION.pf(a)
+add.col.name.width	ALTER TABLE ADD COLUMN	error 2705			ALTER TABLE dbo.empty ADD [ａ] INT
+add.col.unique.partition-scheme.compression.range	ALTER TABLE ADD COLUMN	error 7722			ALTER TABLE dbo.empty ADD z INT UNIQUE WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (9)) ON ps(z)
+add.col.computed.unique.partition-scheme	ALTER TABLE ADD COLUMN	error 7724			ALTER TABLE dbo.empty ADD z AS a + 1 UNIQUE ON ps(z)
+add.col.unique.partition-scheme.collation	ALTER TABLE ADD COLUMN	error 7727		CREATE PARTITION FUNCTION pfv (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('m') GO CREATE PARTITION SCHEME psv AS PARTITION pfv ALL TO ([PRIMARY])	ALTER TABLE dbo.empty ADD z VARCHAR(20) COLLATE Latin1_General_BIN UNIQUE ON psv(z)
+add.col.default.decimal.invalid	ALTER TABLE ADD COLUMN	error 8114			ALTER TABLE dbo.plain ADD z DECIMAL(5,2) NOT NULL DEFAULT 'x'
+add.col.primary-key.columns	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z INT PRIMARY KEY (z, id)
+add.col.references.columns	ALTER TABLE ADD COLUMN	error 8140			ALTER TABLE dbo.empty ADD z INT FOREIGN KEY (z, id) REFERENCES dbo.par2 (x, y)
+add.col.unique.sparse.compression	ALTER TABLE ADD COLUMN	error 10622			ALTER TABLE dbo.spar ADD z INT UNIQUE WITH (DATA_COMPRESSION = PAGE)
+add.col.hidden.notnull	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z INT HIDDEN NOT NULL
+add.col.hidden	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z INT HIDDEN NULL
+add.col.default.sequence.partition	ALTER TABLE ADD COLUMN	error 11717			ALTER TABLE dbo.empty ADD z INT DEFAULT (NEXT VALUE FOR dbo.sq OVER (PARTITION BY 1 ORDER BY 1))
+add.col.default.sequence.over-constant	ALTER TABLE ADD COLUMN	error 11717			ALTER TABLE dbo.empty ADD z INT DEFAULT (NEXT VALUE FOR dbo.sq OVER (ORDER BY 1))
+add.col.computed.catalog-default	ALTER TABLE ADD COLUMN	error 12842			ALTER TABLE dbo.empty ADD z AS b COLLATE CATALOG_DEFAULT
+add.col.generated.row-end.two	ALTER TABLE ADD COLUMN	error 13503			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, vu DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.no-start	ALTER TABLE ADD COLUMN	error 13504			ALTER TABLE dbo.empty ADD vf DATETIME2 NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.no-end	ALTER TABLE ADD COLUMN	error 13505			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.period.swapped	ALTER TABLE ADD COLUMN	error 13506			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vt, vf)
+add.col.generated.period.end-name	ALTER TABLE ADD COLUMN	error 13507			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, e)
+add.col.generated.period.two	ALTER TABLE ADD COLUMN	error 13508			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt), PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.period.has-one	ALTER TABLE ADD COLUMN	error 13597			ALTER TABLE dbo.tmp ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.period.precision	ALTER TABLE ADD COLUMN	error 13513			ALTER TABLE dbo.empty ADD vf DATETIME2(3) GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2(7) GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.period.nullable	ALTER TABLE ADD COLUMN	error 13587			ALTER TABLE dbo.empty ADD vf DATETIME2 GENERATED ALWAYS AS ROW START NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.period.type	ALTER TABLE ADD COLUMN	error 13501			ALTER TABLE dbo.empty ADD vf DATETIME GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)
+add.col.generated.transaction.type	ALTER TABLE ADD COLUMN	2022+ error 37346 | error 102			ALTER TABLE dbo.empty ADD z INT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL
+add.col.generated.transaction.nullable	ALTER TABLE ADD COLUMN	2022+ error 37347 | error 102			ALTER TABLE dbo.empty ADD z BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NULL
+add.col.generated.transaction.two	ALTER TABLE ADD COLUMN	2022+ error 37345 | error 102			ALTER TABLE dbo.empty ADD z BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL, y BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL
+add.col.masked.xml	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.empty ADD z HIERARCHYID MASKED WITH (FUNCTION = 'default()') NULL
+add.col.masked.function.format	ALTER TABLE ADD COLUMN	error 16006			ALTER TABLE dbo.empty ADD z VARCHAR(20) MASKED WITH (FUNCTION = 'default(') NULL
+add.col.columnstore.identity-and-guid	ALTER TABLE ADD COLUMN	error 35323			ALTER TABLE dbo.cci ADD z INT IDENTITY, y UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID()
+add.col.columnstore.default.function	ALTER TABLE ADD COLUMN	error 35383			ALTER TABLE dbo.cci ADD z INT NOT NULL DEFAULT dbo.fs(1)
+add.col.columnstore.computed.persisted	ALTER TABLE ADD COLUMN	error 35307			ALTER TABLE dbo.cci ADD z AS a + 1 PERSISTED
+add.col.columnstore.computed.lob	ALTER TABLE ADD COLUMN	error 35389			ALTER TABLE dbo.cci ADD z AS CAST(b AS VARCHAR(MAX))
+add.col.columnstore.computed.unique	ALTER TABLE ADD COLUMN	error 35392			ALTER TABLE dbo.cci ADD z AS a + 1 UNIQUE
+# Written to reach a pair that no case above reaches (aims.tsv).
+add.col.computed.function.database	ALTER TABLE ADD COLUMN	error 4120			ALTER TABLE dbo.empty ADD z AS ddl_self.dbo.fs(a)
+add.col.computed.clr.method	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.types ADD z AS c_hier.ToString()
+add.col.computed.cast.invalid	ALTER TABLE ADD COLUMN	error 529			ALTER TABLE dbo.empty ADD z AS CAST(e AS INT)
+add.col.constraint.no-columns	ALTER TABLE ADD COLUMN	error 8135			ALTER TABLE dbo.empty ADD z INT NOT NULL, CONSTRAINT pk_z PRIMARY KEY
+add.col.primary-key.hash	ALTER TABLE ADD COLUMN	error 10791			ALTER TABLE dbo.empty ADD z INT IDENTITY PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+add.col.temporal.history.unique	ALTER TABLE ADD COLUMN	error 13583			ALTER TABLE dbo.tmp_h ADD z INT UNIQUE
+add.col.temporal.computed.function.reads	ALTER TABLE ADD COLUMN	error 13724		CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END	ALTER TABLE dbo.tmp ADD z AS dbo.fd(a)
+add.col.references.temporal.cascade	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.tmp ADD z INT REFERENCES dbo.par (id) ON DELETE CASCADE
+add.col.column-set.masked	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.plain ADD z XML COLUMN_SET FOR ALL_SPARSE_COLUMNS MASKED WITH (FUNCTION = 'default()')
+add.col.masked.function.long	ALTER TABLE ADD COLUMN	error 16011			ALTER TABLE dbo.empty ADD z VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1,"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1)') NULL
+add.col.columnstore.column-set	ALTER TABLE ADD COLUMN	error 35343			ALTER TABLE dbo.cci ADD z XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+add.col.columnstore.lob	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.cci ADD z VARCHAR(MAX) NULL
+add.col.columnstore.decimal	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.cci ADD z DECIMAL(38,2) NULL
+add.col.columnstore.references	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.cci ADD z INT REFERENCES dbo.par (id)
+add.col.references.columnstore	ALTER TABLE ADD COLUMN	success		ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.cci (id)
+add.col.references.system	ALTER TABLE ADD COLUMN	error 1767			ALTER TABLE dbo.empty ADD z INT REFERENCES sys.sysschobjs(id)
+add.col.references.not-enforced	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.par(id) NOT ENFORCED

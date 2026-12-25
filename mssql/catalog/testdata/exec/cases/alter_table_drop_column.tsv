@@ -1,0 +1,66 @@
+# id, operation, intent, releases, setup, statement
+drop.col	ALTER TABLE DROP COLUMN	success			ALTER TABLE {dbo.plain} DROP COLUMN [IF EXISTS] {dbo.plain.a}
+drop.col.several	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.plain DROP COLUMN a, b
+drop.col.several.keyword	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.plain DROP COLUMN a, COLUMN b
+drop.col.several.one-missing	ALTER TABLE DROP COLUMN	error 4924			ALTER TABLE dbo.plain DROP COLUMN a, nope
+drop.col.several.if-exists	ALTER TABLE DROP COLUMN	error 4924			ALTER TABLE dbo.plain DROP COLUMN IF EXISTS nope, a, nope2
+drop.col.twice	ALTER TABLE DROP COLUMN	error 8168			ALTER TABLE dbo.plain DROP COLUMN a, a
+drop.col.with-constraint	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.cons DROP CONSTRAINT df_a, COLUMN a
+drop.col.with-constraint.after	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.cons DROP COLUMN a, CONSTRAINT df_a
+drop.col.case	ALTER TABLE DROP COLUMN	@ci success | error 4924			ALTER TABLE dbo.plain DROP COLUMN A
+drop.col.missing	ALTER TABLE DROP COLUMN	error 4924			ALTER TABLE dbo.plain DROP COLUMN nope
+drop.col.missing.table.if-exists	ALTER TABLE DROP COLUMN	error 4902			ALTER TABLE dbo.t_missing DROP COLUMN IF EXISTS a
+drop.col.last	ALTER TABLE DROP COLUMN	error 4923		CREATE TABLE dbo.one (a INT)	ALTER TABLE dbo.one DROP COLUMN a
+drop.col.last.all	ALTER TABLE DROP COLUMN	error 4923		CREATE TABLE dbo.one (a INT, b INT)	ALTER TABLE dbo.one DROP COLUMN a, b
+drop.col.last.but-computed	ALTER TABLE DROP COLUMN	error 4923		CREATE TABLE dbo.one (a INT, b AS 1)	ALTER TABLE dbo.one DROP COLUMN a
+drop.col.no-column	ALTER TABLE DROP COLUMN	error 102			ALTER TABLE dbo.plain DROP COLUMN
+drop.col.qualified	ALTER TABLE DROP COLUMN	error 102			ALTER TABLE dbo.plain DROP COLUMN plain.a
+# What depends on the column.
+drop.col.used.primary-key	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.par DROP COLUMN id
+drop.col.used.unique	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.par DROP COLUMN code
+drop.col.used.foreign-key	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.child DROP COLUMN pid
+drop.col.used.default	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.cons DROP COLUMN a
+drop.col.used.default.unnamed	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.cons DROP COLUMN n
+drop.col.used.check	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.cons DROP COLUMN b
+drop.col.used.index	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.ix DROP COLUMN k
+drop.col.used.index.included	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.ix DROP COLUMN a
+drop.col.used.index.filter	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.ix DROP COLUMN g
+drop.col.used.index.disabled	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.ix DROP COLUMN h
+drop.col.used.statistics	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.ix DROP COLUMN b
+drop.col.used.computed	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.comp DROP COLUMN a
+drop.col.used.computed.function	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.comp DROP COLUMN k
+drop.col.used.view-bound	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.sb DROP COLUMN a
+drop.col.used.view	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.sb DROP COLUMN b
+drop.col.used.trigger	ALTER TABLE DROP COLUMN	success		CREATE TRIGGER dbo.tr2 ON dbo.trig AFTER UPDATE AS IF UPDATE(a) SET NOCOUNT ON	ALTER TABLE dbo.trig DROP COLUMN a
+drop.col.used.several	ALTER TABLE DROP COLUMN	error 5074		CREATE INDEX i2 ON dbo.cons(a)	ALTER TABLE dbo.cons DROP COLUMN a
+drop.col.used.partition	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.pt DROP COLUMN id
+drop.col.used.xml-index	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.xmlt DROP COLUMN x
+drop.col.used.spatial-index	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.geo DROP COLUMN g
+drop.col.used.json-index	ALTER TABLE DROP COLUMN	error 5074	2025+		ALTER TABLE dbo.js DROP COLUMN j
+# Kinds of column.
+drop.col.computed	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.comp DROP COLUMN c
+drop.col.computed.persisted	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.comp DROP COLUMN p
+drop.col.computed.and-source	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.comp DROP COLUMN q, k
+drop.col.identity	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.idt DROP COLUMN id
+drop.col.sparse	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.spar DROP COLUMN a
+drop.col.column-set	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.cset DROP COLUMN cs
+drop.col.masked	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.mask DROP COLUMN a
+drop.col.bound	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.bound DROP COLUMN a
+drop.col.commented	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.cons DROP COLUMN u
+drop.col.commented.alone	ALTER TABLE DROP COLUMN	success		EXEC sp_addextendedproperty 'MS_Description', 'c', 'SCHEMA', 'dbo', 'TABLE', 'plain', 'COLUMN', 'a'	ALTER TABLE dbo.plain DROP COLUMN a
+drop.col.temporal	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.tmp DROP COLUMN a
+drop.col.temporal.period	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.tmp DROP COLUMN vf
+drop.col.temporal.history	ALTER TABLE DROP COLUMN	error 13551			ALTER TABLE dbo.tmp_h DROP COLUMN a
+drop.col.columnstore	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.cci DROP COLUMN a
+drop.col.columnstore.nonclustered	ALTER TABLE DROP COLUMN	error 5074			ALTER TABLE dbo.ncci DROP COLUMN a
+drop.col.columnstore.outside	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.ncci DROP COLUMN z
+drop.col.name.quoted	ALTER TABLE DROP COLUMN	success		ALTER TABLE dbo.plain ADD [z z] INT	ALTER TABLE dbo.plain DROP COLUMN [z z]
+# A rule bound to the column, and a partitioned table.
+drop.col.rule	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.bound DROP COLUMN b
+drop.col.partitioned	ALTER TABLE DROP COLUMN	success			ALTER TABLE dbo.pt DROP COLUMN a
+# Each aimed at a code no case of its operation had reached.
+drop.col.table.server	ALTER TABLE DROP COLUMN	error 117			ALTER TABLE srv.ddl_self.dbo.plain DROP COLUMN a
+drop.col.settings.computed	ALTER TABLE DROP COLUMN	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp DROP COLUMN z
+# Written to reach a pair that no case above reaches (aims.tsv).
+drop.col.table.database.missing	ALTER TABLE DROP COLUMN	error 2702			ALTER TABLE nodb.dbo.plain DROP COLUMN a
+drop.col.period.unversioned	ALTER TABLE DROP COLUMN	error 13588		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp DROP COLUMN vf

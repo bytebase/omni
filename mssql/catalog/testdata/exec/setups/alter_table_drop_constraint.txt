@@ -1,0 +1,605 @@
+# alter_table_drop_constraint: what each setup changed from the baseline before its cases ran, on each target. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON
+   setup: ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 15 rows
++ change_tracking_tables  dbo.par2
+      is_track_columns_updated_on = false
++ columns  sys.change_tracking_<generated> of dbo.par2.k_x_00000001
+      collation_name = ∅
+      column_id = 6
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.k_y_00000002
+      collation_name = ∅
+      column_id = 7
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_columns
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4100
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varbinary
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_context
+      collation_name = ∅
+      column_id = 5
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 128
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varbinary
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_operation
+      collation_name = Latin1_General_BIN
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 2
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = nchar
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_xdes_id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_xdes_id_seq
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = true
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ identity_columns  sys.change_tracking_<generated> of dbo.par2.sys_change_xdes_id_seq
+      increment_value = 1
+      is_not_for_replication = false
+      seed_value = 0
++ index_columns  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx.sys_change_xdes_id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ index_columns  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx.sys_change_xdes_id_seq
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 2
+      partition_ordinal = 0
++ indexes  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
++ internal_tables  sys.change_tracking_<generated> of dbo.par2
+      internal_type_desc = CHANGE_TRACKING
+      parent = dbo.par2
++ partitions  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: ALTER INDEX pk_child ON dbo.child DISABLE
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
+~ foreign_keys  dbo.fk_child
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ indexes  dbo.child.pk_child
+      is_disabled: false → true
+
+== setup
+   setup: ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 6 rows
++ index_columns  dbo.cci.pk_z.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.cci.pk_z
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = true
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = NONCLUSTERED
++ key_constraints  dbo.pk_z
+      is_enforced = true
+      is_system_named = false
++ objects  dbo.pk_z
+      parent_object = dbo.cci
+      principal = ∅
+      type_desc = PRIMARY_KEY_CONSTRAINT
++ partitions  dbo.cci.pk_z.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  dbo.cci.pk_z
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: ALTER TABLE dbo.comp ADD CONSTRAINT ck_z CHECK (p > 0); SET QUOTED_IDENTIFIER OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ check_constraints  dbo.ck_z
+      definition = ([p]>(0))
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = false
+      parent_column = p
+      uses_database_collation = true
++ objects  dbo.ck_z
+      parent_object = dbo.comp
+      principal = ∅
+      type_desc = CHECK_CONSTRAINT
++ sql_expression_dependencies  dbo.ck_z on dbo.comp.p
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.comp
+      referenced_class_desc = OBJECT_OR_COLUMN
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT df_z DEFAULT 1 FOR id, CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id) ON DELETE SET DEFAULT
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 6 rows
+~ columns  dbo.empty.id
+      default_object: ∅ → dbo.df_z
++ default_constraints  dbo.df_z
+      definition = ((1))
+      is_system_named = false
+      parent_column = id
++ foreign_key_columns  dbo.fk_z.1
+      parent_column = id
+      referenced_column = id
++ foreign_keys  dbo.fk_z
+      delete_referential_action_desc = SET_DEFAULT
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = false
+      key_index = pk_par
+      referenced_object = dbo.par
+      update_referential_action_desc = NO_ACTION
++ objects  dbo.df_z
+      parent_object = dbo.empty
+      principal = ∅
+      type_desc = DEFAULT_CONSTRAINT
++ objects  dbo.fk_z
+      parent_object = dbo.empty
+      principal = ∅
+      type_desc = FOREIGN_KEY_CONSTRAINT
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id)
+   setup: INSERT dbo.empty (id, c, f) VALUES (1, 'x', REPLICATE(CAST('x' AS VARCHAR(MAX)), 9000))
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ index_columns  dbo.empty.pk_z.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.empty.pk_z
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = true
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
+- indexes  dbo.empty.<heap>
++ key_constraints  dbo.pk_z
+      is_enforced = true
+      is_system_named = false
++ objects  dbo.pk_z
+      parent_object = dbo.empty
+      principal = ∅
+      type_desc = PRIMARY_KEY_CONSTRAINT
++ partitions  dbo.empty.pk_z.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.empty.<heap>.1
++ stats  dbo.empty.pk_z
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD z VARCHAR(10) NULL CONSTRAINT fk_z REFERENCES dbo.par (code)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 4 rows
++ columns  dbo.empty.z
+      collation_name = (the database's)
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 10
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
++ foreign_key_columns  dbo.fk_z.1
+      parent_column = z
+      referenced_column = code
++ foreign_keys  dbo.fk_z
+      delete_referential_action_desc = NO_ACTION
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = false
+      key_index = uq_par
+      referenced_object = dbo.par
+      update_referential_action_desc = NO_ACTION
++ objects  dbo.fk_z
+      parent_object = dbo.empty
+      principal = ∅
+      type_desc = FOREIGN_KEY_CONSTRAINT
+
+== setup
+   setup: ALTER TABLE dbo.par ADD CONSTRAINT fk_z FOREIGN KEY (n) REFERENCES dbo.par (id)
+   setup: ALTER TABLE dbo.child DROP CONSTRAINT fk_child
+   setup: ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 12 rows
++ foreign_key_columns  dbo.fk_z.1
+      parent_column = n
+      referenced_column = id
+- foreign_key_columns  dbo.fk_child.1
+- foreign_key_columns  dbo.fk_off.1
+- foreign_key_columns  dbo.fk_pid.1
++ foreign_keys  dbo.fk_z
+      delete_referential_action_desc = NO_ACTION
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = false
+      key_index = pk_par
+      referenced_object = dbo.par
+      update_referential_action_desc = NO_ACTION
+- foreign_keys  dbo.fk_child
+- foreign_keys  dbo.fk_off
+- foreign_keys  dbo.fk_pid
++ objects  dbo.fk_z
+      parent_object = dbo.par
+      principal = ∅
+      type_desc = FOREIGN_KEY_CONSTRAINT
+- objects  dbo.fk_child
+- objects  dbo.fk_off
+- objects  dbo.fk_pid
+
+== setup
+   setup: ALTER TABLE dbo.pt ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(id)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 13 rows
++ index_columns  dbo.pt.pk_z.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 1
+- index_columns  dbo.pt.<heap>.id
++ indexes  dbo.pt.pk_z
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = ps
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = true
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
+- indexes  dbo.pt.<heap>
++ key_constraints  dbo.pk_z
+      is_enforced = true
+      is_system_named = false
++ objects  dbo.pk_z
+      parent_object = dbo.pt
+      principal = ∅
+      type_desc = PRIMARY_KEY_CONSTRAINT
++ partitions  dbo.pt.pk_z.1
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.pt.pk_z.2
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.pt.pk_z.3
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.pt.<heap>.1
+- partitions  dbo.pt.<heap>.2
+- partitions  dbo.pt.<heap>.3
++ stats  dbo.pt.pk_z
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: CREATE TABLE #n (a INT NOT NULL CONSTRAINT pk_z PRIMARY KEY)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_z PRIMARY KEY, t TEXT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 10 rows
++ columns  dbo.one.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.one.t
+      collation_name = (the database's)
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 16
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = text
+      xml_collection = ∅
++ index_columns  dbo.one.pk_z.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.one.pk_z
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = true
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
++ key_constraints  dbo.pk_z
+      is_enforced = true
+      is_system_named = false
++ objects  dbo.one
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ objects  dbo.pk_z
+      parent_object = dbo.one
+      principal = ∅
+      type_desc = PRIMARY_KEY_CONSTRAINT
++ partitions  dbo.one.pk_z.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  dbo.one.pk_z
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
++ tables  dbo.one
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = PRIMARY
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: EXEC sp_addextendedproperty 'MS_Description', 'c', 'SCHEMA', 'dbo', 'TABLE', 'cons', 'CONSTRAINT', 'uq_u'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
++ extended_properties  dbo.uq_u.MS_Description
+      value = c
