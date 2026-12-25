@@ -1,12 +1,17 @@
 // Package ddlcorpus holds what every engine's DDL corpus shares: the
 // releases and profiles a corpus answers for, its case files and statement
-// templates, the answer an engine gave to a case, the answer files and their
-// index, and the rows a readout reads and the changes between two readouts.
-// What reads an engine, starts its servers and names its error sites lives
-// with the engine (mysql/internal/ddlcorpus). It carries the PostgreSQL
-// corpus's design (docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md)
-// to other engines; mysql/catalog/testdata/exec/README.md says how MySQL's
-// corpus uses it.
+// templates, the generator that writes a target's cases from them, the loop
+// that records them on the engine's servers, the answer an engine gave to a
+// case, the answer files and their index, the rows a readout reads and the
+// changes between two readouts, and the checks that hold cases, answers,
+// grammar forms and error sites to each other.
+//
+// An engine supplies its Dialect, which the cases are written with, and its
+// Engine, which starts its servers, resets and reads the fixture and runs a
+// case (mysql/internal/ddlcorpus). PostgreSQL's corpus has a generator and a
+// recorder of its own (pg/internal/ddlcorpus). The design is
+// docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md;
+// mysql/catalog/testdata/exec/README.md says how MySQL's corpus uses it.
 package ddlcorpus
 
 import (

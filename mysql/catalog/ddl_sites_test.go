@@ -31,7 +31,7 @@ func TestDDLSites(t *testing.T) {
 		t.Fatal(err)
 	}
 	if enginetest.Recording(t) {
-		scope, err := ddlcorpus.LoadScope(ddlCorpus)
+		scope, err := enginecorpus.LoadScope(ddlCorpus)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -88,7 +88,7 @@ func TestDDLSites(t *testing.T) {
 			return
 		}
 	}
-	waivers, err := ddlcorpus.LoadWaivers(ddlCorpus)
+	waivers, err := enginecorpus.LoadWaivers(ddlCorpus, ddlcorpus.WaiverClasses)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestDDLSites(t *testing.T) {
 		}
 	}
 	if checked == len(ddlcorpus.SiteReleases()) {
-		for _, p := range ddlcorpus.UnusedWaivers(waivers, took) {
+		for _, p := range enginecorpus.UnusedWaivers(waivers, took) {
 			t.Error(p)
 		}
 	}

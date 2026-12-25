@@ -4,16 +4,14 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // TestVerifyRecording: a verify run is held to every file a recording
 // writes, and a recording of some cases to those cases' answers alone.
 func TestVerifyRecording(t *testing.T) {
-	target := ddlcorpus.Target{Release: ddlcorpus.MustVersion("8.0.46"), Profile: "lctn0"}
+	target := Target{Release: MustVersion("8.0.46"), Profile: "lctn0"}
 	name := target.String()
-	objects := newObjects([]Object{{Kind: "database", Path: "rel"}, {Kind: "table", Path: "rel.t_plain", Detail: "BASE TABLE InnoDB"}})
+	objects := NewObjects(&Dialect{Kinds: []Kind{{Name: "database"}, {Name: "table", Holder: InContainer}}}, []FixtureObject{{Kind: "database", Path: "rel"}, {Kind: "table", Path: "rel.t_plain", Detail: "BASE TABLE InnoDB"}})
 	recording := func() *Recording {
 		return &Recording{
 			Target:   target,
@@ -23,7 +21,7 @@ func TestVerifyRecording(t *testing.T) {
 				{ID: "col.add", Family: "alter_column", Statement: "ALTER TABLE rel.t_plain ADD COLUMN x INT"},
 				{ID: "col.drop", Family: "alter_column", Setup: []string{"ALTER TABLE rel.t_plain ADD COLUMN y INT"}, Statement: "ALTER TABLE rel.t_plain DROP COLUMN y"},
 			},
-			Answers: map[string]*ddlcorpus.Answer{
+			Answers: map[string]*Answer{
 				"col.add": {Statement: "ALTER TABLE rel.t_plain ADD COLUMN x INT", Changes: []string{"+ columns  rel.t_plain.x"}},
 				"col.drop": {Setup: []string{"ALTER TABLE rel.t_plain ADD COLUMN y INT"}, Statement: "ALTER TABLE rel.t_plain DROP COLUMN y",
 					SetupChanges: []string{"+ columns  rel.t_plain.y"}},
@@ -33,19 +31,19 @@ func TestVerifyRecording(t *testing.T) {
 	}
 	dir := t.TempDir()
 	committed := recording()
-	old, err := ddlcorpus.ReadAnswers(dir, []string{name}, "a test")
+	old, err := ReadAnswers(dir, []string{name}, "a test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var cases []ddlcorpus.Recorded
+	var cases []Recorded
 	for _, g := range committed.Cases {
-		cases = append(cases, ddlcorpus.Recorded{ID: g.ID, Family: g.Family, Setup: g.Setup, Answer: committed.Answers[g.ID]})
+		cases = append(cases, Recorded{ID: g.ID, Family: g.Family, Setup: g.Setup, Answer: committed.Answers[g.ID]})
 	}
 	if err := old.Merge(name, cases); err != nil {
 		t.Fatal(err)
 	}
 	for kind, text := range map[string]string{"baseline": committed.Baseline, "objects": objects.Text(), "forms": FormsText(committed)} {
-		if err := ddlcorpus.WriteTargetFile(dir, kind, name, "# header\n", text); err != nil {
+		if err := WriteTargetFile(dir, kind, name, "# header\n", text); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -61,7 +59,7 @@ func TestVerifyRecording(t *testing.T) {
 		{"setup", func(r *Recording) { r.Answers["col.drop"].SetupChanges = nil }, name + ": the setup of col.drop changes the schema otherwise"},
 		{"new case", func(r *Recording) {
 			r.Cases = append(r.Cases, Generated{ID: "col.add.after", Family: "alter_column"})
-			r.Answers["col.add.after"] = &ddlcorpus.Answer{}
+			r.Answers["col.add.after"] = &Answer{}
 		}, name + ": col.add.after is answered, but the answer files hold no answer"},
 		{"case gone", func(r *Recording) { r.Cases = r.Cases[:1] }, name + ": the answer files hold an answer of col.drop"},
 		{"baseline", func(r *Recording) { r.Baseline = "schemata  other\n" }, name + ": baseline/"},

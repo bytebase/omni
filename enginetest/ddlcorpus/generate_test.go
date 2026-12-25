@@ -1,0 +1,186 @@
+package ddlcorpus
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+)
+
+// testDialect is an engine whose databases hold tables and sequences, and
+// whose policies stand alone.
+func testDialect() *Dialect {
+	return &Dialect{
+		Kinds: []Kind{
+			{Name: "database", Missing: "db_missing"},
+			{Name: "policy", Missing: "pol_missing", MaxName: 8},
+			{Name: "table", Holder: InContainer, HasParts: true, Missing: "t_missing", CaseFolded: true},
+			{Name: "sequence", Holder: InContainer, Missing: "seq_missing"},
+			{Name: "column", Holder: InObject, Missing: "zz_missing"},
+		},
+		Container: "database", ContainerID: "db", Home: "rel",
+		IfMissing: []string{"IF EXISTS"}, IfTaken: []string{"IF NOT EXISTS", "OR REPLACE"},
+		MaxName: 10,
+		Taken: func(objs *Objects, kind, container, table string) []string {
+			switch kind {
+			case "column":
+				return objs.Parts(table, kind)[:1]
+			case "database":
+				return []string{"rel"}
+			}
+			return objs.Named(container, kind)[:1]
+		},
+	}
+}
+
+var testObjects = []FixtureObject{
+	{Kind: "column", Path: "rel.t.b"}, {Kind: "column", Path: "rel.t.a"}, {Kind: "column", Path: "rel.other.a"},
+	{Kind: "table", Path: "rel.t"}, {Kind: "table", Path: "rel.other"}, {Kind: "database", Path: "rel"},
+	{Kind: "sequence", Path: "rel.s"}, {Kind: "policy", Path: "pol"},
+}
+
+// generate writes the cases of a corpus of one case, as "id: statement".
+func generate(t *testing.T, d *Dialect, cs Case) []string {
+	t.Helper()
+	target := Target{Release: MustVersion("8.5")}
+	c := &Corpus{Dialect: func(Target) *Dialect { return d }, Families: []*Family{{Name: "f", Cases: []Case{cs}}},
+		Kinds: []Representative{{Object: "rel.other", Label: "other"}}}
+	cases, err := c.Generate(target, NewObjects(d, testObjects))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, g := range cases {
+		s := g.ID + ": " + g.Statement
+		if g.Mode != "" {
+			s += " (" + g.Mode + ")"
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+func success(t *testing.T, statement string) Case {
+	t.Helper()
+	in, err := ParseIntent("success")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Case{ID: "x", Intent: in, Statement: statement}
+}
+
+func TestGenerate(t *testing.T) {
+	for _, tc := range []struct {
+		name, statement string
+		want            []string
+	}{
+		{"a part", "ALTER TABLE {rel.t} DROP COLUMN {rel.t.a}", []string{
+			"x: ALTER TABLE rel.t DROP COLUMN a",
+			"x/case:rel.t: ALTER TABLE rel.T DROP COLUMN a",
+			"x/case-db:rel.t: ALTER TABLE REL.t DROP COLUMN a",
+			"x/missing:rel.t: ALTER TABLE rel.t_missing DROP COLUMN a",
+			"x/missing-db:rel.t: ALTER TABLE db_missing.t DROP COLUMN a",
+			"x/kind:rel.t=other: ALTER TABLE rel.other DROP COLUMN a",
+			"x/case:rel.t.a: ALTER TABLE rel.t DROP COLUMN A",
+			"x/missing:rel.t.a: ALTER TABLE rel.t DROP COLUMN zz_missing",
+		}},
+		// rel.other has no column b, so it does not stand in for rel.t.
+		{"a part the other table lacks", "ALTER TABLE {rel.t} DROP COLUMN {rel.t.b}", []string{
+			"x: ALTER TABLE rel.t DROP COLUMN b",
+			"x/case:rel.t: ALTER TABLE rel.T DROP COLUMN b",
+			"x/case-db:rel.t: ALTER TABLE REL.t DROP COLUMN b",
+			"x/missing:rel.t: ALTER TABLE rel.t_missing DROP COLUMN b",
+			"x/missing-db:rel.t: ALTER TABLE db_missing.t DROP COLUMN b",
+			"x/case:rel.t.b: ALTER TABLE rel.t DROP COLUMN B",
+			"x/missing:rel.t.b: ALTER TABLE rel.t DROP COLUMN zz_missing",
+		}},
+		{"an object that stands alone", "DROP PLACEMENT POLICY [IF EXISTS] {pol}", []string{
+			"x: DROP PLACEMENT POLICY pol",
+			"x/case:pol: DROP PLACEMENT POLICY POL",
+			"x/missing:pol: DROP PLACEMENT POLICY pol_missing",
+			"x/missing:pol+if-exists: DROP PLACEMENT POLICY IF EXISTS pol_missing",
+			"x/clauses-on: DROP PLACEMENT POLICY IF EXISTS pol",
+		}},
+		{"a new name that stands alone", "CREATE PLACEMENT POLICY [IF NOT EXISTS] {new.policy:p2} FOLLOWERS=4", []string{
+			"x: CREATE PLACEMENT POLICY p2 FOLLOWERS=4",
+			"x/clauses-on: CREATE PLACEMENT POLICY IF NOT EXISTS p2 FOLLOWERS=4",
+			"x/collision:p2=pol: CREATE PLACEMENT POLICY pol FOLLOWERS=4",
+			"x/collision:p2=pol+if-not-exists: CREATE PLACEMENT POLICY IF NOT EXISTS pol FOLLOWERS=4",
+			"x/long8:p2: CREATE PLACEMENT POLICY p2xxxxxx FOLLOWERS=4",
+			"x/long9:p2: CREATE PLACEMENT POLICY p2xxxxxxx FOLLOWERS=4",
+		}},
+		{"a new name", "CREATE [OR REPLACE] TABLE {rel}.{new.table:n} (a INT)", []string{
+			"x: CREATE TABLE rel.n (a INT)",
+			"x/case:rel: CREATE TABLE REL.n (a INT)",
+			"x/missing:rel: CREATE TABLE db_missing.n (a INT)",
+			"x/clauses-on: CREATE OR REPLACE TABLE rel.n (a INT)",
+			"x/collision:n=other: CREATE TABLE rel.other (a INT)",
+			"x/collision:n=other+or-replace: CREATE OR REPLACE TABLE rel.other (a INT)",
+			"x/case:n: CREATE TABLE rel.N (a INT)",
+			"x/long10:n: CREATE TABLE rel.nxxxxxxxxx (a INT)",
+			"x/long11:n: CREATE TABLE rel.nxxxxxxxxxx (a INT)",
+		}},
+		{"no marker", "DROP TABLE rel.t", []string{"x: DROP TABLE rel.t"}},
+	} {
+		if diff := cmp.Diff(tc.want, generate(t, testDialect(), success(t, tc.statement))); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", tc.name, diff)
+		}
+	}
+}
+
+// TestGenerateOwnMutations: an engine's own mutations come of every case as
+// written, and one that runs the same statement in another mode is a case of
+// its own, where one that runs it in the same is dropped.
+func TestGenerateOwnMutations(t *testing.T) {
+	d := testDialect()
+	d.Mutate = func(s *Subject) ([]Generated, error) {
+		same := s.Mutation("same", s.Written.Statement)
+		twin := s.Mutation("autocommit", s.Written.Statement)
+		twin.Mode = "autocommit"
+		return []Generated{same, twin}, nil
+	}
+	want := []string{"x: DROP TABLE rel.t", "x/autocommit: DROP TABLE rel.t (autocommit)"}
+	if diff := cmp.Diff(want, generate(t, d, Case{ID: "x", Statement: "DROP TABLE rel.t"})); diff != "" {
+		t.Errorf("-want +got:\n%s", diff)
+	}
+
+	d.Mutate = func(s *Subject) ([]Generated, error) { return AlgorithmMutations(s, []string{"LOCK=NONE"}) }
+	for statement, want := range map[string]string{
+		"ALTER TABLE {rel.t} DROP COLUMN a":           "ALTER TABLE rel.t LOCK=NONE, DROP COLUMN a",
+		"ALTER TABLE {rel.t}":                         "ALTER TABLE rel.t LOCK=NONE",
+		"ALTER TABLE {rel.t} PARTITION BY HASH (a)":   "ALTER TABLE rel.t LOCK=NONE PARTITION BY HASH (a)",
+		"CREATE INDEX i ON {rel.t} (a)":               "CREATE INDEX i ON rel.t (a) LOCK=NONE",
+		"CREATE TABLE {rel}.x (a INT)":                "",
+		"ALTER TABLE rel.t DROP COLUMN a -- unmarked": "",
+	} {
+		got := ""
+		for _, l := range generate(t, d, success(t, statement)) {
+			if s, ok := strings.CutPrefix(l, "x/lock=none: "); ok {
+				got = s
+			}
+		}
+		if got != want {
+			t.Errorf("%s: got %q, want %q", statement, got, want)
+		}
+	}
+}
+
+func TestObjectsMarkers(t *testing.T) {
+	objs := NewObjects(testDialect(), testObjects)
+	for _, tc := range []struct{ statement, want string }{
+		{"DROP TABLE {rel.gone}", "the fixture has no object rel.gone (database, policy, table, sequence)"},
+		{"ALTER TABLE {rel.t} DROP COLUMN {rel.t.gone}", "the fixture has no part rel.t.gone of an object (column)"},
+		{"DROP FUNCTION {rel.t:sig}", "a routine is an object marker, {rel.t}, not a signature"},
+	} {
+		if _, err := ParseTemplate(tc.statement, nil).Write(objs, Rendering{}); err == nil || err.Error() != tc.want {
+			t.Errorf("%s: got %v, want %s", tc.statement, err, tc.want)
+		}
+	}
+	back, err := ParseObjects(testDialect(), objs.Text())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Text() != objs.Text() || !strings.HasPrefix(objs.Text(), "database\trel\t\npolicy\tpol\t\ntable\trel.other\t\n") {
+		t.Errorf("objects read back as\n%s\nnot\n%s", back.Text(), objs.Text())
+	}
+}
