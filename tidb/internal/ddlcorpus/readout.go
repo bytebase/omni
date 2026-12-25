@@ -70,6 +70,10 @@ var (
 	placementPolicies = relation{name: "placement_policies", key: []string{"POLICY_NAME"}, excluded: []string{"POLICY_ID", "CATALOG_NAME"}}
 )
 
+// viewColumns is the relation of the rows of COLUMNS that are a view's, which
+// no other text of the readout says: SHOW CREATE VIEW writes no types.
+const viewColumns = "view columns"
+
 // The facts of a row: what an id that changed says of the statement.
 const (
 	newTableID     = "a new table id"
@@ -440,10 +444,10 @@ func (r *reader) objectRows(ctx context.Context, objs []*object) (map[string][]k
 		return out, nil
 	}
 	dbs, names := map[string]bool{}, map[string]bool{}
-	wanted := map[string]bool{}
+	wanted := map[string]*object{}
 	for _, o := range objs {
 		dbs[sqlString(o.db)], names[sqlString(o.name)] = true, true
-		wanted[o.path()] = true
+		wanted[o.path()] = o
 	}
 	var stmts []string
 	for _, rel := range r.relations {
@@ -460,9 +464,15 @@ func (r *reader) objectRows(ctx context.Context, objs []*object) (map[string][]k
 			return nil, err
 		}
 		for _, row := range rows {
-			if wanted[row.object] {
-				out[row.object] = append(out[row.object], keyedRow{rel.name, row.row})
+			o := wanted[row.object]
+			if o == nil {
+				continue
 			}
+			name := rel.name
+			if name == "columns" && o.kind == "VIEW" {
+				name = viewColumns
+			}
+			out[row.object] = append(out[row.object], keyedRow{name, row.row})
 		}
 	}
 	return out, nil

@@ -31,8 +31,10 @@ func objectsOf(s *ddlcorpus.Snapshot) []ddlcorpus.FixtureObject {
 		}
 		add("table", r.Name, detail)
 	}
-	for _, r := range s.Rows["columns"] {
-		add("column", r.Name, r.Cols["COLUMN_TYPE"])
+	for _, rel := range []string{"columns", viewColumns} {
+		for _, r := range s.Rows[rel] {
+			add("column", r.Name, r.Cols["COLUMN_TYPE"])
+		}
 	}
 	for _, r := range s.Rows["statistics"] {
 		// db.table.index.seq: one row a key part
