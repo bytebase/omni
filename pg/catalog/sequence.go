@@ -604,6 +604,13 @@ func (c *Catalog) sequenceRowType(schemaName, name string) *Sequence {
 	return nil
 }
 
+// sequenceRowTypeIn reports, before 14, whether a sequence of schema nsOID
+// holds name for its row type.
+func (c *Catalog) sequenceRowTypeIn(nsOID uint32, name string) bool {
+	s := c.schemas[nsOID]
+	return c.release.sequenceRowTypes && s != nil && s.Sequences[name] != nil
+}
+
 // errSequenceRowType refuses ALTER TYPE of a sequence's row type, which
 // follows its sequence, and ALTER DOMAIN of it, which is no domain.
 //

@@ -48,6 +48,17 @@ func TestSequenceRowType(t *testing.T) {
 		}
 	}
 
+	// An array name passes over a sequence's row type too (13.23: f's
+	// array moves to ___f, and g's is __g).
+	for _, v := range []Version{PG12, PG13} {
+		c := NewWithVersion(v)
+		execSQL(t, c, fixture+` CREATE SEQUENCE __f; CREATE TYPE f AS ENUM (); ALTER SEQUENCE s RENAME TO _f; CREATE TABLE t (a ___f);
+CREATE SEQUENCE _g; CREATE TYPE g AS ENUM ();`)
+		if g := c.typeByName[typeKey{ns: PublicNamespace, name: "g"}]; g == nil || c.typeByOID[g.Array] == nil || c.typeByOID[g.Array].TypeName != "__g" {
+			t.Errorf("on %d: g's array is not __g", v)
+		}
+	}
+
 	// 12.22 moves f's array to __f for the sequence's row type; 14.25 keeps _f.
 	for _, run := range []struct {
 		v    Version
