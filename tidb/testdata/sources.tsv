@@ -1,0 +1,7 @@
+# Vendor files tidb's tests read and the repo does not hold. A test downloads each
+# file once (enginetest.Fetched) and checks its SHA-256 on every use. A release's
+# source tarball is GitHub's archive of its tag, which holds the parser module the
+# DDL corpus reads grammar forms with (tidb/internal/ddlcorpus) and parser.y.
+# columns: name, sha256, url
+tidb-6.5.12.tar.gz	386a8fbd46d06b93b03571d3155299399e701f570ff92e38b75bda6a1168d537	https://github.com/pingcap/tidb/archive/refs/tags/v6.5.12.tar.gz
+tidb-8.5.8.tar.gz	98ac536eebafb9a6f602cbcaf641cb47865d1ae4d79a1cabb88d5ae6517d7d86	https://github.com/pingcap/tidb/archive/refs/tags/v8.5.8.tar.gz

@@ -1,0 +1,10 @@
+# Values TiDB writes otherwise from a release on, for every object of a kind (README.md,
+# "Differences"): a regular expression rewrites what the older release writes into what the
+# newer writes. Rows of one column apply in turn. A row that accounts for no line fails.
+# Each row cites why.
+# columns: first release, relation.column or relation, regular expression, replacement, note
+8.5	columns.COLUMN_TYPE	^(?:(int|bigint|smallint|mediumint)\([0-9]+\)|(tinyint)\((?:[02-9]|[0-9][0-9]+)\))( unsigned)?$	${1}${2}${3}	deprecate-integer-display-length is on by default from 8.5.0 (pkg/config/config.go), and an integer type is written with no display width, but for TINYINT(1) and a ZEROFILL column (pkg/parser/types/field_type.go, CompactStr)
+8.5	view columns.COLUMN_TYPE	^(?:(int|bigint|smallint|mediumint)\([0-9]+\)|(tinyint)\((?:[02-9]|[0-9][0-9]+)\))( unsigned)?$	${1}${2}${3}	the same, for a view's columns
+8.5	show create table.text	\b(?:(int|bigint|smallint|mediumint)\([0-9]+\)|(tinyint)\((?:[02-9]|[0-9][0-9]+)\))( unsigned)?( (?:NOT|NULL|DEFAULT|AUTO_INCREMENT|COMMENT|GENERATED|/\*)|,|\n|$)	${1}${2}${3}${4}	the same, for SHOW
+8.5	show create temporary table.text	\b(?:(int|bigint|smallint|mediumint)\([0-9]+\)|(tinyint)\((?:[02-9]|[0-9][0-9]+)\))( unsigned)?( (?:NOT|NULL|DEFAULT|AUTO_INCREMENT|COMMENT|GENERATED|/\*)|,|\n|$)	${1}${2}${3}${4}	the same, for a local temporary table
+8.5	show create table.text	TTL_ENABLE='(ON|OFF)' \*/(\n|$)	TTL_ENABLE='${1}' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */${2}	a TTL table's job interval, an option 6.5.12's parser lacks, is written after its switch, 1h unless the table says otherwise (8.5.8 pkg/executor/show.go:1474, pkg/ddl/ttl.go:34). The release that began it is not recorded yet

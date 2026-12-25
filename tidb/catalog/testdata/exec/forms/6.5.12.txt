@@ -1,0 +1,215 @@
+# TiDB 6.5.12: each form of parser.y the release's parser reduced reading a case, and the first case that reached it.
+AlgorithmClause: "ALGORITHM" EqOpt "COPY"	col.add/algorithm=copy
+AlgorithmClause: "ALGORITHM" EqOpt "INPLACE"	col.add/algorithm=inplace
+AlgorithmClause: "ALGORITHM" EqOpt "INSTANT"	col.add/algorithm=instant
+AlterTableSpec: "ADD" ColumnKeywordOpt IfNotExists '(' TableElementList ')'	col.add.list
+AlterTableSpec: "ADD" ColumnKeywordOpt IfNotExists ColumnDef ColumnPosition	col.add
+AlterTableSpec: "ADD" Constraint	col.add.index.same
+AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "DROP" "DEFAULT"	col.default.drop
+AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "SET" "DEFAULT" '(' Expression ')'	col.default.expr
+AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "SET" "DEFAULT" SignedLiteral	col.default.set
+AlterTableSpec: "CHANGE" ColumnKeywordOpt IfExists ColumnName ColumnDef ColumnPosition	col.change
+AlterTableSpec: "DROP" ColumnKeywordOpt IfExists ColumnName RestrictOrCascadeOpt	col.add.drop
+AlterTableSpec: "MODIFY" ColumnKeywordOpt IfExists ColumnDef ColumnPosition	col.drop.same
+AlterTableSpec: "RENAME" "COLUMN" Identifier "TO" Identifier	col.rename
+AlterTableSpec: AlgorithmClause	col.add/algorithm=instant
+AlterTableSpec: LockClause	col.add.lock.none
+AlterTableSpec: TableOptionList	col.add.comment.table
+AlterTableSpecList: AlterTableSpec	col.add
+AlterTableSpecList: AlterTableSpecList ',' AlterTableSpec	col.add.after.new
+AlterTableSpecListOpt: AlterTableSpecList	col.add
+AlterTableSpecSingleOpt: PartitionOpt	col.add
+AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName AlterTableSpecListOpt AlterTableSpecSingleOpt	col.add
+AutoRandomOpt: %empty	col.add.autorandom
+AutoRandomOpt: '(' LengthNum ')'	col.modify.autorandom.more
+BitExpr: BitExpr '*' BitExpr	col.modify.gen.storedtovirtual
+BitExpr: BitExpr '+' BitExpr	col.add.virtual
+BitExpr: SimpleExpr	col.add.virtual
+BitValueType: "BIT"	col.add.type.bitlength
+BoolPri: BoolPri CompareOp PredicateExpr	col.add.check
+BoolPri: PredicateExpr	col.add.virtual
+BuggyDefaultFalseDistinctOpt: DefaultFalseDistinctOpt	col.add.virtual.aggregate
+BuiltinFunction: '(' BuiltinFunction ')'	col.add.default.rand
+BuiltinFunction: identifier '(' ')'	col.add.default.rand
+ByItem: Expression	col.add.virtual.window
+ByList: ByItem	col.add.virtual.window
+Char: "CHAR"	col.add.type.charlength
+CharsetKw: "CHARACTER" "SET"	col.add.rowsize
+CharsetName: StringName	col.add.rowsize
+CollationName: StringName	col.add.charset
+ColumnDef: ColumnName Type ColumnOptionListOpt	col.add
+ColumnKeywordOpt: "COLUMN"	col.add
+ColumnKeywordOpt: %empty	col.add.nokeyword
+ColumnName: Identifier	col.add
+ColumnOption: "AUTO_INCREMENT"	col.add.autoinc
+ColumnOption: "AUTO_RANDOM" AutoRandomOpt	col.add.autorandom
+ColumnOption: "COLLATE" CollationName	col.add.charset
+ColumnOption: "COMMENT" stringLit	col.add.comment
+ColumnOption: "DEFAULT" DefaultValueExpr	col.add.default
+ColumnOption: "NULL"	col.modify.pknull
+ColumnOption: "ON" "UPDATE" NowSymOptionFraction	col.add.onupdate
+ColumnOption: "UNIQUE"	col.add.unique
+ColumnOption: ConstraintKeywordOpt "CHECK" '(' Expression ')' EnforcedOrNotOrNotNullOpt	col.add.check
+ColumnOption: GeneratedAlways "AS" '(' Expression ')' VirtualOrStored	col.add.virtual
+ColumnOption: NotSym "NULL"	col.add.notnull
+ColumnOption: PrimaryOpt "KEY"	col.add.pk
+ColumnOption: ReferDef	col.add.references
+ColumnOptionList: ColumnOption	col.add.notnull
+ColumnOptionList: ColumnOptionList ColumnOption	col.add.default
+ColumnOptionListOpt: %empty	col.add
+ColumnOptionListOpt: ColumnOptionList	col.add.notnull
+ColumnPosition: "AFTER" ColumnName	col.add.after
+ColumnPosition: "FIRST"	col.add.first
+ColumnPosition: %empty	col.add
+CompareOp: '>'	col.add.check
+Constraint: ConstraintKeywordOpt ConstraintElem	col.add.index.same
+ConstraintElem: KeyOrIndex IfNotExists IndexNameAndTypeOpt '(' IndexPartSpecificationList ')' IndexOptionList	col.add.index.same
+ConstraintKeywordOpt: %empty	col.add.check
+DateAndTimeType: "DATETIME" OptFieldLen	col.add.notnull.datetime
+DateAndTimeType: "TIMESTAMP" OptFieldLen	col.add.timestamp
+DateAndTimeType: Year OptFieldLen FieldOpts	col.modify.year2
+DefaultFalseDistinctOpt: %empty	col.add.virtual.aggregate
+DefaultValueExpr: BuiltinFunction	col.add.default.rand
+DefaultValueExpr: NextValueForSequenceParentheses	col.add.default.sequence
+DefaultValueExpr: NowSymOptionFractionParentheses	col.add.onupdate
+DefaultValueExpr: SignedLiteral	col.add.default
+EnforcedOrNotOpt: %empty	col.add.check
+EnforcedOrNotOrNotNullOpt: EnforcedOrNotOpt	col.add.check
+EqOpt: eq	col.add.comment.table
+Expression: BoolPri	col.add.virtual
+ExpressionList: Expression	col.add.virtual.row
+ExpressionListOpt: %empty	col.add.virtual.rand
+ExpressionListOpt: ExpressionList	col.default.expr.function
+Field: Expression FieldAsNameOpt	col.add.virtual.subquery
+FieldAsNameOpt: %empty	col.add.virtual.subquery
+FieldLen: '(' LengthNum ')'	col.add.rowsize
+FieldList: Field	col.add.virtual.subquery
+FieldOpt: "UNSIGNED"	col.modify.unsigned
+FieldOpts: %empty	col.add
+FieldOpts: FieldOpts FieldOpt	col.modify.unsigned
+FixedPointType: "DECIMAL"	col.add.type.decimalprecision
+FloatOpt: %empty	col.add.default.rand
+FloatOpt: Precision	col.add.type.decimalprecision
+FloatingPointType: "DOUBLE"	col.add.default.rand
+FunctionCallGeneric: Identifier '.' Identifier '(' ExpressionListOpt ')'	col.default.expr.function
+FunctionCallGeneric: identifier '(' ExpressionListOpt ')'	col.add.virtual.rand
+FunctionCallNonKeyword: FunctionNameSequence	col.default.expr.sequence
+FunctionNameSequence: NextValueForSequence	col.default.expr.sequence
+GeneratedAlways: %empty	col.add.virtual
+HavingClause: %empty	col.add.virtual.subquery
+Identifier: UnReservedKeyword	col.add.lock.none
+Identifier: identifier	col.add
+IfExists: "IF" "EXISTS"	col.drop/missing:rel.t_plain.c+if-exists
+IfExists: %empty	col.add.drop
+IfNotExists: "IF" NotSym "EXISTS"	col.add/clauses-on
+IfNotExists: %empty	col.add
+IgnoreOptional: %empty	col.add
+IndexName: Identifier	col.add.index.same
+IndexNameAndTypeOpt: IndexName	col.add.index.same
+IndexOptionList: %empty	col.add.index.same
+IndexPartSpecification: ColumnName OptFieldLen OptOrder	col.add.references
+IndexPartSpecificationList: IndexPartSpecification	col.add.references
+IndexPartSpecificationListOpt: '(' IndexPartSpecificationList ')'	col.add.references
+IntegerType: "BIGINT"	col.add.autorandom
+IntegerType: "INT"	col.add
+IntegerType: "TINYINT"	col.modify.lossy
+KeyOrIndex: "INDEX"	col.add.index.same
+LengthNum: NUM	col.add.rowsize
+Literal: "NULL"	col.add.default.nullnotnull
+Literal: StringLiteral	col.add.default.zerodate
+Literal: intLit	col.add.default
+LockClause: "LOCK" EqOpt Identifier	col.add.lock.none
+MatchOpt: %empty	col.add.references
+NUM: intLit	col.add.rowsize
+NextValueForSequence: "NEXT" "VALUE" forKwd TableName	col.add.default.sequence
+NextValueForSequenceParentheses: '(' NextValueForSequenceParentheses ')'	col.add.default.sequence
+NextValueForSequenceParentheses: NextValueForSequence	col.add.default.sequence
+NotSym: not	col.add.notnull
+NowSym: "CURRENT_TIMESTAMP"	col.add.onupdate
+NowSymOptionFraction: NowSym	col.add.onupdate
+NowSymOptionFractionParentheses: NowSymOptionFraction	col.add.onupdate
+NumericType: BitValueType OptFieldLen	col.add.type.bitlength
+NumericType: FixedPointType FloatOpt FieldOpts	col.add.type.decimalprecision
+NumericType: FloatingPointType FloatOpt FieldOpts	col.add.default.rand
+NumericType: IntegerType OptFieldLen FieldOpts	col.add
+OnDeleteUpdateOpt: %empty	col.add.references
+OptBinMod: %empty	col.add.rowsize
+OptBinary: %empty	col.add.textdefault
+OptBinary: CharsetKw CharsetName OptBinMod	col.add.rowsize
+OptCharsetWithOptBinary: OptBinary	col.add.textdefault
+OptExistingWindowName: %empty	col.add.virtual.window
+OptFieldLen: %empty	col.add
+OptFieldLen: FieldLen	col.add.type.bitlength
+OptOrder: %empty	col.add.references
+OptPartitionClause: %empty	col.add.virtual.window
+OptWindowFrameClause: %empty	col.add.virtual.window
+OptWindowOrderByClause: "ORDER" "BY" ByList	col.add.virtual.window
+OptWindowingClause: %empty	col.add.virtual.aggregate
+OrderByOptional: %empty	col.add.virtual.subquery
+PartDefOption: "COMMENT" EqOpt stringLit	col.add.comment.table
+PartitionOpt: %empty	col.add
+Precision: '(' LengthNum ',' LengthNum ')'	col.add.type.decimalprecision
+PredicateExpr: BitExpr	col.add.virtual
+PrimaryOpt: "PRIMARY"	col.add.pk
+ReferDef: "REFERENCES" TableName IndexPartSpecificationListOpt MatchOpt OnDeleteUpdateOpt	col.add.references
+RestrictOrCascadeOpt: "CASCADE"	col.drop.cascade
+RestrictOrCascadeOpt: %empty	col.add.drop
+SelectLockOpt: %empty	col.add.virtual.subquery
+SelectStmt: SelectStmtBasic WhereClauseOptional SelectStmtGroup OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	col.add.virtual.subquery
+SelectStmtBasic: "SELECT" SelectStmtOpts SelectStmtFieldList HavingClause	col.add.virtual.subquery
+SelectStmtFieldList: FieldList	col.add.virtual.subquery
+SelectStmtGroup: %empty	col.add.virtual.subquery
+SelectStmtIntoOption: %empty	col.add.virtual.subquery
+SelectStmtLimitOpt: %empty	col.add.virtual.subquery
+SelectStmtOpts: %empty	col.add.virtual.subquery
+SignedLiteral: Literal	col.add.default
+SimpleExpr: "DEFAULT" '(' SimpleIdent ')'	col.add.virtual.defaultself
+SimpleExpr: '(' ExpressionList ',' Expression ')'	col.add.virtual.row
+SimpleExpr: FunctionCallGeneric	col.add.virtual.rand
+SimpleExpr: FunctionCallNonKeyword	col.default.expr.sequence
+SimpleExpr: Literal	col.add.virtual
+SimpleExpr: SimpleIdent	col.add.virtual
+SimpleExpr: SubSelect	col.add.virtual.subquery
+SimpleExpr: SumExpr	col.add.virtual.aggregate
+SimpleExpr: WindowFuncCall	col.add.virtual.window
+SimpleIdent: Identifier	col.add.virtual
+Start: StatementList	col.add
+Statement: AlterTableStmt	col.add
+StatementList: Statement	col.add
+StringLiteral: stringLit	col.add.default.zerodate
+StringName: Identifier	col.add.rowsize
+StringType: "ENUM" '(' TextStringList ')' OptCharsetWithOptBinary	col.add.type.enumdup
+StringType: "JSON"	col.modify.type.json
+StringType: "VARBINARY" FieldLen	col.add.type.binarylength
+StringType: Char FieldLen OptBinary	col.add.type.charlength
+StringType: TextType OptCharsetWithOptBinary	col.add.textdefault
+StringType: Varchar FieldLen OptBinary	col.add.rowsize
+SubSelect: '(' SelectStmt ')'	col.add.virtual.subquery
+SumExpr: builtinSum '(' BuggyDefaultFalseDistinctOpt Expression ')' OptWindowingClause	col.add.virtual.aggregate
+TableElement: ColumnDef	col.add.list
+TableElementList: TableElement	col.add.list
+TableElementList: TableElementList ',' TableElement	col.add.list
+TableName: Identifier '.' Identifier	col.add
+TableOption: PartDefOption	col.add.comment.table
+TableOptionList: TableOption	col.add.comment.table
+TextString: stringLit	col.add.type.enumdup
+TextStringList: TextString	col.add.type.enumdup
+TextStringList: TextStringList ',' TextString	col.add.type.enumdup
+TextType: "TEXT" OptFieldLen	col.add.textdefault
+Type: DateAndTimeType	col.add.notnull.datetime
+Type: NumericType	col.add
+Type: StringType	col.add.rowsize
+UnReservedKeyword: "EXCLUSIVE"	col.add.lock.exclusive
+UnReservedKeyword: "NONE"	col.add.lock.none
+UnReservedKeyword: "SHARED"	col.add.lock.shared
+Varchar: "VARCHAR"	col.add.rowsize
+VirtualOrStored: "STORED"	col.add.stored
+VirtualOrStored: "VIRTUAL"	col.add.virtual
+VirtualOrStored: %empty	col.add.virtual.aggregate
+WhereClauseOptional: %empty	col.add.virtual.subquery
+WindowFuncCall: "ROW_NUMBER" '(' ')' WindowingClause	col.add.virtual.window
+WindowNameOrSpec: WindowSpec	col.add.virtual.window
+WindowSpec: '(' WindowSpecDetails ')'	col.add.virtual.window
+WindowSpecDetails: OptExistingWindowName OptPartitionClause OptWindowOrderByClause OptWindowFrameClause	col.add.virtual.window
+WindowingClause: "OVER" WindowNameOrSpec	col.add.virtual.window
+Year: "YEAR"	col.modify.year2

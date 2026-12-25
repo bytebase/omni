@@ -1,0 +1,48 @@
+// The program tidb/internal/ddlcorpus builds with a TiDB release's parser. It
+// writes the parser's rules, then reads a statement a line and writes what the
+// parser prints reducing it. Each answer ends with a line of its own.
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"os"
+
+	"PARSER"
+	"PARSER/mysql"
+	_ "PARSER/test_driver"
+)
+
+func main() {
+	parser.OmniRules(func(n int, name string, symbols int) { fmt.Println(n, symbols, name) })
+	fmt.Println("== end")
+	in := bufio.NewScanner(os.Stdin)
+	in.Buffer(nil, 1<<26)
+	for in.Scan() {
+		var req struct {
+			SQL  string
+			Mode *string
+		}
+		if err := json.Unmarshal(in.Bytes(), &req); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		p := parser.New()
+		if req.Mode != nil {
+			mode, err := mysql.GetSQLMode(mysql.FormatSQLModeStr(*req.Mode))
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			p.SetSQLMode(mode)
+		}
+		parser.OmniDebug(2)
+		_, _, err := p.Parse(req.SQL, "", "")
+		parser.OmniDebug(0)
+		if err != nil {
+			fmt.Println("refused:", err)
+		}
+		fmt.Println("== end")
+	}
+}
