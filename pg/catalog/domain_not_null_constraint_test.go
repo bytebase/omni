@@ -213,6 +213,17 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 			t.Errorf("on 18, a target's NOT NULL name: migration renames a name SET NOT NULL does not give:\n%s", sql)
 		}
 	}
+	// A NOT NULL that takes the name of a CHECK the migration drops holds it.
+	{
+		from, to := NewWithVersion(PG18), NewWithVersion(PG18)
+		execSQL(t, from, `CREATE DOMAIN d AS int CONSTRAINT t_a_not_null CHECK (VALUE > 0); CREATE TABLE t (a int);`)
+		execSQL(t, to, `CREATE DOMAIN d AS int CONSTRAINT t_a_not_null NOT NULL; CREATE TABLE t (a int CONSTRAINT x NOT NULL);`)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if !strings.Contains(sql, "RENAME CONSTRAINT t_a_not_null1 TO x") {
+			t.Errorf("on 18, a NOT NULL in a dropped CHECK's name: migration\n%s", sql)
+		}
+		execSQL(t, from, sql)
+	}
 	// A domain made again for its collation gets its NOT NULL's comment back.
 	{
 		from, to := NewWithVersion(PG18), NewWithVersion(PG18)
