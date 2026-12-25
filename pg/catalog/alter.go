@@ -768,7 +768,7 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// child relations.
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
 		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
-		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || columnOptionsRefused ||
+		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || c.mayRefuseHeapRewrite(rel, pending) || columnOptionsRefused ||
 		detachesConcurrently(pending) || !recurse && addsCheck(pending) && len(c.findChildRelations(rel.OID)) > 0
 	// The indexes and constraints ALTER COLUMN TYPE and SET EXPRESSION
 	// build again are dropped once their pass has run, which an object that
@@ -893,6 +893,31 @@ func (c *Catalog) noteHeapRewrite(rel *Relation) {
 	}
 }
 
+// mayRefuseHeapRewrite reports whether one of pending may rewrite rel or a
+// table below it that is a user catalog table, which refuses the statement
+// after earlier subcommands ran.
+func (c *Catalog) mayRefuseHeapRewrite(rel *Relation, pending []pendingATCmd) bool {
+	if !slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		switch nodes.AlterTableType(p.cmd.Subtype) {
+		case nodes.AT_AddColumn, nodes.AT_AlterColumnType, nodes.AT_SetExpression,
+			nodes.AT_SetLogged, nodes.AT_SetUnLogged, nodes.AT_SetAccessMethod:
+			return true
+		}
+		return false
+	}) {
+		return false
+	}
+	if usedAsCatalogTable(rel) {
+		return true
+	}
+	for _, inh := range c.findAllInheritors(rel) {
+		if usedAsCatalogTable(inh.rel) {
+			return true
+		}
+	}
+	return false
+}
+
 // usedAsCatalogTable reports whether rel is a table or materialized view
 // whose user_catalog_table storage parameter is on.
 //
@@ -923,7 +948,24 @@ func (c *Catalog) addedColumnRewrites(rel *Relation, col *Column) bool {
 		return true
 	}
 	return col.HasDefault && col.Generated == 0 && col.DefaultAnalyzed != nil &&
-		c.nodeCalls(stripImplicitCoercions(col.DefaultAnalyzed), 'v')
+		c.callsKeptVolatile(stripImplicitCoercions(col.DefaultAnalyzed))
+}
+
+// callsKeptVolatile reports whether e is a call of a volatile function that
+// planning keeps: not one of LANGUAGE sql, which inline_function may replace
+// by a body that calls no volatile function.
+//
+// pg: src/backend/optimizer/util/clauses.c — inline_function
+func (c *Catalog) callsKeptVolatile(e AnalyzedExpr) bool {
+	call, ok := e.(*FuncCallExpr)
+	if !ok || !c.nodeCalls(call, 'v') {
+		return false
+	}
+	if up := c.userProcs[call.FuncOID]; up != nil {
+		return !strings.EqualFold(up.Language, "sql")
+	}
+	bp := c.procByOID[call.FuncOID]
+	return bp != nil && bp.Lang != sqlLanguageOID
 }
 
 // domainHasConstraints reports whether typeOID is a domain that holds, or

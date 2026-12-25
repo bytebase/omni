@@ -20,6 +20,7 @@ CREATE TABLE f (a int, b text) WITH (user_catalog_table = false);`
 		{"add_volatile_default", `ALTER TABLE t ADD COLUMN c timestamptz DEFAULT clock_timestamp()`, answers{{PG12, "0A000"}}},
 		{"add_constant_default", `ALTER TABLE t ADD COLUMN c int DEFAULT 1`, answers{{PG12, "ok"}}},
 		{"add_stable_default", `ALTER TABLE t ADD COLUMN c timestamptz DEFAULT now()`, answers{{PG12, "ok"}}},
+		{"add_volatile_sql_default", `CREATE FUNCTION one() RETURNS int LANGUAGE sql VOLATILE AS 'SELECT 1'; ALTER TABLE t ADD COLUMN c int DEFAULT one()`, answers{{PG12, "ok"}}},
 		{"add_identity", `ALTER TABLE t ADD COLUMN c int GENERATED ALWAYS AS IDENTITY`, answers{{PG12, "0A000"}}},
 		{"add_stored", `ALTER TABLE t ADD COLUMN c int GENERATED ALWAYS AS (a * 2) STORED`, answers{{PG12, "0A000"}}},
 		{"alter_type_function", `ALTER TABLE t ALTER COLUMN a TYPE bigint`, answers{{PG12, "0A000"}}},
@@ -54,5 +55,19 @@ CREATE TABLE f (a int, b text) WITH (user_catalog_table = false);`
 				t.Errorf("%s on %d: %s\n  got %s, want %s", tc.name, v, tc.sql, got, want)
 			}
 		}
+	}
+
+	// A refused rewrite leaves the table as it was.
+	c := NewWithVersion(PG18)
+	execSQL(t, c, fixture)
+	if err := execSQLErr(c, `ALTER TABLE t ALTER COLUMN a TYPE bigint`); err == nil {
+		t.Fatal("ALTER TYPE of a user catalog table accepted")
+	}
+	if err := execSQLErr(c, `ALTER TABLE t SET UNLOGGED`); err == nil {
+		t.Fatal("SET UNLOGGED of a user catalog table accepted")
+	}
+	rel := c.GetRelation("public", "t")
+	if rel.Columns[0].TypeOID != INT4OID || rel.Persistence != 'p' {
+		t.Errorf("after the refusals: a is %d, persistence %c; want int4, permanent", rel.Columns[0].TypeOID, rel.Persistence)
 	}
 }
