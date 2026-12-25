@@ -1,29 +1,39 @@
 package catalog
 
 import (
+	"encoding/binary"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
+
+	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // The change readout is what TestDDLCorpusExec compares, beside each
 // statement's verdict, with the rows the recording says the statement
 // changed: the objects it added and removed, and the dependencies it
 // recorded and took away. The recording reads every catalog; the readout
-// covers readoutCatalogs, which the catalog keeps, and names each row as the
-// recording does, with pg_identify_object's type and identity.
+// covers the relations of comparedChanges, which the catalog keeps, and names
+// each row as the recording does, with pg_identify_object's type and
+// identity.
 //
 // pg: src/backend/catalog/objectaddress.c — pg_identify_object, getObjectIdentityParts
 
-// readoutCatalogs are the catalogs whose added and removed rows the readout
-// compares.
-var readoutCatalogs = map[string]bool{
-	"pg_namespace": true, "pg_class": true, "pg_type": true, "pg_proc": true,
-	"pg_constraint": true, "pg_index": true, "pg_attrdef": true, "pg_sequence": true,
-	"pg_attribute": true, "pg_trigger": true, "pg_rewrite": true, "pg_policy": true,
-	"pg_extension": true, "pg_inherits": true, "pg_language": true, "pg_depend": true,
+// comparedChanges are the catalogs whose added and removed rows the readout
+// compares. It compares no column, so a row changed in place, as a rename
+// changes one, is left out.
+var comparedChanges = &enginecorpus.Comparison{
+	Relations: map[string][]string{
+		"pg_namespace": nil, "pg_class": nil, "pg_type": nil, "pg_proc": nil,
+		"pg_constraint": nil, "pg_index": nil, "pg_attrdef": nil, "pg_sequence": nil,
+		"pg_attribute": nil, "pg_trigger": nil, "pg_rewrite": nil, "pg_policy": nil,
+		"pg_extension": nil, "pg_inherits": nil, "pg_language": nil, "pg_depend": nil,
+	},
+	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
+		c.Name = timesSuffix.ReplaceAllString(c.Name, "")
+		return c.Relation != "pg_depend" || readoutDependency(c.Name)
+	},
 }
 
 // An rkey identifies a row of the readout whatever its name: the catalog,
@@ -40,23 +50,15 @@ type rkey struct {
 	dt   DepType
 }
 
-// An rrow is a row of the readout, as an answer's header writes it without
-// its mark: the catalog, then what the row is about.
-type rrow struct {
-	cat      string
-	obj, ref string // ref and dt are a pg_depend row's
-	dt       DepType
-}
-
-func (r rrow) header() string {
-	if r.cat == "pg_depend" {
-		return r.cat + "  " + r.obj + " → " + r.ref + " (" + string(r.dt) + ")"
+// text is the key as a snapshot holds it.
+func (k rkey) text() string {
+	b := make([]byte, 0, 20)
+	b = append(b, k.cat, k.typ, k.rtyp, byte(k.dt))
+	for _, n := range [...]uint32{k.oid, uint32(k.sub), k.roid, uint32(k.rsub)} {
+		b = binary.BigEndian.AppendUint32(b, n)
 	}
-	return r.cat + "  " + r.obj
+	return string(b)
 }
-
-// A readout is the rows of readoutCatalogs a catalog holds.
-type readout map[rkey]rrow
 
 // A namer names a catalog's objects for one readout, each once.
 type namer struct {
@@ -70,7 +72,7 @@ type namer struct {
 }
 
 // changeReadout reads the catalog's rows.
-func (c *Catalog) changeReadout() readout {
+func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	n := &namer{c: c, types: map[uint32]string{}, procs: map[uint32]string{}, rels: map[uint32]string{},
 		consts: map[uint32]string{}, dcons: map[uint32]*DomainConstraint{}, domOf: map[uint32]uint32{}}
 	for _, dt := range c.domainTypes {
@@ -79,18 +81,21 @@ func (c *Catalog) changeReadout() readout {
 			n.domOf[dc.OID] = dt.TypeOID
 		}
 	}
-	r := readout{}
-	put := func(cat byte, typ byte, oid uint32, sub int32, catalog, obj string) {
-		r[rkey{cat: cat, typ: typ, oid: oid, sub: sub}] = rrow{cat: catalog, obj: obj}
+	s := enginecorpus.NewSnapshot()
+	for rel := range comparedChanges.Relations {
+		s.Rows[rel] = map[string]*enginecorpus.Row{}
 	}
-	for _, s := range c.schemas {
-		if s.OID == PGCatalogNamespace || s.OID == PGToastNamespace || s.Name == "information_schema" {
+	put := func(cat byte, typ byte, oid uint32, sub int32, catalog, obj string) {
+		s.Rows[catalog][rkey{cat: cat, typ: typ, oid: oid, sub: sub}.text()] = &enginecorpus.Row{Name: obj}
+	}
+	for _, sch := range c.schemas {
+		if sch.OID == PGCatalogNamespace || sch.OID == PGToastNamespace || sch.Name == "information_schema" {
 			continue
 		}
-		put('n', 'n', s.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(s.Name)))
+		put('n', 'n', sch.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(sch.Name)))
 		// A session's temporary schema comes with its TOAST schema.
-		if tempSchemaNumber.MatchString(s.Name) || s.Name == "pg_temp" {
-			put('N', 'n', s.OID, 0, "pg_namespace", "schema pg_toast_temp")
+		if tempSchemaNumber.MatchString(sch.Name) || sch.Name == "pg_temp" {
+			put('N', 'n', sch.OID, 0, "pg_namespace", "schema pg_toast_temp")
 		}
 	}
 	for _, rel := range c.relationByOID {
@@ -195,79 +200,14 @@ func (c *Catalog) changeReadout() readout {
 			put('h', 'r', inh.InhRelID, inh.InhSeqNo, "pg_inherits", n.object('r', inh.InhRelID, 0, false)+" "+strconv.Itoa(int(inh.InhSeqNo)))
 		}
 	}
-	n.depends(r)
-	return r
+	n.depends(s.Rows["pg_depend"])
+	return s
 }
 
 // hasAttrdef reports whether a column has a pg_attrdef row: a default, but
 // not an identity column's, or a generation expression.
 func hasAttrdef(col *Column) bool {
 	return col.HasDefault && col.Identity == 0 || col.Generated != 0
-}
-
-// changesBetween is what moved from before to after: "+ " and the header of
-// each row after has that before does not, "- " and the header of each
-// row before has that after does not. A row both hold under other names
-// (a rename) is not among them.
-func changesBetween(before, after readout) []string {
-	var out []string
-	for k, row := range after {
-		if _, ok := before[k]; !ok {
-			out = append(out, "+ "+row.header())
-		}
-	}
-	for k, row := range before {
-		if _, ok := after[k]; !ok {
-			out = append(out, "- "+row.header())
-		}
-	}
-	return withoutRebuilds(out)
-}
-
-// recordedChanges is the part of a recorded answer's changed rows the
-// readout compares: the added and removed rows of its catalogs, each once.
-func recordedChanges(headers []string) []string {
-	seen := map[string]bool{}
-	var out []string
-	for _, h := range headers {
-		mark, rest, _ := strings.Cut(h, " ")
-		if mark != "+" && mark != "-" {
-			continue
-		}
-		cat, row, _ := strings.Cut(rest, "  ")
-		if !readoutCatalogs[cat] || cat == "pg_depend" && !readoutDependency(row) {
-			continue
-		}
-		h = timesSuffix.ReplaceAllString(h, "")
-		if !seen[h] {
-			seen[h] = true
-			out = append(out, h)
-		}
-	}
-	return withoutRebuilds(out)
-}
-
-// withoutRebuilds leaves out the rows both added and removed under one
-// name: an object PostgreSQL made again (an index ALTER COLUMN TYPE
-// rebuilds) is there before and after, as the catalog keeps it.
-func withoutRebuilds(changes []string) []string {
-	has := map[string]bool{}
-	for _, h := range changes {
-		has[h] = true
-	}
-	var out []string
-	for _, h := range changes {
-		mark, rest, _ := strings.Cut(h, " ")
-		other := "- " + rest
-		if mark == "-" {
-			other = "+ " + rest
-		}
-		if !has[other] {
-			out = append(out, h)
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 // readoutDependency reports whether a recorded pg_depend row, "object →
@@ -601,13 +541,13 @@ func (c *Catalog) pinnedForReadout(typ byte, oid uint32) bool {
 // records for what the catalog holds as structure: an object's schema, a
 // row type's relation, a column's type. A row naming an object of a kind
 // the readout leaves out, or a pinned one, is not among them.
-func (n *namer) depends(r readout) {
+func (n *namer) depends(rows map[string]*enginecorpus.Row) {
 	c := n.c
 	add := func(typ byte, oid uint32, sub int32, obj string, rtyp byte, roid uint32, rsub int32, ref string, t DepType) {
 		if obj == "" || ref == "" {
 			return
 		}
-		r[rkey{cat: 'D', typ: typ, oid: oid, sub: sub, rtyp: rtyp, roid: roid, rsub: rsub, dt: t}] = rrow{cat: "pg_depend", obj: obj, ref: ref, dt: t}
+		rows[rkey{cat: 'D', typ: typ, oid: oid, sub: sub, rtyp: rtyp, roid: roid, rsub: rsub, dt: t}.text()] = &enginecorpus.Row{Name: obj + " → " + ref + " (" + string(t) + ")"}
 	}
 	for _, d := range c.readoutDeps() {
 		if c.pinnedForReadout(d.RefType, d.RefOID) {

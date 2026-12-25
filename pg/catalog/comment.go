@@ -463,12 +463,11 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 			key = commentKey{ObjType: 'Q', ObjOID: fam.OID}
 		}
 
-	case nodes.OBJECT_CONVERSION,
-		nodes.OBJECT_STATISTIC_EXT,
-		nodes.OBJECT_TSPARSER,
-		nodes.OBJECT_TSDICTIONARY,
-		nodes.OBJECT_TSTEMPLATE,
-		nodes.OBJECT_TSCONFIGURATION:
+	case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSCONFIGURATION:
+		// The catalog keeps these and no comment on them.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address
+		return c.checkNsObjectName(nodes.ObjectType(stmt.Objtype), stmt.Object)
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
 		// The catalog keeps none of these; it checks the schema the name
 		// gives, and keeps no comment.
 		// pg: src/backend/catalog/objectaddress.c — get_object_address

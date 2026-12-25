@@ -451,6 +451,9 @@ func (c *Catalog) Clone() *Catalog {
 		clone.languages[name] = &cl
 	}
 	clone.plpgsqlRoutinesFree = c.plpgsqlRoutinesFree
+	if c.nsObjs != nil {
+		clone.nsObjs = c.nsObjs.clone()
+	}
 	clone.fdws = make(map[string]*ForeignDataWrapper, len(c.fdws))
 	for name, fdw := range c.fdws {
 		if fdw == nil {

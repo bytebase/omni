@@ -375,46 +375,23 @@ func (c *Classification) parseAnswer(text string) *parsedAnswer {
 }
 
 // parseRows reads the rows of an answer's changes (marked) or of a
-// baseline.
+// baseline, by header, with the lines of a value less their indentation.
 func parseRows(lines []string, marked bool) map[string]*shownRow {
 	rows := map[string]*shownRow{}
-	var row *shownRow
-	var extend func(string)
-	for _, line := range lines {
-		switch {
-		case line == "" || strings.HasPrefix(line, "#"):
-		case strings.HasPrefix(line, "        ") && extend != nil:
-			extend(strings.TrimSpace(line))
-		case strings.HasPrefix(line, "      ") && row != nil:
-			col, val := cutColumn(strings.TrimPrefix(line, "      "), row.mark)
-			row.cols[col] = val
-			r := row
-			extend = func(s string) { r.cols[col] += "\n" + s }
-		default:
-			row = &shownRow{cols: map[string]string{}}
-			header := line
-			if marked {
-				row.mark, header, _ = strings.Cut(line, " ")
+	for _, r := range readRows(lines, marked) {
+		row := &shownRow{mark: r.mark, cols: map[string]string{}}
+		for _, c := range r.cols {
+			first, rest, more := strings.Cut(c.value, "\n")
+			for more {
+				var l string
+				l, rest, more = strings.Cut(rest, "\n")
+				first += "\n" + strings.TrimSpace(l)
 			}
-			rows[header] = row
-			extend = nil
+			row.cols[c.name] = first
 		}
+		rows[r.header] = row
 	}
 	return rows
-}
-
-// cutColumn splits a column line of a row: "col = value" in an added row or
-// a baseline, "col: old → new" in a changed one, and a bare flag such as
-// "rewritten".
-func cutColumn(line, mark string) (string, string) {
-	sep := ": "
-	if mark == "+" || mark == "" {
-		sep = " = "
-	}
-	if col, val, ok := strings.Cut(line, sep); ok {
-		return col, val
-	}
-	return line, ""
 }
 
 var timesSuffix = regexp.MustCompile(` ×[0-9]+$`)

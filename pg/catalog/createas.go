@@ -119,10 +119,25 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		}
 	}
 
+	// Before 14 a name another relation holds is found only when the
+	// relation is created, after each column's collation is checked; IF NOT
+	// EXISTS looks first.
+	// pg: src/backend/commands/createas.c (REL_13_23) — ExecCreateTableAs (if_not_exists)
+	// A CREATE TABLE AS with data, and before 17 a materialized view with
+	// data, checks the planned query's columns.
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs (intorel_startup, create_ctas_nodata)
+	planned := !into.SkipData && (nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_TABLE || c.release.matviewCreatedRestricted)
+	if !c.release.ctasNameCheckedFirst && !stmt.IfNotExists {
+		if err := c.checkCreateAsCollations(analyzedQuery, into, planned); err != nil {
+			return err
+		}
+	}
+
 	// The query is read before the target name is checked: CREATE TABLE a AS
 	// SELECT zzz names a column that does not exist even when a does. Only
 	// then is a name another relation holds a duplicate (42P07), whether that
 	// relation is a table or an index.
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs (CreateTableAsRelExists)
 	if _, exists := schema.Relations[mvName]; exists {
 		if stmt.IfNotExists {
 			c.addWarning(CodeWarningSkip, fmt.Sprintf("relation %q already exists, skipping", mvName))
@@ -186,6 +201,10 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 				Collation: te.Expr.exprCollation(),
 			})
 		}
+	}
+
+	if err := c.checkCreateAsCollations(analyzedQuery, into, planned); err != nil {
+		return err
 	}
 
 	// Apply explicit column names from INTO clause if provided: too few name
@@ -932,6 +951,38 @@ func (c *Catalog) checkExecuteStmt(execStmt *nodes.ExecuteStmt) (*preparedStmt, 
 	return prep, nil
 }
 
+// checkCreateAsCollations refuses a column of a collatable type that has no
+// collation, as one whose inputs' implicit collations conflict (a UNION of
+// two collations, c || d) has none, under the name the INTO list gives it.
+// A statement that runs its query with data (planned) checks the columns
+// the planner produces, which may simplify a CASE, a COALESCE or a SQL
+// function call down to one input and its collation; a query holding any of
+// those is not judged then.
+//
+// pg: src/backend/commands/createas.c — intorel_startup, create_ctas_nodata
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions, inline_function
+func (c *Catalog) checkCreateAsCollations(q *Query, into *nodes.IntoClause, planned bool) error {
+	if q == nil || planned && c.queryMaySimplify(q) {
+		return nil
+	}
+	var names []string
+	if into.ColNames != nil {
+		names = stringListItems(into.ColNames)
+	}
+	for i, te := range nonJunkTargetEntries(q.TargetList) {
+		if !c.lacksCollation(&queryLevels{query: q}, te.Expr) {
+			continue
+		}
+		name := te.ResName
+		if i < len(names) {
+			name = names[i]
+		}
+		return &Error{Code: CodeIndeterminateCollation,
+			Message: fmt.Sprintf("no collation was derived for column %q with collatable type %s", name, c.formatType(te.Expr.exprType(), te.Expr.exprTypMod()))}
+	}
+	return nil
+}
+
 // checkSearchCycleRewrite refuses a query the rewriter cannot expand: a
 // recursive WITH query with SEARCH or CYCLE whose right-hand SELECT reads it
 // below its top level, in a subquery. The rewriter expands every WITH of the
@@ -975,4 +1026,75 @@ func (c *Catalog) checkSearchCycleRewrite(q *Query) error {
 	}
 	visit(q)
 	return err
+}
+
+// queryMaySimplify reports whether q, or a query under it, holds an
+// expression the planner may reduce to one of its inputs: a CASE whose test
+// or operand, or a COALESCE one of whose arguments, folds to a constant, or
+// a call of a SQL function, which it may inline. LEAST and GREATEST fold
+// only when every argument does.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions, inline_function
+func (c *Catalog) queryMaySimplify(q *Query) bool {
+	found := false
+	sqlRoutine := func(oid uint32) bool {
+		if up := c.userProcs[oid]; up != nil {
+			return up.Language == "sql"
+		}
+		p := c.procByOID[oid]
+		return p != nil && p.Lang == sqlLanguageOID
+	}
+	var visit func(q *Query)
+	visit = func(q *Query) {
+		if q == nil || found {
+			return
+		}
+		walk := func(e AnalyzedExpr) {
+			WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+				switch v := x.(type) {
+				case *CaseExprQ:
+					// A test the planner folds to a constant picks a branch.
+					for _, w := range v.When {
+						if w != nil && foldsToConstant(w.Condition) {
+							found = true
+						}
+					}
+					found = found || v.Arg != nil && foldsToConstant(v.Arg)
+				case *CoalesceExprQ:
+					found = found || slices.ContainsFunc(v.Args, foldsToConstant)
+				case *FuncCallExpr:
+					found = found || sqlRoutine(v.FuncOID)
+				case *OpExpr:
+					if op := c.operByOID[v.OpOID]; op != nil {
+						found = found || sqlRoutine(op.Code)
+					}
+				case *SubLinkExpr:
+					visit(v.SubQuery)
+				}
+				return !found
+			})
+		}
+		// walkQueryParts reaches the target list, the WITH queries and both
+		// sides of a set operation once each.
+		walkQueryParts(q, nil, walk, visit)
+	}
+	visit(q)
+	return found
+}
+
+// foldsToConstant reports whether e reads no column, parameter or
+// subquery, so that eval_const_expressions may fold it to a constant.
+func foldsToConstant(e AnalyzedExpr) bool {
+	if e == nil {
+		return false
+	}
+	folds := true
+	WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+		switch x.(type) {
+		case *VarExpr, *ParamExpr, *SubLinkExpr, *AggExpr, *WindowFuncExpr:
+			folds = false
+		}
+		return folds
+	})
+	return folds
 }

@@ -262,6 +262,15 @@ func (c *Catalog) walkExprRefsWithRel(expr AnalyzedExpr, relOID uint32, refs *[]
 			if v.RelOID != 0 {
 				addRef(c.relationRefType(v.RelOID), v.RelOID, 0)
 			}
+			// A text search object initdb made has an OID below
+			// FirstNormalObjectId, which pins it only when it is pinned.
+			// pg: find_expr_references_walker — Const case (REGCONFIGOID, REGDICTIONARYOID)
+			if o := c.nsObjectByOID(v.SearchObjectOID); o != nil && !o.pinned {
+				if r := (depRef{refType: o.dep(), refOID: o.OID}); !seen[r] {
+					seen[r] = true
+					*refs = append(*refs, r)
+				}
+			}
 		case *AggExpr:
 			addRef('f', v.AggFuncOID, 0)
 			for _, item := range v.AggOrder {
