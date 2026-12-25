@@ -212,6 +212,18 @@ type release struct {
 	// pg: src/backend/commands/trigger.c:1467 (REL_14_25) — renametrig
 	renameTriggerRecurses bool
 
+	// enableTriggerByParent (15): ENABLE and DISABLE TRIGGER on a
+	// partitioned table pass the mode on to each partition's clones of the
+	// table's row triggers, found by the trigger they were cloned from, and
+	// a trigger cloned to a partition is not internal. Before, they reach the
+	// partition's trigger of the same name, which must exist (42704), and
+	// every clone is internal, which USER skips.
+	//
+	// pg: src/backend/commands/trigger.c:1833 (REL_18_7) — EnableDisableTrigger
+	// pg: src/backend/commands/trigger.c:1656 (REL_14_25) — EnableDisableTriggerNew
+	// pg: src/backend/commands/trigger.c:870 (REL_14_25) — CreateTriggerFiringOn
+	enableTriggerByParent bool
+
 	// triggerCloneRenameNotSupported (18): the refusal to rename a
 	// partition's clone of a trigger carries 0A000; 15 to 17 raise it with
 	// no SQLSTATE (XX000).
@@ -1100,6 +1112,7 @@ func newRelease(v Version) release {
 		unloggedSequences:                 v >= PG15,
 		partitionedBeforeRowTriggers:      v >= PG13,
 		renameTriggerRecurses:             v >= PG15,
+		enableTriggerByParent:             v >= PG15,
 		triggerCloneRenameNotSupported:    v >= PG18,
 		wholeRowTriggerWhenCloned:         v >= PG13,
 		sqlFunctionResultCoerced:          v >= PG13,

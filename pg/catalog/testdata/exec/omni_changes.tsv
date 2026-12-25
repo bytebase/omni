@@ -314,9 +314,6 @@ at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → table rel.t_partition (S)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → trigger trg_a on rel.t_partitioned (P)
-at.disable_trigger.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
-at.disable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = D
-at.disable_trigger_all.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
@@ -429,7 +426,6 @@ at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_depend  type rel.t_pla
 at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = O
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
