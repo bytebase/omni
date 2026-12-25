@@ -2153,6 +2153,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 					def.RefTable = con.Pktable.Relname
 				}
 				def.RefColumns = stringListItems(con.PkAttrs)
+				def.DeleteSetColumns = stringListItems(con.FkDelsetcols)
 				cons = append(cons, def)
 				last = len(cons) - 1
 				lastEnforceable = last
