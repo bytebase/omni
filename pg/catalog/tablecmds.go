@@ -613,6 +613,12 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			// pg: src/backend/commands/tablecmds.c — MergeAttributes (constraint copy)
 			for _, con := range c.consByRel[parent.OID] {
 				if con.Type == ConstraintCheck && !con.ConNoInherit {
+					// A whole-row reference does not map onto the child's
+					// row type, which has no OID yet.
+					// pg: src/backend/commands/tablecmds.c — MergeAttributes (map_variable_attnos, found_whole_row)
+					if hasWholeRowVar(con.CheckAnalyzed) && !c.installingSnapshot {
+						return errWholeRowConstraint(con.Name, parent.Name)
+					}
 					// pg: src/backend/commands/tablecmds.c — MergeCheckConstraint
 					// copies the parent's enforceability.
 					constraintDefs = append(constraintDefs, ConstraintDef{
@@ -2367,6 +2373,10 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 	if opts&tableLikeConstraints != 0 {
 		for _, con := range c.consByRel[srcRel.OID] {
 			if con.Type == ConstraintCheck {
+				// pg: src/backend/parser/parse_utilcmd.c — expandTableLikeClause (map_variable_attnos, found_whole_row)
+				if hasWholeRowVar(con.CheckAnalyzed) && !c.installingSnapshot {
+					return nil, nil, nil, 0, errWholeRowConstraint(con.Name, srcRel.Name)
+				}
 				// pg: src/backend/parser/parse_utilcmd.c —
 				// expandTableLikeClause copies ccenforced. It copies the
 				// stored tree, with the columns mapped, and looks no name up
@@ -2756,6 +2766,13 @@ func refuseWholeRowIndex(idx *Index) error {
 	return nil
 }
 
+// errWholeRowConstraint refuses to copy a CHECK constraint that reads the
+// whole row of its table onto another.
+func errWholeRowConstraint(con, table string) error {
+	return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf(
+		"cannot convert whole-row table reference\nDetail: Constraint %q contains a whole-row reference to table %q.", con, table)}
+}
+
 // hasWholeRowVar reports whether e reads the whole row of its relation.
 func hasWholeRowVar(e AnalyzedExpr) bool {
 	if e == nil {
@@ -2903,11 +2920,27 @@ func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSou
 	if c.installingSnapshot {
 		return nil
 	}
+	// The table's own primary key is made first; a second, one a LIKE
+	// copies, is refused.
+	// pg: src/backend/catalog/index.c — index_check_primary_key
+	hasPK := slices.ContainsFunc(c.consByRel[rel.OID], func(con *Constraint) bool { return con.Type == ConstraintPK })
 	for _, ls := range likeSources {
 		if ls.opts&tableLikeIndexes == 0 {
 			continue
 		}
 		for _, idx := range c.indexesByRel[ls.rel.OID] {
+			// generateClonedIndexStmt refuses an expression or predicate
+			// that reads the whole row.
+			// pg: src/backend/parser/parse_utilcmd.c — generateClonedIndexStmt
+			if err := refuseWholeRowIndex(idx); err != nil {
+				return err
+			}
+			if idx.IsPrimary {
+				if hasPK {
+					return errDuplicatePKey(rel.Name)
+				}
+				hasPK = true
+			}
 			// LIKE copies the index through generateClonedIndexStmt.
 			// pg: src/backend/parser/parse_utilcmd.c — expandTableLikeClause
 			if attnums := c.mapColumnAttnums(ls.rel, rel, idx.Columns); attnums != nil {
