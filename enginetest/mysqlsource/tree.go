@@ -35,6 +35,8 @@ var kept = []string{
 	"mysys/",
 	"include/mysys_err.h",
 	"storage/innobase/",
+	"storage/maria/",
+	"storage/sequence/",
 	"storage/archive/",
 	"storage/blackhole/",
 	"storage/csv/",
