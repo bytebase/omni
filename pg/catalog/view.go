@@ -197,6 +197,13 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		}
 	}
 
+	// DefineRelation's MergeAttributes counts a new view's columns before it
+	// looks for a name given twice.
+	// pg: src/backend/commands/tablecmds.c — MergeAttributes (MaxHeapAttributeNumber)
+	if !replacing && len(cols) > MaxHeapAttributeNumber {
+		return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("tables can have at most %d columns", MaxHeapAttributeNumber)}
+	}
+
 	// Build Column objects and check for duplicate column names before any view replacement mutation.
 	columns := make([]*Column, len(cols))
 	colByName := make(map[string]int, len(cols))
@@ -256,6 +263,10 @@ func (c *Catalog) DefineView(stmt *nodes.ViewStmt) error {
 		// pg: src/backend/commands/view.c:166 (REL_18_7) — DefineVirtualRelation
 		// pg: src/backend/commands/tablecmds.c:7963 (REL_18_7) — ATExecAddColumn
 		for _, col := range columns[len(existing.Columns):] {
+			// pg: src/backend/commands/tablecmds.c — ATExecAddColumn (MaxHeapAttributeNumber)
+			if int(col.AttNum) > MaxHeapAttributeNumber {
+				return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("tables can have at most %d columns", MaxHeapAttributeNumber)}
+			}
 			if err := c.checkAttributeType(col.Name, col.TypeOID, false, []uint32{existing.RowTypeOID}, false); err != nil {
 				return err
 			}

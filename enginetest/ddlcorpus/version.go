@@ -1,12 +1,17 @@
 // Package ddlcorpus holds what every engine's DDL corpus shares: the
 // releases and profiles a corpus answers for, its case files and statement
-// templates, the answer an engine gave to a case, the answer files and their
-// index, and the rows a readout reads and the changes between two readouts.
-// What reads an engine, starts its servers and names its error sites lives
-// with the engine (mysql/internal/ddlcorpus). It carries the PostgreSQL
-// corpus's design (docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md)
-// to other engines; mysql/catalog/testdata/exec/README.md says how MySQL's
-// corpus uses it.
+// templates, the generator that writes a target's cases from them, the loop
+// that records them on the engine's servers, the answer an engine gave to a
+// case, the answer files and their index, the rows a readout reads and the
+// changes between two readouts, and the checks that hold cases, answers,
+// grammar forms and error sites to each other.
+//
+// An engine supplies its Dialect, which the cases are written with, and its
+// Engine, which starts its servers, resets and reads the fixture and runs a
+// case (mysql/internal/ddlcorpus). PostgreSQL's corpus has a generator and a
+// recorder of its own (pg/internal/ddlcorpus). The design is
+// docs/specs/2026-12-17-pg-ddl-behavior-across-releases-design.md;
+// mysql/catalog/testdata/exec/README.md says how MySQL's corpus uses it.
 package ddlcorpus
 
 import (
@@ -87,64 +92,89 @@ func sign(n int) int {
 	return 0
 }
 
-// A Range is a set of releases: "8.0.16+", "5.7-8.0.28", "8.0" (every 8.0
-// release), "8.0.46", or "" for every release. A nil bound is open.
-type Range struct{ From, To Version }
+// A Range is a set of releases, as spans separated by commas: "8.0.16+",
+// "5.7-8.0.28", "8.0" (every 8.0 release), "8.0.46", or "" for every release.
+// A fix that lands in each release line by date takes a span for each:
+// "10.11.12-10.11, 11.4.6-11.4, 11.8.2+", where "10.11.12-10.11" is 10.11.12
+// and every 10.11 release after it.
+type Range []Span
+
+// A Span is the releases from one to another. A nil bound is open, and a
+// bound holds the releases it is a prefix of.
+type Span struct{ From, To Version }
 
 // Has reports whether the range holds a release.
 func (r Range) Has(v Version) bool {
-	return (r.From == nil || v.against(r.From) >= 0) && (r.To == nil || v.against(r.To) <= 0)
+	for _, s := range r {
+		if (s.From == nil || v.against(s.From) >= 0) && (s.To == nil || v.against(s.To) <= 0) {
+			return true
+		}
+	}
+	return len(r) == 0
 }
 
 func (r Range) String() string {
+	parts := make([]string, len(r))
+	for i, s := range r {
+		parts[i] = s.String()
+	}
+	return strings.Join(parts, ", ")
+}
+
+func (s Span) String() string {
 	switch {
-	case r.From == nil && r.To == nil:
-		return ""
-	case r.To == nil:
-		return r.From.String() + "+"
-	case r.From != nil && r.From.Compare(r.To) == 0:
-		return r.From.String()
-	case r.From == nil:
-		return "-" + r.To.String()
+	case s.From == nil:
+		return "-" + s.To.String()
+	case s.To == nil:
+		return s.From.String() + "+"
+	case s.From.Compare(s.To) == 0:
+		return s.From.String()
 	default:
-		return r.From.String() + "-" + r.To.String()
+		return s.From.String() + "-" + s.To.String()
 	}
 }
 
 // ParseRange reads a release range.
 func ParseRange(s string) (Range, error) {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return Range{}, nil
+	if strings.TrimSpace(s) == "" {
+		return nil, nil
 	}
-	if from, ok := strings.CutSuffix(s, "+"); ok {
-		v, err := ParseVersion(from)
+	var r Range
+	for _, part := range strings.Split(s, ",") {
+		span, err := parseSpan(strings.TrimSpace(part))
 		if err != nil {
-			return Range{}, fmt.Errorf("release range %q: %w", s, err)
+			return nil, fmt.Errorf("release range %q: %w", s, err)
 		}
-		return Range{From: v}, nil
+		r = append(r, span)
 	}
-	if from, to, ok := strings.Cut(s, "-"); ok {
-		var r Range
-		var err error
-		if from != "" {
-			if r.From, err = ParseVersion(from); err != nil {
-				return Range{}, fmt.Errorf("release range %q: %w", s, err)
-			}
-		}
-		if r.To, err = ParseVersion(to); err != nil {
-			return Range{}, fmt.Errorf("release range %q: %w", s, err)
-		}
-		if r.From != nil && r.From.Compare(r.To) > 0 {
-			return Range{}, fmt.Errorf("release range %q runs backwards", s)
-		}
-		return r, nil
+	return r, nil
+}
+
+func parseSpan(s string) (Span, error) {
+	var span Span
+	var err error
+	if from, ok := strings.CutSuffix(s, "+"); ok {
+		span.From, err = ParseVersion(from)
+		return span, err
 	}
-	v, err := ParseVersion(s)
-	if err != nil {
-		return Range{}, fmt.Errorf("release range %q: %w", s, err)
+	from, to, ok := strings.Cut(s, "-")
+	if !ok {
+		span.From, err = ParseVersion(s)
+		span.To = span.From
+		return span, err
 	}
-	return Range{From: v, To: v}, nil
+	if from != "" {
+		if span.From, err = ParseVersion(from); err != nil {
+			return span, err
+		}
+	}
+	if span.To, err = ParseVersion(to); err != nil {
+		return span, err
+	}
+	if span.From != nil && span.From.against(span.To) > 0 {
+		return span, fmt.Errorf("%q runs backwards", s)
+	}
+	return span, nil
 }
 
 // A Target is what a recording answers for: a release, and the profile of

@@ -291,7 +291,9 @@ type Classification struct {
 
 // A parsedAnswer is an answer's text read back into its parts.
 type parsedAnswer struct {
-	result  string            // "ok", or "ERROR " and the code
+	// result is "ok", or "ERROR " and the code of each error, with
+	// ", transaction ended" where the refusal ended it.
+	result  string
 	site    string            // the error's site name
 	message string            // the error's message
 	fields  map[string]string // the error's other fields: detail, hint, position, ...
@@ -323,6 +325,7 @@ func (c *Classification) parseAnswer(text string) *parsedAnswer {
 		}
 		return false
 	}
+	thens := 0              // the errors after the first
 	var extend func(string) // what a continuation line extends
 	for ; i < len(lines); i++ {
 		line := lines[i]
@@ -334,6 +337,21 @@ func (c *Classification) parseAnswer(text string) *parsedAnswer {
 			return a
 		case strings.HasPrefix(line, "site: "):
 			a.site, _, _ = strings.Cut(strings.TrimPrefix(line, "site: "), " (")
+		case strings.HasPrefix(line, thenPrefix):
+			// An error after the first: its code is the result's, and its
+			// site, message and fields are one field of the answer.
+			a.result += ", " + strings.TrimPrefix(line, thenPrefix)
+			var rest []string
+			for i+1 < len(lines) && strings.HasPrefix(lines[i+1], " ") {
+				i++
+				rest = append(rest, strings.TrimSpace(lines[i]))
+			}
+			thens++
+			a.fields[fmt.Sprintf("then %d", thens)] = strings.Join(rest, "\n")
+			extend = nil
+		case line == endedLine:
+			a.result += ", transaction ended"
+			extend = nil
 		case strings.HasPrefix(line, "message: "):
 			a.message = strings.TrimPrefix(line, "message: ")
 			extend = func(s string) { a.message += "\n" + s }
@@ -357,46 +375,23 @@ func (c *Classification) parseAnswer(text string) *parsedAnswer {
 }
 
 // parseRows reads the rows of an answer's changes (marked) or of a
-// baseline.
+// baseline, by header, with the lines of a value less their indentation.
 func parseRows(lines []string, marked bool) map[string]*shownRow {
 	rows := map[string]*shownRow{}
-	var row *shownRow
-	var extend func(string)
-	for _, line := range lines {
-		switch {
-		case line == "" || strings.HasPrefix(line, "#"):
-		case strings.HasPrefix(line, "        ") && extend != nil:
-			extend(strings.TrimSpace(line))
-		case strings.HasPrefix(line, "      ") && row != nil:
-			col, val := cutColumn(strings.TrimPrefix(line, "      "), row.mark)
-			row.cols[col] = val
-			r := row
-			extend = func(s string) { r.cols[col] += "\n" + s }
-		default:
-			row = &shownRow{cols: map[string]string{}}
-			header := line
-			if marked {
-				row.mark, header, _ = strings.Cut(line, " ")
+	for _, r := range readRows(lines, marked) {
+		row := &shownRow{mark: r.mark, cols: map[string]string{}}
+		for _, c := range r.cols {
+			first, rest, more := strings.Cut(c.value, "\n")
+			for more {
+				var l string
+				l, rest, more = strings.Cut(rest, "\n")
+				first += "\n" + strings.TrimSpace(l)
 			}
-			rows[header] = row
-			extend = nil
+			row.cols[c.name] = first
 		}
+		rows[r.header] = row
 	}
 	return rows
-}
-
-// cutColumn splits a column line of a row: "col = value" in an added row or
-// a baseline, "col: old → new" in a changed one, and a bare flag such as
-// "rewritten".
-func cutColumn(line, mark string) (string, string) {
-	sep := ": "
-	if mark == "+" || mark == "" {
-		sep = " = "
-	}
-	if col, val, ok := strings.Cut(line, sep); ok {
-		return col, val
-	}
-	return line, ""
 }
 
 var timesSuffix = regexp.MustCompile(` ×[0-9]+$`)
@@ -1012,7 +1007,8 @@ func (cl *classifier) samePrecondition(a, b *parsedAnswer, from, to string) bool
 	if function(a.site) == function(b.site) && a.message == b.message {
 		return true // the function's sites were numbered again
 	}
-	return cl.SameCheck != nil && cl.SameCheck(strings.TrimPrefix(a.result, "ERROR "), a.site, b.site, from, to)
+	code, _, _ := strings.Cut(strings.TrimPrefix(a.result, "ERROR "), ", ")
+	return cl.SameCheck != nil && cl.SameCheck(code, a.site, b.site, from, to)
 }
 
 func describe(a *parsedAnswer) string {

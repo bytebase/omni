@@ -2599,7 +2599,7 @@ at.alter_column_type.generated_cast	12-18	42804	42804
 at.alter_column_type.generated_using	12-18	42611	42611
 at.alter_column_type.identity	12-18	ok	ok
 at.alter_column_type.identity_maxvalue	12-18	22023	22023
-at.alter_column_type.identity_owned_sequence	12	XX000	ok
+at.alter_column_type.identity_owned_sequence	12	XX000	XX000
 at.alter_column_type.identity_owned_sequence	13-18	ok	ok
 at.alter_column_type.identity_start	12-18	22023	22023
 at.alter_column_type.identity_type	12-18	22023	22023
@@ -2675,7 +2675,7 @@ at.alter_column_type.using/kind:rel.t_plain=rel.ft_plain	12-18	42809	42809
 at.alter_column_type.using/kind:rel.t_plain=rel.i_plain	12-18	42809	42809
 at.alter_column_type.using/kind:rel.t_plain=rel.mv_plain	12-18	42809	42809
 at.alter_column_type.using/kind:rel.t_plain=rel.pi_plain	12-18	42809	42809
-at.alter_column_type.using/kind:rel.t_plain=rel.seq_plain	12	42703	42809
+at.alter_column_type.using/kind:rel.t_plain=rel.seq_plain	12	42703	42703
 at.alter_column_type.using/kind:rel.t_plain=rel.seq_plain	13-18	42809	42809
 at.alter_column_type.using/kind:rel.t_plain=rel.t_inh_child	12-18	42P16	42P16
 at.alter_column_type.using/kind:rel.t_plain=rel.t_inh_parent	12-18	ok	ok
@@ -4080,7 +4080,7 @@ at.drop_identity.foreign.not_foreign	12-18	42809	42809
 at.drop_identity.foreign/clauses_on	12-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:check	12-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:generated	12-18	ok	ok
-at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	12	XX000	ok
+at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	12	XX000	XX000
 at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	13-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:statistics	12-18	ok	ok
 at.drop_identity.foreign/dependent:rel.ft_plain.a:trigger_when	12-18	ok	ok
@@ -4132,7 +4132,7 @@ at.drop_identity/dependent:rel.t_plain.a:check	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:foreign_key	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:generated	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:index	12-18	ok	ok
-at.drop_identity/dependent:rel.t_plain.a:owned_sequence	12	XX000	ok
+at.drop_identity/dependent:rel.t_plain.a:owned_sequence	12	XX000	XX000
 at.drop_identity/dependent:rel.t_plain.a:owned_sequence	13-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:policy	12-18	ok	ok
 at.drop_identity/dependent:rel.t_plain.a:statistics	12-18	ok	ok
@@ -7272,7 +7272,7 @@ btype.create.no_input	12-18	42P17	42P17
 btype.create.no_output	12-18	42P17	42P17
 btype.create.no_shell	12	42883	42883
 btype.create.no_shell	13-18	42710	42710
-btype.create.opaque	12	ok	setup:42704
+btype.create.opaque	12	ok	ok
 btype.create.output_missing	12-18	42883	42883
 btype.create.output_wrong_result	12-18	42P17	42P17
 btype.create.preferred_not_boolean	12-18	42601	42601
@@ -7990,7 +7990,7 @@ cmv.create_matview.temp_schema	12-16	42501	42501
 cmv.create_matview.temp_schema	17-18	ok	ok
 cmv.create_matview.temp_table	12-18	0A000	0A000
 cmv.create_matview.too_many_column_names	12-18	42601	42601
-cmv.create_matview.too_many_columns	12-18	54011	42701
+cmv.create_matview.too_many_columns	12-18	54011	54011
 cmv.create_matview.unlogged	12-18	0A000	ok
 cmv.create_matview.using	12-18	ok	ok
 cmv.create_matview.view_source	12-18	ok	ok
@@ -8922,7 +8922,7 @@ ct.create.inherits_check_not_valid	12-18	ok	ok
 ct.create.inherits_check_same_name	12-18	42710	42710
 ct.create.inherits_check_two_parents	12-18	42710	42710
 ct.create.inherits_check_two_parents_same	12-18	ok	ok
-ct.create.inherits_collation_conflict	12-18	42P21	ok
+ct.create.inherits_collation_conflict	12-18	42P21	42P21
 ct.create.inherits_compression	14-18	ok	ok
 ct.create.inherits_compression_conflict	14-18	42804	42804
 ct.create.inherits_foreign	12-18	ok	ok
@@ -8945,13 +8945,13 @@ ct.create.inherits_too_many_columns	12-18	54011	54011
 ct.create.inherits_twice	12-18	42P07	42P07
 ct.create.inherits_twice_search_path	12-18	42P07	42P07
 ct.create.inherits_two	12-18	ok	ok
-ct.create.inherits_two_collation_conflict	12-18	42P21	ok
+ct.create.inherits_two_collation_conflict	12-18	42P21	42P21
 ct.create.inherits_two_compression_conflict	14-18	42804	42804
 ct.create.inherits_two_defaults	12-18	42611	42611
 ct.create.inherits_two_defaults_resolved	12-18	ok	ok
 ct.create.inherits_two_generated	12-18	42611	42611
 ct.create.inherits_two_generation_conflict	12-18	42804	42804
-ct.create.inherits_two_storage_conflict	12-18	42804	ok
+ct.create.inherits_two_storage_conflict	12-18	42804	42804
 ct.create.inherits_two_type_conflict	12-18	42804	42804
 ct.create.inherits_type_conflict	12-18	42804	42804
 ct.create.inherits_typmod_conflict	12-18	42804	42804
@@ -9012,7 +9012,7 @@ ct.create.like_plain	12-18	ok	ok
 ct.create.like_primary_key_twice	12-18	42P16	ok
 ct.create.like_statistics	12-18	ok	ok
 ct.create.like_storage	12-18	ok	ok
-ct.create.like_storage_conflict	12-18	42804	ok
+ct.create.like_storage_conflict	12-18	42804	42804
 ct.create.like_temp	12-18	ok	ok
 ct.create.like_two	12-18	ok	ok
 ct.create.like_view	12-18	ok	ok
@@ -9326,7 +9326,7 @@ ctas.create_table_as.recursive_search	14-18	ok	ok
 ctas.create_table_as.recursive_view	12-18	42P17	ok
 ctas.create_table_as.restricted_view	12-18	55000	ok
 ctas.create_table_as.rows	12-18	ok	ok
-ctas.create_table_as.search_subquery	14-18	0A000	ok
+ctas.create_table_as.search_subquery	14-18	0A000	0A000
 ctas.create_table_as.system_column_list	12-18	42701	42701
 ctas.create_table_as.system_column_name	12-18	42701	42701
 ctas.create_table_as.system_schema	12-18	42501	42501
@@ -9344,7 +9344,7 @@ ctas.create_table_as.toast_options_range	12-18	22023	22023
 ctas.create_table_as.toast_options_unknown	12-18	22023	22023
 ctas.create_table_as.too_many_column_names	12-18	42601	42601
 ctas.create_table_as.too_many_column_names_no_data	12-18	42601	42601
-ctas.create_table_as.too_many_columns	12-18	54011	42701
+ctas.create_table_as.too_many_columns	12-18	54011	54011
 ctas.create_table_as.type_exists	12-18	42710	42710
 ctas.create_table_as.typmod	12-18	ok	ok
 ctas.create_table_as.unknown_literal	12-18	ok	ok
@@ -9987,7 +9987,7 @@ cv.create.security_invoker	15-18	ok	ok
 cv.create.system_column_name	12-18	ok	ok
 cv.create.temporary	12-18	ok	ok
 cv.create.temporary_schema	12-18	42P16	42P16
-cv.create.too_many_columns	12-18	54011	ok
+cv.create.too_many_columns	12-18	54011	54011
 cv.create.unlogged	12-18	42601	0A000
 cv.create.values	12-18	ok	ok
 cv.create/collision:v_vs_new=table	12-18	42P07	42P07
@@ -10029,7 +10029,7 @@ cv.or_replace.add_column_names	12-18	ok	ok
 cv.or_replace.add_existing_name	12-18	42701	42701
 cv.or_replace.add_self_member	12-18	42P16	42P16
 cv.or_replace.add_system_column_name	12-18	ok	ok
-cv.or_replace.add_too_many_columns	12-18	54011	ok
+cv.or_replace.add_too_many_columns	12-18	54011	54011
 cv.or_replace.check_option	12-18	ok	ok
 cv.or_replace.check_option_not_updatable	12-18	0A000	0A000
 cv.or_replace.collation	12-14	ok	ok
@@ -11097,7 +11097,7 @@ func.create.default_row_column_type	12-18	42846	42846
 func.create.default_row_long	12-18	42846	42846
 func.create.default_row_short	12-18	42846	42846
 func.create.default_type	12-18	42804	42804
-func.create.duplicate_body	14-18	42P13	ok
+func.create.duplicate_body	14-18	42P13	42P13
 func.create.duplicate_parameter	12-18	42P13	42P13
 func.create.exists	12-18	42723	42723
 func.create.inline_body_language	14-18	42P13	42P13
@@ -13345,7 +13345,7 @@ trig.create.instead_statement	12-18	0A000	0A000
 trig.create.instead_table	12-18	42809	42809
 trig.create.long_truncated_equal	12-18	42710	42710
 trig.create.matview	12-18	42809	42809
-trig.create.opaque_function	12	ok	setup:42704
+trig.create.opaque_function	12	ok	ok
 trig.create.or_replace	14-18	ok	ok
 trig.create.or_replace_child	14-18	42710	42710
 trig.create.or_replace_constraint	14-18	42710	42710

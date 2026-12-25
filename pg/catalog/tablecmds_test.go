@@ -1640,9 +1640,10 @@ func TestMergeAttributesCollationMismatch(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// postgres:12.22 and postgres:18.7 answer 42P21 (ERRCODE_COLLATION_MISMATCH).
 	stmts = parseStmts(t, `CREATE TABLE ch (name text COLLATE "POSIX") INHERITS (p)`)
 	err := c.ProcessUtility(stmts[0])
-	assertErrorCode(t, err, CodeDatatypeMismatch)
+	assertErrorCode(t, err, CodeCollationMismatch)
 }
 
 // TestDropNotNullIdentityColumn tests that dropping NOT NULL on identity

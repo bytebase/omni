@@ -137,6 +137,14 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		}
 		return errDuplicateTable(mvName)
 	}
+	// Unless WITH NO DATA leaves it unrun, the query is rewritten once the
+	// target name is found free, before the relation it fills is made.
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs (CreateTableAsRelExists, QueryRewrite)
+	if !into.SkipData {
+		if err := c.checkSearchCycleRewrite(analyzedQuery); err != nil {
+			return err
+		}
+	}
 
 	relkind := byte('m')
 	if nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_TABLE {
@@ -191,6 +199,13 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		for i, name := range columnNames {
 			cols[i].Name = name
 		}
+	}
+
+	// DefineRelation's MergeAttributes counts the columns before it looks
+	// for a name given twice.
+	// pg: src/backend/commands/tablecmds.c — MergeAttributes (MaxHeapAttributeNumber)
+	if len(cols) > MaxHeapAttributeNumber {
+		return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("tables can have at most %d columns", MaxHeapAttributeNumber)}
 	}
 
 	// Build Column objects.
@@ -428,6 +443,13 @@ func (c *Catalog) ExecRefreshMatView(stmt *nodes.RefreshMatViewStmt) error {
 					Code:    CodeObjectNotInPrerequisiteState,
 					Message: fmt.Sprintf("cannot refresh materialized view %q concurrently", rel.Name),
 				}
+			}
+		}
+		// The refresh runs the view's query, which is rewritten.
+		// pg: src/backend/commands/matview.c — refresh_matview_datafill (QueryRewrite)
+		if !stmt.SkipData {
+			if err := c.checkSearchCycleRewrite(rel.AnalyzedQuery); err != nil {
+				return err
 			}
 		}
 		rel.IsPopulated = !stmt.SkipData
@@ -908,4 +930,49 @@ func (c *Catalog) checkExecuteStmt(execStmt *nodes.ExecuteStmt) (*preparedStmt, 
 		}
 	}
 	return prep, nil
+}
+
+// checkSearchCycleRewrite refuses a query the rewriter cannot expand: a
+// recursive WITH query with SEARCH or CYCLE whose right-hand SELECT reads it
+// below its top level, in a subquery. The rewriter expands every WITH of the
+// query, of its subqueries and of the views it reads.
+//
+// pg: src/backend/rewrite/rewriteSearchCycle.c:407 (REL_18_7) — rewriteSearchAndCycle
+// pg: src/backend/rewrite/rewriteHandler.c — fireRIRrules
+func (c *Catalog) checkSearchCycleRewrite(q *Query) error {
+	var err error
+	views := map[uint32]bool{}
+	var visit func(q *Query)
+	visit = func(q *Query) {
+		if q == nil || err != nil {
+			return
+		}
+		for _, cte := range q.CTEList {
+			if (cte.Search != nil || cte.Cycle != nil) && cte.Query != nil && cte.Query.RArg != nil &&
+				!slices.ContainsFunc(cte.Query.RArg.RangeTable, func(r *RangeTableEntry) bool {
+					return r.Kind == RTECTE && r.selfReference && r.CTEName == cte.Name
+				}) {
+				err = &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("with a SEARCH or CYCLE clause, the recursive reference to WITH query %q must be at the top level of its right-hand SELECT", cte.Name)}
+				return
+			}
+		}
+		walkQueryParts(q, func(r *RangeTableEntry) {
+			if r.Kind != RTERelation || views[r.RelOID] {
+				return
+			}
+			if rel := c.relationByOID[r.RelOID]; rel != nil && rel.RelKind == 'v' {
+				views[r.RelOID] = true
+				visit(rel.AnalyzedQuery)
+			}
+		}, func(e AnalyzedExpr) {
+			WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+				if sl, ok := x.(*SubLinkExpr); ok {
+					visit(sl.SubQuery)
+				}
+				return true
+			})
+		}, visit)
+	}
+	visit(q)
+	return err
 }

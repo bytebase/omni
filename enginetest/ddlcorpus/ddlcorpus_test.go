@@ -27,6 +27,13 @@ func TestRange(t *testing.T) {
 		{"5.7-8.0.28", "5.7.44", true},
 		{"-8.0.11", "5.7.44", true},
 		{"12+", "18", true},
+		// One fix in three release lines: each from a patch of its own.
+		{"10.11.12-10.11, 11.4.6-11.4, 11.8.2+", "10.11.11", false},
+		{"10.11.12-10.11, 11.4.6-11.4, 11.8.2+", "10.11.19", true},
+		{"10.11.12-10.11, 11.4.6-11.4, 11.8.2+", "11.4.2", false},
+		{"10.11.12-10.11, 11.4.6-11.4, 11.8.2+", "11.4.13", true},
+		{"10.11.12-10.11, 11.4.6-11.4, 11.8.2+", "11.5.2", false},
+		{"10.11.12-10.11,11.4.6-11.4,11.8.2+", "12.3.4", true},
 	} {
 		r, err := ParseRange(c.r)
 		if err != nil {
@@ -39,8 +46,10 @@ func TestRange(t *testing.T) {
 			t.Errorf("%q writes as %q, which reads back as %q", c.r, r, back)
 		}
 	}
-	if _, err := ParseRange("8.0.29-8.0.11"); err == nil {
-		t.Error("a backwards range parsed")
+	for _, bad := range []string{"8.0.29-8.0.11", "10.11.12-10.10", "10.11.12-10.11, 8.0.29-8.0.11", "8.0,", "8.0, , 9"} {
+		if r, err := ParseRange(bad); err == nil {
+			t.Errorf("%q parsed as %q", bad, r)
+		}
 	}
 }
 
@@ -82,6 +91,33 @@ func TestIntent(t *testing.T) {
 		if got := in.At(tg); got != c.want {
 			t.Errorf("%s: got %q, want %q", c.target, got, c.want)
 		}
+	}
+}
+
+// TestIntentSpans: a scope of several release spans, with and without
+// profiles.
+func TestIntentSpans(t *testing.T) {
+	in, err := ParseIntent("10.11.12-10.11, 11.4.6-11.4, 11.8.2+ error 4031 | 10.11,11.4@lctn1 error 1025 | success")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for target, want := range map[string]string{
+		"10.7.8/lctn1": "success", "10.11.2/lctn0": "success", "10.11.2/lctn1": "error 1025", "10.11.19/lctn1": "error 4031",
+		"11.4.2/lctn1": "error 1025", "11.8.8/lctn0": "error 4031", "12.3.4/lctn2": "error 4031",
+	} {
+		tg, err := ParseTarget(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := in.At(tg); got != want {
+			t.Errorf("%s: got %q, want %q", target, got, want)
+		}
+	}
+	if _, err := ParseIntent("10.11.12-10.11, 11.4+ success | 11.8.2+, 10.11.13 error 1"); err == nil {
+		t.Error("a part whose every span an earlier part covers was taken")
+	}
+	if _, err := ParseIntent("10.11.12-10.11, 11.4+ success | 11.8.2+, 10.11.2 error 1"); err != nil {
+		t.Errorf("a part with a span no earlier part covers: %v", err)
 	}
 }
 

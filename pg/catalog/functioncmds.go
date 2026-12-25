@@ -131,6 +131,26 @@ func (c *Catalog) operatorMayReturn(op *BuiltinOperator, typ uint32) bool {
 //
 // pg: src/backend/commands/functioncmds.c — CreateFunction
 func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
+	// A shell the result type made goes with a statement that fails after.
+	// pg: src/backend/commands/functioncmds.c — compute_return_type (TypeShellMake)
+	firstOID := c.oidGen.next
+	err := c.createFunction(stmt)
+	if err != nil {
+		for oid, t := range c.typeByOID {
+			if oid >= firstOID && !t.IsDefined {
+				delete(c.typeByOID, oid)
+				if key := (typeKey{ns: t.Namespace, name: t.TypeName}); c.typeByName[key] == t {
+					delete(c.typeByName, key)
+				}
+				delete(c.typeOwners, oid)
+				delete(c.snapshotShells, oid)
+			}
+		}
+	}
+	return err
+}
+
+func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 	schemaName, name := qualifiedName(stmt.Funcname)
 	orReplace := stmt.IsOrReplace
 
@@ -380,14 +400,6 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		}
 	}
 
-	// ---------------------------------------------------------------
-	// Function body requirement.
-	// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
-	// Either "as" or sql_body must be present.
-	// ---------------------------------------------------------------
-	if !hasAsClause && !hasSqlBody {
-		return errInvalidFunctionDefinition("no function body specified")
-	}
 	sqlStandardBody := hasSqlBody && !hasAsClause
 
 	// ---------------------------------------------------------------
@@ -719,6 +731,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		return errInvalidFunctionDefinition("event trigger functions cannot have declared arguments")
 	}
 
+	// The routine has one body: AS or a SQL-standard one, read once the
+	// parameters and the result type are.
+	// pg: src/backend/commands/functioncmds.c:885 (REL_18_7) — interpret_AS_clause
+	if !hasAsClause && !hasSqlBody {
+		return errInvalidFunctionDefinition("no function body specified")
+	}
+	if hasAsClause && hasSqlBody {
+		return errInvalidFunctionDefinition("duplicate function body specified")
+	}
+
 	// A SQL-standard body is parsed and analyzed now, before the routine
 	// exists, and records what it uses.
 	// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
@@ -804,8 +826,14 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			return nil
 		}
 		if lang.validatesPLpgSQL() {
+			// One returning opaque with no arguments is a trigger function.
+			// pg: src/pl/plpgsql/src/pl_handler.c — plpgsql_validator (REL_12_22)
+			plRet := retOID
+			if plRet == OPAQUEOID && len(allArgTypes) == 0 {
+				plRet = TRIGGEROID
+			}
 			return c.checkPLpgSQL(body, &plpgsqlRoutine{
-				name: name, kind: kind, retType: retOID, retSet: returnSet,
+				name: name, kind: kind, retType: plRet, retSet: returnSet,
 				hasOut: len(outTypes) > 0, params: append(allArgNames, make([]string, len(allArgTypes)-len(allArgNames))...),
 			})
 		}

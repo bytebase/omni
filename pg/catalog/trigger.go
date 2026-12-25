@@ -334,6 +334,10 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 		return err
 	}
 
+	if retype := c.retypeOpaqueResult(funcBP, nameListToString(stmt.Funcname), TRIGGEROID); retype != nil {
+		retype()
+	}
+
 	var trigOID uint32
 	var trig *Trigger
 	if existingOnRel != nil {
@@ -636,7 +640,10 @@ func (c *Catalog) findTriggerFunc(name *nodes.List, retType uint32) (*BuiltinPro
 	if i < 0 {
 		return nil, errUndefinedFunction(funcName, nil)
 	}
-	if !c.mayReturn(procs[i], retType) {
+	// Before 13, one that returns opaque is taken for a trigger, and made to
+	// return trigger once the trigger is made.
+	// pg: src/backend/commands/trigger.c:716 (REL_12_22) — CreateTrigger
+	if !c.mayReturn(procs[i], retType) && !(retType == TRIGGEROID && procs[i].RetType == OPAQUEOID) {
 		return nil, errInvalidObjectDefinition(fmt.Sprintf("function %s must return type %s", funcName, c.FormatType(retType, -1)))
 	}
 	return procs[i], nil
