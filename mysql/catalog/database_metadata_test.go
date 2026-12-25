@@ -1970,7 +1970,8 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 // collation into a comparison; a view over a UNION's column reads the
 // collation the UNION combines; and CHARSET(), COLLATION(), USER(),
 // DATABASE() and VERSION() return utf8mb3_general_ci whatever their
-// arguments, USER() and the like as system constants.
+// arguments, USER() and the like as system constants; and IF's condition,
+// ELT's index and MAKE_SET's bits give the result no collation.
 func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	c := New()
 	results, err := c.Exec(`
@@ -2041,6 +2042,12 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW p5 AS SELECT 1 AS n FROM tl WHERE DATABASE() = tl.l;
 		CREATE VIEW p6 AS SELECT 1 AS n FROM v WHERE CHARSET(c) = c;
 		CREATE VIEW p7 AS SELECT 1 AS n FROM t, tl WHERE CHARSET(t.c) = tl.l;
+		CREATE VIEW vs AS SELECT '1' COLLATE utf8mb4_bin AS c;
+		CREATE VIEW ws AS SELECT IF(c, 'a', 'b') AS k, ELT(c, 'a', 'b') AS e, MAKE_SET(c, 'a', 'b') AS m, IF(c = 'x', c, 'b') AS k2 FROM vs;
+		CREATE VIEW us AS SELECT k, e, m, k2 FROM ws;
+		CREATE VIEW ps1 AS SELECT 1 AS n FROM vs WHERE IF(c, 'a', 'b') = 'a' COLLATE utf8mb4_general_ci;
+		CREATE VIEW ps2 AS SELECT 1 AS n FROM ws WHERE k = 'a' COLLATE utf8mb4_general_ci;
+		CREATE VIEW ps3 AS SELECT 1 AS n FROM vs WHERE ELT(c, 'a', 'b') = 'a' COLLATE utf8mb4_general_ci;
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
@@ -2051,6 +2058,7 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"CREATE VIEW wc4 AS SELECT 1 AS n FROM v WHERE UPPER(c) = 'X' COLLATE utf8mb4_general_ci",
 		"CREATE VIEW ne1 AS SELECT 1 AS n FROM v WHERE CONCAT(c, 'a') = '1' COLLATE utf8mb4_general_ci",
 		"CREATE VIEW dw3 AS SELECT k3 FROM dv WHERE k3 = 'y'",
+		"CREATE VIEW ps4 AS SELECT 1 AS n FROM vs WHERE IF(c, c, 'b') = 'a' COLLATE utf8mb4_general_ci",
 	} {
 		results, err = c.Exec(sql, nil)
 		require.NoError(t, err)
@@ -2102,6 +2110,14 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"f2.k3":  "latin1 latin1_swedish_ci",
 		"f2.k4":  "utf8mb3 utf8mb3_general_ci",
 		"f2.k5":  "utf8mb3 utf8mb3_general_ci",
+		"ws.k":   "utf8mb4 utf8mb4_general_ci",
+		"ws.e":   "utf8mb4 utf8mb4_general_ci",
+		"ws.m":   "utf8mb4 utf8mb4_general_ci",
+		"ws.k2":  "utf8mb4 utf8mb4_bin",
+		"us.k":   "utf8mb4 utf8mb4_general_ci",
+		"us.e":   "utf8mb4 utf8mb4_general_ci",
+		"us.m":   "utf8mb4 utf8mb4_general_ci",
+		"us.k2":  "utf8mb4 utf8mb4_bin",
 		"dv.k":   "utf8mb4 utf8mb4_0900_ai_ci",
 		"dw.k":   "utf8mb4 utf8mb4_0900_ai_ci",
 		"dw2.k2": "utf8mb4 utf8mb4_0900_ai_ci",

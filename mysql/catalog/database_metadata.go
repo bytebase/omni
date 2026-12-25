@@ -1070,6 +1070,7 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 				args = args[:1]
 			}
 		}
+		args = args[min(viewFuncSelectorArgs(e.Name), len(args)):]
 		var out viewCollationInfo
 		for _, arg := range args {
 			agg, err := aggregateViewCollations(out, analyzedExprCollation(c, db, q, arg), e.Name)

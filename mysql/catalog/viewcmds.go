@@ -1412,10 +1412,14 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 		return inferViewExprCollation(fn.Args[0], relations)
 	default:
 		var out viewCollationInfo
-		for _, arg := range fn.Args {
+		selectors := viewFuncSelectorArgs(name)
+		for i, arg := range fn.Args {
 			ci, err := inferViewExprCollation(arg, relations)
 			if err != nil {
 				return viewCollationInfo{}, err
+			}
+			if i < selectors {
+				continue
 			}
 			agg, err := aggregateViewCollations(out, ci, name)
 			if err != nil {
@@ -1431,6 +1435,18 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 		}
 		return out, nil
 	}
+}
+
+// viewFuncSelectorArgs is how many leading arguments of a function choose its
+// result rather than make it, and give it no collation: IF's condition, ELT's
+// index and MAKE_SET's bits. mysql:8.0.46 types IF(c, 'a', 'b') with the
+// literals' collation over an explicitly utf8mb4_bin c.
+func viewFuncSelectorArgs(name string) int {
+	switch strings.ToLower(name) {
+	case "if", "elt", "make_set":
+		return 1
+	}
+	return 0
 }
 
 // viewFuncFixedCollation is the collation of a function whose string result
