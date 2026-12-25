@@ -386,13 +386,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		_, err := c.checkUserMappingTarget(s.User, s.Servername, s.MissingOk)
 		return err
 	case *nodes.ImportForeignSchemaStmt:
-		// The schema to import into, which PostgreSQL looks up after the
-		// server. The server is not checked: one of a wrapper an extension
-		// the catalog does not bundle provides may be missing from it. What
-		// the server answers is not known, so nothing is created.
-		// pg: src/backend/commands/foreigncmds.c — ImportForeignSchema
-		_, err := c.creationSchema(s.LocalSchema)
-		return err
+		return c.importForeignSchema(s)
 
 	// ---- Operators/Collations ----
 	case *nodes.AlterCollationStmt:

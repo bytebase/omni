@@ -11251,12 +11251,12 @@ ifs.import.except	12-18	ok	ok
 ifs.import.exists	12-18	42P07	ok
 ifs.import.limit_to	12-18	ok	ok
 ifs.import.limit_to_missing	12-18	ok	ok
-ifs.import.no_handler	12-18	55000	ok
-ifs.import.no_import	12-18	HV00P	ok
+ifs.import.no_handler	12-18	55000	55000
+ifs.import.no_import	12-18	HV00P	HV00P
 ifs.import.options	12-18	ok	ok
 ifs.import.temp	12-18	ok	ok
 ifs.import/missing:fdw	12-18	3F000	3F000
-ifs.import/missing:srv_fd_loopback	12-18	42704	ok
+ifs.import/missing:srv_fd_loopback	12-18	42704	42704
 ifs.import/system:fdw=pg_catalog	12-18	42501	ok
 ifs.import/system:fdw=public	12-18	ok	ok
 ix.add_constraint.exclude_gin	12-18	0A000	0A000
