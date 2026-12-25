@@ -1678,7 +1678,7 @@ at.add_column.partition	12-18	42809	42809
 at.add_column.primary_key	12-18	ok	ok
 at.add_column.primary_key_twice	12-18	42P16	42P16
 at.add_column.rewrite_rowtype_column	12-18	0A000	0A000
-at.add_column.rewrite_user_catalog	12-18	0A000	ok
+at.add_column.rewrite_user_catalog	12-18	0A000	0A000
 at.add_column.rowtype_index_expression	12-13	ok	ok
 at.add_column.rowtype_index_expression	14-18	0A000	0A000
 at.add_column.rowtype_partition_key	12-13	ok	ok
@@ -2627,7 +2627,7 @@ at.alter_column_type.predicate_aggregate	12-18	42803	42803
 at.alter_column_type.predicate_set_returning	12-18	0A000	0A000
 at.alter_column_type.publication_columns	15-18	0A000	ok
 at.alter_column_type.publication_where	15-18	0A000	ok
-at.alter_column_type.rewrite_user_catalog	12-18	0A000	ok
+at.alter_column_type.rewrite_user_catalog	12-18	0A000	0A000
 at.alter_column_type.rowtype_column	12-18	0A000	0A000
 at.alter_column_type.rowtype_partition_key	12-13	ok	ok
 at.alter_column_type.rowtype_partition_key	14-18	0A000	0A000
@@ -6217,7 +6217,7 @@ at.set_logged.partitioned	12-17	ok	ok
 at.set_logged.partitioned	18	42809	42809
 at.set_logged.referenced_by_unlogged	12-18	ok	ok
 at.set_logged.references_unlogged	12-18	42P16	42P16
-at.set_logged.rewrite_user_catalog	12-18	0A000	ok
+at.set_logged.rewrite_user_catalog	12-18	0A000	0A000
 at.set_logged.row_type_used	12-13	0A000	0A000
 at.set_logged.row_type_used	14-18	ok	ok
 at.set_logged.self_reference	12-18	ok	ok
@@ -6886,7 +6886,7 @@ at.set_unlogged.publication	12-18	55000	ok
 at.set_unlogged.publication_all	12-18	ok	ok
 at.set_unlogged.referenced_by_logged	12-18	42P16	42P16
 at.set_unlogged.references_logged	12-18	ok	ok
-at.set_unlogged.rewrite_user_catalog	12-18	0A000	ok
+at.set_unlogged.rewrite_user_catalog	12-18	0A000	0A000
 at.set_unlogged.row_type_used	12-13	0A000	0A000
 at.set_unlogged.row_type_used	14-18	ok	ok
 at.set_unlogged.self_reference	12-18	ok	ok

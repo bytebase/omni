@@ -787,10 +787,10 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	if needsRollback {
 		restore, before = c.snapshotAlterState()
 	}
-	var rewrites []*Relation
-	savedRewrites := c.rowRewrites
-	c.rowRewrites = &rewrites
-	defer func() { c.rowRewrites = savedRewrites }()
+	var rewrites, heapRewrites []*Relation
+	savedRewrites, savedHeapRewrites := c.rowRewrites, c.heapRewrites
+	c.rowRewrites, c.heapRewrites = &rewrites, &heapRewrites
+	defer func() { c.rowRewrites, c.heapRewrites = savedRewrites, savedHeapRewrites }()
 
 	// Execute pass by pass, each pass's subcommands in the order they were
 	// queued. Transforming an ADD CONSTRAINT queues it again in the pass
@@ -867,8 +867,91 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 			restore()
 			return err
 		}
+		if err := refuseCatalogTableRewrite(r, heapRewrites); err != nil {
+			restore()
+			return err
+		}
+	}
+	for _, r := range heapRewrites {
+		if err := refuseCatalogTableRewrite(r, heapRewrites); err != nil {
+			restore()
+			return err
+		}
 	}
 	return nil
+}
+
+// refuseCatalogTableRewrite refuses to rewrite the heap of a table logical
+// decoding reads as a catalog, when heap holds r.
+//
+// pg: src/backend/commands/tablecmds.c — ATRewriteTables (RelationIsUsedAsCatalogTable)
+func refuseCatalogTableRewrite(r *Relation, heap []*Relation) error {
+	if slices.Contains(heap, r) && relationUsedAsCatalogTable(r) {
+		return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot rewrite table %q used as a catalog table", r.Name)}
+	}
+	return nil
+}
+
+// relationUsedAsCatalogTable reports whether rel is a table or
+// materialized view whose user_catalog_table storage parameter is on.
+//
+// pg: src/include/utils/rel.h — RelationIsUsedAsCatalogTable
+func relationUsedAsCatalogTable(rel *Relation) bool {
+	if rel.RelKind != 'r' && rel.RelKind != 'm' {
+		return false
+	}
+	on := false
+	for _, opt := range rel.Options {
+		if name, value, ok := strings.Cut(opt, "="); ok && strings.EqualFold(name, "user_catalog_table") {
+			on, _ = parsePGBool(value)
+		}
+	}
+	return on
+}
+
+// noteHeapRewrite records that the running ALTER TABLE rewrites rel's heap,
+// as setting tab->rewrite does: rel's rows are rewritten too.
+func (c *Catalog) noteHeapRewrite(rel *Relation) {
+	c.noteRowRewrite(rel)
+	c.noteHeapOnlyRewrite(rel)
+}
+
+// noteHeapOnlyRewrite records that the running ALTER TABLE rewrites rel's
+// heap, apart from the row type check a rewrite of its rows makes.
+func (c *Catalog) noteHeapOnlyRewrite(rel *Relation) {
+	if c.heapRewrites != nil && relKindHasStorage(rel.RelKind) && !slices.Contains(*c.heapRewrites, rel) {
+		*c.heapRewrites = append(*c.heapRewrites, rel)
+	}
+}
+
+// alterTypeRewritesHeap reports whether ALTER COLUMN TYPE of col to type to
+// certainly rewrites the table, as ATColumnChangeRequiresRewrite finds: a
+// USING that is not the column itself does, and so does a conversion of the
+// column by a function or I/O cast rather than a relabeling. A change of
+// modifier alone, which the planner may reduce to a relabeling, and
+// timestamp to or from timestamptz, which rewrites under some time zones
+// only, are not judged.
+//
+// pg: src/backend/commands/tablecmds.c — ATColumnChangeRequiresRewrite
+func (c *Catalog) alterTypeRewritesHeap(col *Column, using AnalyzedExpr, to uint32) bool {
+	for using != nil {
+		if r, ok := using.(*RelabelExpr); ok {
+			using = r.Arg
+			continue
+		}
+		if v, ok := using.(*VarExpr); ok && v.LevelsUp == 0 && v.AttNum == col.AttNum {
+			break
+		}
+		if f, ok := using.(*FuncCallExpr); ok && (f.ResultType == TIMESTAMPOID || f.ResultType == TIMESTAMPTZOID) {
+			return false
+		}
+		return true
+	}
+	from := col.TypeOID
+	if from == to || from == TIMESTAMPOID && to == TIMESTAMPTZOID || from == TIMESTAMPTZOID && to == TIMESTAMPOID {
+		return false
+	}
+	return !c.IsBinaryCoercible(from, to)
 }
 
 // prepChangePersistence checks SET LOGGED or SET UNLOGGED of rel, and
@@ -928,8 +1011,22 @@ func (c *Catalog) rewritesRows(subtype nodes.AlterTableType) bool {
 // another relation's column holds, which refuses the statement after
 // earlier subcommands ran.
 func (c *Catalog) mayRefuseRowRewrite(rel *Relation, pending []pendingATCmd) bool {
-	if !slices.ContainsFunc(pending, func(p pendingATCmd) bool { return c.rewritesRows(nodes.AlterTableType(p.cmd.Subtype)) }) {
+	if !slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		t := nodes.AlterTableType(p.cmd.Subtype)
+		return c.rewritesRows(t) || t == nodes.AT_SetLogged || t == nodes.AT_SetUnLogged
+	}) {
 		return false
+	}
+	// A table used as a catalog refuses a rewrite of its heap.
+	if relationUsedAsCatalogTable(rel) || slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		return nodes.AlterTableType(p.cmd.Subtype) == nodes.AT_SetRelOptions
+	}) {
+		return true
+	}
+	for _, inh := range c.findAllInheritors(rel) {
+		if relationUsedAsCatalogTable(inh.rel) {
+			return true
+		}
 	}
 	targets := []*Relation{rel}
 	typed, _ := c.typedTableDependencies(rel, nodes.DROP_CASCADE)
@@ -2046,6 +2143,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			_ = c.ensureNotNullConstraintWithInh(schema, rel, addedCol, conName, isLocal, inhCount)
 			c.setNotNullNoInherit(rel, addedCol.AttNum, colDef.NotNullNoInherit)
 		}
+		// A table cannot keep a stored generated column's value, an
+		// identity's or a volatile default's as a missing value, nor one a
+		// domain with constraints must check: its heap is rewritten.
+		// pg: src/backend/commands/tablecmds.c — ATExecAddColumn (AT_REWRITE_DEFAULT_VAL)
+		if rel.RelKind == 'r' && (addedCol.Generated == 's' || addedCol.Identity != 0 ||
+			addedCol.HasDefault && addedCol.DefaultAnalyzed != nil && c.callsMutable(addedCol.DefaultAnalyzed, 'v')) {
+			c.noteHeapRewrite(rel)
+		}
 		if c.addedColumnValues(addedCol) {
 			c.noteRowRewrite(rel)
 		}
@@ -2651,6 +2756,10 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if rel.Persistence != 'p' && c.release.rewriteChecksRowTypeUses {
 			c.noteRowRewrite(rel)
 		}
+		// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_REWRITE_ALTER_PERSISTENCE)
+		if rel.Persistence != 'p' {
+			c.noteHeapOnlyRewrite(rel)
+		}
 		rel.Persistence = 'p'
 		for _, seq := range c.sequenceByOID {
 			if seq != nil && seq.OwnerRelOID == rel.OID {
@@ -2665,6 +2774,10 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		}
 		if rel.Persistence != 'u' && c.release.rewriteChecksRowTypeUses {
 			c.noteRowRewrite(rel)
+		}
+		// pg: src/backend/commands/tablecmds.c — ATPrepCmd (AT_REWRITE_ALTER_PERSISTENCE)
+		if rel.Persistence != 'u' {
+			c.noteHeapOnlyRewrite(rel)
 		}
 		rel.Persistence = 'u'
 		for _, seq := range c.sequenceByOID {
@@ -4930,6 +5043,10 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 			"column %q cannot be cast automatically to type %s from %s",
 			colName, newName, oldName,
 		))
+	}
+	// pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType (ATColumnChangeRequiresRewrite)
+	if castsRows && rel.RelKind == 'r' && c.alterTypeRewritesHeap(col, using, newOID) {
+		c.noteHeapRewrite(rel)
 	}
 	// A table's rewritten rows are checked once the statement has run;
 	// a relation or column without storage is checked now.

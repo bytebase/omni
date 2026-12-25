@@ -260,6 +260,10 @@ type Catalog struct {
 	// rows it rewrites, for the row type check of its last phase; it is nil
 	// outside one.
 	rowRewrites *[]*Relation
+	// heapRewrites holds, while an ALTER TABLE runs, the tables of
+	// rowRewrites whose heap it rewrites (tab->rewrite), not only scans;
+	// it is nil outside one.
+	heapRewrites *[]*Relation
 }
 
 // New creates a fully initialized Catalog with all built-in data indexed.
