@@ -29,26 +29,21 @@ func (c *Catalog) applyKeptTableOption(tbl *Table, opt *nodes.TableOption) {
 	case "insert_method":
 		tbl.InsertMethod = strings.ToUpper(opt.Value)
 	case "union":
-		tbl.MergeTables = c.mergeTables(opt.Value)
+		tbl.MergeTables = c.mergeTables(opt.Tables)
 	}
 }
 
-// mergeTables reads the tables of a UNION option, which the parser writes as
-// a list of names joined by commas, each with its database before a dot where
-// the statement names one. A table without a database is in the session's
-// current database, as MySQL resolves any table a statement lists; the names
-// are stored as the server stores them.
-func (c *Catalog) mergeTables(value string) []MergeTable {
-	if value == "" {
-		return nil
-	}
+// mergeTables reads the tables of a UNION option. A table without a database
+// is in the session's current database, as MySQL resolves any table a
+// statement lists; the names are stored as the server stores them.
+func (c *Catalog) mergeTables(refs []*nodes.TableRef) []MergeTable {
 	var tables []MergeTable
-	for _, name := range strings.Split(value, ",") {
-		db, table, ok := strings.Cut(name, ".")
-		if !ok {
-			db, table = c.currentDB, name
+	for _, ref := range refs {
+		db := ref.Schema
+		if db == "" {
+			db = c.currentDB
 		}
-		tables = append(tables, MergeTable{Database: c.storedName(db), Name: c.storedName(table)})
+		tables = append(tables, MergeTable{Database: c.storedName(db), Name: c.storedName(ref.Name)})
 	}
 	return tables
 }

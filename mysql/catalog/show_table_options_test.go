@@ -51,6 +51,12 @@ func TestShowCreateTableOptions(t *testing.T) {
 			") ENGINE=MRG_MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
 		},
 		{
+			// A comma or a dot inside a quoted name is part of the name.
+			"USE rel; CREATE TABLE `t,1` (a INT) ENGINE=MyISAM; CREATE DATABASE `o.d`; CREATE TABLE `o.d`.`x.y` (a INT) ENGINE=MyISAM; " +
+				"CREATE TABLE m7 (a INT) ENGINE=MERGE UNION=(`t,1`, `o.d`.`x.y`)", "rel", "m7",
+			") ENGINE=MRG_MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci UNION=(`t,1`,`o.d`.`x.y`)",
+		},
+		{
 			"CREATE TABLE rel.m6 (a INT) ENGINE=MERGE UNION=() INSERT_METHOD=NO", "rel", "m6",
 			") ENGINE=MRG_MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci",
 		},

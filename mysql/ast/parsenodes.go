@@ -544,6 +544,10 @@ type TableOption struct {
 	Name    string
 	Value   string
 	Storage string // TABLESPACE ... STORAGE {DISK|MEMORY}
+	// Tables holds the tables a MERGE table's UNION option lists, in order.
+	// Value holds the same names joined by commas, which cannot tell a comma
+	// or a dot inside a quoted name from the ones between names.
+	Tables []*TableRef
 }
 
 // PartitionClause represents a PARTITION BY clause.
