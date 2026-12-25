@@ -1216,8 +1216,9 @@ func TestAlterFunctionRowsNonSetReturning(t *testing.T) {
 
 func TestReturnTypeFromOutParamIgnoresTableParam(t *testing.T) {
 	c := New()
-	// Function with one OUT param and one TABLE param.
-	// TABLE params count as output, so 2 OUT params → RECORDOID.
+	// Function with one OUT param and one TABLE param, which the grammar
+	// refuses (mergeTableFuncParameters): 42601 on postgres:12.22 and
+	// postgres:18.7.
 	stmt := &nodes.CreateFunctionStmt{
 		Funcname: &nodes.List{Items: []nodes.Node{&nodes.String{Str: "f_table_out"}}},
 		Parameters: &nodes.List{Items: []nodes.Node{
@@ -1241,16 +1242,9 @@ func TestReturnTypeFromOutParamIgnoresTableParam(t *testing.T) {
 		}},
 	}
 	err := c.CreateFunctionStmt(stmt)
-	if err != nil {
-		t.Fatal(err)
-	}
-	procs := c.LookupProcByName("f_table_out")
-	if len(procs) == 0 {
-		t.Fatal("function not found")
-	}
-	// With 2 output params (OUT + TABLE), requiredResultType = RECORDOID.
-	if procs[0].RetType != RECORDOID {
-		t.Errorf("ret type: got %d, want %d (RECORDOID)", procs[0].RetType, RECORDOID)
+	assertErrorCode(t, err, CodeSyntaxError)
+	if procs := c.LookupProcByName("f_table_out"); len(procs) != 0 {
+		t.Fatal("refused function was created")
 	}
 }
 

@@ -11040,7 +11040,7 @@ ex.xml_attribute_unnamed	12-18	42601	42601
 ex.xmlconcat_type	12-18	42804	42804
 ex.xmlserialize_type	12-18	42846	42846
 func.create	12-18	ok	ok
-func.create.as_two_items	12-18	42P13	ok
+func.create.as_two_items	12-18	42P13	42P13
 func.create.atomic_body	14-18	ok	ok
 func.create.atomic_body.relation	14-18	ok	ok
 func.create.atomic_body.relation/dependent:rel.t_plain:child	14-18	ok	ok
@@ -11195,14 +11195,14 @@ func.create.returns/type:multirange	14-18	ok	ok
 func.create.returns/type:pseudo	12-18	42P13	42P13
 func.create.returns/type:shell	12-18	42P13	42P13
 func.create.returns_table	12-18	ok	ok
-func.create.returns_table_out	12-18	42601	42P13
+func.create.returns_table_out	12-18	42601	42601
 func.create.rows_not_set	12-18	22023	22023
 func.create.rows_zero	12-18	22023	22023
 func.create.setof	12-18	ok	ok
 func.create.setof_argument	12-18	42P13	42P13
 func.create.shell_existing	12-18	ok	ok
 func.create.shell_return	12-18	ok	ok
-func.create.sql_argument_cstring	12-18	42P13	ok
+func.create.sql_argument_cstring	12-18	42P13	42P13
 func.create.sql_return_cstring	12-18	42P13	42P13
 func.create.support	12-18	ok	ok
 func.create.support_missing	12-18	42883	42883

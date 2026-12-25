@@ -87,6 +87,25 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 }
 
 func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
+	// RETURNS TABLE takes no OUT or INOUT argument beside its columns,
+	// which the grammar's action refuses.
+	// pg: src/backend/parser/gram.y — mergeTableFuncParameters
+	if stmt.Parameters != nil {
+		table, out := false, false
+		for _, item := range stmt.Parameters.Items {
+			if fp, ok := item.(*nodes.FunctionParameter); ok {
+				switch fp.Mode {
+				case nodes.FUNC_PARAM_TABLE:
+					table = true
+				case nodes.FUNC_PARAM_OUT, nodes.FUNC_PARAM_INOUT:
+					out = true
+				}
+			}
+		}
+		if table && out {
+			return &Error{Code: CodeSyntaxError, Message: "OUT and INOUT arguments aren't allowed in TABLE functions"}
+		}
+	}
 	schemaName, name := qualifiedName(stmt.Funcname)
 	orReplace := stmt.IsOrReplace
 
@@ -109,6 +128,7 @@ func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 	var isWindowFunc bool
 	var costStr, rowsStr string
 	var setConfig []string
+	var asItems int
 	var hasAsClause, rowsSet, seenVolatility, seenStrict, seenSecurity, seenParallel, seenLeakproof, seenWindow, seenCost, seenRows, seenSupport, seenLanguage bool
 	var transformTypes *nodes.List
 
@@ -141,7 +161,9 @@ func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 				switch v := de.Arg.(type) {
 				case *nodes.String:
 					body = v.Str
+					asItems = 1
 				case *nodes.List:
+					asItems = len(v.Items)
 					if len(v.Items) > 0 {
 						body = stringVal(v.Items[0])
 					}
@@ -676,6 +698,11 @@ func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 	if hasAsClause && hasSqlBody {
 		return errInvalidFunctionDefinition("duplicate function body specified")
 	}
+	// Only C reads a second AS item, its link symbol.
+	// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
+	if hasAsClause && asItems > 1 && langOID != cLanguageOID {
+		return errInvalidFunctionDefinition(fmt.Sprintf("only one AS item needed for language %q", language))
+	}
 
 	// A SQL-standard body is parsed and analyzed now, before the routine
 	// exists, and records what it uses.
@@ -709,6 +736,21 @@ func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 	if langIsSQL && !isPolymorphic(retOID) && retOID != RECORDOID && retOID != VOIDOID {
 		if bt := c.typeByOID[retOID]; bt != nil && bt.Type == 'p' {
 			return errInvalidFunctionDefinition(fmt.Sprintf("SQL functions cannot return type %s", c.FormatType(retOID, -1)))
+		}
+	}
+	// Nor take a pseudo-type argument but a polymorphic one, or a record or
+	// record[] output column.
+	// pg: src/backend/catalog/pg_proc.c — fmgr_sql_validator
+	if langIsSQL {
+		for i, t := range allArgTypes {
+			bt := c.typeByOID[t]
+			if bt == nil || bt.Type != 'p' || isPolymorphic(t) {
+				continue
+			}
+			if (t == RECORDOID || t == RECORDARRAYOID) && i < len(allArgModes) && (allArgModes[i] == 'o' || allArgModes[i] == 't') {
+				continue
+			}
+			return errInvalidFunctionDefinition(fmt.Sprintf("SQL functions cannot have arguments of type %s", c.FormatType(t, -1)))
 		}
 	}
 	var outTypes []uint32
