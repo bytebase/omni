@@ -588,7 +588,7 @@ func (n *namer) procValues(up *UserProc) map[string]string {
 	// set-returning one's rows 1000, others' 0.
 	//
 	// pg: src/backend/commands/functioncmds.c — compute_function_attributes, interpret_function_parameter_list
-	cost := up.Cost
+	cost := float4Text(up.Cost)
 	if cost == "" {
 		cost = "100"
 		if langOID == cLanguageOID || langOID == internalLanguageOID {
@@ -597,7 +597,7 @@ func (n *namer) procValues(up *UserProc) map[string]string {
 	}
 	rows := "0"
 	if up.RetSet {
-		rows = up.Rows
+		rows = float4Text(up.Rows)
 		if rows == "" {
 			rows = "1000"
 		}
@@ -628,7 +628,7 @@ func (n *namer) procValues(up *UserProc) map[string]string {
 		"prolang":         lang,
 		"pronargs":        intText(len(up.ArgTypes)),
 		"pronargdefaults": intText(up.NArgDefaults),
-		"proconfig":       textArray(procConfig(up.SetConfig)),
+		"proconfig":       textArray(n.procConfig(up.SetConfig)),
 		"provariadic":     variadic,
 		"procost":         cost,
 		"prorows":         rows,
@@ -935,7 +935,7 @@ func (n *namer) extensionValues(ext *Extension) map[string]string {
 // name=value, a list's items joined by ", ", a quoted item unquoted.
 //
 // pg: src/backend/utils/misc/guc.c — flatten_set_variable_args
-func procConfig(sets []string) []string {
+func (n *namer) procConfig(sets []string) []string {
 	var out []string
 	for _, set := range sets {
 		rest := strings.TrimPrefix(set, "SET ")
@@ -950,10 +950,16 @@ func procConfig(sets []string) []string {
 		if strings.HasPrefix(name, `"`) && strings.HasSuffix(name, `"`) && len(name) > 1 {
 			name = strings.ReplaceAll(name[1:len(name)-1], `""`, `"`)
 		}
+		// A setting that quotes its list elements writes each string as an
+		// identifier.
+		g := n.c.release.gucSettings().lookup(name)
 		var items []string
 		for _, item := range splitOutsideQuotes(value) {
 			if len(item) > 1 && item[0] == '\'' && item[len(item)-1] == '\'' {
 				item = strings.ReplaceAll(item[1:len(item)-1], "''", "'")
+				if g != nil && g.quote {
+					item = quoteGUCIdentifier(item)
+				}
 			}
 			items = append(items, item)
 		}
@@ -991,4 +997,18 @@ func splitOutsideQuotes(v string) []string {
 		}
 	}
 	return append(out, v[start:])
+}
+
+// float4Text is an estimate as a float4 column holds it, "" for none.
+//
+// pg: src/backend/utils/adt/float.c — float4out
+func float4Text(v string) string {
+	if v == "" {
+		return ""
+	}
+	f, err := strconv.ParseFloat(v, 32)
+	if err != nil {
+		return v
+	}
+	return strconv.FormatFloat(f, 'g', -1, 32)
 }
