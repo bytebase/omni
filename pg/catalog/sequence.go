@@ -569,10 +569,34 @@ func sequenceInSchema(s *Schema, name string) (*Sequence, error) {
 //
 // pg: src/backend/catalog/pg_depend.c — getIdentitySequence
 func (c *Catalog) findIdentitySequence(rel *Relation, attNum int16) (*Sequence, error) {
+	if err := c.checkOneOwnedSequence(rel, attNum); err != nil {
+		return nil, err
+	}
 	if seq := c.identitySequenceOf(rel, attNum); seq != nil {
 		return seq, nil
 	}
 	return nil, &Error{Code: CodeInternalError, Message: "no owned sequence found"}
+}
+
+// checkOneOwnedSequence refuses, before 13, to find the identity sequence of
+// rel's column attNum when another sequence is OWNED BY the column too:
+// getOwnedSequence takes every sequence the column owns and cannot choose.
+//
+// pg: src/backend/catalog/pg_depend.c:880 (REL_12_22) — getOwnedSequence
+func (c *Catalog) checkOneOwnedSequence(rel *Relation, attNum int16) error {
+	if c.release.identitySequenceByDependency {
+		return nil
+	}
+	owned := 0
+	for _, seq := range c.sequenceByOID {
+		if seq.OwnerRelOID == rel.OID && seq.OwnerAttNum == attNum {
+			owned++
+		}
+	}
+	if owned > 1 {
+		return &Error{Code: CodeInternalError, Message: "more than one owned sequence found"}
+	}
+	return nil
 }
 
 // identitySequenceOf returns the identity sequence of rel's column attNum,
