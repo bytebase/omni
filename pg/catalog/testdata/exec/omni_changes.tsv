@@ -201,102 +201,6 @@ at.attach_partition.referenced	18	pg	+ pg_depend  table constraint t_referencing
 at.attach_partition.referenced	18	pg	+ pg_depend  table constraint t_referencing_a_k_fkey_2 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
 at.attach_partition.trigger	12-18	pg	+ pg_depend  trigger trg_a on rel.t_attach → table rel.t_attach (S)
 at.attach_partition.trigger	12-18	pg	+ pg_depend  trigger trg_a on rel.t_attach → trigger trg_a on rel.t_partitioned (P)
-at.column_default.drop/dependent:rel.t_default:child	12-18	pg	- pg_attrdef  default value for rel.dep_child.b
-at.column_default.drop/dependent:rel.t_default:child	12-18	pg	- pg_depend  default value for rel.dep_child.b → table column rel.dep_child.b (a)
-at.column_default.drop/dependent:rel.t_default:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  atthasdef = false
-at.column_default.inherited	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:check	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:check	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:check	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:foreign_key	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:foreign_key	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:foreign_key	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:generated	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:generated	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:generated	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:index	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:index	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:index	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:owned_sequence	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:owned_sequence	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:owned_sequence	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:policy	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:policy	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:policy	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:statistics	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:statistics	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:statistics	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:trigger_when	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:trigger_when	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:trigger_when	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent.b:view	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent.b:view	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent.b:view	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_attrdef  default value for rel.dep_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_depend  default value for rel.dep_child.b → table column rel.dep_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent:foreign_key	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent:foreign_key	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent:foreign_key	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent:publication	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent:publication	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent:publication	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent:trigger	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent:trigger	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent:trigger	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/dependent:rel.t_inh_parent:view	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/dependent:rel.t_inh_parent:view	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/dependent:rel.t_inh_parent:view	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
-at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
-at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
-at.column_default.partitioned	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:check	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:check	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:check	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:foreign_key	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:foreign_key	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:foreign_key	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:generated	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:generated	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:generated	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:index	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:index	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:index	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:owned_sequence	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:owned_sequence	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:owned_sequence	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:policy	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:policy	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:policy	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:statistics	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:statistics	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:statistics	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned.b:view	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned.b:view	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned.b:view	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/dependent:rel.t_partitioned:view	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/dependent:rel.t_partitioned:view	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/dependent:rel.t_partitioned:view	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
-at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
-at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
-at.column_default/dependent:rel.t_plain:child	12-18	pg	+ pg_attrdef  default value for rel.dep_child.a
-at.column_default/dependent:rel.t_plain:child	12-18	pg	+ pg_depend  default value for rel.dep_child.a → table column rel.dep_child.a (a)
-at.column_default/dependent:rel.t_plain:child	12-18	pg	~ pg_attribute  table rel.dep_child column a  atthasdef = true
-at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.a
-at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_depend  default value for rel.t_inh_child.a → table column rel.t_inh_child.a (a)
-at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	~ pg_attribute  table rel.t_inh_child column a  atthasdef = true
-at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_attrdef  default value for rel.t_partition.a
-at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  default value for rel.t_partition.a → table column rel.t_partition.a (a)
-at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column a  atthasdef = true
 at.detach_partition.identity	17-18	pg	~ pg_attribute  table rel.t_pident_1 column a  attidentity = 
 at.detach_partition.referenced	12-17	pg	- pg_constraint  table constraint t_referencing_a_k_fkey1 on rel.t_referencing
 at.detach_partition.referenced	18	pg	- pg_constraint  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing
@@ -350,27 +254,6 @@ at.drop_constraint.parent	12-18	pg	- pg_depend  table constraint ck_a on rel.t_c
 at.drop_constraint.partitioned	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (n)
 at.drop_constraint/dependent:rel.t_check:child	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
 at.drop_constraint/dependent:rel.t_check:child+cascade	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
-at.drop_expression.parent	13-18	pg	- pg_attrdef  default value for rel.t_inh_child.g
-at.drop_expression.parent	15-18	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.a (n)
-at.drop_expression.parent	13-14	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.g (a)
-at.drop_expression.parent	15-18	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.g (i)
-at.drop_expression.parent	13-14	pg	- pg_depend  table column rel.t_inh_child.g → table column rel.t_inh_child.a (a)
-at.drop_expression.parent	13-18	pg	~ pg_attribute  table rel.t_inh_child column g  attgenerated = 
-at.drop_expression.parent	13-18	pg	~ pg_attribute  table rel.t_inh_child column g  atthasdef = false
-at.drop_expression.partitioned	13-18	pg	- pg_attrdef  default value for rel.t_partition.g
-at.drop_expression.partitioned	15-18	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.a (n)
-at.drop_expression.partitioned	13-14	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.g (a)
-at.drop_expression.partitioned	15-18	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.g (i)
-at.drop_expression.partitioned	13-14	pg	- pg_depend  table column rel.t_partition.g → table column rel.t_partition.a (a)
-at.drop_expression.partitioned	13-18	pg	~ pg_attribute  table rel.t_partition column g  attgenerated = 
-at.drop_expression.partitioned	13-18	pg	~ pg_attribute  table rel.t_partition column g  atthasdef = false
-at.drop_expression/dependent:rel.t_plain:child	13-18	pg	- pg_attrdef  default value for rel.dep_child.g
-at.drop_expression/dependent:rel.t_plain:child	15-18	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.a (n)
-at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.g (a)
-at.drop_expression/dependent:rel.t_plain:child	15-18	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.g (i)
-at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  table column rel.dep_child.g → table column rel.dep_child.a (a)
-at.drop_expression/dependent:rel.t_plain:child	13-18	pg	~ pg_attribute  table rel.dep_child column g  attgenerated = 
-at.drop_expression/dependent:rel.t_plain:child	13-18	pg	~ pg_attribute  table rel.dep_child column g  atthasdef = false
 at.drop_identity	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.drop_identity.foreign	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
@@ -433,9 +316,6 @@ at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table 
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
-at.set_storage.inherited	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  attstorage = e
-at.set_storage/dependent:rel.t_plain:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  attstorage = e
-at.set_storage/kind:rel.t_plain=rel.t_partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column b  attstorage = e
 atype.set/system:ty.b_plain=pg_catalog.int4	13-18	pg	~ pg_type  type information_schema.cardinal_number  typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
 atype.set/system:ty.b_plain=pg_catalog.int4	13-18	pg	~ pg_type  type integer  typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
 btype.create.element/type:domain	12-18	pg	+ pg_depend  type ty.b_tb_shell → type ty.d_int (n)
