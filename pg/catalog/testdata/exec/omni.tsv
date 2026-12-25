@@ -259,7 +259,7 @@ aenum.rename_value/system:ty.e_plain=pg_catalog.int4	12-18	42809	42809
 aext.update	12-18	ok	ok
 aext.update.conflicting	12-18	42601	42601
 aext.update.control_path_elsewhere	18	0A000	ok
-aext.update.control_path_relative	18	42602	ok
+aext.update.control_path_relative	18	42602	42602
 aext.update.current	12-18	ok	ok
 aext.update.default	12-18	ok	ok
 aext.update.default/missing:hstore	12-18	42704	42704
@@ -7434,7 +7434,7 @@ cext.create.conflicting_from	13-18	0A000	0A000
 cext.create.conflicting_schema	12-18	42601	42601
 cext.create.conflicting_version	12-18	42601	42601
 cext.create.control_path_elsewhere	18	0A000	ok
-cext.create.control_path_relative	18	42602	ok
+cext.create.control_path_relative	18	42602	42602
 cext.create.default_schema	12-18	ok	ok
 cext.create.exists	12-18	42710	42710
 cext.create.fixed_schema	12-18	0A000	ok
@@ -12824,7 +12824,7 @@ sext.set_schema.array_member	17-18	ok	ok
 sext.set_schema.collation_exists	12-18	42710	42710
 sext.set_schema.collation_exists_encoding	12-18	42710	42710
 sext.set_schema.control_path_elsewhere	18	0A000	ok
-sext.set_schema.control_path_relative	18	42602	ok
+sext.set_schema.control_path_relative	18	42602	42602
 sext.set_schema.conversion_exists	12-18	42710	ok
 sext.set_schema.function_exists	12-18	42723	42723
 sext.set_schema.member_elsewhere	12-18	0A000	0A000

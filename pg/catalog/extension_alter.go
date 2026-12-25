@@ -25,6 +25,9 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 	if ext == nil {
 		return errUndefinedObject("extension", stmt.Extname)
 	}
+	if err := c.checkExtensionControlPath(); err != nil {
+		return err
+	}
 	var newVersion *nodes.DefElem
 	if stmt.Options != nil {
 		for _, item := range stmt.Options.Items {
