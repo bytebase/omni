@@ -752,7 +752,14 @@ func (w *queryDepWalker) changes(q *Query) {
 //
 // pg: src/backend/parser/parse_collate.c — assign_collations_walker (Var, SubLink)
 func (c *Catalog) lacksCollation(levels *queryLevels, expr AnalyzedExpr) bool {
-	return c.lacksCollationAt(levels, expr, collationMemo{})
+	return c.lacksCollationAt(levels, expr, &collationScan{explicit: collationMemo{}, lacks: map[AnalyzedExpr]bool{}})
+}
+
+// collationScan keeps lacksCollation's answers: explicitCollation's for each
+// expression, and whether each output column it has judged has none.
+type collationScan struct {
+	explicit collationMemo
+	lacks    map[AnalyzedExpr]bool
 }
 
 // lacksCollationAt is lacksCollationIn for an output column: an expression
@@ -761,13 +768,24 @@ func (c *Catalog) lacksCollation(levels *queryLevels, expr AnalyzedExpr) bool {
 // it is judged once for the column, not again for each input.
 //
 // pg: src/backend/parser/parse_collate.c — assign_collations_walker (COLLATE_CONFLICT)
-func (c *Catalog) lacksCollationAt(levels *queryLevels, expr AnalyzedExpr, memo collationMemo) bool {
-	if expr != nil && isComputedExpr(expr) && c.typeCollation(expr.exprType()) != 0 && c.collationConflicts(expr) {
-		if _, ok := memo.explicit(expr); !ok {
-			return true
+func (c *Catalog) lacksCollationAt(levels *queryLevels, expr AnalyzedExpr, scan *collationScan) bool {
+	if r, done := scan.lacks[expr]; done {
+		return r
+	}
+	r := false
+	if expr != nil && isComputedExpr(expr) && c.typeCollation(expr.exprType()) != 0 {
+		if _, strength := c.derivedCollationIn(levels, expr, scan); strength == collateConflict {
+			_, explicit := scan.explicit.explicit(expr)
+			r = !explicit
 		}
 	}
-	return c.lacksCollationIn(levels, expr, memo)
+	if !r {
+		r = c.lacksCollationIn(levels, expr, scan)
+	}
+	if expr != nil {
+		scan.lacks[expr] = r
+	}
+	return r
 }
 
 // queryLevels is a query and, through outer, the queries enclosing it. A
@@ -790,7 +808,7 @@ func (l *queryLevels) up(n int) *queryLevels {
 
 // lacksCollationIn is lacksCollation, keeping in memo the answers of
 // explicitCollation for expr and the expressions under it.
-func (c *Catalog) lacksCollationIn(levels *queryLevels, expr AnalyzedExpr, memo collationMemo) bool {
+func (c *Catalog) lacksCollationIn(levels *queryLevels, expr AnalyzedExpr, scan *collationScan) bool {
 	switch v := expr.(type) {
 	case *SetOpColumnExpr:
 		return v.Collation == 0 && c.typeCollation(v.TypeOID) != 0
@@ -824,7 +842,7 @@ func (c *Catalog) lacksCollationIn(levels *queryLevels, expr AnalyzedExpr, memo 
 			}
 		case RTEJoin:
 			if int(v.AttNum) <= len(rte.JoinAliasVars) {
-				return c.lacksCollationAt(owner, rte.JoinAliasVars[v.AttNum-1], memo)
+				return c.lacksCollationAt(owner, rte.JoinAliasVars[v.AttNum-1], scan)
 			}
 			return false
 		}
@@ -835,27 +853,27 @@ func (c *Catalog) lacksCollationIn(levels *queryLevels, expr AnalyzedExpr, memo 
 		if te == nil {
 			return false
 		}
-		return c.lacksCollationAt(&queryLevels{query: sub, outer: owner}, te.Expr, memo)
+		return c.lacksCollationAt(&queryLevels{query: sub, outer: owner}, te.Expr, scan)
 	case *SubLinkExpr:
 		if (v.SubLinkType != SubLinkExprType && v.SubLinkType != SubLinkArrayType) || v.SubQuery == nil {
 			return false
 		}
 		te := nonJunkTargetEntry(v.SubQuery.TargetList, 1)
-		return te != nil && c.lacksCollationAt(&queryLevels{query: v.SubQuery, outer: levels}, te.Expr, memo)
+		return te != nil && c.lacksCollationAt(&queryLevels{query: v.SubQuery, outer: levels}, te.Expr, scan)
 	case *ConstExpr, *ParamExpr, *CollateExprQ:
 		return false
 	}
 	if c.typeCollation(expr.exprType()) == 0 {
 		return false
 	}
-	if _, ok := memo.explicit(expr); ok {
+	if _, ok := scan.explicit.explicit(expr); ok {
 		return false
 	}
 	for _, child := range AnalyzedExprChildren(expr) {
 		if _, ok := child.(*SubLinkExpr); !ok && !isComputedExpr(child) {
 			continue
 		}
-		if c.lacksCollationIn(levels, child, memo) {
+		if c.lacksCollationIn(levels, child, scan) {
 			return true
 		}
 	}

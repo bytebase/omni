@@ -1067,15 +1067,9 @@ func (c *Catalog) queryMaySimplify(q *Query) bool {
 				return !found
 			})
 		}
-		for _, te := range q.TargetList {
-			walk(te.Expr)
-		}
-		for _, cte := range q.CTEList {
-			visit(cte.Query)
-		}
+		// walkQueryParts reaches the target list, the WITH queries and both
+		// sides of a set operation once each.
 		walkQueryParts(q, nil, walk, visit)
-		visit(q.LArg)
-		visit(q.RArg)
 	}
 	visit(q)
 	return found

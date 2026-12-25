@@ -1,6 +1,9 @@
 package catalog
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestNoDerivedCollation holds the refusal (42P22) of a view, CREATE TABLE
 // AS or materialized view column of a collatable type that has no
@@ -13,7 +16,10 @@ import "testing"
 // postgres:12.22 and postgres:18.7 answered.
 func TestNoDerivedCollation(t *testing.T) {
 	const base = `CREATE TABLE t (c text COLLATE "C", d text COLLATE "POSIX", e text);
-CREATE FUNCTION pick(a text, b text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT a';` + "\n"
+CREATE FUNCTION pick(a text, b text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT a';
+CREATE DOMAIN dc AS text COLLATE "C"; CREATE DOMAIN dd AS text;` + "\n"
+	// A long UNION ALL chain is walked once per branch.
+	unions := "SELECT 1 AS a" + strings.Repeat(" UNION ALL SELECT 1", 40)
 	tests := []dependencyCase{
 		{name: "view, operator", sql: "CREATE VIEW v AS SELECT c || d AS x FROM t", pg12: "42P22", pg18: "42P22"},
 		{name: "view, explicit", sql: `CREATE VIEW v AS SELECT c || d COLLATE "C" AS x FROM t`, pg12: "", pg18: ""},
@@ -43,6 +49,16 @@ CREATE FUNCTION pick(a text, b text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SEL
 		{name: "create table as, sql function, no data", sql: "CREATE TABLE t2 AS SELECT pick(c, d) AS x FROM t WITH NO DATA", pg12: "42P22", pg18: "42P22"},
 		{name: "create table as, folded in a subquery", sql: "CREATE TABLE t2 AS SELECT x FROM (SELECT CASE WHEN true THEN c ELSE d END AS x FROM t) s", pg12: "", pg18: ""},
 		{name: "create table as, greatest", sql: "CREATE TABLE t2 AS SELECT greatest('z', c, d) AS x FROM t", pg12: "42P22", pg18: "42P22"},
+		{name: "create table as, a long union", sql: "CREATE TABLE t2 AS " + unions, pg12: "", pg18: ""},
+		// A domain declared with a collation other than the default gives
+		// it; the default's passes the conflict on.
+		{name: "view, cast to a collated domain", sql: "CREATE VIEW v AS SELECT (c || d)::dc AS x FROM t", pg12: "", pg18: ""},
+		{name: "view, cast to a domain", sql: "CREATE VIEW v AS SELECT (c || d)::dd AS x FROM t", pg12: "42P22", pg18: "42P22"},
+		{name: "view, cast to text", sql: "CREATE VIEW v AS SELECT (c || d)::text AS x FROM t", pg12: "42P22", pg18: "42P22"},
+		{name: "create table as, cast to a collated domain, no data", sql: "CREATE TABLE t2 AS SELECT (c || d)::dc AS x FROM t WITH NO DATA", pg12: "", pg18: ""},
+		// A subquery column with no collation carries none, so another
+		// input's settles the expression over it.
+		{name: "view, beside a subquery column with none", sql: "CREATE VIEW v AS SELECT x || d AS y FROM (SELECT c || d AS x, d FROM t) s", pg12: "", pg18: ""},
 	}
 	runDependencyCases(t, base, tests)
 }
