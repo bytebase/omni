@@ -70,6 +70,10 @@ col.add.lock.shared	AlterTableAddColumns	success			ALTER TABLE rel.t_plain ADD C
 col.add.lock.exclusive	AlterTableAddColumns	success			ALTER TABLE rel.t_plain ADD COLUMN x INT, LOCK = EXCLUSIVE
 col.add.localtemporary	AlterTableAddColumns	error 8200		CREATE TEMPORARY TABLE rel.n (a INT)	ALTER TABLE rel.n ADD COLUMN b INT
 col.add.localtemporary.shadow	AlterTableAddColumns	error 8200		CREATE TEMPORARY TABLE rel.t_plain (a INT)	ALTER TABLE rel.t_plain ADD COLUMN x INT
+col.add.type.enumtoolong	AlterTableAddColumns	error 3505			ALTER TABLE rel.t_plain ADD COLUMN x ENUM('xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+col.add.virtual.badargs	AlterTableAddColumns	error 1582			ALTER TABLE rel.t_plain ADD COLUMN x INT AS (LOWER(a, 2))
+col.add.virtual.later	AlterTableAddColumns	success			ALTER TABLE rel.t_gen ADD COLUMN x INT AS (g + 1) VIRTUAL
+col.add.virtual.first	AlterTableAddColumns	error 3107			ALTER TABLE rel.t_gen ADD COLUMN x INT AS (g + 1) VIRTUAL FIRST
 col.drop	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN [IF EXISTS] {rel.t_plain.c}
 col.drop.nokeyword	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP {rel.t_plain.c}
 col.drop.cascade	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN {rel.t_plain.c} CASCADE
@@ -94,6 +98,10 @@ col.drop.partkey.columns	AlterTableDropColumn	6.5 error 1054 | error 3855			ALTE
 col.drop.viewcol	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN {rel.t_plain.a}
 col.drop.ttl	AlterTableDropColumn	error 8149			ALTER TABLE rel.t_ttl DROP COLUMN created
 col.drop.globalindex	AlterTableDropColumn	success	8.5+		ALTER TABLE rel.t_global DROP COLUMN b
+col.drop.autoinc	AlterTableDropColumn	error 8200		CREATE TABLE rel.t_one (a INT AUTO_INCREMENT, b INT, KEY k (a))	ALTER TABLE rel.t_one DROP COLUMN a
+col.drop.autoinc.allowed	AlterTableDropColumn	success		CREATE TABLE rel.t_one (a INT AUTO_INCREMENT, b INT, KEY k (a)); SET SESSION tidb_allow_remove_auto_inc = ON	ALTER TABLE rel.t_one DROP COLUMN a
+col.drop.partialindex	AlterTableDropColumn	error 8272	8.5+		ALTER TABLE rel.t_partial DROP COLUMN b
+col.drop.vector	AlterTableDropColumn	success	8.5+		ALTER TABLE {rel.t_vec} DROP COLUMN {rel.t_vec.v}
 col.modify	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN [IF EXISTS] {rel.t_plain.b} BIGINT
 col.modify.nokeyword	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY {rel.t_plain.b} BIGINT
 col.modify.first	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.b} INT FIRST
@@ -137,6 +145,30 @@ col.modify.enum.fewer	AlterTableModifyColumn	success			ALTER TABLE {rel.t_types}
 col.modify.partkey	AlterTableModifyColumn	success			ALTER TABLE {rel.t_part} MODIFY COLUMN {rel.t_part.a} BIGINT NOT NULL
 col.modify.partitioned.type	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_part MODIFY COLUMN b VARCHAR(10)
 col.modify.ttl	AlterTableModifyColumn	error 8148			ALTER TABLE rel.t_ttl MODIFY COLUMN created INT
+col.modify.otherdb	AlterTableModifyColumn	error 1102			ALTER TABLE rel.t_plain MODIFY COLUMN other.t_plain.b BIGINT
+col.modify.othertable	AlterTableModifyColumn	error 1103			ALTER TABLE rel.t_plain MODIFY COLUMN rel.t_pk.b BIGINT
+col.modify.collate.unknown	AlterTableModifyColumn	error 1273			ALTER TABLE rel.t_plain MODIFY COLUMN c VARCHAR(20) COLLATE nope
+col.modify.pk.add	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_plain MODIFY COLUMN b INT PRIMARY KEY
+col.modify.unique	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_plain MODIFY COLUMN b INT UNIQUE
+col.modify.references	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_plain MODIFY COLUMN b INT REFERENCES rel.t_parent (a)
+col.modify.check	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_plain MODIFY COLUMN b INT CHECK (b > 0)
+col.modify.onupdate.int	AlterTableModifyColumn	error 1294			ALTER TABLE rel.t_plain MODIFY COLUMN b INT ON UPDATE CURRENT_TIMESTAMP
+col.modify.autoinc.default	AlterTableModifyColumn	-7.1 success | error 1067			ALTER TABLE rel.t_ai MODIFY COLUMN a INT NOT NULL AUTO_INCREMENT DEFAULT 1
+col.modify.gen.later	AlterTableModifyColumn	error 3107			ALTER TABLE rel.t_gen MODIFY COLUMN g INT AS (s + 1) VIRTUAL
+col.modify.genbase.comment	AlterTableModifyColumn	-7.1 success | error 3106			ALTER TABLE rel.t_gen MODIFY COLUMN a INT COMMENT 'base'
+col.modify.indexed.tinytext	AlterTableModifyColumn	error 1170			ALTER TABLE rel.t_idx MODIFY COLUMN c TINYTEXT
+col.modify.indexed.toolong	AlterTableModifyColumn	error 1071			ALTER TABLE rel.t_idx MODIFY COLUMN c VARCHAR(1000)
+col.modify.type.outofrange	AlterTableModifyColumn	error 1264		INSERT INTO rel.t_pk VALUES (9, 3000, 'z')	ALTER TABLE rel.t_pk MODIFY COLUMN b YEAR
+col.modify.type.badvalue	AlterTableModifyColumn	error 1292			ALTER TABLE rel.t_plain MODIFY COLUMN c DECIMAL(7, 4)
+col.modify.varchartochar.space	AlterTableModifyColumn	success		INSERT INTO rel.t_pk VALUES (9, 90, 'z  ')	ALTER TABLE rel.t_pk MODIFY COLUMN c CHAR(20)
+col.modify.fkparent.shorter	AlterTableModifyColumn	6.5 success | error 1833		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_p MODIFY COLUMN c VARCHAR(5) NOT NULL
+col.modify.fkchild.shorter	AlterTableModifyColumn	6.5 success | error 1832		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_c MODIFY COLUMN c VARCHAR(5)
+col.modify.partkey.text	AlterTableModifyColumn	error 1659			ALTER TABLE rel.t_part_cols MODIFY COLUMN c TEXT NOT NULL
+col.modify.partkey.null	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_part_cols MODIFY COLUMN c VARCHAR(20) NULL
+col.modify.partkey.width	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_part MODIFY COLUMN a INT(5) NOT NULL
+col.modify.partkey.longer	AlterTableModifyColumn	success			ALTER TABLE {rel.t_part_cols} MODIFY COLUMN {rel.t_part_cols.c} VARCHAR(30) NOT NULL
+col.modify.partialindex	AlterTableModifyColumn	error 8272	8.5+		ALTER TABLE rel.t_partial MODIFY COLUMN b BIGINT
+col.modify.autorandom.used	AlterTableModifyColumn	error 8216		INSERT INTO rel.t_random (b) VALUES (1); ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 288230376151711743	ALTER TABLE rel.t_random MODIFY COLUMN a BIGINT NOT NULL AUTO_RANDOM(15)
 col.change	AlterTableChangeColumn	success			ALTER TABLE {rel.t_plain} CHANGE COLUMN [IF EXISTS] {rel.t_plain.b} {new.column:b2} INT
 col.change.nokeyword	AlterTableChangeColumn	success			ALTER TABLE {rel.t_plain} CHANGE {rel.t_plain.b} {new.column:b2} INT
 col.change.4byte	AlterTableChangeColumn	success			ALTER TABLE rel.t_plain CHANGE b 😲 INT
@@ -145,6 +177,10 @@ col.change.case	AlterTableChangeColumn	success			ALTER TABLE {rel.t_plain} CHANG
 col.change.dup	AlterTableChangeColumn	error 1060			ALTER TABLE rel.t_plain CHANGE COLUMN b c INT
 col.change.fkparent	AlterTableChangeColumn	success			ALTER TABLE {rel.t_parent} CHANGE COLUMN {rel.t_parent.a} {new.column:a2} INT NOT NULL
 col.change.indexed	AlterTableChangeColumn	success			ALTER TABLE {rel.t_idx} CHANGE COLUMN {rel.t_idx.b} {new.column:b2} BIGINT
+col.change.otherdb	AlterTableChangeColumn	error 1102			ALTER TABLE rel.t_plain CHANGE COLUMN other.t_plain.b b2 INT
+col.change.othertable	AlterTableChangeColumn	error 1103			ALTER TABLE rel.t_plain CHANGE COLUMN rel.t_pk.b b2 INT
+col.change.reserved.tidb_rowid	AlterTableChangeColumn	error 1166			ALTER TABLE rel.t_plain CHANGE COLUMN b _tidb_rowid INT
+col.change.partkey	AlterTableChangeColumn	error 3855			ALTER TABLE rel.t_part CHANGE COLUMN a a2 INT NOT NULL
 col.rename	AlterTableRenameColumn	success			ALTER TABLE {rel.t_plain} RENAME COLUMN {rel.t_plain.b} TO {new.column:b2}
 col.rename.missing	AlterTableRenameColumn	error 1054			ALTER TABLE rel.t_plain RENAME COLUMN zz TO b2
 col.rename.dup	AlterTableRenameColumn	error 1060			ALTER TABLE rel.t_plain RENAME COLUMN b TO c
@@ -162,6 +198,7 @@ col.rename.partkey	AlterTableRenameColumn	6.5 error 1054 | error 3855			ALTER TA
 col.rename.partkey.columns	AlterTableRenameColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part_cols RENAME COLUMN c TO c2
 col.rename.ttl	AlterTableRenameColumn	success			ALTER TABLE {rel.t_ttl} RENAME COLUMN {rel.t_ttl.created} TO {new.column:made}
 col.rename.swap	AlterTableRenameColumn	error 1060			ALTER TABLE rel.t_plain RENAME COLUMN b TO c, RENAME COLUMN c TO b
+col.rename.partialindex	AlterTableRenameColumn	error 8272	8.5+		ALTER TABLE rel.t_partial RENAME COLUMN b TO b2
 col.default.set	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER COLUMN {rel.t_plain.b} SET DEFAULT 7
 col.default.nokeyword	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER {rel.t_plain.b} SET DEFAULT 7
 col.default.drop	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER COLUMN {rel.t_plain.b} DROP DEFAULT
@@ -176,3 +213,5 @@ col.default.expr.function	AlterTableAlterColumn	-7.1 error 3770 | error 1305			A
 col.default.expr.autoinc	AlterTableAlterColumn	success			ALTER TABLE rel.t_ai ALTER COLUMN a SET DEFAULT (1 + 1)
 col.default.text	AlterTableAlterColumn	error 1101			ALTER TABLE rel.t_plain ALTER COLUMN d SET DEFAULT 'v'
 col.default.gen	AlterTableAlterColumn	success			ALTER TABLE {rel.t_gen} ALTER COLUMN {rel.t_gen.g} SET DEFAULT 1
+col.default.autorandom	AlterTableAlterColumn	error 8216			ALTER TABLE rel.t_random ALTER COLUMN a SET DEFAULT 1
+col.default.expr.sequence.text	AlterTableAlterColumn	error 8228			ALTER TABLE rel.t_plain ALTER COLUMN c SET DEFAULT (NEXT VALUE FOR rel.s_plain)

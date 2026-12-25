@@ -19,7 +19,7 @@ import (
 
 // ReadoutRevision names how the readout reads; a change to what it reads
 // changes every answer, and is recorded on every target.
-const ReadoutRevision = 2
+const ReadoutRevision = 3
 
 // A relation is what the readout reads of one INFORMATION_SCHEMA table: every
 // column the server has, less those that change with no statement (times,
@@ -68,6 +68,9 @@ var relations = []relation{
 var (
 	schemata          = relation{name: "schemata", key: []string{"SCHEMA_NAME"}, excluded: []string{"CATALOG_NAME", "SQL_PATH"}}
 	placementPolicies = relation{name: "placement_policies", key: []string{"POLICY_NAME"}, excluded: []string{"POLICY_ID", "CATALOG_NAME"}}
+	// attributes are what ATTRIBUTES set on a table or a partition, which no
+	// other text says. RANGES are keys, which hold the table's id.
+	attributes = relation{name: "attributes", key: []string{"ID"}, excluded: []string{"RANGES"}}
 )
 
 // viewColumns is the relation of the rows of COLUMNS that are a view's, which
@@ -336,11 +339,12 @@ func (r *reader) definitions(ctx context.Context, now *schema, snap *ddlcorpus.S
 	system := "('" + strings.Join(sortedKeys(systemDatabases), "', '") + "')"
 	sets, err := queries(ctx, r.conn,
 		"SELECT * FROM information_schema.PLACEMENT_POLICIES",
+		"SELECT * FROM information_schema.ATTRIBUTES",
 		"SELECT * FROM information_schema.SCHEMATA WHERE LOWER(SCHEMA_NAME) NOT IN "+system)
 	if err != nil {
 		return err
 	}
-	for i, rel := range []relation{placementPolicies, schemata} {
+	for i, rel := range []relation{placementPolicies, attributes, schemata} {
 		rows, err := rel.read(sets[i])
 		if err != nil {
 			return err

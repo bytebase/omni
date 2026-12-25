@@ -239,7 +239,7 @@ func writeDDLTarget(answers *enginecorpus.Answers, rec *enginecorpus.Recording) 
 }
 
 // writeDDLReport writes what a recording saw that no answer keeps, and each
-// answer and the baseline, for a trial to read.
+// answer, the baseline and the fixture's objects, for a trial to read.
 func writeDDLReport(dir string, rec *enginecorpus.Recording) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -265,8 +265,10 @@ func writeDDLReport(dir string, rec *enginecorpus.Recording) error {
 		b.WriteString("| " + enginecorpus.IndentLines(strings.TrimSuffix(a.Text(), "\n"), "| ") + "\n")
 	}
 	name := rec.Target.String()
-	if err := os.WriteFile(filepath.Join(dir, name+"-baseline.txt"), []byte(rec.Baseline), 0o644); err != nil {
-		return err
+	for kind, text := range map[string]string{"baseline": rec.Baseline, "objects": rec.Objects.Text()} {
+		if err := os.WriteFile(filepath.Join(dir, name+"-"+kind+".txt"), []byte(text), 0o644); err != nil {
+			return err
+		}
 	}
 	return os.WriteFile(filepath.Join(dir, name+".txt"), []byte(b.String()), 0o644)
 }
