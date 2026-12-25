@@ -12,7 +12,7 @@ So far it is a pilot: one family, `ALTER TABLE` on columns, on TiDB 6.5.12 and 8
 | `fixture/NN-<name>.sql` | The databases every case runs on. `name@<range>.sql` runs on the releases of its range, after `name.sql` | Hand |
 | `kinds.tsv` | The tables the kind mutation swaps a case's table for | Hand |
 | `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/`, `forms/` | The recorded answers, a target being a release (`8.5.8`) | A recording |
-| `rewrites.tsv`, `changes.tsv` | What a release writes or answers otherwise for every object or statement of a kind ("Differences") | Hand |
+| `rewrites.tsv`, `changes.tsv`, `aliases.tsv` | What a release writes, answers or names otherwise for every object or statement of a kind ("Differences") | Hand |
 | `differences.txt` | The differences between neighboring releases | `-update-differences`, a recording |
 | `omni.tsv`, `omni_changes.tsv` | What omni's `catalog.Exec` does with each case on each release, and what it changes, where that is not what TiDB did ("Holding omni to the answers") | `TestDDLCorpusExec` |
 
@@ -62,7 +62,7 @@ Never answers: 8175 and 8176, with which TiDB cancels a statement to save memory
 
 ## Differences
 
-`differences.txt` compares each case's answers, and the baselines, between neighboring releases, in MySQL's kinds. A row belongs in `rewrites.tsv` or `changes.tsv` only where a release writes, counts or names every object of a kind otherwise. What a release does otherwise with a statement stays real. Write the file again after an edit of a table, and read what moved:
+`differences.txt` compares each case's answers, and the baselines, between neighboring releases, in MySQL's kinds. A row belongs in `rewrites.tsv` or `changes.tsv` only where a release writes, counts or names every object of a kind otherwise, and in `aliases.tsv` where one check moved to another function. What a release does otherwise with a statement stays real. A table with a foreign key shows as rendering on 6.5: that release marks it `/* FOREIGN KEY INVALID */`, makes no index for it, and writes its parent with its database. Write the file again after an edit of a table, and read what moved:
 
 ```bash
 go test ./tidb/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
@@ -70,7 +70,7 @@ go test ./tidb/catalog/ -run '^TestDDLCorpus$' -count=1 -update-differences
 
 ## Holding omni to the answers
 
-`TestDDLCorpusExec` runs every case on omni's catalog, on the fixture each release builds, and holds omni to the release's result and to what the statement changed. The catalog models one release, 8.5.5, so an older release's text is written as 8.5's first (`rewrites.tsv`, and a foreign key's parent in the table's own database, which releases before 8.1 write with its database).
+`TestDDLCorpusExec` runs every case on omni's catalog, on the fixture each release builds, and holds omni to the release's result and to what the statement changed. The catalog models one release, 8.5.5, so an older release's text is written as 8.5's first (`rewrites.tsv`, and for a foreign key 6.5's mark and the database of a parent in the table's own, which releases before 8.1 write).
 
 What a statement changed is compared where the catalog holds it: the `SHOW CREATE` texts, a view's column types, and the names of partitions. `enginetest/ddlcorpus`'s `Judge` says what the two files hold and what moves a row. After a fix, `-update-compat` commits the differences that closed or turned into another, and never a case that agreed and no longer does. After a recording, judge again:
 

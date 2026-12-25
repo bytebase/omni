@@ -1,0 +1,8 @@
+# Release changes (README.md, "Differences"): from a release on, TiDB stores or reports rows of some
+# shape otherwise for every object of a kind, or answers statements of a kind otherwise. A line a row
+# accounts for is counted under it, and any other stays real. A row that accounts for no line fails.
+# The columns are those of mysql/catalog/testdata/exec/changes.tsv.
+# columns: first release, relation, header, where, column, note
+8.5	columns	.	COLUMN_DEFAULT ~ nextval\(	EXTRA	a column whose default is an expression has DEFAULT_GENERATED in EXTRA (8.5.8 pkg/table/column.go:454; 6.5.12 table/column.go has no such branch). The release that began it is not recorded yet
+7.2	notices	^warning: 8231 CONSTRAINT CHECK is not supported → ∅$			a CHECK that is dropped warns 1105, that tidb_enable_check_constraint is off, a variable 7.2.0 adds, where earlier releases warned 8231
+7.2	notices	^∅ → warning: 1105 tidb_enable_check_constraint is off$			the same

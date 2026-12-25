@@ -95,15 +95,17 @@ var (
 )
 
 // comparedText is a value of a row as 8.5 writes it, which omni's catalog
-// does too: as rewrites.tsv rewrites it, and with a foreign key's parent in
-// the table's own database written without it, as from 8.1 on. The next
-// number of a table that holds rows is left out: a server hands numbers out
-// 30,000 at a time, and the catalog has no rows.
+// does too: as rewrites.tsv rewrites it, and a foreign key without the mark
+// of one 6.5 never checks, its parent in the table's own database written
+// without it, as from 8.1 on. The next number of a table that holds rows is
+// left out: a server hands numbers out 30,000 at a time, and the catalog has
+// no rows.
 func comparedText(eq *enginecorpus.Equivalences, t enginecorpus.Target, c *enginecorpus.Change, col, v string) string {
 	v = eq.Rewritten(t.Release, c.Relation, col, v)
 	if c.Relation != "show create table" {
 		return v
 	}
+	v = strings.ReplaceAll(v, " /* FOREIGN KEY INVALID */", "")
 	db, _, _ := strings.Cut(c.Name, ".")
 	v = strings.ReplaceAll(v, "REFERENCES `"+db+"`.", "REFERENCES ")
 	if numberedRows[c.Name] {
