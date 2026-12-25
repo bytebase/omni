@@ -67,6 +67,16 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 	notNullConstraints bool
 
+	// domainNotNullConstraints (17): a domain's NOT NULL is a constraint of
+	// its own besides typnotnull (pg_constraint.contype 'n'), with a name
+	// given or chosen as <domain>_not_null, which ALTER DOMAIN ... DROP and
+	// RENAME CONSTRAINT and COMMENT ON CONSTRAINT find, VALIDATE CONSTRAINT
+	// refuses (42809), and another constraint of the domain may not take
+	// (42710). Before, NOT NULL is typnotnull alone.
+	//
+	// pg: src/backend/commands/typecmds.c — domainAddNotNullConstraint, AlterDomainNotNull, AlterDomainDropConstraint, AlterDomainValidateConstraint
+	domainNotNullConstraints bool
+
 	// opaquePseudoType (before 13): the pseudo-type opaque exists, and a
 	// function that takes or returns it is given the type a type's input
 	// or output, a trigger or a language handler needs, with a warning.
@@ -1037,6 +1047,7 @@ func newRelease(v Version) release {
 	r := release{
 		notNullConstraints:                v >= PG18,
 		domainNotNullOnce:                 v >= PG18,
+		domainNotNullConstraints:          v >= PG17,
 		opaquePseudoType:                  v < PG13,
 		domainGeneratedRefused:            v >= PG18,
 		partitionCmdsCheckRelKind:         v >= PG18,

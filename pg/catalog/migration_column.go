@@ -1215,7 +1215,9 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 		return t
 	}
 	droppedCons := make(map[uint32]bool)
-	droppedDomainCons := make(map[uint32]map[string]bool)
+	// The domain constraints the migration drops, by OID: two domains of a
+	// schema may hold constraints of one name.
+	droppedDomainCons := make(map[uint32]bool)
 	if diff != nil {
 		markRelCons := func(r *Relation) {
 			if r == nil {
@@ -1275,12 +1277,9 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 			if bt == nil {
 				continue
 			}
-			if droppedDomainCons[bt.Namespace] == nil {
-				droppedDomainCons[bt.Namespace] = make(map[string]bool)
-			}
 			if de.Action == DiffDrop {
-				for _, dc := range de.From.Constraints {
-					droppedDomainCons[bt.Namespace][dc.Name] = true
+				for _, dc := range de.From.allConstraints() {
+					droppedDomainCons[dc.OID] = true
 				}
 				continue
 			}
@@ -1291,7 +1290,15 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 				}
 				for _, dc := range de.From.Constraints {
 					if !kept[dc.Name] {
-						droppedDomainCons[bt.Namespace][dc.Name] = true
+						droppedDomainCons[dc.OID] = true
+					}
+				}
+				// A not-null constraint goes with DROP NOT NULL, or by name
+				// when a CHECK takes it; the migration renames none for its
+				// name alone.
+				if !de.To.NotNull || domainNotNullRenamedForCheck(de.From, de.To) {
+					for _, dc := range de.From.notNullConstraints {
+						droppedDomainCons[dc.OID] = true
 					}
 				}
 			}
@@ -1317,8 +1324,8 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 		if bt == nil {
 			continue
 		}
-		for _, dc := range dt.Constraints {
-			if droppedDomainCons[bt.Namespace][dc.Name] {
+		for _, dc := range dt.allConstraints() {
+			if droppedDomainCons[dc.OID] {
 				continue
 			}
 			t.add(bt.Namespace, dc.Name)
@@ -1344,20 +1351,38 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 			}
 			switch de.Action {
 			case DiffAdd:
-				for _, dc := range de.To.Constraints {
+				for _, dc := range de.To.allConstraints() {
 					t.add(nsOID, dc.Name)
 				}
 			case DiffModify:
 				var had map[string]bool
 				if de.From != nil {
 					had = make(map[string]bool, len(de.From.Constraints))
-					for _, dc := range de.From.Constraints {
+					for _, dc := range de.From.allConstraints() {
 						had[dc.Name] = true
 					}
 				}
 				for _, dc := range de.To.Constraints {
 					if !had[dc.Name] {
 						t.add(nsOID, dc.Name)
+					}
+				}
+				// A not-null constraint comes in under the target's name
+				// only where the migration adds the NOT NULL or renames it
+				// for a CHECK; for its name alone it does nothing.
+				// A name only a constraint the migration drops held is free
+				// for it.
+				if de.From != nil && de.To.NotNull && (!de.From.NotNull || domainNotNullRenamedForCheck(de.From, de.To)) {
+					held := make(map[string]bool)
+					for _, dc := range de.From.allConstraints() {
+						if !droppedDomainCons[dc.OID] {
+							held[dc.Name] = true
+						}
+					}
+					for _, dc := range de.To.notNullConstraints {
+						if !held[dc.Name] {
+							t.add(nsOID, dc.Name)
+						}
 					}
 				}
 			}

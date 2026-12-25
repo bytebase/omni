@@ -1904,6 +1904,36 @@ func (c *Catalog) yieldGuessedName(relOID uint32, name string) {
 	}
 }
 
+// constraintNameHeldBesides reports whether a table or domain constraint of
+// namespace nsOID other than except holds name.
+func (c *Catalog) constraintNameHeldBesides(nsOID uint32, name string, except *DomainConstraint) bool {
+	for _, con := range c.constraints {
+		if con.Name != name {
+			continue
+		}
+		conNS := con.Namespace
+		if conNS == 0 {
+			if rel := c.relationByOID[con.RelOID]; rel != nil && rel.Schema != nil {
+				conNS = rel.Schema.OID
+			}
+		}
+		if conNS == nsOID {
+			return true
+		}
+	}
+	for typeOID, dt := range c.domainTypes {
+		if bt := c.typeByOID[typeOID]; bt == nil || bt.Namespace != nsOID {
+			continue
+		}
+		for _, dc := range dt.allConstraints() {
+			if dc.Name == name && dc != except {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // constraintNameInNamespace reports whether any table or domain constraint in
 // namespace nsOID already uses name.
 //
@@ -1928,7 +1958,7 @@ func (c *Catalog) constraintNameInNamespace(nsOID uint32, name string) bool {
 		if bt == nil || bt.Namespace != nsOID {
 			continue
 		}
-		for _, dc := range dt.Constraints {
+		for _, dc := range dt.allConstraints() {
 			if dc.Name == name {
 				return true
 			}

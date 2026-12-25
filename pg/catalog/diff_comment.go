@@ -258,9 +258,9 @@ func resolveCommentNormKey(c *Catalog, ck commentKey) (commentNormKey, bool) {
 		base.Description = evt.Name
 		return base, true
 
-	case 'd': // domain constraint
+	case 'd': // domain constraint, a CHECK or, from 17, a NOT NULL
 		for _, dt := range c.domainTypes {
-			for _, dc := range dt.Constraints {
+			for _, dc := range dt.allConstraints() {
 				if dc.OID == ck.ObjOID {
 					bt := c.typeByOID[dt.TypeOID]
 					if bt == nil {
