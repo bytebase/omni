@@ -1500,9 +1500,24 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 
 	conOID := c.oidGen.Next()
 
-	// Create backing index.
+	// Create backing index. Each column element's ordering and COLLATE
+	// are its index column's, as ComputeIndexAttrs gives an index's.
+	// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs (colOptionP, collationOidP)
 	idxName := name
-	indOption := make([]int16, len(attnums))
+	var indOption []int16
+	var collations [][]string
+	var userCollOIDs []uint32
+	for i, elem := range elems {
+		if exclusionElemColumn(elem) == "" {
+			continue
+		}
+		indOption = append(indOption, indexElemOption(elem))
+		collations = append(collations, keyCollParts[i])
+		userCollOIDs = append(userCollOIDs, keyUserCollOIDs[i])
+	}
+	if !slices.ContainsFunc(collations, func(parts []string) bool { return len(parts) > 0 }) {
+		collations = nil
+	}
 	var storedOpClasses []string
 	for _, oc := range def.ExclOpClasses {
 		if oc != "" {
@@ -1530,6 +1545,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		IndOption:     indOption,
 		OpClasses:     storedOpClasses,
 		Options:       relOptionStrings(def.Options),
+		Collations:    collations,
+		// The user collation each element's COLLATE names; Collations
+		// names a built-in one.
+		UserCollationOIDs: userCollOIDs,
 	}
 	if analyzedWhere != nil {
 		idx.WhereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{c.buildRelationRTE(rel)}, true)

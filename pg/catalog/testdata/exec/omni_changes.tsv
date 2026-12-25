@@ -61,10 +61,6 @@ at.add_column.serial_type_taken	12-13	pg	+ pg_depend  type rel.t_plain_c_seq1 �
 at.add_column.serial_type_taken	12-13	pg	+ pg_type  type rel.t_plain_c_seq1
 at.add_column.temp_serial	12-13	pg	+ pg_depend  type pg_temp.t_temp_c_seq → sequence pg_temp.t_temp_c_seq (i)
 at.add_column.temp_serial	12-13	pg	+ pg_type  type pg_temp.t_temp_c_seq
-at.add_constraint.exclude_element_options	12-18	omni	+ pg_attribute  index rel.ex_new column b  attcollation = collation pg_catalog."default"
-at.add_constraint.exclude_element_options	12-18	omni	+ pg_index  index rel.ex_new  indoption = 0 0
-at.add_constraint.exclude_element_options	12-18	pg	+ pg_attribute  index rel.ex_new column b  attcollation = collation pg_catalog."C"
-at.add_constraint.exclude_element_options	12-18	pg	+ pg_index  index rel.ex_new  indoption = 3 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_class  index rel.ex_new  relnatts = 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_constraint  table constraint ex_new on rel.t_plain  conkey = ∅
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indkey = 
@@ -669,10 +665,6 @@ ct.create.column_default_null	12-18	omni	+ pg_attrdef  default value for rel.t_c
 ct.create.column_default_null	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  atthasdef = true
 ct.create.column_default_null	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
 ct.create.column_default_null	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  atthasdef = false
-ct.create.exclude_element_options	12-18	omni	+ pg_attribute  index rel.t_ct_new_b_a_excl column b  attcollation = collation pg_catalog."default"
-ct.create.exclude_element_options	12-18	omni	+ pg_index  index rel.t_ct_new_b_a_excl  indoption = 0 0
-ct.create.exclude_element_options	12-18	pg	+ pg_attribute  index rel.t_ct_new_b_a_excl column b  attcollation = collation pg_catalog."C"
-ct.create.exclude_element_options	12-18	pg	+ pg_index  index rel.t_ct_new_b_a_excl  indoption = 3 0
 ct.create.exclude_expression	12-18	omni	+ pg_class  index rel.t_ct_new_excl
 ct.create.exclude_expression	12-18	omni	+ pg_constraint  table constraint t_ct_new_excl on rel.t_ct_new
 ct.create.exclude_expression	12-18	omni	+ pg_depend  index rel.t_ct_new_excl → table constraint t_ct_new_excl on rel.t_ct_new (i)

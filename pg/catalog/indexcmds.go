@@ -338,22 +338,7 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 			}
 			keyColls = append(keyColls, elemColl)
 
-			// Compute indoption flags: bit0=DESC, bit1=NULLS_FIRST.
-			// pg: src/backend/commands/indexcmds.c — DefineIndex (indoption computation)
-			var opt int16
-			if elem.Ordering == nodes.SORTBY_DESC {
-				opt |= 1 // INDOPTION_DESC
-				// PG default: DESC implies NULLS FIRST unless explicitly NULLS LAST.
-				if elem.NullsOrdering != nodes.SORTBY_NULLS_LAST {
-					opt |= 2 // INDOPTION_NULLS_FIRST
-				}
-			} else {
-				// ASC: only set NULLS_FIRST if explicitly requested.
-				if elem.NullsOrdering == nodes.SORTBY_NULLS_FIRST {
-					opt |= 2 // INDOPTION_NULLS_FIRST
-				}
-			}
-			indOption = append(indOption, opt)
+			indOption = append(indOption, indexElemOption(elem))
 
 			var opClass []string
 			if elem.Opclass != nil {
@@ -1687,4 +1672,21 @@ func relOptionValueText(arg nodes.Node) string {
 		return relOptionValueText(v.Val)
 	}
 	return fmt.Sprintf("%v", arg)
+}
+
+// indexElemOption is the indoption of the index column elem makes: DESC,
+// which implies NULLS FIRST unless NULLS LAST is written, and NULLS FIRST.
+//
+// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs (colOptionP)
+func indexElemOption(elem *nodes.IndexElem) int16 {
+	var opt int16
+	if elem.Ordering == nodes.SORTBY_DESC {
+		opt |= 1 // INDOPTION_DESC
+		if elem.NullsOrdering != nodes.SORTBY_NULLS_LAST {
+			opt |= 2 // INDOPTION_NULLS_FIRST
+		}
+	} else if elem.NullsOrdering == nodes.SORTBY_NULLS_FIRST {
+		opt |= 2 // INDOPTION_NULLS_FIRST
+	}
+	return opt
 }
