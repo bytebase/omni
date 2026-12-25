@@ -1643,6 +1643,18 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		rollbackRelation()
 		return err
 	}
+	// A column's OPTIONS are set by an ALTER FOREIGN TABLE that runs once
+	// the table, its indexes, its LIKE clauses and its foreign keys are
+	// made, which only a foreign table takes.
+	// pg: src/backend/parser/parse_utilcmd.c — transformCreateStmt, transformColumnDefinition (fdwoptions)
+	// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForAlterRelation
+	if relkind != 'f' && stmt.TableElts != nil && slices.ContainsFunc(stmt.TableElts.Items, func(n nodes.Node) bool {
+		cd, ok := n.(*nodes.ColumnDef)
+		return ok && cd.Fdwoptions != nil && len(cd.Fdwoptions.Items) > 0
+	}) {
+		rollbackRelation()
+		return errWrongObjectType(relName, "a foreign table")
+	}
 	// Clone indexes and comments from LIKE sources.
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (like_defined indexes)
 	for _, ls := range likeSources {

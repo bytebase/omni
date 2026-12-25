@@ -8643,7 +8643,7 @@ ct.create.column_default/expr:window	12-18	42P20	42P20
 ct.create.column_default_function	12-18	ok	ok
 ct.create.column_default_null	12-18	ok	ok
 ct.create.column_default_type	12-18	42804	42804
-ct.create.column_options	12-18	42809	ok
+ct.create.column_options	12-18	42809	42809
 ct.create.column_setof	12-18	42P16	42P16
 ct.create.column_storage	16-18	ok	ok
 ct.create.column_storage_default	17-18	ok	ok
