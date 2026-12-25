@@ -1010,6 +1010,24 @@ func identitySequenceTypeOID(colTypeOID uint32) (uint32, error) {
 	}
 }
 
+// likeSequenceOptions are the options that make a sequence of seq's parameters
+// but its type: CACHE, CYCLE, INCREMENT, MAXVALUE, MINVALUE and START.
+//
+// pg: src/backend/commands/sequence.c — sequence_options
+func likeSequenceOptions(seq *Sequence) *nodes.List {
+	num := func(name string, v int64) nodes.Node {
+		return &nodes.DefElem{Defname: name, Arg: &nodes.Float{Fval: strconv.FormatInt(v, 10)}, Loc: nodes.NoLoc()}
+	}
+	return &nodes.List{Items: []nodes.Node{
+		num("cache", seq.CacheValue),
+		&nodes.DefElem{Defname: "cycle", Arg: &nodes.Boolean{Boolval: seq.Cycle}, Loc: nodes.NoLoc()},
+		num("increment", seq.Increment),
+		num("maxvalue", seq.MaxValue),
+		num("minvalue", seq.MinValue),
+		num("start", seq.Start),
+	}}
+}
+
 // prependSequenceTypeOption puts AS the integer type typeOID ahead of a
 // serial or identity column's sequence options, as generateSerialExtraStmts
 // does with makeTypeNameFromOid.

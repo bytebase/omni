@@ -162,6 +162,28 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	return dbMeta
 }
 
+// A followedView is a view whose columns are being resolved, and the views
+// that led there.
+type followedView struct {
+	view *View
+	from *followedView
+}
+
+// followView returns the catalog to resolve v's columns with, which holds v as
+// being resolved, and false when it is already: a view may come to read
+// itself, as RENAME TABLE gives it the name of the table it reads, and
+// resolving its columns would then never end.
+func (c *Catalog) followView(v *View) (*Catalog, bool) {
+	for f := c.following; f != nil; f = f.from {
+		if f.view == v {
+			return nil, false
+		}
+	}
+	next := *c
+	next.following = &followedView{view: v, from: c.following}
+	return &next, true
+}
+
 func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMetadata {
 	leftQ := leftmostAnalyzedQuery(v.AnalyzedQuery)
 	var nonJunkTargets []*TargetEntryQ
@@ -434,8 +456,10 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, expr AnalyzedExp
 						}
 					}
 					if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
-						if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1); ok {
-							return meta.nullable
+						if c, ok := c.followView(sv); ok {
+							if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1); ok {
+								return meta.nullable
+							}
 						}
 					}
 				}
@@ -925,7 +949,7 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, te *TargetE
 			}
 		}
 		if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil {
-			if sv.AnalyzedQuery != nil {
+			if c, ok := c.followView(sv); ok && sv.AnalyzedQuery != nil {
 				if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, ve.AttNum-1); ok {
 					colType, nullable, charset, collation := meta.colType, meta.nullable, meta.charset, meta.collation
 					if ve.AttNum-1 < len(sv.ColumnMetadata) {
@@ -978,8 +1002,10 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 				}
 			}
 			if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
-				if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1); ok && meta.colType != "" {
-					return meta.colType
+				if c, ok := c.followView(sv); ok {
+					if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1); ok && meta.colType != "" {
+						return meta.colType
+					}
 				}
 			}
 		}
@@ -1176,7 +1202,9 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 					}
 					if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 						if subTE := nthNonJunkTarget(sv.AnalyzedQuery, e.AttNum-1); subTE != nil {
-							return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+							if c, ok := c.followView(sv); ok {
+								return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+							}
 						}
 					}
 				}

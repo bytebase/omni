@@ -66,6 +66,10 @@ type ColumnDef struct {
 	generationFrom columnRef
 	// defaultText is RawDefault as the statement writes it.
 	defaultText string
+	// likeIdentitySequence is the identity sequence of the column LIKE ...
+	// INCLUDING IDENTITY copies the column's identity from, whose options
+	// the new sequence takes.
+	likeIdentitySequence *Sequence
 	// Ndims is attndims: the array bounds the definition writes, none for
 	// a column made from a type's OID (a parent's, a LIKE source's, a
 	// typed table's type's, a query's).

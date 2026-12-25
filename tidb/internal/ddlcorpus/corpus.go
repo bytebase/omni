@@ -25,6 +25,9 @@ type release struct {
 // patch of each long-term line it covers.
 var releases = []release{
 	{"6.5.12", "tidb6512", "tidb-6.5.12.tar.gz", "parser"},
+	{"7.1.6", "tidb716", "tidb-7.1.6.tar.gz", "parser"},
+	{"7.5.8", "tidb758", "tidb-7.5.8.tar.gz", "pkg/parser"},
+	{"8.1.2", "tidb812", "tidb-8.1.2.tar.gz", "pkg/parser"},
 	{"8.5.8", "tidb858", "tidb-8.5.8.tar.gz", "pkg/parser"},
 }
 

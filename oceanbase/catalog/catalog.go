@@ -20,6 +20,10 @@ type Catalog struct {
 	triggerOrderSynced bool
 	session            SessionState
 	madeUpNames        int // names made for constraints written without one (madeUpConstraintName)
+
+	// following is the views whose columns are being resolved, set on the
+	// copies of the catalog that followView makes and nil on the catalog itself.
+	following *followedView
 }
 
 // madeUpConstraintName names a foreign key or a CHECK written without a name. OceanBase

@@ -803,6 +803,14 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				if err != nil {
 					return err
 				}
+				// A sequence LIKE copies takes its source's options but not
+				// its type, which generateSerialExtraStmts is given none of:
+				// it is bigint, DefineSequence's default.
+				// pg: src/backend/parser/parse_utilcmd.c:1229 (REL_18_7) — transformTableLikeClause (sequence_options, InvalidOid)
+				if src := cd.likeIdentitySequence; src != nil {
+					seqTypeOID = INT8OID
+					cd.IdentityOptions = likeSequenceOptions(src)
+				}
 				serials = append(serials, serialInfo{colIdx: i, seqName: seqName, typeOID: seqTypeOID, isIdentity: true})
 			}
 		}
@@ -2420,6 +2428,7 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause, foreign b
 				return nil, nil, nil, 0, err
 			}
 			cd.Identity = col.Identity
+			cd.likeIdentitySequence = c.identitySequenceOf(srcRel, col.AttNum)
 		}
 
 		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (CREATE_TABLE_LIKE_STORAGE)

@@ -3,6 +3,10 @@
 # accounts for is counted under it, and any other stays real. A row that accounts for no line fails.
 # The columns are those of mysql/catalog/testdata/exec/changes.tsv.
 # columns: first release, relation, header, where, column, note
-8.5	columns	.	COLUMN_DEFAULT ~ nextval\(	EXTRA	a column whose default is an expression has DEFAULT_GENERATED in EXTRA (8.5.8 pkg/table/column.go:454; 6.5.12 table/column.go has no such branch). The release that began it is not recorded yet
-7.2	notices	^warning: 8231 CONSTRAINT CHECK is not supported → ∅$			a CHECK that is dropped warns 1105, that tidb_enable_check_constraint is off, a variable 7.2.0 adds, where earlier releases warned 8231
-7.2	notices	^∅ → warning: 1105 tidb_enable_check_constraint is off$			the same
+8.0	columns	.	COLUMN_DEFAULT ~ nextval\(	EXTRA	a column whose default is an expression has DEFAULT_GENERATED in EXTRA (8.1.2 pkg/table/column.go:441; 7.5.8 pkg/table/column.go has no such branch)
+7.2	notices	^warning: 8231 (?:CONSTRAINT|ADD CONSTRAINT|ALTER|DROP) CHECK is not supported → ∅$			a CHECK that is not added, altered or dropped warns 1105, that the switch of CHECK constraints is off, a variable 7.2.0 adds, where earlier releases warned 8231 (7.1.6 ddl/ddl_api.go; 7.5.8 pkg/ddl/ddl_api.go:3786)
+7.2	notices	^∅ → warning: 1105 the switch of check constraint is off$			the same
+7.6	tidb_check_constraints	.			7.6.0 adds INFORMATION_SCHEMA.TIDB_CHECK_CONSTRAINTS (pkg/infoschema/tables.go:213), which names the table of a constraint; 7.5 has CHECK_CONSTRAINTS alone
+7.0	partitions	.	PARTITION_METHOD ~ ^(?:RANGE|LIST) COLUMNS$	PARTITION_EXPRESSION	the columns of a RANGE COLUMNS or LIST COLUMNS partitioning are quoted, and every one of RANGE COLUMNS is listed (7.1.6 executor/infoschema_reader.go:1133; 6.5.12 executor/infoschema_reader.go:1135 writes their names alone, and of RANGE COLUMNS the first)
+7.4	notices	^∅ → warning: 1681 The ZEROFILL attribute is deprecated			CREATE TABLE warns of a ZEROFILL column (7.5.8 pkg/ddl/ddl_api.go:801; 7.1.6 has no such warning)
+8.5	notices	^∅ → warning: 1681 Integer display width is deprecated			CREATE TABLE warns of an integer display width where deprecate-integer-display-length is on, which is the default from 8.5.0 (8.5.8 pkg/ddl/create_table.go:1039, pkg/config/config.go)

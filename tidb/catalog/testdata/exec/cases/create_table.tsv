@@ -1,0 +1,613 @@
+# CREATE TABLE: columns, types, defaults, generated columns, keys, foreign keys, CHECK, options, partitioning, what TiDB alone has, LIKE, AS SELECT and temporary tables.
+# columns: id, op (the name of the statement's node), intent, releases, setup, statement
+# Names
+ct.plain	CreateTableStmt	success			CREATE TABLE [IF NOT EXISTS] {rel}.{new.table:t_new} (a INT, b VARCHAR(10))
+ct.column	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} ({new.column:x} INT)
+ct.unqualified	CreateTableStmt	error 1046			CREATE TABLE t_new (a INT)
+ct.unqualified.use	CreateTableStmt	success		USE rel	CREATE TABLE t_new (a INT)
+ct.information_schema	CreateTableStmt	error 1142			CREATE TABLE information_schema.t_new (a INT)
+ct.system.engine	CreateTableStmt	error 1050			CREATE TABLE mysql.db (dummy INT) ENGINE = MEMORY
+ct.exists.view	CreateTableStmt	error 1050			CREATE TABLE rel.v_plain (a INT)
+ct.exists.sequence	CreateTableStmt	error 1050			CREATE TABLE rel.s_plain (a INT)
+ct.ifnotexists.invalid	CreateTableStmt	error 1067			CREATE TABLE IF NOT EXISTS rel.t_plain (a INT DEFAULT 'x')
+ct.ifnotexists.dupcolumn	CreateTableStmt	success			CREATE TABLE IF NOT EXISTS rel.t_plain (a INT, a INT, b VARCHAR(10)) COMMENT = 'x'
+ct.quoted	CreateTableStmt	success			CREATE TABLE `rel`.`t new` (`a b` INT)
+ct.keyword.quoted	CreateTableStmt	success			CREATE TABLE rel.`select` (`from` INT)
+ct.keyword.afterdot	CreateTableStmt	success			CREATE TABLE rel.select (a INT)
+ct.name.trailingspace	CreateTableStmt	error 1103			CREATE TABLE rel.`t_new ` (a INT)
+ct.name.empty	CreateTableStmt	error 1103			CREATE TABLE rel.`` (a INT)
+ct.name.dot	CreateTableStmt	success			CREATE TABLE rel.`t.new` (a INT)
+ct.name.fourbyte	CreateTableStmt	success			CREATE TABLE rel.`t🐬` (`c🐬` INT)
+ct.name.db.toolong	CreateTableStmt	error 1049			CREATE TABLE d_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.t_new (a INT)
+ct.nocolumns	CreateTableStmt	error 1113			CREATE TABLE rel.t_new
+ct.nocolumns.keyonly	CreateTableStmt	error 1113			CREATE TABLE rel.t_new (KEY k (a))
+# Columns
+ct.column.dup	CreateTableStmt	error 1060			CREATE TABLE rel.t_new (a INT, a INT)
+ct.column.dupcase	CreateTableStmt	error 1060			CREATE TABLE rel.t_new (a INT, A INT)
+ct.column.trailingspace	CreateTableStmt	error 1166			CREATE TABLE rel.t_new (`a ` INT)
+ct.column.reserved.tidb_rowid	CreateTableStmt	error 1166			CREATE TABLE rel.t_new (a INT, _tidb_rowid INT)
+ct.column.qualified	CreateTableStmt	success			CREATE TABLE rel.t_new (rel.t_new.a INT, t_new.b INT)
+ct.column.qualified.otherdb	CreateTableStmt	error 1102			CREATE TABLE rel.t_new (other.t_new.a INT)
+ct.column.qualified.othertable	CreateTableStmt	error 1103			CREATE TABLE rel.t_new (rel.t_other.a INT)
+ct.columns.toomany	CreateTableStmt	error 1117			CREATE TABLE rel.t_new (c1 INT, c2 INT, c3 INT, c4 INT, c5 INT, c6 INT, c7 INT, c8 INT, c9 INT, c10 INT, c11 INT, c12 INT, c13 INT, c14 INT, c15 INT, c16 INT, c17 INT, c18 INT, c19 INT, c20 INT, c21 INT, c22 INT, c23 INT, c24 INT, c25 INT, c26 INT, c27 INT, c28 INT, c29 INT, c30 INT, c31 INT, c32 INT, c33 INT, c34 INT, c35 INT, c36 INT, c37 INT, c38 INT, c39 INT, c40 INT, c41 INT, c42 INT, c43 INT, c44 INT, c45 INT, c46 INT, c47 INT, c48 INT, c49 INT, c50 INT, c51 INT, c52 INT, c53 INT, c54 INT, c55 INT, c56 INT, c57 INT, c58 INT, c59 INT, c60 INT, c61 INT, c62 INT, c63 INT, c64 INT, c65 INT, c66 INT, c67 INT, c68 INT, c69 INT, c70 INT, c71 INT, c72 INT, c73 INT, c74 INT, c75 INT, c76 INT, c77 INT, c78 INT, c79 INT, c80 INT, c81 INT, c82 INT, c83 INT, c84 INT, c85 INT, c86 INT, c87 INT, c88 INT, c89 INT, c90 INT, c91 INT, c92 INT, c93 INT, c94 INT, c95 INT, c96 INT, c97 INT, c98 INT, c99 INT, c100 INT, c101 INT, c102 INT, c103 INT, c104 INT, c105 INT, c106 INT, c107 INT, c108 INT, c109 INT, c110 INT, c111 INT, c112 INT, c113 INT, c114 INT, c115 INT, c116 INT, c117 INT, c118 INT, c119 INT, c120 INT, c121 INT, c122 INT, c123 INT, c124 INT, c125 INT, c126 INT, c127 INT, c128 INT, c129 INT, c130 INT, c131 INT, c132 INT, c133 INT, c134 INT, c135 INT, c136 INT, c137 INT, c138 INT, c139 INT, c140 INT, c141 INT, c142 INT, c143 INT, c144 INT, c145 INT, c146 INT, c147 INT, c148 INT, c149 INT, c150 INT, c151 INT, c152 INT, c153 INT, c154 INT, c155 INT, c156 INT, c157 INT, c158 INT, c159 INT, c160 INT, c161 INT, c162 INT, c163 INT, c164 INT, c165 INT, c166 INT, c167 INT, c168 INT, c169 INT, c170 INT, c171 INT, c172 INT, c173 INT, c174 INT, c175 INT, c176 INT, c177 INT, c178 INT, c179 INT, c180 INT, c181 INT, c182 INT, c183 INT, c184 INT, c185 INT, c186 INT, c187 INT, c188 INT, c189 INT, c190 INT, c191 INT, c192 INT, c193 INT, c194 INT, c195 INT, c196 INT, c197 INT, c198 INT, c199 INT, c200 INT, c201 INT, c202 INT, c203 INT, c204 INT, c205 INT, c206 INT, c207 INT, c208 INT, c209 INT, c210 INT, c211 INT, c212 INT, c213 INT, c214 INT, c215 INT, c216 INT, c217 INT, c218 INT, c219 INT, c220 INT, c221 INT, c222 INT, c223 INT, c224 INT, c225 INT, c226 INT, c227 INT, c228 INT, c229 INT, c230 INT, c231 INT, c232 INT, c233 INT, c234 INT, c235 INT, c236 INT, c237 INT, c238 INT, c239 INT, c240 INT, c241 INT, c242 INT, c243 INT, c244 INT, c245 INT, c246 INT, c247 INT, c248 INT, c249 INT, c250 INT, c251 INT, c252 INT, c253 INT, c254 INT, c255 INT, c256 INT, c257 INT, c258 INT, c259 INT, c260 INT, c261 INT, c262 INT, c263 INT, c264 INT, c265 INT, c266 INT, c267 INT, c268 INT, c269 INT, c270 INT, c271 INT, c272 INT, c273 INT, c274 INT, c275 INT, c276 INT, c277 INT, c278 INT, c279 INT, c280 INT, c281 INT, c282 INT, c283 INT, c284 INT, c285 INT, c286 INT, c287 INT, c288 INT, c289 INT, c290 INT, c291 INT, c292 INT, c293 INT, c294 INT, c295 INT, c296 INT, c297 INT, c298 INT, c299 INT, c300 INT, c301 INT, c302 INT, c303 INT, c304 INT, c305 INT, c306 INT, c307 INT, c308 INT, c309 INT, c310 INT, c311 INT, c312 INT, c313 INT, c314 INT, c315 INT, c316 INT, c317 INT, c318 INT, c319 INT, c320 INT, c321 INT, c322 INT, c323 INT, c324 INT, c325 INT, c326 INT, c327 INT, c328 INT, c329 INT, c330 INT, c331 INT, c332 INT, c333 INT, c334 INT, c335 INT, c336 INT, c337 INT, c338 INT, c339 INT, c340 INT, c341 INT, c342 INT, c343 INT, c344 INT, c345 INT, c346 INT, c347 INT, c348 INT, c349 INT, c350 INT, c351 INT, c352 INT, c353 INT, c354 INT, c355 INT, c356 INT, c357 INT, c358 INT, c359 INT, c360 INT, c361 INT, c362 INT, c363 INT, c364 INT, c365 INT, c366 INT, c367 INT, c368 INT, c369 INT, c370 INT, c371 INT, c372 INT, c373 INT, c374 INT, c375 INT, c376 INT, c377 INT, c378 INT, c379 INT, c380 INT, c381 INT, c382 INT, c383 INT, c384 INT, c385 INT, c386 INT, c387 INT, c388 INT, c389 INT, c390 INT, c391 INT, c392 INT, c393 INT, c394 INT, c395 INT, c396 INT, c397 INT, c398 INT, c399 INT, c400 INT, c401 INT, c402 INT, c403 INT, c404 INT, c405 INT, c406 INT, c407 INT, c408 INT, c409 INT, c410 INT, c411 INT, c412 INT, c413 INT, c414 INT, c415 INT, c416 INT, c417 INT, c418 INT, c419 INT, c420 INT, c421 INT, c422 INT, c423 INT, c424 INT, c425 INT, c426 INT, c427 INT, c428 INT, c429 INT, c430 INT, c431 INT, c432 INT, c433 INT, c434 INT, c435 INT, c436 INT, c437 INT, c438 INT, c439 INT, c440 INT, c441 INT, c442 INT, c443 INT, c444 INT, c445 INT, c446 INT, c447 INT, c448 INT, c449 INT, c450 INT, c451 INT, c452 INT, c453 INT, c454 INT, c455 INT, c456 INT, c457 INT, c458 INT, c459 INT, c460 INT, c461 INT, c462 INT, c463 INT, c464 INT, c465 INT, c466 INT, c467 INT, c468 INT, c469 INT, c470 INT, c471 INT, c472 INT, c473 INT, c474 INT, c475 INT, c476 INT, c477 INT, c478 INT, c479 INT, c480 INT, c481 INT, c482 INT, c483 INT, c484 INT, c485 INT, c486 INT, c487 INT, c488 INT, c489 INT, c490 INT, c491 INT, c492 INT, c493 INT, c494 INT, c495 INT, c496 INT, c497 INT, c498 INT, c499 INT, c500 INT, c501 INT, c502 INT, c503 INT, c504 INT, c505 INT, c506 INT, c507 INT, c508 INT, c509 INT, c510 INT, c511 INT, c512 INT, c513 INT, c514 INT, c515 INT, c516 INT, c517 INT, c518 INT, c519 INT, c520 INT, c521 INT, c522 INT, c523 INT, c524 INT, c525 INT, c526 INT, c527 INT, c528 INT, c529 INT, c530 INT, c531 INT, c532 INT, c533 INT, c534 INT, c535 INT, c536 INT, c537 INT, c538 INT, c539 INT, c540 INT, c541 INT, c542 INT, c543 INT, c544 INT, c545 INT, c546 INT, c547 INT, c548 INT, c549 INT, c550 INT, c551 INT, c552 INT, c553 INT, c554 INT, c555 INT, c556 INT, c557 INT, c558 INT, c559 INT, c560 INT, c561 INT, c562 INT, c563 INT, c564 INT, c565 INT, c566 INT, c567 INT, c568 INT, c569 INT, c570 INT, c571 INT, c572 INT, c573 INT, c574 INT, c575 INT, c576 INT, c577 INT, c578 INT, c579 INT, c580 INT, c581 INT, c582 INT, c583 INT, c584 INT, c585 INT, c586 INT, c587 INT, c588 INT, c589 INT, c590 INT, c591 INT, c592 INT, c593 INT, c594 INT, c595 INT, c596 INT, c597 INT, c598 INT, c599 INT, c600 INT, c601 INT, c602 INT, c603 INT, c604 INT, c605 INT, c606 INT, c607 INT, c608 INT, c609 INT, c610 INT, c611 INT, c612 INT, c613 INT, c614 INT, c615 INT, c616 INT, c617 INT, c618 INT, c619 INT, c620 INT, c621 INT, c622 INT, c623 INT, c624 INT, c625 INT, c626 INT, c627 INT, c628 INT, c629 INT, c630 INT, c631 INT, c632 INT, c633 INT, c634 INT, c635 INT, c636 INT, c637 INT, c638 INT, c639 INT, c640 INT, c641 INT, c642 INT, c643 INT, c644 INT, c645 INT, c646 INT, c647 INT, c648 INT, c649 INT, c650 INT, c651 INT, c652 INT, c653 INT, c654 INT, c655 INT, c656 INT, c657 INT, c658 INT, c659 INT, c660 INT, c661 INT, c662 INT, c663 INT, c664 INT, c665 INT, c666 INT, c667 INT, c668 INT, c669 INT, c670 INT, c671 INT, c672 INT, c673 INT, c674 INT, c675 INT, c676 INT, c677 INT, c678 INT, c679 INT, c680 INT, c681 INT, c682 INT, c683 INT, c684 INT, c685 INT, c686 INT, c687 INT, c688 INT, c689 INT, c690 INT, c691 INT, c692 INT, c693 INT, c694 INT, c695 INT, c696 INT, c697 INT, c698 INT, c699 INT, c700 INT, c701 INT, c702 INT, c703 INT, c704 INT, c705 INT, c706 INT, c707 INT, c708 INT, c709 INT, c710 INT, c711 INT, c712 INT, c713 INT, c714 INT, c715 INT, c716 INT, c717 INT, c718 INT, c719 INT, c720 INT, c721 INT, c722 INT, c723 INT, c724 INT, c725 INT, c726 INT, c727 INT, c728 INT, c729 INT, c730 INT, c731 INT, c732 INT, c733 INT, c734 INT, c735 INT, c736 INT, c737 INT, c738 INT, c739 INT, c740 INT, c741 INT, c742 INT, c743 INT, c744 INT, c745 INT, c746 INT, c747 INT, c748 INT, c749 INT, c750 INT, c751 INT, c752 INT, c753 INT, c754 INT, c755 INT, c756 INT, c757 INT, c758 INT, c759 INT, c760 INT, c761 INT, c762 INT, c763 INT, c764 INT, c765 INT, c766 INT, c767 INT, c768 INT, c769 INT, c770 INT, c771 INT, c772 INT, c773 INT, c774 INT, c775 INT, c776 INT, c777 INT, c778 INT, c779 INT, c780 INT, c781 INT, c782 INT, c783 INT, c784 INT, c785 INT, c786 INT, c787 INT, c788 INT, c789 INT, c790 INT, c791 INT, c792 INT, c793 INT, c794 INT, c795 INT, c796 INT, c797 INT, c798 INT, c799 INT, c800 INT, c801 INT, c802 INT, c803 INT, c804 INT, c805 INT, c806 INT, c807 INT, c808 INT, c809 INT, c810 INT, c811 INT, c812 INT, c813 INT, c814 INT, c815 INT, c816 INT, c817 INT, c818 INT, c819 INT, c820 INT, c821 INT, c822 INT, c823 INT, c824 INT, c825 INT, c826 INT, c827 INT, c828 INT, c829 INT, c830 INT, c831 INT, c832 INT, c833 INT, c834 INT, c835 INT, c836 INT, c837 INT, c838 INT, c839 INT, c840 INT, c841 INT, c842 INT, c843 INT, c844 INT, c845 INT, c846 INT, c847 INT, c848 INT, c849 INT, c850 INT, c851 INT, c852 INT, c853 INT, c854 INT, c855 INT, c856 INT, c857 INT, c858 INT, c859 INT, c860 INT, c861 INT, c862 INT, c863 INT, c864 INT, c865 INT, c866 INT, c867 INT, c868 INT, c869 INT, c870 INT, c871 INT, c872 INT, c873 INT, c874 INT, c875 INT, c876 INT, c877 INT, c878 INT, c879 INT, c880 INT, c881 INT, c882 INT, c883 INT, c884 INT, c885 INT, c886 INT, c887 INT, c888 INT, c889 INT, c890 INT, c891 INT, c892 INT, c893 INT, c894 INT, c895 INT, c896 INT, c897 INT, c898 INT, c899 INT, c900 INT, c901 INT, c902 INT, c903 INT, c904 INT, c905 INT, c906 INT, c907 INT, c908 INT, c909 INT, c910 INT, c911 INT, c912 INT, c913 INT, c914 INT, c915 INT, c916 INT, c917 INT, c918 INT, c919 INT, c920 INT, c921 INT, c922 INT, c923 INT, c924 INT, c925 INT, c926 INT, c927 INT, c928 INT, c929 INT, c930 INT, c931 INT, c932 INT, c933 INT, c934 INT, c935 INT, c936 INT, c937 INT, c938 INT, c939 INT, c940 INT, c941 INT, c942 INT, c943 INT, c944 INT, c945 INT, c946 INT, c947 INT, c948 INT, c949 INT, c950 INT, c951 INT, c952 INT, c953 INT, c954 INT, c955 INT, c956 INT, c957 INT, c958 INT, c959 INT, c960 INT, c961 INT, c962 INT, c963 INT, c964 INT, c965 INT, c966 INT, c967 INT, c968 INT, c969 INT, c970 INT, c971 INT, c972 INT, c973 INT, c974 INT, c975 INT, c976 INT, c977 INT, c978 INT, c979 INT, c980 INT, c981 INT, c982 INT, c983 INT, c984 INT, c985 INT, c986 INT, c987 INT, c988 INT, c989 INT, c990 INT, c991 INT, c992 INT, c993 INT, c994 INT, c995 INT, c996 INT, c997 INT, c998 INT, c999 INT, c1000 INT, c1001 INT, c1002 INT, c1003 INT, c1004 INT, c1005 INT, c1006 INT, c1007 INT, c1008 INT, c1009 INT, c1010 INT, c1011 INT, c1012 INT, c1013 INT, c1014 INT, c1015 INT, c1016 INT, c1017 INT, c1018 INT)
+ct.notnull	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT NOT NULL, b INT NULL, c INT NULL NOT NULL)
+ct.column.notnull.highnot	CreateTableStmt	success		SET sql_mode = 'HIGH_NOT_PRECEDENCE'	CREATE TABLE rel.t_new (a INT NOT NULL)
+ct.column.format	CreateTableStmt	success warning 1064			CREATE TABLE {rel}.{new.table:t_new} (a INT COLUMN_FORMAT FIXED, b INT COLUMN_FORMAT DYNAMIC STORAGE DISK, c INT STORAGE MEMORY)
+ct.column.format.default	CreateTableStmt	success warning 1064			CREATE TABLE {rel}.{new.table:t_new} (a INT COLUMN_FORMAT DEFAULT, b INT STORAGE DEFAULT)
+ct.comment.column	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT COMMENT 'it''s a', b INT COMMENT "dq")
+ct.comment.column.toolong	CreateTableStmt	error 1629			CREATE TABLE rel.t_new (a INT COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+ct.comment.table.toolong	CreateTableStmt	error 1628			CREATE TABLE rel.t_new (a INT) COMMENT = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+ct.comment.table.toolong.nonstrict	CreateTableStmt	success warning 1628		SET sql_mode = ''	CREATE TABLE rel.t_new (a INT) COMMENT = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+# Types
+ct.types.integer	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (ti TINYINT, si SMALLINT UNSIGNED, mi MEDIUMINT, i INTEGER, bi BIGINT UNSIGNED, b1 BOOL, bt BIT(8), sr SERIAL)
+ct.types.decimal	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (d DECIMAL, d2 DECIMAL(10, 2), n NUMERIC(5), f FLOAT, f2 FLOAT(30), db DOUBLE, r REAL, dp DOUBLE PRECISION)
+ct.types.temporal	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (d DATE, dt DATETIME, dt6 DATETIME(6), ts TIMESTAMP(3) NULL, t TIME(2), y YEAR, y4 YEAR(4))
+ct.types.string	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (c CHAR, c5 CHAR(5), v VARCHAR(100), nc NATIONAL CHAR(3), nv NVARCHAR(5), b BINARY(4), vb VARBINARY(10), tt TINYTEXT, t TEXT, mt MEDIUMTEXT, lt LONGTEXT, tb TINYBLOB, bl BLOB, mb MEDIUMBLOB, lb LONGBLOB, t100 TEXT(100))
+ct.types.enum	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (e ENUM('a', 'b', 'c') DEFAULT 'b', s SET('x', 'y') NOT NULL)
+ct.types.json	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (j JSON, k JSON NOT NULL, l JSON DEFAULT NULL)
+ct.types.alias	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT1, b INT2, c INT3, d INT4, e INT8, f FIXED(5, 1), g LONG VARCHAR, h LONG VARBINARY, i CHARACTER VARYING(5))
+ct.types.alias.new	CreateTableStmt	success	7.5+		CREATE TABLE rel.t_new (a MIDDLEINT, b FLOAT4, c FLOAT8)
+ct.types.alias.string	CreateTableStmt	success			CREATE TABLE rel.t_new (a CHARACTER(3), b VARCHARACTER(3), c CHAR VARYING(3), d NATIONAL CHARACTER(3), e NATIONAL VARCHARACTER(3), f NCHAR VARCHARACTER(3), g NATIONAL CHARACTER VARYING(3), h SQL_TSI_YEAR)
+ct.types.displaywidth	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT(11), b TINYINT(1), c BIGINT(20) UNSIGNED ZEROFILL)
+ct.types.floatmd	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (f FLOAT(7, 4), d DOUBLE(10, 2) UNSIGNED)
+ct.types.binaryattr	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (c VARCHAR(10) BINARY, t TEXT BINARY)
+ct.types.binaryattr.charset	CreateTableStmt	success			CREATE TABLE rel.t_new (c VARCHAR(10) BINARY CHARACTER SET latin1, d VARCHAR(10) CHARACTER SET latin1 BINARY)
+ct.types.textattr	CreateTableStmt	success			CREATE TABLE rel.t_new (a TEXT ASCII, b TEXT BYTE, c LONG, d LONG BYTE)
+ct.types.unicode	CreateTableStmt	error 1115			CREATE TABLE rel.t_new (a TEXT UNICODE)
+ct.types.bare	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (b BIT, bo BOOLEAN, bn BINARY, l LONG, n NCHAR, nb NCHAR(3) BINARY, i INT SIGNED)
+ct.types.national	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a NCHAR VARCHAR(5), b NATIONAL CHAR VARYING(5), c NCHAR VARYING(5), d NATIONAL VARCHAR(10))
+ct.types.vector	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (v VECTOR(3), w VECTOR, x VECTOR<FLOAT>(2))
+ct.types.vector.double	CreateTableStmt	error 1064	8.5+		CREATE TABLE rel.t_new (v VECTOR<DOUBLE>(2))
+ct.types.vector.dimensions.toomany	CreateTableStmt	error 1105	8.5+		CREATE TABLE rel.t_new (v VECTOR(16384))
+ct.types.vector.key	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (v VECTOR(2), KEY k (v))
+ct.types.length.long	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (b BLOB(3000000000))
+ct.types.length.ulonglong	CreateTableStmt	success			CREATE TABLE rel.t_new (b BLOB(10000000000000000000))
+ct.types.length.toobig	CreateTableStmt	error 1439			CREATE TABLE rel.t_new (b BLOB(5000000000))
+ct.types.blob.widened	CreateTableStmt	success			CREATE TABLE rel.t_new (a BLOB(100), b BLOB(300), c TEXT(20000), d TEXT(5000000))
+ct.varchar.toolong	CreateTableStmt	error 1074			CREATE TABLE rel.t_new (v VARCHAR(70000))
+ct.varchar.toolong.nonstrict	CreateTableStmt	success warning 1246		SET sql_mode = ''	CREATE TABLE rel.t_new (v VARCHAR(70000), b VARBINARY(70000))
+ct.varchar.rowsize	CreateTableStmt	success			CREATE TABLE rel.t_new (a VARCHAR(10000), b VARCHAR(10000), c VARCHAR(10000))
+ct.char.toolong	CreateTableStmt	error 1074			CREATE TABLE rel.t_new (c CHAR(256))
+ct.decimal.precision	CreateTableStmt	error 1426			CREATE TABLE rel.t_new (d DECIMAL(66, 2))
+ct.decimal.scale	CreateTableStmt	error 1427			CREATE TABLE rel.t_new (d DECIMAL(5, 6))
+ct.decimal.scale.toobig	CreateTableStmt	error 1425			CREATE TABLE rel.t_new (d DECIMAL(32, 31))
+ct.decimal.zero	CreateTableStmt	success			CREATE TABLE rel.t_new (a DECIMAL(0, 0), b DECIMAL(0))
+ct.float.precision	CreateTableStmt	error 1063			CREATE TABLE rel.t_new (f FLOAT(54))
+ct.float.width	CreateTableStmt	error 1439			CREATE TABLE rel.t_new (f FLOAT(256, 3))
+ct.float.scale	CreateTableStmt	error 1427			CREATE TABLE rel.t_new (f FLOAT(3, 5))
+ct.float.scale.toobig	CreateTableStmt	error 1425			CREATE TABLE rel.t_new (f FLOAT(40, 31))
+ct.double.length	CreateTableStmt	error 1149			CREATE TABLE rel.t_new (d DOUBLE(10))
+ct.bit.toolong	CreateTableStmt	error 1439			CREATE TABLE rel.t_new (b BIT(65))
+ct.bit.zero	CreateTableStmt	error 3013			CREATE TABLE rel.t_new (b BIT(0))
+ct.datetime.precision	CreateTableStmt	error 1426			CREATE TABLE rel.t_new (d DATETIME(7))
+ct.year.width	CreateTableStmt	error 1818			CREATE TABLE rel.t_new (y YEAR(3))
+ct.enum.dup	CreateTableStmt	error 1291			CREATE TABLE rel.t_new (e ENUM('a', 'a'))
+ct.enum.hex	CreateTableStmt	success			CREATE TABLE rel.t_new (e ENUM(x'61', b'1100010'))
+ct.enum.dup.case	CreateTableStmt	success			CREATE TABLE rel.t_new (e ENUM('a', 'A'))
+ct.enum.dup.collation	CreateTableStmt	error 1291			CREATE TABLE rel.t_new (e ENUM('a', 'A') COLLATE utf8mb4_general_ci)
+ct.enum.toolong	CreateTableStmt	error 3505			CREATE TABLE rel.t_new (e ENUM('a', 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdef'))
+ct.set.toomany	CreateTableStmt	error 1097			CREATE TABLE rel.t_new (s SET('1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31','32','33','34','35','36','37','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58','59','60','61','62','63','64','65'))
+ct.set.comma	CreateTableStmt	error 1367			CREATE TABLE rel.t_new (s SET('a,b', 'c'))
+# Defaults
+ct.default.literal	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT DEFAULT 5, b VARCHAR(5) DEFAULT 'x', c DECIMAL(5, 2) DEFAULT '1.5', d DATE DEFAULT '2020-01-01', e INT DEFAULT NULL, f BIT(2) DEFAULT b'10', g INT DEFAULT -1)
+ct.default.literal.converted	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT DEFAULT 1.6, b VARCHAR(5) DEFAULT 5, c INT DEFAULT 0x41, d VARCHAR(5) DEFAULT 0x41, e BIT(8) DEFAULT 5, f DATETIME DEFAULT '2020-01-01', g BINARY(3) DEFAULT 'a', h FLOAT DEFAULT +1.5, i BOOL DEFAULT TRUE, j TIME DEFAULT '2020-10-11 12:23:23')
+ct.default.enum.number	CreateTableStmt	success			CREATE TABLE rel.t_new (e ENUM('a', 'b') DEFAULT 2, s SET('x', 'y') DEFAULT 3, t SET('x', 'y') DEFAULT '')
+ct.default.enum.number.invalid	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (e ENUM('a', 'b') DEFAULT 3)
+ct.default.enum.invalid	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (e ENUM('a', 'b') DEFAULT 'z')
+ct.default.set.number.invalid	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (s SET('a', 'b') DEFAULT 4)
+ct.default.set.invalid	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (s SET('a', 'b') DEFAULT 'z')
+ct.default.bit.toolong	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (b BIT(2) DEFAULT b'100')
+ct.default.now	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a DATETIME DEFAULT NOW() ON UPDATE NOW(), b TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3), c DATETIME DEFAULT LOCALTIME, d DATETIME DEFAULT LOCALTIMESTAMP(), e DATETIME DEFAULT (NOW()), f DATETIME DEFAULT LOCALTIME(), g DATETIME DEFAULT LOCALTIMESTAMP)
+ct.default.now.precision	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a DATETIME(3) DEFAULT CURRENT_TIMESTAMP(6))
+ct.default.now.int	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a INT DEFAULT NOW())
+ct.default.currentdate	CreateTableStmt	success	7.1+		CREATE TABLE rel.t_new (a DATE DEFAULT (CURRENT_DATE()), b DATE DEFAULT CURRENT_DATE, c DATE DEFAULT (CURDATE()))
+ct.default.text.literal	CreateTableStmt	error 1101			CREATE TABLE rel.t_new (t TEXT DEFAULT 'x')
+ct.default.json.literal	CreateTableStmt	error 1101			CREATE TABLE rel.t_new (j JSON DEFAULT '[]')
+ct.default.text.empty.nonstrict	CreateTableStmt	success warning 1101		SET sql_mode = ''	CREATE TABLE rel.t_new (t TEXT DEFAULT '', j JSON DEFAULT '')
+ct.default.invalid	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a INT DEFAULT 'abc')
+ct.default.outofrange	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a TINYINT DEFAULT 128)
+ct.default.string.toolong	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a VARCHAR(2) DEFAULT 'abc')
+ct.default.datetime.invalid	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a DATETIME DEFAULT '2020-13-01')
+ct.default.date.invalid	CreateTableStmt	6.5 error 1292 | error 1067			CREATE TABLE rel.t_new (a DATE DEFAULT '2020-13-01')
+ct.default.time.invalid	CreateTableStmt	error 1292			CREATE TABLE rel.t_new (a TIME DEFAULT 'abc')
+ct.default.datetime.zero	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a DATETIME DEFAULT '0000-00-00 00:00:00')
+ct.default.datetime.zero.nonstrict	CreateTableStmt	success		SET sql_mode = ''	CREATE TABLE rel.t_new (a DATETIME DEFAULT '0000-00-00 00:00:00', b TIMESTAMP DEFAULT 0)
+ct.default.binary.undecodable	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (c CHAR(5) DEFAULT 0xFF)
+ct.default.charset.unconvertible	CreateTableStmt	success			CREATE TABLE rel.t_new (c VARCHAR(10) CHARACTER SET latin1 DEFAULT '中')
+ct.default.notnull.null	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a INT NOT NULL DEFAULT NULL)
+ct.default.pk.null	CreateTableStmt	error 1067			CREATE TABLE rel.t_new (a INT PRIMARY KEY DEFAULT NULL)
+ct.default.pk.null.table	CreateTableStmt	error 1171			CREATE TABLE rel.t_new (a INT DEFAULT NULL, PRIMARY KEY (a))
+ct.default.twice	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT DEFAULT 1 DEFAULT 2)
+ct.default.expr	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(40) DEFAULT (UUID()), b DOUBLE DEFAULT (RAND()), c DOUBLE DEFAULT RAND(5))
+ct.default.expr.text	CreateTableStmt	-7.1 error 1101 | success			CREATE TABLE rel.t_new (t TEXT DEFAULT (UUID()))
+ct.default.expr.disallowed	CreateTableStmt	error 3770			CREATE TABLE rel.t_new (a INT DEFAULT (SLEEP(1)))
+ct.default.expr.arguments	CreateTableStmt	error 1582			CREATE TABLE rel.t_new (a DOUBLE DEFAULT (RAND(1, 2)))
+ct.default.expr.uuidtobin	CreateTableStmt	-7.5 error 3770 | success			CREATE TABLE rel.t_new (a BINARY(16) DEFAULT (UUID_TO_BIN(UUID())))
+ct.default.expr.dateformat	CreateTableStmt	-7.5 error 3770 | success			CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (DATE_FORMAT(NOW(), '%Y-%m-%d')))
+ct.default.expr.dateformat.format	CreateTableStmt	error 3770			CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (DATE_FORMAT(NOW(), '%b %d')))
+ct.default.expr.dateformat.constant	CreateTableStmt	error 3770			CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (DATE_FORMAT('2020-01-01', '%Y-%m')))
+ct.default.expr.replace	CreateTableStmt	success	8.1+		CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (REPLACE(UPPER(UUID()), '-', '')), b VARCHAR(40) DEFAULT (REPLACE(CONVERT(UPPER(UUID()) USING utf8mb4), '-', '')))
+ct.default.expr.replace.constant	CreateTableStmt	error 3770	8.1+		CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (REPLACE('a-b', '-', '')))
+ct.default.expr.upper	CreateTableStmt	-7.5 error 3770 | success			CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (UPPER(SUBSTRING_INDEX(USER(), '@', 1))))
+ct.default.expr.upper.delimiter	CreateTableStmt	error 3770			CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (UPPER(SUBSTRING_INDEX(USER(), 'x', 1))))
+ct.default.expr.upper.constant	CreateTableStmt	error 3770			CREATE TABLE rel.t_new (a VARCHAR(40) DEFAULT (UPPER('x')))
+ct.default.expr.strtodate	CreateTableStmt	-7.5 error 3770 | success			CREATE TABLE rel.t_new (a DATE DEFAULT (STR_TO_DATE('1980-01-01', '%Y-%m-%d')))
+ct.default.expr.strtodate.function	CreateTableStmt	error 3770			CREATE TABLE rel.t_new (a DATE DEFAULT (STR_TO_DATE(UPPER('1980-01-01'), '%Y-%m-%d')))
+ct.default.expr.json	CreateTableStmt	-8.1 error 3770 | success			CREATE TABLE rel.t_new (a JSON DEFAULT (JSON_OBJECT('a', 1)), b JSON DEFAULT (JSON_ARRAY(1, 2)), c JSON DEFAULT (JSON_QUOTE('x')))
+ct.default.vector	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new (v VECTOR(2) DEFAULT (VEC_FROM_TEXT('[1,2]')))
+ct.default.vector.literal	CreateTableStmt	error 1105	8.5+		CREATE TABLE rel.t_new (v VECTOR(2) DEFAULT '[1,2]')
+ct.default.sequence	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT DEFAULT (NEXT VALUE FOR {rel.s_plain}), b BIGINT DEFAULT NEXTVAL(rel.s_plain))
+ct.default.sequence.notsequence	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT DEFAULT (NEXT VALUE FOR rel.t_plain))
+ct.default.sequence.type	CreateTableStmt	error 8228			CREATE TABLE rel.t_new (a CHAR(5) DEFAULT (NEXT VALUE FOR rel.s_plain))
+ct.default.serial	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a BIGINT UNSIGNED NOT NULL SERIAL DEFAULT VALUE)
+ct.onupdate.int	CreateTableStmt	error 1294			CREATE TABLE rel.t_new (a INT ON UPDATE CURRENT_TIMESTAMP)
+ct.onupdate.precision	CreateTableStmt	error 1294			CREATE TABLE rel.t_new (a DATETIME(2) DEFAULT CURRENT_TIMESTAMP(2) ON UPDATE CURRENT_TIMESTAMP)
+ct.timestamp.first	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a TIMESTAMP, b TIMESTAMP)
+# AUTO_INCREMENT
+ct.autoinc	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (id INT AUTO_INCREMENT PRIMARY KEY, a INT) AUTO_INCREMENT = 10
+ct.autoinc.unique	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (id INT AUTO_INCREMENT UNIQUE, a INT)
+ct.autoinc.secondpart	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, id INT AUTO_INCREMENT, KEY (id, a))
+ct.autoinc.secondpart.notfirst	CreateTableStmt	6.5 error 1075 | success			CREATE TABLE rel.t_new (a INT, id INT AUTO_INCREMENT, KEY (a, id))
+ct.autoinc.nokey	CreateTableStmt	6.5 error 1075 | success			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT)
+ct.autoinc.nokey.myisam	CreateTableStmt	success			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT) ENGINE = MyISAM
+ct.autoinc.two	CreateTableStmt	error 1075			CREATE TABLE rel.t_new (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT, PRIMARY KEY (a), KEY (b))
+ct.autoinc.float	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (f DOUBLE AUTO_INCREMENT PRIMARY KEY)
+ct.autoinc.varchar	CreateTableStmt	error 1105			CREATE TABLE rel.t_new (id VARCHAR(10) AUTO_INCREMENT PRIMARY KEY)
+ct.autoinc.default	CreateTableStmt	-7.5 error 1105 | error 1067			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY DEFAULT 1)
+ct.autoinc.default.first	CreateTableStmt	error 1105			CREATE TABLE rel.t_new (id INT DEFAULT 1 AUTO_INCREMENT PRIMARY KEY)
+ct.autoinc.default.currentdate	CreateTableStmt	error 1067	8.1+		CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY DEFAULT (CURRENT_DATE))
+ct.autoinc.default.expr	CreateTableStmt	-7.5 success | error 1067			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY DEFAULT (RAND()))
+ct.autoinc.force	CreateTableStmt	success			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY) FORCE AUTO_INCREMENT = 5
+# Primary keys
+ct.pk.inline	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT PRIMARY KEY, b INT)
+ct.pk.key	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT KEY, b INT)
+ct.pk.table	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, CONSTRAINT pk_name PRIMARY KEY (a, b))
+ct.pk.string	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (c VARCHAR(20) PRIMARY KEY, b INT)
+ct.pk.prefix	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (c VARCHAR(20), t TEXT, PRIMARY KEY (c(5), t(10)))
+ct.pk.options	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, b INT, PRIMARY KEY USING HASH (a, b) COMMENT 'note' KEY_BLOCK_SIZE = 8)
+ct.pk.options.int	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, PRIMARY KEY (a) COMMENT 'note')
+ct.pk.clustered	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, c VARCHAR(20), PRIMARY KEY (c, a) CLUSTERED)
+ct.pk.nonclustered	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, PRIMARY KEY (a) NONCLUSTERED)
+ct.pk.clustered.inline	CreateTableStmt	success			CREATE TABLE rel.t_new (c VARCHAR(20) PRIMARY KEY CLUSTERED)
+ct.pk.nonclustered.inline	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT PRIMARY KEY NONCLUSTERED)
+ct.pk.clusteredindex.off	CreateTableStmt	success		SET SESSION tidb_enable_clustered_index = OFF	CREATE TABLE rel.t_new (a INT PRIMARY KEY)
+ct.pk.clusteredindex.intonly	CreateTableStmt	success		SET SESSION tidb_enable_clustered_index = INT_ONLY	CREATE TABLE rel.t_new (a INT PRIMARY KEY)
+ct.pk.clusteredindex.intonly.string	CreateTableStmt	success		SET SESSION tidb_enable_clustered_index = INT_ONLY	CREATE TABLE rel.t_new (a VARCHAR(10) PRIMARY KEY)
+ct.pk.two	CreateTableStmt	error 1068			CREATE TABLE rel.t_new (a INT PRIMARY KEY, b INT PRIMARY KEY)
+ct.pk.two.table	CreateTableStmt	error 1068			CREATE TABLE rel.t_new (a INT PRIMARY KEY, b INT, PRIMARY KEY (b))
+ct.pk.nullable	CreateTableStmt	error 1171			CREATE TABLE rel.t_new (a INT NULL PRIMARY KEY)
+ct.pk.blob	CreateTableStmt	error 1170			CREATE TABLE rel.t_new (a TEXT PRIMARY KEY)
+ct.pk.missingcolumn	CreateTableStmt	error 1072			CREATE TABLE rel.t_new (a INT, PRIMARY KEY (zz))
+ct.pk.invisible	CreateTableStmt	error 3522			CREATE TABLE rel.t_new (a INT, PRIMARY KEY (a) INVISIBLE)
+ct.pk.invisible.nonclustered	CreateTableStmt	error 3522			CREATE TABLE rel.t_new (a INT, PRIMARY KEY (a) NONCLUSTERED INVISIBLE)
+ct.require_primary_key	CreateTableStmt	error 3750		SET SESSION sql_require_primary_key = ON	CREATE TABLE rel.t_new (a INT)
+ct.pk.generated.virtual	CreateTableStmt	error 3106			CREATE TABLE rel.t_new (a INT, g INT AS (a + 1) VIRTUAL PRIMARY KEY)
+ct.pk.generated.virtual.table	CreateTableStmt	error 3106			CREATE TABLE rel.t_new (a INT, g INT AS (a + 1) VIRTUAL, PRIMARY KEY (g))
+# Indexes
+ct.unique.inline	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT UNIQUE, b INT UNIQUE KEY)
+ct.unique.notnull.implicitpk	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT NOT NULL, b INT, UNIQUE KEY u_a (a))
+ct.index.table	CreateTableStmt	success warning 1214			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, c VARCHAR(100), INDEX k_a (a), KEY k_ab (a, b DESC), UNIQUE KEY u_b (b), FULLTEXT ft_c (c), INDEX k_expr ((a + b)) INVISIBLE)
+ct.index.noname	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, INDEX (a), INDEX (a, b), UNIQUE (b))
+ct.index.name	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, KEY {new.index:k_new} (a))
+ct.index.options	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, KEY k1 (a) COMMENT 'note' KEY_BLOCK_SIZE = 8 VISIBLE, KEY IF NOT EXISTS k2 (b) INVISIBLE, UNIQUE INDEX k3 (a, b) COMMENT 'u')
+ct.index.using	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, KEY k1 (a) USING BTREE, KEY k2 USING HASH (a), KEY k3 TYPE RTREE (a), KEY k4 (a) TYPE BTREE)
+ct.index.prefix	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (c VARCHAR(20), t TEXT, b BLOB, KEY k1 (c(5)), KEY k2 (t(10), b(4)), KEY k3 (c(20)))
+ct.index.dup	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, INDEX k1 (a), INDEX k2 (a))
+ct.index.dupname	CreateTableStmt	error 1061			CREATE TABLE rel.t_new (a INT, b INT, INDEX k (a), INDEX k (b))
+ct.index.dupname.case	CreateTableStmt	error 1061			CREATE TABLE rel.t_new (a INT, b INT, INDEX k (a), INDEX K (b))
+ct.index.dupcolumn	CreateTableStmt	error 1060			CREATE TABLE rel.t_new (a INT, KEY k (a, a))
+ct.index.name.primary	CreateTableStmt	error 1280			CREATE TABLE rel.t_new (a INT, KEY `PRIMARY` (a))
+ct.index.name.empty	CreateTableStmt	error 1280			CREATE TABLE rel.t_new (a INT, KEY `` (a))
+ct.index.toomanyparts	CreateTableStmt	error 1070			CREATE TABLE rel.t_new (c1 INT, c2 INT, c3 INT, c4 INT, c5 INT, c6 INT, c7 INT, c8 INT, c9 INT, c10 INT, c11 INT, c12 INT, c13 INT, c14 INT, c15 INT, c16 INT, c17 INT, KEY (c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17))
+ct.index.toomany	CreateTableStmt	error 1069			CREATE TABLE rel.t_new (c1 INT, c2 INT, c3 INT, c4 INT, c5 INT, c6 INT, c7 INT, c8 INT, c9 INT, c10 INT, c11 INT, c12 INT, c13 INT, c14 INT, c15 INT, c16 INT, c17 INT, c18 INT, c19 INT, c20 INT, c21 INT, c22 INT, c23 INT, c24 INT, c25 INT, c26 INT, c27 INT, c28 INT, c29 INT, c30 INT, c31 INT, c32 INT, c33 INT, c34 INT, c35 INT, c36 INT, c37 INT, c38 INT, c39 INT, c40 INT, c41 INT, c42 INT, c43 INT, c44 INT, c45 INT, c46 INT, c47 INT, c48 INT, c49 INT, c50 INT, c51 INT, c52 INT, c53 INT, c54 INT, c55 INT, c56 INT, c57 INT, c58 INT, c59 INT, c60 INT, c61 INT, c62 INT, c63 INT, c64 INT, c65 INT, KEY (c1), KEY (c2), KEY (c3), KEY (c4), KEY (c5), KEY (c6), KEY (c7), KEY (c8), KEY (c9), KEY (c10), KEY (c11), KEY (c12), KEY (c13), KEY (c14), KEY (c15), KEY (c16), KEY (c17), KEY (c18), KEY (c19), KEY (c20), KEY (c21), KEY (c22), KEY (c23), KEY (c24), KEY (c25), KEY (c26), KEY (c27), KEY (c28), KEY (c29), KEY (c30), KEY (c31), KEY (c32), KEY (c33), KEY (c34), KEY (c35), KEY (c36), KEY (c37), KEY (c38), KEY (c39), KEY (c40), KEY (c41), KEY (c42), KEY (c43), KEY (c44), KEY (c45), KEY (c46), KEY (c47), KEY (c48), KEY (c49), KEY (c50), KEY (c51), KEY (c52), KEY (c53), KEY (c54), KEY (c55), KEY (c56), KEY (c57), KEY (c58), KEY (c59), KEY (c60), KEY (c61), KEY (c62), KEY (c63), KEY (c64), KEY (c65))
+ct.index.toolong	CreateTableStmt	error 1071			CREATE TABLE rel.t_new (a VARCHAR(3073) CHARACTER SET latin1, UNIQUE KEY (a))
+ct.index.toolong.utf8mb4	CreateTableStmt	error 1071			CREATE TABLE rel.t_new (a VARCHAR(769), KEY (a))
+ct.index.toolong.total	CreateTableStmt	error 1071			CREATE TABLE rel.t_new (a VARCHAR(2000) CHARACTER SET latin1, b VARCHAR(2000) CHARACTER SET latin1, INDEX k (a, b))
+ct.index.toolong.nonstrict	CreateTableStmt	success warning 1071		SET sql_mode = ''	CREATE TABLE rel.t_new (a VARCHAR(1000), KEY (a))
+ct.index.missingcolumn	CreateTableStmt	error 1072			CREATE TABLE rel.t_new (a INT, KEY (zz))
+ct.index.prefix.int	CreateTableStmt	error 1089			CREATE TABLE rel.t_new (a INT, KEY (a(2)))
+ct.index.prefix.longer	CreateTableStmt	error 1089			CREATE TABLE rel.t_new (c CHAR(10), KEY (c(11)))
+ct.index.prefix.zero	CreateTableStmt	error 1391			CREATE TABLE rel.t_new (c CHAR(10), INDEX (c(0)))
+ct.index.prefix.toobig	CreateTableStmt	error 1071			CREATE TABLE rel.t_new (t TEXT, KEY (t(769)))
+ct.index.char0	CreateTableStmt	error 1167			CREATE TABLE rel.t_new (b CHAR(0) NOT NULL, INDEX (b))
+ct.index.blob	CreateTableStmt	error 1170			CREATE TABLE rel.t_new (t TEXT, KEY (t))
+ct.index.json	CreateTableStmt	error 3152			CREATE TABLE rel.t_new (j JSON, KEY (j))
+ct.index.unique.clustered	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT, UNIQUE KEY k (a) CLUSTERED)
+ct.index.unique.invisible.promoted	CreateTableStmt	error 3522			CREATE TABLE rel.t_new (a INT NOT NULL, UNIQUE KEY u_a (a) INVISIBLE)
+ct.index.fulltext.parser.missing	CreateTableStmt	success warning 1214			CREATE TABLE rel.t_new (a INT, c VARCHAR(20), FULLTEXT KEY ft (c) WITH PARSER no_such_parser)
+ct.comment.index.toolong	CreateTableStmt	error 1688			CREATE TABLE rel.t_new (a INT, KEY k (a) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+# Indexes on expressions
+ct.index.expr	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, c VARCHAR(20), KEY k1 ((LOWER(c))), KEY ((a + b) DESC, a ASC), UNIQUE KEY k3 ((a * 2)))
+ct.index.expr.missingcolumn	CreateTableStmt	error 1054			CREATE TABLE rel.t_new (a INT, b INT, INDEX k ((a + zz)))
+ct.index.expr.pk	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT, PRIMARY KEY ((ABS(a))))
+ct.index.expr.pk.operator	CreateTableStmt	error 3756			CREATE TABLE rel.t_new (a INT, PRIMARY KEY ((a + 1)))
+ct.index.expr.const	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT, INDEX ((CONCAT(''))))
+ct.index.expr.const.lower	CreateTableStmt	error 3761			CREATE TABLE rel.t_new (a INT, INDEX ((LOWER(''))))
+ct.index.expr.rand	CreateTableStmt	error 3758			CREATE TABLE rel.t_new (a INT, INDEX ((a + RAND())))
+ct.index.expr.default	CreateTableStmt	-7.5 error 1146 | success			CREATE TABLE rel.t_new (a INT, INDEX ((DEFAULT(a) + 1)))
+ct.index.expr.column	CreateTableStmt	error 3762			CREATE TABLE rel.t_new (a INT, b INT, INDEX k ((a)))
+ct.index.expr.row	CreateTableStmt	error 3800			CREATE TABLE rel.t_new (j JSON, KEY k (((j, j))))
+ct.index.expr.aggregate	CreateTableStmt	error 1111			CREATE TABLE rel.t_new (a INT, INDEX ((SUM(a))))
+ct.index.expr.window	CreateTableStmt	error 3593			CREATE TABLE rel.t_new (a INT, INDEX ((ROW_NUMBER() OVER (ORDER BY a))))
+ct.index.expr.json	CreateTableStmt	error 3753			CREATE TABLE rel.t_new (a INT, INDEX ((CAST(a AS JSON))))
+ct.index.expr.autoinc	CreateTableStmt	error 3754			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY, KEY k ((id + 1)))
+ct.index.expr.name.toolong	CreateTableStmt	error 1059			CREATE TABLE rel.t_new (a INT, KEY kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk ((a + 1)))
+ct.index.expr.name.taken	CreateTableStmt	error 1060			CREATE TABLE rel.t_new (a INT, `_V$_k_0` INT, KEY k ((a + 1)))
+ct.index.expr.vector	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new (v VECTOR(2), INDEX ((v IS NULL)))
+ct.index.mv	CreateTableStmt	success	7.1+		CREATE TABLE {rel}.{new.table:t_new} (a INT, j JSON, KEY k1 ((CAST(j AS UNSIGNED ARRAY))), UNIQUE KEY k2 (a, (CAST(j->'$.x' AS CHAR(10) ARRAY))))
+ct.index.mv.two	CreateTableStmt	error 1235	7.1+		CREATE TABLE rel.t_new (j JSON, k JSON, KEY i ((CAST(j AS UNSIGNED ARRAY)), (CAST(k AS UNSIGNED ARRAY))))
+ct.index.mv.nested	CreateTableStmt	error 1235	7.1+		CREATE TABLE rel.t_new (j JSON, KEY k ((1 AND CAST(j AS UNSIGNED ARRAY))))
+ct.index.mv.string	CreateTableStmt	error 3146	7.1+		CREATE TABLE rel.t_new (j JSON, KEY k ((CAST(j->>'$[*]' AS UNSIGNED ARRAY))))
+# Foreign keys
+ct.fk	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, CONSTRAINT {new.constraint:fk_new} FOREIGN KEY (b) REFERENCES {rel.t_parent} (a) ON DELETE CASCADE)
+ct.fk.noname	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, FOREIGN KEY (b) REFERENCES {rel.t_parent} (a), FOREIGN KEY (a) REFERENCES rel.t_parent (a))
+ct.fk.indexname	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, FOREIGN KEY IF NOT EXISTS i_a (a) REFERENCES rel.t_parent (a))
+ct.fk.inline	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT REFERENCES rel.t_parent (a))
+ct.fk.actions	CreateTableStmt	success warning 1064			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, c INT, d INT, CONSTRAINT FOREIGN KEY (a) REFERENCES rel.t_parent (a) ON DELETE RESTRICT ON UPDATE NO ACTION, FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON UPDATE SET NULL ON DELETE SET DEFAULT, FOREIGN KEY (c) REFERENCES rel.t_parent (a) ON DELETE SET NULL, FOREIGN KEY (d) REFERENCES rel.t_parent (a) ON UPDATE CASCADE)
+ct.fk.match	CreateTableStmt	success warning 1064			CREATE TABLE rel.t_new (a INT, b INT, c INT, FOREIGN KEY (a) REFERENCES rel.t_parent (a) MATCH FULL, FOREIGN KEY (b) REFERENCES rel.t_parent (a) MATCH PARTIAL, FOREIGN KEY (c) REFERENCES rel.t_parent (a) MATCH SIMPLE ON DELETE CASCADE)
+ct.fk.self	CreateTableStmt	success			CREATE TABLE rel.t_new (id INT PRIMARY KEY, parent INT, FOREIGN KEY (parent) REFERENCES t_new (id))
+ct.fk.self.samecolumn	CreateTableStmt	6.5 success | error 1215			CREATE TABLE rel.t_new (id INT PRIMARY KEY, FOREIGN KEY (id) REFERENCES rel.t_new (id))
+ct.fk.missingparent	CreateTableStmt	6.5 success | error 1824			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_later (a))
+ct.fk.missingparent.enabled	CreateTableStmt	error 1824		SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON	CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_later (a))
+ct.fk.missingparent.checksoff	CreateTableStmt	success		SET foreign_key_checks = 0	CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_later (a))
+ct.fk.unqualified.parent	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, FOREIGN KEY (a) REFERENCES t_parent (a))
+ct.fk.crossdb	CreateTableStmt	success			CREATE TABLE {other}.{new.table:t_new} (a INT, FOREIGN KEY (a) REFERENCES {rel.t_parent} (a))
+ct.fk.types	CreateTableStmt	6.5 success | error 3780			CREATE TABLE rel.t_new (a BIGINT, FOREIGN KEY (a) REFERENCES rel.t_parent (a))
+ct.fk.noindex	CreateTableStmt	6.5 success | error 1822			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_parent (b))
+ct.fk.dupname	CreateTableStmt	error 1826			CREATE TABLE rel.t_new (a INT, b INT, CONSTRAINT f FOREIGN KEY (a) REFERENCES rel.t_parent (a), CONSTRAINT f FOREIGN KEY (b) REFERENCES rel.t_parent (a))
+ct.fk.generatedname.taken	CreateTableStmt	error 1215			CREATE TABLE rel.t_new (a INT, b INT, FOREIGN KEY (a) REFERENCES rel.t_parent (a), CONSTRAINT fk_1 FOREIGN KEY (b) REFERENCES rel.t_parent (a))
+ct.fk.indexname.taken	CreateTableStmt	6.5 success | error 1061			CREATE TABLE rel.t_new (a INT, b INT, CONSTRAINT k FOREIGN KEY (b) REFERENCES rel.t_parent (a), KEY k (a))
+ct.fk.indexname.taken.enabled	CreateTableStmt	error 1061	6.5	SET GLOBAL tidb_enable_foreign_key = ON	CREATE TABLE rel.t_new (a INT, b INT, CONSTRAINT k FOREIGN KEY (b) REFERENCES rel.t_parent (a), KEY k (a))
+ct.fk.columncount	CreateTableStmt	error 1239			CREATE TABLE rel.t_new (a INT, b INT, FOREIGN KEY (a, b) REFERENCES rel.t_parent (a))
+ct.fk.nocolumns	CreateTableStmt	error 1239			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_parent)
+ct.fk.missingcolumn	CreateTableStmt	error 1072			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (zz) REFERENCES rel.t_parent (a))
+ct.fk.missingparentcolumn	CreateTableStmt	6.5 success | error 3734			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_parent (zz))
+ct.fk.setnull.notnull	CreateTableStmt	error 1830			CREATE TABLE rel.t_new (fk INT NOT NULL, CONSTRAINT c FOREIGN KEY (fk) REFERENCES rel.t_parent (a) ON DELETE SET NULL)
+ct.fk.virtual	CreateTableStmt	error 3733			CREATE TABLE rel.t_new (a INT, b INT AS (a + 1) VIRTUAL, INDEX (b), FOREIGN KEY (b) REFERENCES rel.t_parent (a))
+ct.fk.generated.cascade	CreateTableStmt	error 3104			CREATE TABLE rel.t_new (a INT, b INT AS (a + 1) STORED, FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON UPDATE CASCADE)
+ct.fk.generated.setnull	CreateTableStmt	error 3104			CREATE TABLE rel.t_new (a INT, b INT AS (a + 1) STORED, FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL)
+ct.fk.storedbase	CreateTableStmt	error 1215			CREATE TABLE rel.t_new (a INT, b INT AS (a) STORED, FOREIGN KEY (a) REFERENCES rel.t_parent (a) ON DELETE CASCADE)
+ct.fk.referred	CreateTableStmt	success		SET foreign_key_checks = 0; CREATE TABLE rel.n (a INT, FOREIGN KEY (a) REFERENCES rel.t_new (a))	CREATE TABLE rel.t_new (a INT PRIMARY KEY)
+ct.fk.referred.types	CreateTableStmt	6.5 success | error 3780		SET foreign_key_checks = 0; CREATE TABLE rel.n (a INT, FOREIGN KEY (a) REFERENCES rel.t_new (a))	CREATE TABLE rel.t_new (a BIGINT PRIMARY KEY)
+ct.fk.ttlparent	CreateTableStmt	6.5 success | error 8152			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_ttl (a))
+# CHECK, ignored unless tidb_enable_check_constraint is on, which 7.2 added
+ct.check	CreateTableStmt	-7.1 success warning 8231 | success warning 1105			CREATE TABLE {rel}.{new.table:t_new} (a INT CHECK (a > 0), b INT, CONSTRAINT {new.constraint:chk_new} CHECK (a < b), CHECK (b <> 0) NOT ENFORCED)
+ct.check.missingcolumn	CreateTableStmt	-7.1 success warning 8231 | success warning 1105			CREATE TABLE rel.t_new (a INT, CONSTRAINT c CHECK (zz < 10))
+ct.check.column.notnull	CreateTableStmt	-7.1 success warning 8231 | success warning 1105			CREATE TABLE rel.t_new (a INT CHECK (a > 0) NOT NULL)
+ct.check.dupname	CreateTableStmt	-7.5 error 1061 | error 3822			CREATE TABLE rel.t_new (a INT, CONSTRAINT c CHECK (a > 0), CONSTRAINT c CHECK (a < 9))
+ct.check.indexname	CreateTableStmt	error 1061			CREATE TABLE rel.t_new (a INT, CONSTRAINT c CHECK (a > 0), KEY c (a))
+ct.check.on	CreateTableStmt	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE {rel}.{new.table:t_new} (a INT CHECK (a > 0) NOT NULL, b INT CHECK (b > 0) NOT ENFORCED, c INT CONSTRAINT c_c CHECK (c > 0) ENFORCED, CONSTRAINT {new.constraint:chk_new} CHECK (a < b), CHECK (b <> 0) NOT ENFORCED)
+ct.check.on.implicitname	CreateTableStmt	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a > 0), CONSTRAINT t_new_chk_1 CHECK (a < 10), CHECK (a <> 5))
+ct.check.on.generated	CreateTableStmt	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT, g INT AS (a * 2), CHECK (g < 100))
+ct.check.on.true	CreateTableStmt	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (TRUE))
+ct.check.on.missingcolumn	CreateTableStmt	error 3820	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT, CONSTRAINT c CHECK (zz < 10))
+ct.check.column.othercolumn	CreateTableStmt	error 3813	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (b > 0), b INT)
+ct.check.column.twocolumns	CreateTableStmt	error 3813	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a < b), b INT)
+ct.check.column.uppercase	CreateTableStmt	error 3813	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (A INT CHECK (A > 0))
+ct.check.column.constant	CreateTableStmt	error 1105	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (1 < 2))
+ct.check.dupname.database	CreateTableStmt	7.5 success | error 3822	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT, CONSTRAINT c CHECK (a > 0))	CREATE TABLE rel.t_new (a INT, CONSTRAINT c CHECK (a > 0))
+ct.check.name.toolong	CreateTableStmt	error 1059	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CONSTRAINT xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx CHECK (a > 0))
+ct.check.rand	CreateTableStmt	error 3814	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a > RAND()))
+ct.check.default	CreateTableStmt	error 3814	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a > DEFAULT(a)))
+ct.check.ai	CreateTableStmt	error 3818	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT AUTO_INCREMENT PRIMARY KEY CHECK (a > 0))
+ct.check.nonboolean	CreateTableStmt	error 3812	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a))
+ct.check.subquery	CreateTableStmt	error 3815	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a != (SELECT 1)))
+ct.check.variable	CreateTableStmt	error 3816	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (a INT CHECK (a != @v))
+ct.check.fkaction	CreateTableStmt	error 3823	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (b INT, INDEX (b), FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL, CHECK (b IS NOT NULL))
+ct.check.fkaction.checkfirst	CreateTableStmt	error 3823	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	CREATE TABLE rel.t_new (b INT, CHECK (b > 0), FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL)
+# What is checked of a subquery and a function in an expression, though CHECK is off
+ct.check.subquery.derived	CreateTableStmt	error 1248			CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT x FROM (SELECT 1 AS x))))
+ct.check.subquery.tablesample	CreateTableStmt	error 8128			CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT COUNT(*) FROM rel.t_plain TABLESAMPLE BERNOULLI (10 PERCENT))))
+ct.check.subquery.samealias	CreateTableStmt	error 1066			CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT 1 FROM rel.t_plain JOIN rel.t_plain)))
+ct.check.subquery.union	CreateTableStmt	error 1221			CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT 1 LIMIT 1 UNION SELECT 2)))
+ct.check.subquery.groupby	CreateTableStmt	error 1235			CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT a FROM rel.t_plain GROUP BY a DESC)))
+ct.check.subquery.foundrows	CreateTableStmt	error 1235	8.5+		CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT SQL_CALC_FOUND_ROWS a FROM rel.t_plain)))
+ct.check.subquery.lock	CreateTableStmt	error 1109	8.5+		CREATE TABLE rel.t_new (a INT, CHECK (a > (SELECT a FROM rel.t_plain FOR UPDATE OF zz)))
+ct.check.parameter	CreateTableStmt	error 1149			CREATE TABLE rel.t_new (a INT, CHECK (a > ?))
+ct.check.nameconst.count	CreateTableStmt	error 1582			CREATE TABLE rel.t_new (a INT, CHECK (a > NAME_CONST('x')))
+ct.check.nameconst.argument	CreateTableStmt	error 1210			CREATE TABLE rel.t_new (a INT, CHECK (a > NAME_CONST(a, 1)))
+# Generated columns
+ct.generated	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, v INT AS (a + 1), s INT GENERATED ALWAYS AS (a * 2) STORED NOT NULL, vc VARCHAR(10) AS (CONCAT('x', a)) VIRTUAL COMMENT 'v')
+ct.generated.attributes	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, g1 INT AS (a + 1) VIRTUAL NULL UNIQUE KEY COMMENT 'note', g2 INT AS (a + 2) STORED UNIQUE, g3 INT AS (a + 3) STORED NOT NULL KEY)
+ct.generated.collate	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (c VARCHAR(10), g VARCHAR(10) COLLATE utf8mb4_general_ci AS (c))
+ct.generated.indexed	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, v INT AS (a + 1), UNIQUE KEY u_v (v))
+ct.generated.chain	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, g1 INT AS (a + 1), g2 INT AS (rel.t_new.g1 + t_new.a) STORED)
+ct.generated.ai	CreateTableStmt	error 3109			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY, g INT AS (id + 1))
+ct.generated.ai.allowed	CreateTableStmt	success		SET SESSION tidb_enable_auto_increment_in_generated = ON	CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY, g INT AS (id + 1))
+ct.generated.later	CreateTableStmt	error 3107			CREATE TABLE rel.t_new (a INT, g1 INT AS (g2 + 1), g2 INT AS (a))
+ct.generated.self	CreateTableStmt	error 3107			CREATE TABLE rel.t_new (a INT, g INT AS (g + 1))
+ct.generated.missingcolumn	CreateTableStmt	error 1054			CREATE TABLE rel.t_new (a INT, g INT AS (zz + 1))
+ct.generated.otherdb	CreateTableStmt	error 1102			CREATE TABLE rel.t_new (a INT, g INT AS (other.t_new.a + 1))
+ct.generated.othertable	CreateTableStmt	error 1103			CREATE TABLE rel.t_new (a INT, g INT AS (t_other.a + 1))
+ct.generated.rand	CreateTableStmt	error 3102			CREATE TABLE rel.t_new (a INT, g DOUBLE AS (RAND()))
+ct.generated.subquery	CreateTableStmt	error 3102			CREATE TABLE rel.t_new (a INT, g INT AS ((SELECT 1)))
+ct.generated.function	CreateTableStmt	-7.1 error 3102 | error 1305			CREATE TABLE rel.t_new (a INT, g INT AS (rel.f_plain(a)))
+ct.generated.aggregate	CreateTableStmt	error 1111			CREATE TABLE rel.t_new (a INT, g INT AS (SUM(a)))
+ct.generated.window	CreateTableStmt	error 3593			CREATE TABLE rel.t_new (a INT, b INT AS (ROW_NUMBER() OVER (ORDER BY a)))
+ct.generated.row	CreateTableStmt	error 3764			CREATE TABLE rel.t_new (b BLOB, c INT AS ((1, 1)) VIRTUAL)
+ct.generated.arguments	CreateTableStmt	error 1582			CREATE TABLE rel.t_new (a VARCHAR(5), g VARCHAR(5) AS (LOWER(a, 2)))
+ct.generated.default	CreateTableStmt	error 1221	7.5+		CREATE TABLE rel.t_new (a INT, g INT AS (a) DEFAULT 1)
+ct.generated.array	CreateTableStmt	error 1235	7.1+		CREATE TABLE rel.t_new (j JSON, g JSON AS (CAST(j AS UNSIGNED ARRAY)))
+ct.generated.cast.scale	CreateTableStmt	error 1427			CREATE TABLE rel.t_new (a INT, g INT AS (CAST(a AS DECIMAL(2, 5))))
+ct.generated.cast.precision	CreateTableStmt	error 1426			CREATE TABLE rel.t_new (a INT, g INT AS (CAST(a AS DECIMAL(66, 2))))
+ct.generated.cast.scale.toobig	CreateTableStmt	error 1425			CREATE TABLE rel.t_new (a INT, g INT AS (CAST(a AS DECIMAL(50, 31))))
+ct.generated.cast.datetime	CreateTableStmt	error 1426			CREATE TABLE rel.t_new (a INT, g INT AS (CAST(a AS DATETIME(7))))
+# Character sets and collations
+ct.charset.table	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(10), b VARCHAR(10) CHARACTER SET utf8mb4) CHARACTER SET latin1 COLLATE latin1_bin
+ct.charset.column	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(10) CHARACTER SET latin1 COLLATE latin1_bin, b VARCHAR(10) COLLATE utf8mb4_unicode_ci, c VARCHAR(10) CHAR SET ascii, d CHAR(5) CHARACTER SET binary)
+ct.charset.database	CreateTableStmt	success			CREATE TABLE {db_latin1}.{new.table:t_new} (a VARCHAR(10), b TEXT)
+ct.database.star	CreateTableStmt	error 1049	8.1+		CREATE TABLE *.t_new (a INT)
+ct.charset.binary	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(10), b TEXT, e ENUM('x')) DEFAULT CHARSET = binary
+ct.charset.gbk	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(10), b VARCHAR(10) COLLATE gbk_bin) CHARACTER SET gbk
+ct.charset.gb18030	CreateTableStmt	error 1115			CREATE TABLE rel.t_new (a VARCHAR(10)) CHARACTER SET gb18030
+ct.charset.utf8	CreateTableStmt	success	7.5+		CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(10) CHARACTER SET utf8, b VARCHAR(10) CHARACTER SET utf8mb3 COLLATE utf8mb3_unicode_ci)
+ct.charset.mismatch	CreateTableStmt	error 1253			CREATE TABLE rel.t_new (a VARCHAR(10) CHARACTER SET latin1 COLLATE utf8mb4_bin)
+ct.charset.mismatch.table	CreateTableStmt	error 1253			CREATE TABLE rel.t_new (a INT) CHARACTER SET latin1 COLLATE utf8mb4_bin
+ct.charset.unknown	CreateTableStmt	error 1115			CREATE TABLE rel.t_new (a VARCHAR(10) CHARACTER SET nope)
+ct.charset.conflict	CreateTableStmt	error 1302			CREATE TABLE rel.t_new (a CHAR) CHARACTER SET latin1 CHARACTER SET utf8mb4
+ct.charset.conflict.collation	CreateTableStmt	error 1302			CREATE TABLE rel.t_new (a CHAR) COLLATE utf8mb4_bin CHARACTER SET latin1
+ct.collation	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a VARCHAR(10), b VARCHAR(10) COLLATE utf8mb4_bin) DEFAULT COLLATE = utf8mb4_general_ci
+ct.collation.0900	CreateTableStmt	-7.1 error 1273 | success			CREATE TABLE rel.t_new (a VARCHAR(10)) COLLATE utf8mb4_0900_ai_ci
+ct.collation.unsupported	CreateTableStmt	error 1273			CREATE TABLE rel.t_new (a VARCHAR(10)) COLLATE latin1_swedish_ci
+ct.collation.unknown	CreateTableStmt	error 1273			CREATE TABLE rel.t_new (a VARCHAR(10)) COLLATE no_such_ci
+ct.collation.default.session	CreateTableStmt	success	7.5+	SET SESSION default_collation_for_utf8mb4 = "utf8mb4_general_ci"	CREATE TABLE rel.t_new (a VARCHAR(10), b VARCHAR(10) CHARACTER SET utf8mb4) CHARACTER SET utf8mb4
+# Table options
+ct.options	CreateTableStmt	success warning 1064			CREATE TABLE {rel}.{new.table:t_new} (a INT) ENGINE = InnoDB AUTO_INCREMENT = 10 COMMENT = 'c' ROW_FORMAT = DYNAMIC STATS_PERSISTENT = 1 STATS_AUTO_RECALC = 0 STATS_SAMPLE_PAGES = 5
+ct.options.commas	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) ENGINE = InnoDB, COMMENT = 'c', CHARSET = latin1
+ct.options.compressed	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) ROW_FORMAT = COMPRESSED KEY_BLOCK_SIZE = 4
+ct.options.row_format	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) ROW_FORMAT = DEFAULT ROW_FORMAT = FIXED ROW_FORMAT = REDUNDANT ROW_FORMAT = COMPACT ROW_FORMAT = TOKUDB_DEFAULT ROW_FORMAT = TOKUDB_FAST ROW_FORMAT = TOKUDB_SMALL ROW_FORMAT = TOKUDB_ZLIB ROW_FORMAT = TOKUDB_ZSTD ROW_FORMAT = TOKUDB_QUICKLZ ROW_FORMAT = TOKUDB_LZMA ROW_FORMAT = TOKUDB_SNAPPY ROW_FORMAT = TOKUDB_UNCOMPRESSED
+ct.options.myisam	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, KEY (a)) ENGINE = MyISAM CHECKSUM = 1 TABLE_CHECKSUM = 1 DELAY_KEY_WRITE = 1 PACK_KEYS = 1 MAX_ROWS = 10 MIN_ROWS = 1 AVG_ROW_LENGTH = 8 ROW_FORMAT = FIXED
+ct.options.memory	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, KEY USING HASH (a)) ENGINE = MEMORY
+ct.options.ignored	CreateTableStmt	success warning 1064			CREATE TABLE rel.t_new (a INT) CONNECTION = 'x' PASSWORD = 'x' COMPRESSION = 'zlib' PACK_KEYS = DEFAULT NODEGROUP = 1 STATS_AUTO_RECALC = DEFAULT STATS_SAMPLE_PAGES = DEFAULT DATA DIRECTORY = '/tmp/x' INDEX DIRECTORY = '/tmp/x' TABLESPACE = ts_missing
+ct.options.storage	CreateTableStmt	success warning 1064			CREATE TABLE rel.t_new (a INT) STORAGE MEMORY STORAGE DISK
+ct.options.stats	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT) STATS_BUCKETS = 100 STATS_TOPN = 20 STATS_SAMPLE_RATE = 0.5 STATS_COL_CHOICE = 'LIST' STATS_COL_LIST = 'a,b'
+ct.options.encryption	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) ENCRYPTION = 'N'
+ct.options.encryption.bad	CreateTableStmt	error 1525			CREATE TABLE rel.t_new (a INT) ENCRYPTION = 'Yes'
+ct.options.secondary_engine	CreateTableStmt	success warning 1064			CREATE TABLE {rel}.{new.table:t_new} (a INT) SECONDARY_ENGINE = rapid SECONDARY_ENGINE = NULL
+ct.options.engine.unknown	CreateTableStmt	error 1286			CREATE TABLE rel.t_new (a INT) ENGINE = NoSuchEngine
+ct.options.engine.unknown.substitution	CreateTableStmt	error 1286		SET sql_mode = ''	CREATE TABLE rel.t_new (a INT) ENGINE = NoSuchEngine
+ct.options.union	CreateTableStmt	error 8232			CREATE TABLE rel.t_new (a INT, b INT, c VARCHAR(20)) ENGINE = MERGE UNION = () UNION = (rel.t_myisam, rel.t_plain) INSERT_METHOD = LAST
+ct.options.insert_method	CreateTableStmt	error 8233			CREATE TABLE rel.t_new (a INT) ENGINE = MERGE INSERT_METHOD = LAST
+ct.autoidcache	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT AUTO_INCREMENT PRIMARY KEY) AUTO_ID_CACHE = 1
+ct.autoidcache.many	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT AUTO_INCREMENT PRIMARY KEY) AUTO_ID_CACHE = 100 AUTO_INCREMENT = 5
+ct.autoidcache.overflow	CreateTableStmt	error 1105			CREATE TABLE rel.t_new (a INT) AUTO_ID_CACHE = 9223372036854775808
+# AUTO_RANDOM
+ct.autorandom	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a BIGINT PRIMARY KEY AUTO_RANDOM, b INT)
+ct.autorandom.bits	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a BIGINT AUTO_RANDOM(6) PRIMARY KEY CLUSTERED, b INT) AUTO_RANDOM_BASE = 100
+ct.autorandom.range	CreateTableStmt	success			CREATE TABLE rel.t_new (a BIGINT UNSIGNED PRIMARY KEY AUTO_RANDOM(5, 54), b INT) FORCE AUTO_RANDOM_BASE = 5 PRE_SPLIT_REGIONS = 2
+ct.autorandom.composite	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a BIGINT AUTO_RANDOM, b INT, PRIMARY KEY (a, b) CLUSTERED)
+ct.autorandom.int	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a INT PRIMARY KEY AUTO_RANDOM, b INT)
+ct.autorandom.nokey	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT AUTO_RANDOM, b INT)
+ct.autorandom.nonclustered	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT AUTO_RANDOM, b INT, PRIMARY KEY (a) NONCLUSTERED)
+ct.autorandom.otherkey	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT AUTO_RANDOM, b BIGINT PRIMARY KEY)
+ct.autorandom.composite.second	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT AUTO_RANDOM, b INT, PRIMARY KEY (b, a) CLUSTERED)
+ct.autorandom.autoinc	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT AUTO_RANDOM AUTO_INCREMENT PRIMARY KEY)
+ct.autorandom.default	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT AUTO_RANDOM PRIMARY KEY DEFAULT 1)
+ct.autorandom.bits.zero	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT PRIMARY KEY AUTO_RANDOM(0))
+ct.autorandom.bits.toomany	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT PRIMARY KEY AUTO_RANDOM(16))
+ct.autorandom.range.toofew	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT PRIMARY KEY AUTO_RANDOM(5, 31))
+ct.autorandom.incremental.toofew	CreateTableStmt	error 8216			CREATE TABLE rel.t_new (a BIGINT PRIMARY KEY AUTO_RANDOM(15, 32))
+# SHARD_ROW_ID_BITS and PRE_SPLIT_REGIONS
+ct.shard	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) SHARD_ROW_ID_BITS = 4 PRE_SPLIT_REGIONS = 2
+ct.shard.capped	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, PRIMARY KEY (a) NONCLUSTERED) SHARD_ROW_ID_BITS = 20
+ct.shard.presplit.capped	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) SHARD_ROW_ID_BITS = 2 PRE_SPLIT_REGIONS = 3
+ct.shard.presplit.alone	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PRE_SPLIT_REGIONS = 2
+ct.shard.clustered	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT PRIMARY KEY CLUSTERED) SHARD_ROW_ID_BITS = 4
+ct.shard.session	CreateTableStmt	success	8.5+	SET SESSION tidb_shard_row_id_bits = 4; SET SESSION tidb_pre_split_regions = 2	CREATE TABLE rel.t_new (a INT)
+# TTL
+ct.ttl	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, t DATETIME) TTL = t + INTERVAL 1 DAY
+ct.ttl.off	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, t TIMESTAMP) TTL = `t` + INTERVAL 3 MONTH TTL_ENABLE = 'OFF'
+ct.ttl.interval.string	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, t DATE) TTL = t + INTERVAL '1:30' HOUR_MINUTE
+ct.ttl.jobinterval	CreateTableStmt	success	7.1+		CREATE TABLE {rel}.{new.table:t_new} (a INT, t DATETIME) TTL = t + INTERVAL 1 DAY TTL_ENABLE = 'ON' TTL_JOB_INTERVAL = '3h'
+ct.ttl.missingcolumn	CreateTableStmt	error 1054			CREATE TABLE rel.t_new (a INT) TTL = zz + INTERVAL 1 DAY
+ct.ttl.type	CreateTableStmt	error 8148			CREATE TABLE rel.t_new (a INT) TTL = a + INTERVAL 1 DAY
+ct.ttl.enable.alone	CreateTableStmt	error 8150			CREATE TABLE rel.t_new (a INT) TTL_ENABLE = 'ON'
+ct.ttl.jobinterval.alone	CreateTableStmt	error 8150	7.1+		CREATE TABLE rel.t_new (a INT) TTL_JOB_INTERVAL = '1h'
+ct.ttl.pk.float	CreateTableStmt	6.5 success | error 8153			CREATE TABLE rel.t_new (a FLOAT PRIMARY KEY, t DATETIME) TTL = t + INTERVAL 1 DAY
+ct.ttl.referred	CreateTableStmt	6.5 success | error 8152		SET foreign_key_checks = 0; CREATE TABLE rel.n (a INT, FOREIGN KEY (a) REFERENCES rel.t_new (a))	CREATE TABLE rel.t_new (a INT PRIMARY KEY, t DATETIME) TTL = t + INTERVAL 1 DAY
+# Placement policies
+ct.policy	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) PLACEMENT POLICY = {p_two}
+ct.policy.quoted	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY 'p_two'
+ct.policy.default	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY = DEFAULT
+ct.policy.setdefault	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY SET DEFAULT
+ct.policy.database	CreateTableStmt	success		CREATE DATABASE n PLACEMENT POLICY = p_two	CREATE TABLE n.t_new (a INT)
+ct.policy.missing	CreateTableStmt	error 8239			CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY = pol_zz
+ct.policy.partition	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) PLACEMENT POLICY = p_two PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) PLACEMENT POLICY = p_opts, PARTITION p1 VALUES LESS THAN MAXVALUE)
+ct.policy.partition.missing	CreateTableStmt	error 8239			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (a) (PARTITION p0 PLACEMENT POLICY = pol_zz, PARTITION p1)
+ct.policy.ignored	CreateTableStmt	success		SET SESSION tidb_placement_mode = 'IGNORE'	CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY = p_two
+# AFFINITY, which 8.5.5 added
+ct.affinity	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (a INT) AFFINITY = 'table'
+ct.affinity.partition	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (a INT) AFFINITY = 'partition' PARTITION BY HASH (a) PARTITIONS 2
+ct.affinity.none	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new (a INT) AFFINITY = 'none'
+ct.affinity.invalid	CreateTableStmt	error 8266	8.5+		CREATE TABLE rel.t_new (a INT) AFFINITY = 'zz'
+ct.affinity.table.partitioned	CreateTableStmt	error 8266	8.5+		CREATE TABLE rel.t_new (a INT) AFFINITY = 'table' PARTITION BY HASH (a) PARTITIONS 2
+ct.affinity.partition.notpartitioned	CreateTableStmt	error 8266	8.5+		CREATE TABLE rel.t_new (a INT) AFFINITY = 'partition'
+# Global, partial and vector indexes, which 8.4 to 8.5.7 added
+ct.index.global	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (a INT PRIMARY KEY, b INT, c INT, UNIQUE KEY u_b (b) GLOBAL, KEY k_c (c) GLOBAL, KEY k_l (c) LOCAL) PARTITION BY HASH (a) PARTITIONS 2
+ct.index.global.inline	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (a INT PRIMARY KEY NONCLUSTERED GLOBAL, b INT UNIQUE GLOBAL, c INT UNIQUE KEY GLOBAL, d INT UNIQUE LOCAL) PARTITION BY HASH (d) PARTITIONS 2
+ct.index.local	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new (a INT PRIMARY KEY LOCAL, b INT, KEY k_b (b) LOCAL) PARTITION BY HASH (a) PARTITIONS 2
+ct.index.global.notpartitioned	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, UNIQUE KEY u_a (a) GLOBAL)
+ct.index.global.clustered	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, b INT, PRIMARY KEY (a) CLUSTERED GLOBAL) PARTITION BY HASH (b) PARTITIONS 2
+ct.index.global.session	CreateTableStmt	8.1 success | error 8264	8.1+	SET SESSION tidb_enable_global_index = ON	CREATE TABLE rel.t_new (a INT, b INT, UNIQUE KEY u_b (b)) PARTITION BY HASH (a) PARTITIONS 2
+ct.index.partial	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, c VARCHAR(20), KEY k1 (a) WHERE b > 10, KEY k2 (b) WHERE c IS NOT NULL, UNIQUE KEY k3 (a, b) WHERE c = 'x')
+ct.index.partial.pk	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, b INT, PRIMARY KEY (a) NONCLUSTERED WHERE b > 10)
+ct.index.partial.partitioned	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, b INT, KEY k (a) WHERE b > 10) PARTITION BY HASH (a) PARTITIONS 2
+ct.index.partial.missingcolumn	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, KEY k (a) WHERE zz > 10)
+ct.index.partial.generated	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, g INT AS (a + 1), KEY k (a) WHERE g > 10)
+ct.index.partial.type	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, KEY k (a) WHERE a > 'x')
+ct.index.partial.expression	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, KEY k (a) WHERE a + 1 > 10)
+ct.index.hnsw	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, KEY k (a) USING HNSW)
+ct.index.vector	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((VEC_COSINE_DISTANCE(v))) USING HNSW)
+ct.index.vector.column	CreateTableStmt	error 1149	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i (v))
+ct.index.vector.expression	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((v)))
+ct.index.vector.function	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((VEC_L1_DISTANCE(v))))
+ct.index.vector.argument	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((VEC_L2_DISTANCE('[1,2,3]'))))
+ct.index.vector.missingcolumn	CreateTableStmt	error 1054	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((VEC_L2_DISTANCE(zz))))
+ct.index.vector.twice	CreateTableStmt	error 1061	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((VEC_L2_DISTANCE(v))), VECTOR INDEX k ((VEC_L2_DISTANCE(v))))
+ct.index.vector.nodimension	CreateTableStmt	error 1105	8.5+		CREATE TABLE rel.t_new (v VECTOR, VECTOR INDEX i ((VEC_L2_DISTANCE(v))))
+ct.index.vector.type	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (a INT, VECTOR INDEX i ((VEC_L2_DISTANCE(a))))
+ct.index.vector.invisible	CreateTableStmt	error 8200	8.5+		CREATE TABLE rel.t_new (v VECTOR(3), VECTOR INDEX i ((VEC_L2_DISTANCE(v))) INVISIBLE)
+# Partitioning
+ct.part.range	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT NOT NULL, b INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN MAXVALUE)
+ct.part.range.expression	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (d DATE, b INT) PARTITION BY RANGE (YEAR(d)) (PARTITION p0 VALUES LESS THAN (2000 + 20), PARTITION p1 VALUES LESS THAN (YEAR('2024-01-01')), PARTITION p2 VALUES LESS THAN (MAXVALUE))
+ct.part.range.unixtimestamp	CreateTableStmt	success			CREATE TABLE rel.t_new (t TIMESTAMP) PARTITION BY RANGE (UNIX_TIMESTAMP(t)) (PARTITION p0 VALUES LESS THAN (UNIX_TIMESTAMP('2024-01-01 00:00:00')))
+ct.part.range.columns	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, c VARCHAR(20), d DATE) PARTITION BY RANGE COLUMNS (a, c, d) (PARTITION p0 VALUES LESS THAN (10, 'm', '2024-01-01'), PARTITION p1 VALUES LESS THAN (10, 'm', MAXVALUE), PARTITION p2 VALUES LESS THAN (MAXVALUE, MAXVALUE, MAXVALUE))
+ct.part.list	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1, 2, NULL), PARTITION p1 VALUES IN (1 + 2))
+ct.part.list.columns	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT, c VARCHAR(20)) PARTITION BY LIST FIELDS (a, c) (PARTITION p0 VALUES IN ((1, 'x'), (2, 'y')), PARTITION p1 VALUES IN ((3, NULL)))
+ct.part.list.default	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1), PARTITION p1 DEFAULT)
+ct.part.list.default.value	CreateTableStmt	success	7.5+		CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1), PARTITION p1 VALUES IN (2, DEFAULT))
+ct.part.list.default.twice	CreateTableStmt	error 1495	7.5+		CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1, DEFAULT), PARTITION p1 DEFAULT)
+ct.part.hash	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT NOT NULL PRIMARY KEY, b INT) PARTITION BY HASH (a) PARTITIONS 4
+ct.part.hash.default	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (a)
+ct.part.hash.definitions	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) PARTITION BY HASH (a DIV 2) (PARTITION x COMMENT 'note', PARTITION y)
+ct.part.hash.multibyte.div	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, c VARCHAR(10) CHARACTER SET utf8mb4) PARTITION BY HASH (c DIV 1)
+ct.part.key	CreateTableStmt	6.5 success warning 8200 | success			CREATE TABLE {rel}.{new.table:t_new} (a INT, c VARCHAR(10)) PARTITION BY KEY (a, c) PARTITIONS 3
+ct.part.key.pk	CreateTableStmt	-7.5 success warning 8200 | success			CREATE TABLE rel.t_new (a INT NOT NULL PRIMARY KEY, b INT) PARTITION BY KEY () PARTITIONS 2
+ct.part.key.unique	CreateTableStmt	-7.5 success warning 8200 | success			CREATE TABLE rel.t_new (a INT NOT NULL, b INT, UNIQUE KEY (a)) PARTITION BY KEY () PARTITIONS 2
+ct.part.key.nopk	CreateTableStmt	-7.5 success warning 8200 | error 1105			CREATE TABLE rel.t_new (a INT, KEY (a)) PARTITION BY KEY () PARTITIONS 2
+ct.part.key.algorithm	CreateTableStmt	6.5 success warning 8200 | success			CREATE TABLE rel.t_new (a INT) PARTITION BY KEY ALGORITHM = 2 (a) PARTITIONS 2
+ct.part.key.dupfield	CreateTableStmt	6.5 success | error 1652			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY KEY (a, a)
+ct.part.key.pk.textprefix	CreateTableStmt	-7.5 success | error 1659			CREATE TABLE rel.t_new (a INT, d TEXT NOT NULL, PRIMARY KEY (d(10))) PARTITION BY KEY () PARTITIONS 2
+ct.part.key.vector	CreateTableStmt	error 1659	8.5+		CREATE TABLE rel.t_new (a INT, v VECTOR(3)) PARTITION BY KEY (v) PARTITIONS 2
+ct.part.linear.hash	CreateTableStmt	success warning 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY LINEAR HASH (a) PARTITIONS 4
+ct.part.linear.key	CreateTableStmt	success warning 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY LINEAR KEY (a) PARTITIONS 4
+ct.part.sub	CreateTableStmt	success warning 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) SUBPARTITION BY HASH (a) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (10))
+ct.part.sub.definitions	CreateTableStmt	success warning 8200			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY KEY (b) (PARTITION p0 VALUES LESS THAN (10) (SUBPARTITION s0 COMMENT 'x', SUBPARTITION s1))
+ct.part.sub.count	CreateTableStmt	error 1485			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY HASH (b) (PARTITION p0 VALUES LESS THAN (10) (SUBPARTITION s0), PARTITION p1 VALUES LESS THAN (20) (SUBPARTITION s1, SUBPARTITION s2))
+ct.part.key.subpartition	CreateTableStmt	-7.1 success warning 8200 | error 1500			CREATE TABLE rel.t_new (a INT NOT NULL, b INT NOT NULL, PRIMARY KEY (a, b)) PARTITION BY KEY (a) SUBPARTITION BY KEY (b)
+ct.part.hash.subpartition	CreateTableStmt	6.5 error 1500 | 7.1 success warning 8200 | error 1500			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY HASH (a) SUBPARTITION BY HASH (b)
+ct.part.systemtime	CreateTableStmt	success warning 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY SYSTEM_TIME INTERVAL 1 DAY (PARTITION p0 HISTORY, PARTITION p1 CURRENT)
+ct.part.systemtime.limit	CreateTableStmt	success warning 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY SYSTEM_TIME LIMIT 10 (PARTITION p0 HISTORY, PARTITION p1 CURRENT)
+ct.part.systemtime.one	CreateTableStmt	error 4128			CREATE TABLE rel.t_new (a INT) PARTITION BY SYSTEM_TIME (PARTITION p0 HISTORY)
+ct.part.definition.options	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) ENGINE = MyISAM COMMENT = 'note' DATA DIRECTORY = '/tmp/x' INDEX DIRECTORY = '/tmp/x' MAX_ROWS = 10 MIN_ROWS = 1 TABLESPACE = ts_missing NODEGROUP = 1, PARTITION p1 VALUES LESS THAN (20) STORAGE ENGINE = InnoDB INSERT_METHOD = LAST)
+ct.part.comment.toolong	CreateTableStmt	error 1793			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+ct.part.fk	CreateTableStmt	6.5 success | error 1506			CREATE TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_parent (a)) PARTITION BY HASH (a)
+ct.part.notinkey	CreateTableStmt	error 1503			CREATE TABLE rel.t_new (a INT PRIMARY KEY, b INT) PARTITION BY HASH (b)
+ct.part.notinkey.unique	CreateTableStmt	-8.1 error 1503 | error 8264			CREATE TABLE rel.t_new (a INT, b INT, UNIQUE KEY u_a (a)) PARTITION BY HASH (b)
+ct.part.notinkey.nonclustered	CreateTableStmt	-8.1 error 1503 | error 8264			CREATE TABLE rel.t_new (a INT, b INT, PRIMARY KEY (a) NONCLUSTERED) PARTITION BY HASH (b)
+ct.part.updateindexes	CreateTableStmt	success	8.5+		CREATE TABLE {rel}.{new.table:t_new} (a INT, b INT, UNIQUE KEY u_a (a), KEY k_b (b)) PARTITION BY HASH (b) PARTITIONS 2 UPDATE INDEXES (u_a GLOBAL, k_b LOCAL)
+ct.part.updateindexes.missing	CreateTableStmt	error 1280	8.5+		CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY HASH (b) PARTITIONS 2 UPDATE INDEXES (zz GLOBAL)
+ct.part.updateindexes.clustered	CreateTableStmt	error 1503	8.5+		CREATE TABLE rel.t_new (a INT PRIMARY KEY, b INT) PARTITION BY HASH (a) PARTITIONS 2 UPDATE INDEXES (`PRIMARY` GLOBAL)
+ct.part.range.undefined	CreateTableStmt	error 1492			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a)
+ct.part.range.novalues	CreateTableStmt	error 1479			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0)
+ct.part.range.in	CreateTableStmt	error 1480			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES IN (1))
+ct.part.range.default	CreateTableStmt	error 1480			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 DEFAULT)
+ct.part.range.order	CreateTableStmt	error 1493			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (10))
+ct.part.range.maxvalue.notlast	CreateTableStmt	error 1481			CREATE TABLE rel.t_new (a INT NOT NULL) PARTITION BY RANGE (a) (PARTITION x1 VALUES LESS THAN MAXVALUE, PARTITION x2 VALUES LESS THAN (5))
+ct.part.range.null	CreateTableStmt	error 1659			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (NULL))
+ct.part.range.toomanyvalues	CreateTableStmt	error 1657			CREATE TABLE rel.t_new (a INT, b CHAR(20)) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (1, 'b'))
+ct.part.range.unsigned.negative	CreateTableStmt	error 1563			CREATE TABLE rel.t_new (a BIGINT UNSIGNED) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (-1))
+ct.part.range.value.decimal	CreateTableStmt	error 1697			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (4.0))
+ct.part.list.undefined	CreateTableStmt	error 1492			CREATE TABLE rel.t_new (a INT NOT NULL) PARTITION BY LIST (a) PARTITIONS 2
+ct.part.list.novalues	CreateTableStmt	error 1479			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0)
+ct.part.list.lessthan	CreateTableStmt	error 1480			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES LESS THAN (10))
+ct.part.list.row	CreateTableStmt	error 1658			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN ((1, 2)))
+ct.part.list.duplicate	CreateTableStmt	error 1495			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1, 2), PARTITION p1 VALUES IN (2))
+ct.part.list.null.twice	CreateTableStmt	error 1495			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (NULL, NULL))
+ct.part.list.value.function	CreateTableStmt	error 1564			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION p0 VALUES IN (ASCII('a')))
+ct.part.hash.values	CreateTableStmt	error 1480			CREATE TABLE rel.t_new (a INT NOT NULL) PARTITION BY HASH (a) PARTITIONS 2 (PARTITION x1 VALUES LESS THAN (4), PARTITION x2 VALUES LESS THAN (5))
+ct.part.hash.count	CreateTableStmt	error 1484			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (a) PARTITIONS 3 (PARTITION p0, PARTITION p1)
+ct.part.hash.zero	CreateTableStmt	error 1504			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (a) PARTITIONS 0
+ct.part.hash.toomany	CreateTableStmt	error 1499			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (a) PARTITIONS 8193
+ct.part.hash.type	CreateTableStmt	error 1659			CREATE TABLE rel.t_new (c VARCHAR(10)) PARTITION BY HASH (c)
+ct.part.expr.constant	CreateTableStmt	error 1486			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (4) (PARTITION p0 VALUES LESS THAN (10))
+ct.part.expr.missingcolumn	CreateTableStmt	error 1054			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (zz + 1)
+ct.part.expr.dayofweek	CreateTableStmt	error 1486			CREATE TABLE rel.t_new (a VARBINARY(10)) PARTITION BY RANGE (DAYOFWEEK(a)) (PARTITION a1 VALUES LESS THAN (60))
+ct.part.expr.timestamp	CreateTableStmt	error 1486			CREATE TABLE rel.t_new (t TIMESTAMP) PARTITION BY HASH (YEAR(t))
+ct.part.expr.decimal	CreateTableStmt	error 1491			CREATE TABLE rel.t_new (d DECIMAL(10, 2)) PARTITION BY HASH (ABS(d))
+ct.part.func.ascii	CreateTableStmt	error 1564			CREATE TABLE rel.t_new (a VARCHAR(1), PRIMARY KEY (a)) PARTITION BY LIST (ASCII(a)) (PARTITION p1 VALUES IN (65))
+ct.part.columns.missing	CreateTableStmt	error 1488			CREATE TABLE rel.t_new (a INT NOT NULL, b INT) PARTITION BY RANGE COLUMNS (a, d) (PARTITION x1 VALUES LESS THAN (1, 1))
+ct.part.columns.dupfield	CreateTableStmt	error 1652			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE COLUMNS (a, a) (PARTITION p0 VALUES LESS THAN (1, 1))
+ct.part.columns.blob	CreateTableStmt	error 1659			CREATE TABLE rel.t_new (a BLOB) PARTITION BY RANGE COLUMNS (a) (PARTITION p0 VALUES LESS THAN ('X'))
+ct.part.columns.order	CreateTableStmt	error 1493			CREATE TABLE rel.t_new (a INT, c VARCHAR(5)) PARTITION BY RANGE COLUMNS (a, c) (PARTITION p0 VALUES LESS THAN (1, 'b'), PARTITION p1 VALUES LESS THAN (1, 'a'))
+ct.part.columns.null	CreateTableStmt	-7.5 error 1064 | error 1566			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY RANGE COLUMNS (a, b) (PARTITION p0 VALUES LESS THAN (NULL, MAXVALUE))
+ct.part.columns.listlength	CreateTableStmt	error 1653			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY RANGE COLUMNS (a, b) (PARTITION p0 VALUES LESS THAN (1, 1, 1))
+ct.part.columns.valuetype	CreateTableStmt	error 1654			CREATE TABLE rel.t_new (a CHAR(6)) PARTITION BY RANGE COLUMNS (a) (PARTITION p0 VALUES LESS THAN (23456))
+ct.part.dupname	CreateTableStmt	error 1517			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION p1 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20))
+ct.part.name.trailingspace	CreateTableStmt	error 1567			CREATE TABLE rel.t_new (a INT) PARTITION BY LIST (a) (PARTITION `s1 s2 ` VALUES IN (0))
+ct.part.name.toolong	CreateTableStmt	error 1059			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) (PARTITION ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp VALUES LESS THAN (10))
+ct.part.name.toolong.hash	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PARTITION BY HASH (a) (PARTITION ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp, PARTITION p1)
+# Ranges written as an interval
+ct.part.interval	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (40)
+ct.part.interval.bounds	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30) NULL PARTITION MAXVALUE PARTITION
+ct.part.interval.columns	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL (1 MONTH) FIRST PARTITION LESS THAN ('2024-01-01') LAST PARTITION LESS THAN ('2024-04-01') MAXVALUE PARTITION
+ct.part.interval.definitions	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (10), PARTITION y VALUES LESS THAN (20))
+ct.part.interval.definitions.count	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30) (PARTITION x VALUES LESS THAN (10), PARTITION y VALUES LESS THAN (20))
+ct.part.interval.definitions.value	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (10), PARTITION y VALUES LESS THAN (25))
+ct.part.interval.definitions.options	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (10) COMMENT 'x', PARTITION y VALUES LESS THAN (20))
+ct.part.interval.nobounds	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10)
+ct.part.interval.twocolumns	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT, b INT) PARTITION BY RANGE COLUMNS (a, b) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (40)
+ct.part.interval.columntype	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (c VARCHAR(10)) PARTITION BY RANGE COLUMNS (c) INTERVAL (10) FIRST PARTITION LESS THAN ('a') LAST PARTITION LESS THAN ('z')
+ct.part.interval.unit	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (d DATETIME) PARTITION BY RANGE COLUMNS (d) INTERVAL (1 MICROSECOND) FIRST PARTITION LESS THAN ('2024-01-01') LAST PARTITION LESS THAN ('2024-01-02')
+ct.part.interval.valuetype	CreateTableStmt	error 1697			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN ('x') LAST PARTITION LESS THAN (40)
+ct.part.interval.columns.valuetype	CreateTableStmt	error 1654			CREATE TABLE rel.t_new (d DATE) PARTITION BY RANGE COLUMNS (d) INTERVAL (1 DAY) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (40)
+ct.part.interval.zero	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (0) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (40)
+ct.part.interval.uneven	CreateTableStmt	error 8200			CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (7) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (40)
+ct.part.interval.toomany	CreateTableStmt	error 1499	8.5+		CREATE TABLE rel.t_new (a INT) PARTITION BY RANGE (a) INTERVAL (1) FIRST PARTITION LESS THAN (1) LAST PARTITION LESS THAN (8193)
+# CREATE TABLE ... LIKE
+ct.like	CreateTableStmt	success			CREATE TABLE [IF NOT EXISTS] {rel}.{new.table:t_new} LIKE {rel.t_idx}
+ct.like.paren	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} (LIKE rel.t_idx)
+ct.like.fk	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE {rel.t_child}
+ct.like.partitioned	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE rel.t_part_sub
+ct.like.generated	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE {rel.t_gen}
+ct.like.check	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE rel.t_check
+ct.like.check.on	CreateTableStmt	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.n (a INT CHECK (a > 0), b INT, CONSTRAINT c CHECK (a < b))	CREATE TABLE rel.t_new LIKE rel.n
+ct.like.options	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE {rel.t_opts}
+ct.like.otherdb	CreateTableStmt	success			CREATE TABLE {other}.{new.table:t_new} LIKE rel.t_types
+ct.like.expression	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_fidx
+ct.like.nonclustered	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_nonclustered
+ct.like.sequence	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_seq
+ct.like.autorandom	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE rel.t_random
+ct.like.shard	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_shard
+ct.like.ttl	CreateTableStmt	success			CREATE TABLE {rel}.{new.table:t_new} LIKE rel.t_ttl
+ct.like.policy	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_policy
+ct.like.policy.partition	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_part_policy
+ct.like.cached	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE rel.t_cached
+ct.like.mv	CreateTableStmt	success	7.1+		CREATE TABLE rel.t_new LIKE rel.t_mv
+ct.like.global	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new LIKE rel.t_global
+ct.like.partial	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new LIKE rel.t_partial
+ct.like.vector	CreateTableStmt	success	8.5+		CREATE TABLE rel.t_new LIKE rel.t_vec
+ct.like.information_schema	CreateTableStmt	success			CREATE TABLE rel.t_new LIKE information_schema.engines
+ct.like.self	CreateTableStmt	error 1050			CREATE TABLE rel.t_plain LIKE rel.t_plain
+ct.like.view	CreateTableStmt	error 1347			CREATE TABLE rel.t_new LIKE rel.v_plain
+ct.like.unqualified	CreateTableStmt	error 1146			CREATE TABLE rel.t_new LIKE t_idx
+ct.like.fromtemporary	CreateTableStmt	error 8006		CREATE TEMPORARY TABLE rel.t_tmp (x INT, y VARCHAR(5))	CREATE TABLE rel.t_new LIKE rel.t_tmp
+ct.like.fromglobaltemporary	CreateTableStmt	error 8006			CREATE TABLE rel.t_new LIKE rel.t_gtemp
+# CREATE TABLE ... AS SELECT, which TiDB has not
+ct.select	CreateTableStmt	error 1105			CREATE TABLE rel.t_new AS SELECT a, b FROM rel.t_plain
+ct.select.replace	CreateTableStmt	error 1105			CREATE TABLE rel.t_new REPLACE AS SELECT a, b FROM rel.t_plain
+ct.select.union	CreateTableStmt	error 1105			CREATE TABLE rel.t_new AS SELECT a FROM rel.t_plain UNION SELECT a FROM rel.t_pk
+ct.select.with	CreateTableStmt	error 1105			CREATE TABLE rel.t_new AS WITH x AS (SELECT a FROM rel.t_plain) SELECT a FROM x
+ct.select.paren	CreateTableStmt	error 1105			CREATE TABLE rel.t_new AS (SELECT a FROM rel.t_plain)
+ct.select.columns	CreateTableStmt	error 1105			CREATE TABLE rel.t_new (id INT AUTO_INCREMENT PRIMARY KEY, b BIGINT) IGNORE SELECT a, b FROM rel.t_plain
+# Temporary tables
+tmp.local	CreateTableStmt	success			CREATE TEMPORARY TABLE [IF NOT EXISTS] {rel}.{new.table:t_new} (a INT)
+tmp.local.shadow	CreateTableStmt	success			CREATE TEMPORARY TABLE rel.t_plain (x INT)
+tmp.local.options	CreateTableStmt	success			CREATE TEMPORARY TABLE {rel}.{new.table:t_new} (id INT AUTO_INCREMENT PRIMARY KEY, c VARCHAR(10) DEFAULT 'x', g INT AS (id2 + 1), id2 INT, KEY k_c (c)) ENGINE = MEMORY AUTO_INCREMENT = 10 COMMENT = 'note' CHARSET = latin1
+tmp.local.exists	CreateTableStmt	error 1050		CREATE TEMPORARY TABLE rel.t_new (a INT)	CREATE TEMPORARY TABLE rel.t_new (b INT)
+tmp.local.ifnotexists	CreateTableStmt	success		CREATE TEMPORARY TABLE rel.t_new (a INT)	CREATE TEMPORARY TABLE IF NOT EXISTS rel.t_new (b INT)
+tmp.local.policy.database	CreateTableStmt	success		CREATE DATABASE n PLACEMENT POLICY = p_two	CREATE TEMPORARY TABLE n.t_new (a INT)
+tmp.local.fk	CreateTableStmt	error 1215			CREATE TEMPORARY TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_parent (a))
+tmp.local.partition	CreateTableStmt	error 1562			CREATE TEMPORARY TABLE rel.t_new (a INT) PARTITION BY HASH (a)
+tmp.local.autorandom	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new (a BIGINT PRIMARY KEY AUTO_RANDOM)
+tmp.local.shard	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new (a INT) SHARD_ROW_ID_BITS = 4
+tmp.local.presplit	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new (a INT) PRE_SPLIT_REGIONS = 2
+tmp.local.policy	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new (a INT) PLACEMENT POLICY = p_two
+tmp.local.ttl	CreateTableStmt	error 8151			CREATE TEMPORARY TABLE rel.t_new (a INT, t DATETIME) TTL = t + INTERVAL 1 DAY
+tmp.local.affinity	CreateTableStmt	error 8266	8.5+		CREATE TEMPORARY TABLE rel.t_new (a INT) AFFINITY = 'table'
+tmp.local.like	CreateTableStmt	success			CREATE TEMPORARY TABLE {rel}.{new.table:t_new} LIKE {rel.t_plain}
+tmp.local.like.keys	CreateTableStmt	success			CREATE TEMPORARY TABLE rel.t_new LIKE rel.t_idx
+tmp.local.like.ttl	CreateTableStmt	success			CREATE TEMPORARY TABLE rel.t_new LIKE rel.t_ttl
+tmp.local.like.autorandom	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new LIKE rel.t_random
+tmp.local.like.presplit	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new LIKE rel.t_shard
+tmp.local.like.shard	CreateTableStmt	error 8006		CREATE TABLE rel.n (a INT) SHARD_ROW_ID_BITS = 4	CREATE TEMPORARY TABLE rel.t_new LIKE rel.n
+tmp.local.like.partitioned	CreateTableStmt	error 1562			CREATE TEMPORARY TABLE rel.t_new LIKE rel.t_part
+tmp.local.like.policy	CreateTableStmt	error 8006			CREATE TEMPORARY TABLE rel.t_new LIKE rel.t_policy
+tmp.global	CreateTableStmt	success			CREATE GLOBAL TEMPORARY TABLE [IF NOT EXISTS] {rel}.{new.table:t_new} (a INT) ON COMMIT DELETE ROWS
+tmp.global.options	CreateTableStmt	success			CREATE GLOBAL TEMPORARY TABLE {rel}.{new.table:t_new} (id INT AUTO_INCREMENT PRIMARY KEY, c VARCHAR(10) DEFAULT 'x', KEY k_c (c)) ENGINE = MEMORY COMMENT = 'note' CHARSET = latin1 ON COMMIT DELETE ROWS
+tmp.global.preserve	CreateTableStmt	error 8200			CREATE GLOBAL TEMPORARY TABLE rel.t_new (a INT) ON COMMIT PRESERVE ROWS
+tmp.global.fk	CreateTableStmt	error 1215			CREATE GLOBAL TEMPORARY TABLE rel.t_new (a INT, FOREIGN KEY (a) REFERENCES rel.t_parent (a)) ON COMMIT DELETE ROWS
+tmp.global.partition	CreateTableStmt	error 1562			CREATE GLOBAL TEMPORARY TABLE rel.t_new (a INT) PARTITION BY HASH (a) PARTITIONS 3 ON COMMIT DELETE ROWS
+tmp.global.shard	CreateTableStmt	error 8006			CREATE GLOBAL TEMPORARY TABLE rel.t_new (a INT) SHARD_ROW_ID_BITS = 5 ON COMMIT DELETE ROWS
+tmp.global.like	CreateTableStmt	success			CREATE GLOBAL TEMPORARY TABLE {rel}.{new.table:t_new} LIKE {rel.t_plain} ON COMMIT DELETE ROWS
+tmp.global.like.ttl	CreateTableStmt	error 8151			CREATE GLOBAL TEMPORARY TABLE rel.t_new LIKE rel.t_ttl ON COMMIT DELETE ROWS

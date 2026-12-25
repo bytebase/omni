@@ -140,6 +140,28 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	return dbMeta
 }
 
+// A followedView is a view whose columns are being resolved, and the views
+// that led there.
+type followedView struct {
+	view *View
+	from *followedView
+}
+
+// followView returns the catalog to resolve v's columns with, which holds v as
+// being resolved, and false when it is already: a view may come to read
+// itself, as RENAME TABLE gives it the name of the table it reads, and
+// resolving its columns would then never end.
+func (c *Catalog) followView(v *View) (*Catalog, bool) {
+	for f := c.following; f != nil; f = f.from {
+		if f.view == v {
+			return nil, false
+		}
+	}
+	next := *c
+	next.following = &followedView{view: v, from: c.following}
+	return &next, true
+}
+
 func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMetadata {
 	leftQ := leftmostAnalyzedQuery(v.AnalyzedQuery)
 	var nonJunkTargets []*TargetEntryQ
@@ -412,8 +434,10 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 						}
 					}
 					if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
-						if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, widenOptionalJoin); ok {
-							return meta.nullable
+						if c, ok := c.followView(sv); ok {
+							if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, widenOptionalJoin); ok {
+								return meta.nullable
+							}
 						}
 					}
 				}
@@ -947,8 +971,10 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 		}
 		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
 			if sv.AnalyzedQuery != nil {
-				if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, ve.AttNum-1, widenOptionalJoin); ok {
-					return meta.colType, meta.nullable || opt, meta.charset, meta.collation, true
+				if c, ok := c.followView(sv); ok {
+					if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, ve.AttNum-1, widenOptionalJoin); ok {
+						return meta.colType, meta.nullable || opt, meta.charset, meta.collation, true
+					}
 				}
 			}
 			if ve.AttNum-1 < len(sv.ColumnMetadata) {
@@ -983,8 +1009,10 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 				}
 			}
 			if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
-				if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, true); ok && meta.colType != "" {
-					return meta.colType
+				if c, ok := c.followView(sv); ok {
+					if meta, ok := resolveQueryTargetMeta(c, origDB, sv.AnalyzedQuery, e.AttNum-1, true); ok && meta.colType != "" {
+						return meta.colType
+					}
 				}
 			}
 		}
@@ -1143,7 +1171,9 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 					}
 					if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 						if subTE := nthNonJunkTarget(sv.AnalyzedQuery, e.AttNum-1); subTE != nil {
-							return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+							if c, ok := c.followView(sv); ok {
+								return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+							}
 						}
 					}
 				}

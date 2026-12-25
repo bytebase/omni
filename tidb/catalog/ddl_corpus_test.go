@@ -40,6 +40,11 @@ var updateDifferences = flag.Bool("update-differences", false, "write testdata/e
 // recording runs under a guard of the machine's memory (README.md,
 // "Recording").
 //
+// OMNI_DDL_FAMILIES=<family,...>, in a recording, records those families' cases
+// alone and leaves the target's other answers as they are, so that a target
+// can be recorded in parts. Answers of another fixture or readout go with the
+// first part.
+//
 // OMNI_DDL_TRY=<regexp>, in a recording, is a trial: only the cases whose ids
 // match run, and nothing is written. OMNI_DDL_SWEEP=1 makes a trial a sweep:
 // the answers alone, once, on releases the corpus does not record too, by
@@ -97,12 +102,23 @@ func TestDDLCorpus(t *testing.T) {
 		}
 		only = re.MatchString
 	}
+	part := false
+	if v := os.Getenv("OMNI_DDL_FAMILIES"); v != "" {
+		if only != nil {
+			t.Fatal("OMNI_DDL_FAMILIES and OMNI_DDL_TRY: set one")
+		}
+		if only, err = ddlcorpus.InFamilies(c, strings.Split(v, ",")); err != nil {
+			t.Fatal(err)
+		}
+		part = true
+	}
 	sweep := os.Getenv("OMNI_DDL_SWEEP") != ""
 	if sweep && only == nil {
 		t.Fatalf("OMNI_DDL_SWEEP is a trial: set OMNI_DDL_TRY")
 	}
 	for _, tg := range targets {
-		rec, err := recordDDL(t, c, tg, enginecorpus.Options{Workers: workers, Only: only, Sweep: sweep, Log: t.Logf})
+		rec, err := recordDDL(t, c, tg, ddlcorpus.Options{Part: part,
+			Options: enginecorpus.Options{Workers: workers, Only: only, Sweep: sweep, Log: t.Logf}})
 		if err != nil {
 			t.Error(err)
 			continue
@@ -136,10 +152,16 @@ func TestDDLCorpus(t *testing.T) {
 			}
 			continue
 		}
-		if only != nil {
+		if only != nil && !part {
 			continue
 		}
-		if err := writeDDLTarget(old, rec); err != nil {
+		if old.On[name] != recordedOn(tg) {
+			// The answers of another fixture say nothing of this one.
+			if err := old.Merge(name, nil); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := writeDDLTarget(c, old, rec, only); err != nil {
 			t.Fatal(err)
 		}
 		old.On[name] = recordedOn(tg)
@@ -181,8 +203,8 @@ func checkDifferences(t *testing.T, answers *enginecorpus.Answers, write bool) {
 }
 
 // recordDDL records a target on servers of its pin.
-func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, o enginecorpus.Options) (*enginecorpus.Recording, error) {
-	opts := ddlcorpus.Options{Options: o, LogDir: t.TempDir()}
+func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, opts ddlcorpus.Options) (*enginecorpus.Recording, error) {
+	opts.LogDir = t.TempDir()
 	if dir := os.Getenv("OMNI_DDL_REPORT"); dir != "" {
 		var err error
 		if opts.LogDir, err = filepath.Abs(filepath.Join(dir, "logs")); err != nil {
@@ -192,7 +214,7 @@ func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, o e
 	var pin enginetest.Pin
 	role, err := ddlcorpus.PinRole(tg.Release)
 	switch {
-	case err != nil && o.Sweep:
+	case err != nil && opts.Sweep:
 		// A release the corpus does not record: its image by tag.
 		pin = enginetest.Pin{Role: "sweep", Image: "pingcap/tidb:v" + tg.Release.String(), Tag: "v" + tg.Release.String()}
 	case err != nil:
@@ -201,7 +223,7 @@ func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, o e
 		if pin, err = enginetest.LoadPin(testcontainer.Pins, role); err != nil {
 			return nil, err
 		}
-		if !o.Sweep {
+		if !opts.Sweep {
 			source, err := ddlcorpus.Source(tg.Release)
 			if err != nil {
 				return nil, err
@@ -215,21 +237,25 @@ func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, o e
 	return rec, err
 }
 
-// writeDDLTarget writes a target's answers into the corpus's, and the files
-// that are its own.
-func writeDDLTarget(answers *enginecorpus.Answers, rec *enginecorpus.Recording) error {
+// writeDDLTarget writes a target's answers into the corpus's, those of the
+// cases only accepts where it is a part, and the files that are its own.
+func writeDDLTarget(c *enginecorpus.Corpus, answers *enginecorpus.Answers, rec *enginecorpus.Recording, only func(string) bool) error {
 	name := rec.Target.String()
 	var cases []enginecorpus.Recorded
 	for _, g := range rec.Cases {
 		cases = append(cases, enginecorpus.Recorded{ID: g.ID, Family: g.Family, Setup: g.Setup, Answer: rec.Answers[g.ID]})
 	}
-	if err := answers.Merge(name, cases); err != nil {
+	if err := answers.MergeSome(name, cases, only); err != nil {
+		return err
+	}
+	forms, err := ddlcorpus.FormsText(c, rec)
+	if err != nil {
 		return err
 	}
 	for _, f := range []struct{ kind, header, text string }{
 		{"baseline", fmt.Sprintf("# TiDB %s (%s): every row the readout reads of the fixture, before any case.\n", rec.Target, rec.Pin), rec.Baseline},
 		{"objects", fmt.Sprintf("# TiDB %s: the fixture's tables and columns, which the cases are written from.\n", rec.Target), rec.Objects.Text()},
-		{"forms", fmt.Sprintf("# TiDB %s: each form of parser.y the release's parser reduced reading a case, and the first case that reached it.\n", rec.Target), enginecorpus.FormsText(rec)},
+		{"forms", fmt.Sprintf("# TiDB %s: each form of parser.y the release's parser reduced reading a case, and the first case that reached it.\n", rec.Target), forms},
 	} {
 		if err := enginecorpus.WriteTargetFile(ddlCorpus, f.kind, name, f.header, f.text); err != nil {
 			return err
@@ -239,7 +265,7 @@ func writeDDLTarget(answers *enginecorpus.Answers, rec *enginecorpus.Recording) 
 }
 
 // writeDDLReport writes what a recording saw that no answer keeps, and each
-// answer and the baseline, for a trial to read.
+// answer, the baseline and the fixture's objects, for a trial to read.
 func writeDDLReport(dir string, rec *enginecorpus.Recording) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -265,8 +291,10 @@ func writeDDLReport(dir string, rec *enginecorpus.Recording) error {
 		b.WriteString("| " + enginecorpus.IndentLines(strings.TrimSuffix(a.Text(), "\n"), "| ") + "\n")
 	}
 	name := rec.Target.String()
-	if err := os.WriteFile(filepath.Join(dir, name+"-baseline.txt"), []byte(rec.Baseline), 0o644); err != nil {
-		return err
+	for kind, text := range map[string]string{"baseline": rec.Baseline, "objects": rec.Objects.Text()} {
+		if err := os.WriteFile(filepath.Join(dir, name+"-"+kind+".txt"), []byte(text), 0o644); err != nil {
+			return err
+		}
 	}
 	return os.WriteFile(filepath.Join(dir, name+".txt"), []byte(b.String()), 0o644)
 }

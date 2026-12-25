@@ -1,10 +1,17 @@
 # Sites on two releases that check one precondition (README.md, "Differences"), where the function
-# that raises the error changed. Each row cites both releases' source.
+# that raises the error changed. Each row cites both releases' source. A method of ddl.ddl that 8.3
+# moved to ddl.executor under its name needs none (tidb/internal/ddlcorpus, sameCheck).
 # columns: older site, newer site, first release of the newer, note
-ddl.(*ddl).AlterTable	ddl.(*executor).AlterTable	8.5	the statements' side of DDL moved from ddl to executor (6.5.12 ddl/ddl_api.go:3309; 8.5.8 pkg/ddl/executor.go:1675)
-ddl.(*ddl).AddColumn	ddl.(*executor).AddColumn	8.5	the same (6.5.12 ddl/ddl_api.go:3806; 8.5.8 pkg/ddl/executor.go:2137)
-ddl.(*ddl).AlterColumn	ddl.(*executor).AlterColumn	8.5	the same (6.5.12 ddl/ddl_api.go:5217; 8.5.8 pkg/ddl/executor.go:3457)
-ddl.(*ddl).RenameColumn	ddl.(*executor).RenameColumn	8.5	the same (6.5.12 ddl/ddl_api.go:5119; 8.5.8 pkg/ddl/executor.go:3356)
-ddl.(*ddl).MultiSchemaChange	ddl.(*executor).multiSchemaChange	8.5	the same (6.5.12 ddl/multi_schema_change.go:29; 8.5.8 pkg/ddl/executor.go:1953)
-ddl.(*ddl).RenameColumn	ddl.checkModifyColumnWithGeneratedColumnsConstraint	8.5	RENAME COLUMN and CHANGE COLUMN share the check that no generated column or expression index reads the column (6.5.12 ddl/ddl_api.go:5147; 8.5.8 pkg/ddl/modify_column.go:1399)
+ddl.(*ddl).MultiSchemaChange	ddl.(*executor).multiSchemaChange	8.3	the statements' side of an ALTER TABLE of several changes moved with the rest, under another name (6.5.12 ddl/multi_schema_change.go:29; 8.5.8 pkg/ddl/executor.go:1953)
+ddl.(*ddl).RenameColumn	ddl.checkModifyColumnWithGeneratedColumnsConstraint	7.2	RENAME COLUMN and CHANGE COLUMN share the check that no generated column or expression index reads the column (7.1.6 ddl/ddl_api.go:5463; 7.5.8 pkg/ddl/ddl_api.go:5462)
 ddl.GetModifiableColumnJob	ddl.checkModifyTypes	8.5	the check of a new collation on an indexed column writes its own message (6.5.12 ddl/ddl_api.go:4758; 8.5.8 pkg/ddl/modify_column.go:1980)
+ddl.onDropForeignKey	ddl.dropForeignKey	6.6	the job that drops a foreign key calls a function of its own (6.5.12 ddl/foreign_key.go:90; 7.1.6 ddl/foreign_key.go:109)
+ddl.checkExchangePartitionRecordValidation	ddl.checkExchangePartitionRecordValidation.func1	7.4	the query that looks for a row of another partition runs in a closure (7.1.6 ddl/partition.go:3074; 7.5.8 pkg/ddl/partition.go:3481)
+ddl.processColumnOptions	ddl.ProcessColumnOptions	7.5	exported (7.1.6 ddl/ddl_api.go:4875; 7.5.8 pkg/ddl/ddl_api.go:5349)
+ddl.ProcessColumnOptions	ddl.ProcessModifyColumnOptions	8.0	renamed (7.5.8 pkg/ddl/ddl_api.go:5349; 8.1.2 pkg/ddl/ddl_api.go:5625)
+ddl.ProcessModifyColumnOptions	ddl.processModifyColumnOptions	8.5	no longer exported (8.1.2 pkg/ddl/ddl_api.go:5625; 8.5.8 pkg/ddl/modify_column.go:1992)
+ddl.adjustTableInfoAfterModifyColumnWithData	ddl.validatePosition	8.5	the column AFTER names is looked for before the job writes rows (8.1.2 pkg/ddl/column.go:887; 8.5.8 pkg/ddl/column.go:914)
+ddl.(*ddl).createIndex	ddl.checkIndexNameAndColumns	8.4	the check that no index has the name is a function of its own (8.1.2 pkg/ddl/ddl_api.go:7637; 8.5.8 pkg/ddl/executor.go:4749)
+ddl.checkAddListPartitions	ddl.(*executor).AddTablePartitions	8.5	the check that no DEFAULT partition is there moved into its caller (8.1.2 pkg/ddl/partition.go:349; 8.5.8 pkg/ddl/executor.go:2235)
+parser/ast.(*PartitionDefinitionClauseLessThan).Validate	ddl.checkListPartitions	7.3	the check of a LIST partition's VALUES moved from the parser to DDL (7.1.6 parser/ast/ddl.go:3748; 7.5.8 pkg/ddl/partition.go:484)
+parser/ast.(*PartitionDefinitionClauseNone).Validate	ddl.checkListPartitions	7.3	the same

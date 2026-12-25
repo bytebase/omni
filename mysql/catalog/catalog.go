@@ -89,6 +89,10 @@ type Catalog struct {
 	// userSRS holds the spatial reference systems CREATE SPATIAL REFERENCE
 	// SYSTEM added, by SRID, and whether each is geographic.
 	userSRS map[int]bool
+
+	// following is the views whose columns are being resolved, set on the
+	// copies of the catalog that followView makes and nil on the catalog itself.
+	following *followedView
 }
 
 type SessionState struct {
