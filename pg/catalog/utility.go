@@ -95,6 +95,9 @@ func (c *Catalog) processCascading(stmt nodes.Node) error {
 		}
 		taken = append(taken, exts)
 	}
+	if err := trial.refuseDroppedPinnedNsObjects(c); err != nil {
+		return err
+	}
 	if err := c.processUtility(stmt); err != nil {
 		return err
 	}
@@ -300,10 +303,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.AlterDefaultPrivilegesStmt:
 		return c.execAlterDefaultPrivileges(s)
 	case *nodes.AlterTSDictionaryStmt:
-		// The catalog keeps no text search dictionary; it checks the
-		// schema the name gives, which the lookup resolves first.
-		// pg: src/backend/commands/tsearchcmds.c — AlterTSDictionary
-		return c.checkUnkeptObjectSchema(s.Dictname)
+		return c.alterTSDictionary(s)
 	case *nodes.AlterTSConfigurationStmt:
 		return c.alterTSConfiguration(s)
 	case *nodes.CreateExtensionStmt:
@@ -483,6 +483,11 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// CHECKPOINT: no-op for pgddl
 		return nil
 	case *nodes.DiscardStmt:
+		if s.Target == nodes.DISCARD_TEMP || s.Target == nodes.DISCARD_ALL {
+			if err := c.checkDiscardTemp(); err != nil {
+				return err
+			}
+		}
 		switch s.Target {
 		case nodes.DISCARD_TEMP:
 			c.discardTempObjects()
@@ -681,6 +686,7 @@ func (c *Catalog) discardTempObjects() {
 		if sc == nil || !isTempSchemaName(sc.Name) {
 			continue
 		}
+		c.dropNsObjectsIn(sc)
 		c.removeFunctionsInSchema(sc)
 		c.removeTypesInSchema(sc)
 		for name, idx := range sc.Indexes {

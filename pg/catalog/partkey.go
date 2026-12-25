@@ -151,10 +151,30 @@ const (
 //
 // pg: src/backend/parser/parse_collate.c — assign_collations_walker
 func (c *Catalog) derivedCollation(e AnalyzedExpr) (uint32, int) {
+	return c.derivedCollationIn(nil, e, nil)
+}
+
+// derivedCollationIn is derivedCollation for an expression of the query
+// levels hold, when levels is not nil: a column of a subquery, WITH query or
+// join whose expression has no collation (lacksCollationAt) carries none,
+// whatever collation the analyzer gave it. lacks keeps those answers.
+//
+// pg: src/backend/parser/parse_collate.c — assign_collations_walker (Var with InvalidOid)
+func (c *Catalog) derivedCollationIn(levels *queryLevels, e AnalyzedExpr, lacks *collationScan) (uint32, int) {
 	var inputs []AnalyzedExpr
 	switch v := e.(type) {
 	case *CollateExprQ:
 		return v.CollOID, collateExplicit
+	case *RelabelExpr:
+		// A coercion to a domain declared with a collation other than the
+		// default gives that collation.
+		// pg: src/backend/parser/parse_collate.c — assign_collations_walker (CoerceToDomain)
+		if bt := c.typeByOID[v.ResultType]; bt != nil && bt.Type == 'd' {
+			if coll := c.typeCollation(v.ResultType); coll != 0 && coll != DEFAULT_COLLATION_OID {
+				return coll, collateImplicit
+			}
+		}
+		inputs = AnalyzedExprChildren(e)
 	case *FieldSelectExprQ:
 		if v.Collation != 0 {
 			return v.Collation, collateImplicit
@@ -165,6 +185,9 @@ func (c *Catalog) derivedCollation(e AnalyzedExpr) (uint32, int) {
 	case *VarExpr, *ConstExpr, *ParamExpr, *CoerceToDomainValueExpr, *SetToDefaultExpr,
 		*CurrentOfExprQ, *SetOpColumnExpr, *SubLinkExpr:
 		if coll := e.exprCollation(); coll != 0 {
+			if v, ok := e.(*VarExpr); ok && levels != nil && c.lacksCollationIn(levels, v, lacks) {
+				return 0, collateNone
+			}
 			return coll, collateImplicit
 		}
 		return 0, collateNone
@@ -193,7 +216,7 @@ func (c *Catalog) derivedCollation(e AnalyzedExpr) (uint32, int) {
 		if in == nil {
 			continue
 		}
-		inColl, inStrength := c.derivedCollation(in)
+		inColl, inStrength := c.derivedCollationIn(levels, in, lacks)
 		switch {
 		case inStrength > strength:
 			coll, strength = inColl, inStrength

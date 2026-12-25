@@ -66,7 +66,7 @@ func (c *Catalog) schemaHasObjects(s *Schema) bool {
 			return true
 		}
 	}
-	return false
+	return len(c.nsObjectsIn(s)) > 0
 }
 
 // removeFunctionsInSchema removes all user functions in the given schema,

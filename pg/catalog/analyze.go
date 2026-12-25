@@ -5908,12 +5908,17 @@ func (c *Catalog) coerceToTargetTypeWithFormat(expr AnalyzedExpr, srcType, targe
 					return nil, err
 				}
 			}
+			var searchOID uint32
+			if (targetType == REGCONFIGOID || targetType == REGDICTIONARYOID) && !lit.IsNull {
+				searchOID = c.searchObjectIn(targetType, value)
+			}
 			return &ConstExpr{
-				TypeOID: targetType,
-				TypeMod: -1,
-				IsNull:  lit.IsNull,
-				Value:   value,
-				RelOID:  relOID,
+				TypeOID:         targetType,
+				TypeMod:         -1,
+				IsNull:          lit.IsNull,
+				Value:           value,
+				RelOID:          relOID,
+				SearchObjectOID: searchOID,
 			}, nil
 		}
 		if p, ok := expr.(*ParamExpr); ok {
