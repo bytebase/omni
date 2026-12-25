@@ -274,7 +274,10 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 		}
 	}
 
-	// NOT NULL change.
+	// NOT NULL change. A DROP comes first, so a CHECK may take its name; a
+	// SET or ADD comes once the CHECKs that go are gone, as one may hold the
+	// name it takes.
+	var addNotNull []MigrationOp
 	if d0.NotNull != d1.NotNull {
 		if d1.NotNull {
 			// From 17, ADD CONSTRAINT gives the NOT NULL its name.
@@ -282,7 +285,7 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 			if nn := to.customDomainNotNullName(d1); nn != "" {
 				sql = fmt.Sprintf("ALTER DOMAIN %s ADD CONSTRAINT %s NOT NULL", qn, quoteIdentAlways(nn))
 			}
-			ops = append(ops, MigrationOp{
+			addNotNull = append(addNotNull, MigrationOp{
 				Type:          OpAlterType,
 				SchemaName:    entry.SchemaName,
 				ObjectName:    entry.Name,
@@ -327,6 +330,8 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 			Transactional: true,
 		})
 	}
+
+	ops = append(ops, addNotNull...)
 
 	// Added constraints (sorted for determinism).
 	var addedNames []string

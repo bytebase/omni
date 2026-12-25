@@ -170,6 +170,12 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 			{`CREATE DOMAIN d AS int`, `CREATE DOMAIN d AS int; ALTER DOMAIN d ADD CONSTRAINT nn NOT NULL`,
 				`ALTER DOMAIN "public"."d" ADD CONSTRAINT "nn" NOT NULL`},
 			{`CREATE DOMAIN d AS int`, `CREATE DOMAIN d AS int NOT NULL`, `ALTER DOMAIN "public"."d" SET NOT NULL`},
+			// The CHECK that holds the name goes first.
+			{`CREATE DOMAIN d AS int CONSTRAINT nn CHECK (VALUE > 0)`, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`,
+				"ALTER DOMAIN \"public\".\"d\" DROP CONSTRAINT \"nn\";\nALTER DOMAIN \"public\".\"d\" ADD CONSTRAINT \"nn\" NOT NULL"},
+			// A comment under another name renames the constraint first.
+			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL; COMMENT ON CONSTRAINT nn2 ON DOMAIN d IS 'z'`,
+				"ALTER DOMAIN \"public\".\"d\" RENAME CONSTRAINT \"nn\" TO \"nn2\";\nCOMMENT ON CONSTRAINT \"nn2\" ON DOMAIN \"public\".\"d\" IS 'z'"},
 			{"", `CREATE DOMAIN d AS int NOT NULL`, `CREATE DOMAIN "public"."d" AS integer NOT NULL`},
 			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'y'`,
 				`COMMENT ON CONSTRAINT "nn" ON DOMAIN "public"."d" IS 'y'`},
