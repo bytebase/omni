@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/enginetest/grammar"
 )
 
@@ -25,7 +24,7 @@ type Scope struct {
 func LoadScope(dir string) (*Scope, error) {
 	s := &Scope{Stops: map[string]string{}, Exempt: map[string]string{}}
 	path := filepath.Join(dir, "grammar.tsv")
-	err := ddlcorpus.ReadTSV(path, 3, func(line int, cells []string) error {
+	err := ReadTSV(path, 3, func(line int, cells []string) error {
 		kind, name, why := cells[0], cells[1], cells[2]
 		if kind != "root" && why == "" {
 			return fmt.Errorf("%s:%d: a %s says why", path, line, kind)
@@ -117,11 +116,11 @@ func ParseForms(text string) map[string]bool {
 	return out
 }
 
-// CheckForms holds a release's recorded forms to its grammar: each form in
-// scope is reached or exempt, and each form reached is one of the grammar's.
-func CheckForms(release ddlcorpus.Version, s *Scope, g *grammar.Grammar, reached map[string]bool) []string {
+// CheckForms holds the forms a release's cases reached to the ones in
+// scope: each form in scope is reached, and each form reached is one the
+// grammar has (has). name is the release, as problems write it.
+func CheckForms(name string, scope []string, reached map[string]bool, has func(form string) bool) []string {
 	var problems []string
-	scope, _ := s.Forms(g)
 	var missing []string
 	for _, f := range scope {
 		if !reached[f] {
@@ -129,23 +128,30 @@ func CheckForms(release ddlcorpus.Version, s *Scope, g *grammar.Grammar, reached
 		}
 	}
 	if len(missing) > 0 {
-		problems = append(problems, fmt.Sprintf("MySQL %s: no case reaches %d forms in grammar.tsv's scope: write a case for each, or exempt it:\n\t%s",
-			release, len(missing), strings.Join(missing, "\n\t")))
+		problems = append(problems, fmt.Sprintf("%s: no case reaches %d forms in grammar.tsv's scope: write a case for each, or exempt it:\n\t%s",
+			name, len(missing), strings.Join(missing, "\n\t")))
 	}
 	var unknown []string
 	for f := range reached {
-		rule, _, _ := strings.Cut(f, ": ")
-		alts, _ := g.Forms(rule)
-		if !slices.ContainsFunc(alts, func(a grammar.Form) bool { return a.String() == f }) {
+		if !has(f) {
 			unknown = append(unknown, f)
 		}
 	}
 	sort.Strings(unknown)
 	if len(unknown) > 0 {
-		problems = append(problems, fmt.Sprintf("MySQL %s: the debug build reduced %d forms its grammar has not, so the two are read otherwise:\n\t%s",
-			release, len(unknown), strings.Join(unknown, "\n\t")))
+		problems = append(problems, fmt.Sprintf("%s: the cases reached %d forms the grammar has not, so the two are read otherwise:\n\t%s",
+			name, len(unknown), strings.Join(unknown, "\n\t")))
 	}
 	return problems
+}
+
+// GrammarHas reports whether g has a form, as Scope.Forms writes one.
+func GrammarHas(g *grammar.Grammar) func(form string) bool {
+	return func(form string) bool {
+		rule, _, _ := strings.Cut(form, ": ")
+		alts, _ := g.Forms(rule)
+		return slices.ContainsFunc(alts, func(a grammar.Form) bool { return a.String() == form })
+	}
 }
 
 // UnusedScope lists the rows of the scope no release's grammar has, given
