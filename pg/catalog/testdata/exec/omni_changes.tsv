@@ -1,4 +1,5 @@
 id	releases	side	change
+aext.update.default	12-18	omni	~ pg_extension  extension hstore  extversion = 
 aext.update.default	13-18	pg	+ pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 aext.update.default	13-18	pg	+ pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 aext.update.default	12-18	pg	+ pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -10,6 +11,10 @@ aext.update.default	14-18	pg	+ pg_depend  type ext.hstore → function ext.hstor
 aext.update.default	13-18	pg	+ pg_proc  function ext.ghstore_options(pg_catalog.internal)
 aext.update.default	12-18	pg	+ pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 aext.update.default	14-18	pg	+ pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
+aext.update.default	12	pg	~ pg_extension  extension hstore  extversion = 1.6
+aext.update.default	13	pg	~ pg_extension  extension hstore  extversion = 1.7
+aext.update.default	14-18	pg	~ pg_extension  extension hstore  extversion = 1.8
+aext.update.default	14-18	pg	~ pg_type  type ext.hstore  typsubscript = function ext.hstore_subscript_handler(pg_catalog.internal)
 aextc.add_function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension seg (e)
 aextc.add_routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension seg (e)
 aextc.add_table/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_depend  table pg_catalog.pg_class → extension seg (e)
@@ -18,6 +23,11 @@ aextc.add_table/nameres:rel.t_plain=catalog_pg_class	17-18	pg	+ pg_depend  type 
 aextc.add_table/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_depend  table pg_catalog.pg_class → extension seg (e)
 aextc.add_table/system:rel.t_plain=pg_catalog.pg_class	17-18	pg	+ pg_depend  type pg_catalog.pg_class → extension seg (e)
 aextc.add_table/system:rel.t_plain=pg_catalog.pg_class	17-18	pg	+ pg_depend  type pg_catalog.pg_class[] → extension seg (e)
+afunc.cost/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  procost = 7
+afunc.leakproof/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proleakproof = true
+afunc.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  provolatile = v
+afunc.set/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proconfig = {"search_path=fn, public"}
+afunc.support/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  prosupport = function pg_catalog.textlike_support(pg_catalog.internal)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.seq_plain → table rel.t_plain (a)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.seq_plain → table column rel.t_plain.ctid (a)
 at.add_column.deferrable_unique	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint t_plain_c_key on rel.t_plain (i)
@@ -88,7 +98,9 @@ at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constra
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_plain_a_fkey on rel.t_plain → table column rel.t_partition.k (n)
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_plain_a_fkey on rel.t_plain → table column rel.t_plain.a (a)
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_plain_a_fkey on rel.t_plain → table constraint fk_new on rel.t_plain (i)
+at.add_constraint.primary_key_options	12-18	omni	+ pg_trigger  internal trigger of table constraint pk_new on rel.t_plain 21  tgname = Unique_ConstraintTrigger_#
 at.add_constraint.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_plain → table constraint pk_new on rel.t_plain (i)
+at.add_constraint.primary_key_options	12-18	pg	+ pg_trigger  internal trigger of table constraint pk_new on rel.t_plain 21  tgname = PK_ConstraintTrigger_#
 at.add_constraint.unique_deferrable	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint uq_new on rel.t_plain (i)
 at.add_constraint.unique_using_index_deferrable	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint uq_idx on rel.t_plain (i)
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_constraint  table constraint ck_new on rel.t_partition  conparentid = table constraint ck_new on rel.t_partitioned
@@ -169,6 +181,10 @@ at.add_identity/dependent:rel.t_plain:view	12-13	pg	+ pg_depend  type rel.t_plai
 at.add_identity/dependent:rel.t_plain:view	12-13	pg	+ pg_type  type rel.t_plain_a_seq
 at.add_identity/nameres:rel.t_plain=found	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.add_identity/nameres:rel.t_plain=found	12-13	pg	+ pg_type  type rel.t_plain_a_seq
+at.alter_constraint.referenced_partitioned	18	pg	~ pg_constraint  table constraint fk_parted_1 on rel.t_plain  condeferrable = true
+at.alter_constraint.referenced_partitioned	12-17	pg	~ pg_constraint  table constraint t_plain_a_fkey on rel.t_plain  condeferrable = true
+at.attach_index_partition.constraint	12-18	pg	~ pg_index  index rel.u_ak  indisvalid = true
+at.attach_partition.identity_parent	17-18	pg	~ pg_attribute  table rel.t_attach column a  attidentity = a
 at.attach_partition.referenced	12-17	pg	+ pg_constraint  table constraint t_referencing_a_k_fkey2 on rel.t_referencing
 at.attach_partition.referenced	18	pg	+ pg_constraint  table constraint t_referencing_a_k_fkey_2 on rel.t_referencing
 at.attach_partition.referenced	12-17	pg	+ pg_depend  table constraint t_referencing_a_k_fkey2 on rel.t_referencing → index rel.t_attach_a_k_key (n)
@@ -187,68 +203,101 @@ at.attach_partition.trigger	12-18	pg	+ pg_depend  trigger trg_a on rel.t_attach 
 at.attach_partition.trigger	12-18	pg	+ pg_depend  trigger trg_a on rel.t_attach → trigger trg_a on rel.t_partitioned (P)
 at.column_default.drop/dependent:rel.t_default:child	12-18	pg	- pg_attrdef  default value for rel.dep_child.b
 at.column_default.drop/dependent:rel.t_default:child	12-18	pg	- pg_depend  default value for rel.dep_child.b → table column rel.dep_child.b (a)
+at.column_default.drop/dependent:rel.t_default:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  atthasdef = false
 at.column_default.inherited	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:check	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:check	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:check	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:foreign_key	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:foreign_key	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:foreign_key	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:generated	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:generated	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:generated	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:index	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:index	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:index	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:owned_sequence	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:owned_sequence	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:owned_sequence	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:policy	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:policy	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:policy	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:statistics	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:statistics	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:statistics	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:trigger_when	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:trigger_when	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:trigger_when	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent.b:view	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent.b:view	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent.b:view	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_attrdef  default value for rel.dep_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_depend  default value for rel.dep_child.b → table column rel.dep_child.b (a)
 at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  atthasdef = true
+at.column_default.inherited/dependent:rel.t_inh_parent:child	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent:foreign_key	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent:foreign_key	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent:foreign_key	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent:publication	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent:publication	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent:publication	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent:trigger	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent:trigger	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent:trigger	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/dependent:rel.t_inh_parent:view	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/dependent:rel.t_inh_parent:view	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/dependent:rel.t_inh_parent:view	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.b
 at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	pg	+ pg_depend  default value for rel.t_inh_child.b → table column rel.t_inh_child.b (a)
+at.column_default.inherited/nameres:rel.t_inh_parent=found	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  atthasdef = true
 at.column_default.partitioned	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:check	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:check	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:check	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:foreign_key	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:foreign_key	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:foreign_key	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:generated	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:generated	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:generated	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:index	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:index	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:index	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:owned_sequence	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:owned_sequence	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:owned_sequence	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:policy	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:policy	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:policy	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:statistics	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:statistics	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:statistics	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned.b:view	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned.b:view	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned.b:view	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/dependent:rel.t_partitioned:view	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/dependent:rel.t_partitioned:view	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/dependent:rel.t_partitioned:view	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	pg	+ pg_attrdef  default value for rel.t_partition.b
 at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	pg	+ pg_depend  default value for rel.t_partition.b → table column rel.t_partition.b (a)
+at.column_default.partitioned/nameres:rel.t_partitioned=found	12-18	pg	~ pg_attribute  table rel.t_partition column b  atthasdef = true
 at.column_default/dependent:rel.t_plain:child	12-18	pg	+ pg_attrdef  default value for rel.dep_child.a
 at.column_default/dependent:rel.t_plain:child	12-18	pg	+ pg_depend  default value for rel.dep_child.a → table column rel.dep_child.a (a)
+at.column_default/dependent:rel.t_plain:child	12-18	pg	~ pg_attribute  table rel.dep_child column a  atthasdef = true
 at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_attrdef  default value for rel.t_inh_child.a
 at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_depend  default value for rel.t_inh_child.a → table column rel.t_inh_child.a (a)
+at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	~ pg_attribute  table rel.t_inh_child column a  atthasdef = true
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_attrdef  default value for rel.t_partition.a
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  default value for rel.t_partition.a → table column rel.t_partition.a (a)
+at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column a  atthasdef = true
+at.detach_partition.identity	17-18	pg	~ pg_attribute  table rel.t_pident_1 column a  attidentity = 
 at.detach_partition.referenced	12-17	pg	- pg_constraint  table constraint t_referencing_a_k_fkey1 on rel.t_referencing
 at.detach_partition.referenced	18	pg	- pg_constraint  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing
 at.detach_partition.referenced	12-17	pg	- pg_depend  table constraint t_referencing_a_k_fkey1 on rel.t_referencing → index rel.t_partition_a_k_key (n)
@@ -265,6 +314,9 @@ at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → table rel.t_partition (S)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → trigger trg_a on rel.t_partitioned (P)
+at.disable_trigger.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
+at.disable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = D
+at.disable_trigger_all.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
@@ -275,10 +327,25 @@ at.drop_column/dependent:rel.t_plain.b:owned_sequence+cascade	12-13	pg	- pg_depe
 at.drop_column/dependent:rel.t_plain.b:owned_sequence+cascade	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	- pg_attribute  table rel.t_partition column k
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	- pg_attribute  table rel.t_partitioned column k
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attbyval = true
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attcollation = -
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attlen = 4
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attname = k
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attstorage = p
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  atttypid = type integer
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attbyval = true
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attcollation = -
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attlen = 4
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attname = k
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attstorage = p
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  atttypid = type integer
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	pg	- pg_attribute  table rel.t_partition column b
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	pg	- pg_attribute  table rel.t_partitioned column b
 at.drop_constraint.only_partitioned	18	omni	- pg_constraint  table constraint ck_a on rel.t_check_partition
 at.drop_constraint.only_partitioned	18	omni	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (a)
+at.drop_constraint.only_partitioned	18	omni	~ pg_class  table rel.t_check_partition  relchecks = 0
+at.drop_constraint.only_partitioned	18	pg	~ pg_constraint  table constraint ck_a on rel.t_check_partition  coninhcount = 0
+at.drop_constraint.only_partitioned	18	pg	~ pg_constraint  table constraint ck_a on rel.t_check_partition  conislocal = true
 at.drop_constraint.parent	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_child → table column rel.t_check_child.a (n)
 at.drop_constraint.partitioned	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (n)
 at.drop_constraint/dependent:rel.t_check:child	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
@@ -288,16 +355,22 @@ at.drop_expression.parent	15-18	pg	- pg_depend  default value for rel.t_inh_chil
 at.drop_expression.parent	13-14	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.g (a)
 at.drop_expression.parent	15-18	pg	- pg_depend  default value for rel.t_inh_child.g → table column rel.t_inh_child.g (i)
 at.drop_expression.parent	13-14	pg	- pg_depend  table column rel.t_inh_child.g → table column rel.t_inh_child.a (a)
+at.drop_expression.parent	13-18	pg	~ pg_attribute  table rel.t_inh_child column g  attgenerated = 
+at.drop_expression.parent	13-18	pg	~ pg_attribute  table rel.t_inh_child column g  atthasdef = false
 at.drop_expression.partitioned	13-18	pg	- pg_attrdef  default value for rel.t_partition.g
 at.drop_expression.partitioned	15-18	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.a (n)
 at.drop_expression.partitioned	13-14	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.g (a)
 at.drop_expression.partitioned	15-18	pg	- pg_depend  default value for rel.t_partition.g → table column rel.t_partition.g (i)
 at.drop_expression.partitioned	13-14	pg	- pg_depend  table column rel.t_partition.g → table column rel.t_partition.a (a)
+at.drop_expression.partitioned	13-18	pg	~ pg_attribute  table rel.t_partition column g  attgenerated = 
+at.drop_expression.partitioned	13-18	pg	~ pg_attribute  table rel.t_partition column g  atthasdef = false
 at.drop_expression/dependent:rel.t_plain:child	13-18	pg	- pg_attrdef  default value for rel.dep_child.g
 at.drop_expression/dependent:rel.t_plain:child	15-18	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.a (n)
 at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.g (a)
 at.drop_expression/dependent:rel.t_plain:child	15-18	pg	- pg_depend  default value for rel.dep_child.g → table column rel.dep_child.g (i)
 at.drop_expression/dependent:rel.t_plain:child	13-14	pg	- pg_depend  table column rel.dep_child.g → table column rel.dep_child.a (a)
+at.drop_expression/dependent:rel.t_plain:child	13-18	pg	~ pg_attribute  table rel.dep_child column g  attgenerated = 
+at.drop_expression/dependent:rel.t_plain:child	13-18	pg	~ pg_attribute  table rel.dep_child column g  atthasdef = false
 at.drop_identity	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.drop_identity.foreign	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
@@ -356,6 +429,15 @@ at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_depend  type rel.t_pla
 at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
+at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = O
+at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
+at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
+at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
+at.set_storage.inherited	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  attstorage = e
+at.set_storage/dependent:rel.t_plain:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  attstorage = e
+at.set_storage/kind:rel.t_plain=rel.t_partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column b  attstorage = e
+atype.set/system:ty.b_plain=pg_catalog.int4	13-18	pg	~ pg_type  type information_schema.cardinal_number  typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+atype.set/system:ty.b_plain=pg_catalog.int4	13-18	pg	~ pg_type  type integer  typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
 btype.create.element/type:domain	12-18	pg	+ pg_depend  type ty.b_tb_shell → type ty.d_int (n)
 btype.shell	12	omni	+ pg_type  type ty.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
 btype.shell	12	pg	+ pg_type  type ty.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
@@ -758,7 +840,9 @@ ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like o
 ct.create.like_including_all	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
+ct.create.primary_key_options	12-18	omni	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = Unique_ConstraintTrigger_#
 ct.create.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_ct_new → table constraint pk_ct on rel.t_ct_new (i)
+ct.create.primary_key_options	12-18	pg	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = PK_ConstraintTrigger_#
 ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_b_seq → sequence rel.t_ct_new_b_seq (i)
 ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_c_seq → sequence rel.t_ct_new_c_seq (i)
@@ -1674,6 +1758,25 @@ range.create/type:multirange	14-18	pg	+ pg_proc  function ty.r_tb_new(pg_catalog
 range.create/type:multirange	14-18	pg	+ pg_proc  function ty.r_tb_new_multirange()
 range.create/type:multirange	14-18	pg	+ pg_proc  function ty.r_tb_new_multirange(ty.r_tb_new)
 range.create/type:multirange	14-18	pg	+ pg_proc  function ty.r_tb_new_multirange(ty.r_tb_new[])
+rnobj.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proname = f_rnobj
+rnobj.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proname = f_rnobj
+rnrel.index/kind:rel.i_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typname = i_rnr_new
+rnrel.index/kind:rel.i_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.i_rnr_new
+rnrel.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new
+rnrel.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new
+rnrel.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new
+rnrel.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new
+rnrel.sequence/collision:seq_rnr_new=array_type	12-13	pg	~ pg_type  type rel.seq_plain  typname = _t_plain
+rnrel.sequence/collision:seq_rnr_new=array_type	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel._t_plain
+rnrel.sequence/long:seq_rnr_new	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+rnrel.sequence/long:seq_rnr_new	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+rnrel.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new
+rnrel.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new
+rnrel.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typname = t_rnr_new
+rnrel.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.t_rnr_new
+rntrg.rename.constraint	12-18	omni	~ pg_trigger  trigger trg_rnr on rel.t_plain  tgconstraint = table constraint trg_rnr_new on rel.t_plain
+rntyp.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typname = e_rnr_new
+rntyp.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typname = _e_rnr_new
 rule.create.select_view	16-18	pg	+ pg_depend  rule "_RETURN" on rel.v_plain → view rel.v_plain (n)
 rule.create.where_subquery	12-18	pg	+ pg_depend  rule r_tr_new on rel.t_plain → table rel.t_plain (n)
 seq.create_sequence	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
@@ -1750,12 +1853,20 @@ seq.create_sequence/long:sq_new	12-13	pg	+ pg_depend  type rel.sq_new_xxxxxxxxxx
 seq.create_sequence/long:sq_new	12-13	pg	+ pg_type  type rel.sq_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 sext.set_schema	16-18	pg	+ pg_depend  function ext_dest.daitch_mokotoff(pg_catalog.text) → schema ext_dest (n)
 sext.set_schema	16-18	pg	- pg_depend  function ext.daitch_mokotoff(pg_catalog.text) → schema ext (n)
+sext.set_schema	16-18	pg	~ pg_proc  function ext.daitch_mokotoff(pg_catalog.text)  pronamespace = schema ext_dest
 sext.set_schema.array_member	17-18	pg	+ pg_depend  function ext_dest.daitch_mokotoff(pg_catalog.text) → schema ext_dest (n)
 sext.set_schema.array_member	17-18	pg	- pg_depend  function ext.daitch_mokotoff(pg_catalog.text) → schema ext (n)
+sext.set_schema.array_member	17-18	pg	~ pg_proc  function ext.daitch_mokotoff(pg_catalog.text)  pronamespace = schema ext_dest
 sext.set_schema.required	12-13	omni	+ pg_depend  function ext_dest.cube_recv(pg_catalog.internal) → schema ext_dest (n)
 sext.set_schema.required	12-13	omni	+ pg_depend  function ext_dest.cube_send(ext_dest.cube) → schema ext_dest (n)
 sext.set_schema.required	12-13	omni	- pg_depend  function ext.cube_recv(pg_catalog.internal) → schema ext (n)
 sext.set_schema.required	12-13	omni	- pg_depend  function ext.cube_send(ext.cube) → schema ext (n)
+sext.set_schema.required	12-13	omni	~ pg_proc  function ext.cube_recv(pg_catalog.internal)  pronamespace = schema ext_dest
+sext.set_schema.required	12-13	omni	~ pg_proc  function ext.cube_recv(pg_catalog.internal)  prorettype = type ext_dest.cube
+sext.set_schema.required	12-13	omni	~ pg_proc  function ext.cube_send(ext.cube)  proargtypes = type ext_dest.cube
+sext.set_schema.required	12-13	omni	~ pg_proc  function ext.cube_send(ext.cube)  pronamespace = schema ext_dest
+sext.set_schema.required	12-13	omni	~ pg_type  type ext.cube  typreceive = function ext_dest.cube_recv(pg_catalog.internal)
+sext.set_schema.required	12-13	omni	~ pg_type  type ext.cube  typsend = function ext_dest.cube_send(ext_dest.cube)
 sext.set_schema.required	12-18	pg	+ pg_depend  function ext_dest.cube_coord_llur(ext_dest.cube,integer) → schema ext_dest (n)
 sext.set_schema.required	12-18	pg	+ pg_depend  function ext_dest.cube_subset(ext_dest.cube,integer[]) → schema ext_dest (n)
 sext.set_schema.required	12-18	pg	+ pg_depend  function ext_dest.g_cube_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema ext_dest (n)
@@ -1768,13 +1879,45 @@ sext.set_schema.required	12-18	pg	- pg_depend  function ext.g_cube_penalty(pg_ca
 sext.set_schema.required	12-18	pg	- pg_depend  function ext.g_cube_picksplit(pg_catalog.internal,pg_catalog.internal) → schema ext (n)
 sext.set_schema.required	12-18	pg	- pg_depend  function ext.g_cube_same(ext.cube,ext.cube,pg_catalog.internal) → schema ext (n)
 sext.set_schema.required	12-18	pg	- pg_depend  function ext.g_cube_union(pg_catalog.internal,pg_catalog.internal) → schema ext (n)
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.cube_coord_llur(ext.cube,integer)  proargtypes = [type ext_dest.cube, type integer]
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.cube_coord_llur(ext.cube,integer)  pronamespace = schema ext_dest
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.cube_subset(ext.cube,integer[])  proargtypes = [type ext_dest.cube, type integer[]]
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.cube_subset(ext.cube,integer[])  pronamespace = schema ext_dest
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.cube_subset(ext.cube,integer[])  prorettype = type ext_dest.cube
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.g_cube_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  pronamespace = schema ext_dest
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.g_cube_picksplit(pg_catalog.internal,pg_catalog.internal)  pronamespace = schema ext_dest
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.g_cube_same(ext.cube,ext.cube,pg_catalog.internal)  proargtypes = [type ext_dest.cube, type ext_dest.cube, type pg_catalog.internal]
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.g_cube_same(ext.cube,ext.cube,pg_catalog.internal)  pronamespace = schema ext_dest
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.g_cube_union(pg_catalog.internal,pg_catalog.internal)  pronamespace = schema ext_dest
+sext.set_schema.required	12-18	pg	~ pg_proc  function ext.g_cube_union(pg_catalog.internal,pg_catalog.internal)  prorettype = type ext_dest.cube
 sext.set_schema.rowtype_member	17-18	pg	+ pg_depend  function ext_dest.daitch_mokotoff(pg_catalog.text) → schema ext_dest (n)
 sext.set_schema.rowtype_member	17-18	pg	- pg_depend  function ext.daitch_mokotoff(pg_catalog.text) → schema ext (n)
+sext.set_schema.rowtype_member	17-18	pg	~ pg_proc  function ext.daitch_mokotoff(pg_catalog.text)  pronamespace = schema ext_dest
 sext.set_schema/system:ext_dest=pg_catalog	16-18	pg	- pg_depend  function ext.daitch_mokotoff(pg_catalog.text) → schema ext (n)
+sext.set_schema/system:ext_dest=pg_catalog	16-18	pg	~ pg_proc  function ext.daitch_mokotoff(pg_catalog.text)  pronamespace = schema pg_catalog
 sext.set_schema/system:ext_dest=public	16-18	pg	+ pg_depend  function public.daitch_mokotoff(pg_catalog.text) → schema public (n)
 sext.set_schema/system:ext_dest=public	16-18	pg	- pg_depend  function ext.daitch_mokotoff(pg_catalog.text) → schema ext (n)
+sext.set_schema/system:ext_dest=public	16-18	pg	~ pg_proc  function ext.daitch_mokotoff(pg_catalog.text)  pronamespace = schema public
 ssch.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function ssc_dest.now() → schema ssc_dest (n)
+ssch.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  pronamespace = schema ssc_dest
 ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function ssc_dest.now() → schema ssc_dest (n)
+ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  pronamespace = schema ssc_dest
+ssch.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
+ssch.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
+ssch.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
+ssch.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
+ssch.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
+ssch.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
+ssch.sequence/system:ssc_dest=pg_catalog	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema pg_catalog
+ssch.sequence/system:ssc_dest=pg_catalog	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence pg_catalog.seq_plain
+ssch.sequence/system:ssc_dest=public	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema public
+ssch.sequence/system:ssc_dest=public	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence public.seq_plain
+ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_a_seq  typnamespace = schema ssc_dest
+ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_a_seq  typrelid = sequence ssc_dest.t_ssc_moved_a_seq
+ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_c_seq  typnamespace = schema ssc_dest
+ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_c_seq  typrelid = sequence ssc_dest.t_ssc_moved_c_seq
+ssch.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
+ssch.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
 trig.clone.attach_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_new_p → table rel.t_tr_clone_attach_new_p (S)
 trig.clone.attach_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_new_p → trigger trg_tr_clone on rel.t_tr_clone_attach_new (P)
 trig.clone.attach_old	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_p → table rel.t_tr_clone_attach_p (S)

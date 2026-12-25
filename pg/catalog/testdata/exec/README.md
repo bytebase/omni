@@ -154,11 +154,11 @@ For a case that PostgreSQL and omni both take on a release, the test also compar
 The comparison covers these catalogs: `pg_namespace`, `pg_class`, `pg_type`, `pg_proc`, `pg_constraint`, `pg_index`, `pg_attrdef`, `pg_sequence`, `pg_attribute`, `pg_trigger`, `pg_rewrite`, `pg_policy`, `pg_extension`, `pg_inherits` and `pg_language`. It also covers the `pg_depend` rows between objects of those kinds. It leaves out:
 
 - every other catalog, among them operators, operator classes and families, access methods, casts, collations, text search objects, conversions, statistics objects, publications, comments and privileges, and the `pg_depend` rows that name an object of one of them;
-- rows a statement changed in place (`~`) or only renamed (`≈`): a column's new values, an object's options (`AddedOnly`);
+- a row whose stored values did not change, only how a reference in it reads after a rename (`≈`): omni names every reference from the object it names, so such an echo of a rename holds nothing the renamed row does not;
 - how many identical rows there are (`×N`);
-- a row PostgreSQL removed and added again under the same name, as an index ALTER COLUMN TYPE rebuilds, which omni keeps.
+- a row PostgreSQL removed and added again under the same name, as an index ALTER COLUMN TYPE rebuilds, which omni keeps; its new values cannot be held to omni's changes, which a row kept in place lists alone (`SkipRebuilt`).
 
-Of a row a statement added, the test compares the values of the columns `comparedColumns` (`ddl_corpus_values_test.go`) lists for its catalog, written as the answers write them. An OID is written as the object's type and identity, `-` for none. A vector of OIDs is written as one object or a bracketed list. An array of another type is written as its text, NULL as `∅`, and a `"char"` of none as nothing. A column a release does not have (`attcompression` before 14, `tgparentid` before 13, `confdelsetcols` before 15, `conenforced` and `conperiod` before 18) is written only from the release that has it.
+Of a row a statement added, the test compares the values of the columns `comparedColumns` (`ddl_corpus_values_test.go`) lists for its catalog, written as the answers write them. Of a row it changed in place (`~`), it compares the new values of those of the columns that changed. A rename or SET SCHEMA is compared through the row's own name and schema columns (`relname`, `relnamespace`, `attname` and the rest). Each reference omni writes carries the key of the object it names, so that a row whose references only read otherwise is not counted as changed. `relnatts`, the expression texts and `connoinherit` are not compared in place (`notComparedInPlace` says why). An OID is written as the object's type and identity, `-` for none. A vector of OIDs is written as one object or a bracketed list. An array of another type is written as its text, NULL as `∅`, and a `"char"` of none as nothing. A column a release does not have (`attcompression` before 14, `tgparentid` before 13, `confdelsetcols` before 15, `conenforced` and `conperiod` before 18) is written only from the release that has it.
 
 The readout writes some values from the catalog's structure, where PostgreSQL's value follows from what the catalog holds:
 
@@ -173,7 +173,7 @@ The readout writes some values from the catalog's structure, where PostgreSQL's 
 
 It leaves out these columns:
 
-- **The row's name, which the header already holds:** `relname`, `relnamespace`, `attname`, `attrelid`, `typname`, `typnamespace`, `proname`, `pronamespace`, `conname`, `connamespace`, `indexrelid`, `seqrelid`, `tgname`, `rulename`, `polname`, `lanname`, `extname`, `nspname`.
+- **The row's own key, which the header already holds:** `attrelid`, `indexrelid`, `seqrelid`.
 - **Owners and privileges:** `relowner`, `relacl`, `attacl`, `typowner`, `typacl`, `proowner`, `proacl`, `nspowner`, `nspacl`, `lanowner`, `lanacl`, `extowner`, `polroles`.
 - **Operators, operator classes and collations of keys, which are other catalogs:** `indclass`, `indcollation`, `conexclop`, `conpfeqop`, `conppeqop`, `conffeqop`.
 - **Texts the catalog writes otherwise or does not hold, and every stored parse tree's references (`... refs`):** `relpartbound_text`, `indexdef_text`, `ruledef_text`, `tgqual_text`, `proargdefaults_text`, `prosqlbody_text`, `prosrc`, `probin`, `typdefault`, `typdefaultbin_text`.
