@@ -1501,14 +1501,18 @@ func TestSimulationCausesOracle(t *testing.T) {
 			t.Fatal("DROP TABLE hop_a CASCADE should drop column x of hop_b alone")
 		}
 
-		// #127: CREATE SCHEMA ... AUTHORIZATION registers the named role in
-		// c.roles so CREATE ROLE, REASSIGN OWNED, and DROP OWNED recognize it.
+		// #127: CREATE SCHEMA ... AUTHORIZATION looks the role up first, so
+		// a role the catalog does not hold is refused (42704 on
+		// postgres:12.22 and postgres:18.7), and one CREATE ROLE made is taken.
 		c8 := NewWithVersion(PG17)
+		if code := simulationCatalogCode(t, c8, "CREATE SCHEMA auth_s AUTHORIZATION auth_role"); code != CodeUndefinedObject {
+			t.Fatalf("CREATE SCHEMA AUTHORIZATION of a missing role answered %s, want %s", code, CodeUndefinedObject)
+		}
+		if code := simulationCatalogCode(t, c8, "CREATE ROLE auth_role"); code != "0" {
+			t.Fatalf("CREATE ROLE auth_role answered %s", code)
+		}
 		if code := simulationCatalogCode(t, c8, "CREATE SCHEMA auth_s AUTHORIZATION auth_role"); code != "0" {
 			t.Fatalf("CREATE SCHEMA AUTHORIZATION: %s", code)
-		}
-		if code := simulationCatalogCode(t, c8, "CREATE ROLE auth_role"); code != CodeDuplicateObject {
-			t.Fatalf("CREATE ROLE auth_role answered %s, want %s", code, CodeDuplicateObject)
 		}
 		if code := simulationCatalogCode(t, c8, "DROP OWNED BY auth_role"); code != "0" {
 			t.Fatalf("DROP OWNED BY auth_role: %s", code)

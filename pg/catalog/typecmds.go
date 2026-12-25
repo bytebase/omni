@@ -355,6 +355,10 @@ type DomainConstraint struct {
 	CheckExpr     string
 	CheckAnalyzed AnalyzedExpr // analyzed form (for Tier 2 deparse)
 	ConValidated  bool         // true if constraint has been validated
+	// nameGuessed marks a not-null constraint LoadMetadata named: the sync
+	// records no not-null constraint's name, so the server's may differ
+	// (yieldGuessedDomainName).
+	nameGuessed bool
 }
 
 // DomainType holds metadata for a user-created domain type.
@@ -370,6 +374,159 @@ type DomainType struct {
 	// defaultTypeRefs holds the user-defined types the default records a
 	// dependency on (see exprTypeRefs). It is never changed in place.
 	defaultTypeRefs map[uint32]bool
+	// notNullConstraints are the domain's not-null constraints from 17
+	// (release.domainNotNullConstraints), which carry no expression: one
+	// while NotNull is set, or two where 17's CREATE DOMAIN wrote NOT NULL
+	// twice. Constraints holds the CHECK constraints alone.
+	notNullConstraints []*DomainConstraint
+}
+
+// constraintNamed returns the domain's constraint of name, a CHECK or a NOT
+// NULL, and whether it is a NOT NULL; nil when it has none of the name.
+func (dt *DomainType) constraintNamed(name string) (*DomainConstraint, bool) {
+	for _, dc := range dt.Constraints {
+		if dc.Name == name {
+			return dc, false
+		}
+	}
+	for _, dc := range dt.notNullConstraints {
+		if dc.Name == name {
+			return dc, true
+		}
+	}
+	return nil, false
+}
+
+// writtenNotNullName is the name of the domain's not-null constraint, from
+// 17, where a statement gave or chose it; "" before 17, without one, and
+// for one a sync named, whose name the server may not share.
+func (dt *DomainType) writtenNotNullName() string {
+	if !dt.NotNull || len(dt.notNullConstraints) == 0 || dt.notNullConstraints[0].nameGuessed {
+		return ""
+	}
+	return dt.notNullConstraints[0].Name
+}
+
+// customDomainNotNullName is the written name of the domain's not-null
+// constraint where a NOT NULL that gives none would not take it: where it
+// is not <domain>_not_null, or another constraint of the schema holds that.
+// A migration names it only then, and so writes no syntax 17 added for a
+// name the server would give it anyway.
+func (c *Catalog) customDomainNotNullName(dt *DomainType) string {
+	name := dt.writtenNotNullName()
+	bt := c.typeByOID[dt.TypeOID]
+	if bt == nil || name != makePGObjectName(bt.TypeName, "", "not_null") {
+		return name
+	}
+	if c.constraintNameHeldBesides(bt.Namespace, name, dt.notNullConstraints[0]) {
+		return name
+	}
+	return ""
+}
+
+// domainNotNullRenamedForCheck reports whether a migration from d0 to d1
+// renames the domain's not-null constraint because a CHECK d1 adds takes
+// the name it has in d0: both name it, and the names differ.
+func domainNotNullRenamedForCheck(d0, d1 *DomainType) bool {
+	from, to := d0.writtenNotNullName(), d1.writtenNotNullName()
+	if from == "" || to == "" || from == to {
+		return false
+	}
+	dc, notNull := d1.constraintNamed(from)
+	return dc != nil && !notNull
+}
+
+// allConstraints returns the domain's CHECK and NOT NULL constraints.
+func (dt *DomainType) allConstraints() []*DomainConstraint {
+	return append(slices.Clip(dt.Constraints), dt.notNullConstraints...)
+}
+
+// addDomainNotNullConstraint gives the domain dt of type bt a not-null
+// constraint, named name or, without one, <domain>_not_null numbered as
+// ChooseConstraintName numbers it past every constraint of the schema. A
+// name the domain's constraints hold is refused (42710).
+//
+// pg: src/backend/commands/typecmds.c — domainAddNotNullConstraint
+func (c *Catalog) addDomainNotNullConstraint(bt *BuiltinType, dt *DomainType, name string) error {
+	if name != "" {
+		c.yieldGuessedDomainName(bt, dt, name)
+		if dc, _ := dt.constraintNamed(name); dc != nil {
+			return errDomainConstraintExists(name, bt.TypeName)
+		}
+	} else {
+		name = c.chooseDomainConstraintName(bt, "not_null", "")
+	}
+	dt.notNullConstraints = append(dt.notNullConstraints, &DomainConstraint{
+		OID: c.oidGen.Next(), Name: name, DomainOID: bt.OID, ConValidated: true,
+		nameGuessed: c.installingSnapshot,
+	})
+	return nil
+}
+
+// yieldGuessedDomainName moves the domain's not-null constraint a sync
+// named out of the way of name, which a statement gives another of its
+// constraints: the server's name for it may well be another, as a table's
+// not-null constraints' are (yieldGuessedName).
+func (c *Catalog) yieldGuessedDomainName(bt *BuiltinType, dt *DomainType, name string) {
+	for _, dc := range dt.notNullConstraints {
+		if dc.Name == name && dc.nameGuessed {
+			dc.Name = c.chooseDomainConstraintName(bt, "not_null", name)
+		}
+	}
+}
+
+// dropDomainConstraint removes a domain's constraint, with what it records
+// and its comment.
+func (c *Catalog) dropDomainConstraint(dt *DomainType, dc *DomainConstraint) {
+	c.removeDepsOf('c', dc.OID)
+	dt.Constraints = slices.DeleteFunc(dt.Constraints, func(x *DomainConstraint) bool { return x == dc })
+	dt.notNullConstraints = slices.DeleteFunc(dt.notNullConstraints, func(x *DomainConstraint) bool { return x == dc })
+	delete(c.comments, commentKey{ObjType: 'd', ObjOID: dc.OID})
+}
+
+// removeDefinedDomain takes a domain CREATE DOMAIN refused part way back
+// out: the type and its array, what they and the constraints made so far
+// record, and the shell it filled, which comes back.
+func (c *Catalog) removeDefinedDomain(schema *Schema, shell, domType, arrayType *BuiltinType) {
+	if dt := c.domainTypes[domType.OID]; dt != nil {
+		for _, dc := range dt.allConstraints() {
+			c.removeDepsOf('c', dc.OID)
+		}
+	}
+	c.removeDepsOf('t', domType.OID)
+	delete(c.domainTypes, domType.OID)
+	delete(c.typeByOID, arrayType.OID)
+	delete(c.typeByName, typeKey{ns: schema.OID, name: arrayType.TypeName})
+	delete(c.typeOwners, arrayType.OID)
+	if shell != nil {
+		c.typeByOID[shell.OID] = shell
+		c.typeByName[typeKey{ns: schema.OID, name: domType.TypeName}] = shell
+	} else {
+		delete(c.typeByOID, domType.OID)
+		delete(c.typeByName, typeKey{ns: schema.OID, name: domType.TypeName})
+		delete(c.typeOwners, domType.OID)
+	}
+}
+
+// chooseDomainConstraintName names a constraint of the domain of type bt
+// given none, <domain>_<label> numbered 1, 2, ... past every constraint of
+// the schema, the domain's own included, and past avoid.
+//
+// pg: src/backend/catalog/pg_constraint.c — ChooseConstraintName
+func (c *Catalog) chooseDomainConstraintName(bt *BuiltinType, label, avoid string) string {
+	name := makePGObjectName(bt.TypeName, "", label)
+	for i := 1; name == avoid || c.constraintNameInNamespace(bt.Namespace, name); i++ {
+		name = makePGObjectName(bt.TypeName, "", fmt.Sprintf("%s%d", label, i))
+	}
+	return name
+}
+
+// errDomainConstraintExists refuses a domain constraint of a name the
+// domain's constraints hold.
+//
+// pg: src/backend/commands/typecmds.c — domainAddCheckConstraint, domainAddNotNullConstraint
+func errDomainConstraintExists(name, domain string) error {
+	return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("constraint %q for domain %q already exists", name, domain)}
 }
 
 // domainDefaultTypeRefs returns the user-defined types a domain's default
@@ -451,6 +608,14 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		rawExpr nodes.Node
 	}
 	var checkDefs []domCheckDef
+	// conOrder holds the CHECK and, from 17, NOT NULL constraints in the
+	// order written, which the domain gets them in: a CHECK by its index in
+	// checkDefs, a NOT NULL as -1 with its name, if any.
+	type domConDef struct {
+		check  int
+		nnName string
+	}
+	var conOrder []domConDef
 	var domCollList *nodes.List
 	if stmt.CollClause != nil {
 		domCollList = stmt.CollClause.Collname
@@ -485,6 +650,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 				}
 				typNotNull = true
 				nullDefined = true
+				conOrder = append(conOrder, domConDef{check: -1, nnName: con.Conname})
 			case nodes.CONSTR_NULL:
 				// pg: src/backend/commands/typecmds.c — DefineDomain (conflicting NULL/NOT NULL)
 				if nullDefined && typNotNull {
@@ -512,6 +678,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 					return errInvalidObjectDefinition("check constraints for domains cannot be marked NO INHERIT")
 				}
 				expr := con.CookedExpr
+				conOrder = append(conOrder, domConDef{check: len(checkDefs)})
 				checkDefs = append(checkDefs, domCheckDef{name: con.Conname, expr: expr, rawExpr: con.RawExpr})
 			case nodes.CONSTR_UNIQUE:
 				return &Error{Code: CodeSyntaxError,
@@ -713,18 +880,7 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 			}
 		}
 		if err != nil && !c.installingSnapshot {
-			delete(c.domainTypes, typeOID)
-			delete(c.typeByOID, arrayOID)
-			delete(c.typeByName, typeKey{ns: schema.OID, name: arrayType.TypeName})
-			delete(c.typeOwners, arrayOID)
-			if shell != nil {
-				c.typeByOID[shell.OID] = shell
-				c.typeByName[typeKey{ns: schema.OID, name: name}] = shell
-			} else {
-				delete(c.typeByOID, typeOID)
-				delete(c.typeByName, typeKey{ns: schema.OID, name: name})
-				delete(c.typeOwners, typeOID)
-			}
+			c.removeDefinedDomain(schema, shell, domType, arrayType)
 			return err
 		}
 		checksAnalyzed[i] = analyzed
@@ -742,16 +898,42 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		c.recordDependencyOnExpr('t', typeOID, e, DepNormal)
 	}
 
-	// Add CHECK constraints if provided (supports multiple).
-	// pg: src/backend/commands/typecmds.c — DefineDomain (domainAddCheckConstraint)
-	for i, chk := range checkDefs {
+	// Add the constraints in the order written: a CHECK, and from 17 a NOT
+	// NULL, of a name another of the domain's holds is refused; one without
+	// a name is named as ChooseConstraintName names it, past every
+	// constraint of the schema.
+	// pg: src/backend/commands/typecmds.c — DefineDomain (domainAddCheckConstraint, domainAddNotNullConstraint)
+	// A sync's domain has its CHECKs' names and none for its NOT NULL,
+	// whose name is guessed once they all hold theirs.
+	if c.installingSnapshot {
+		var checks, notNulls []domConDef
+		for _, def := range conOrder {
+			if def.check < 0 {
+				notNulls = append(notNulls, def)
+			} else {
+				checks = append(checks, def)
+			}
+		}
+		conOrder = append(checks, notNulls...)
+	}
+	for _, def := range conOrder {
+		if def.check < 0 {
+			if !c.release.domainNotNullConstraints {
+				continue
+			}
+			if err := c.addDomainNotNullConstraint(domType, dt, def.nnName); err != nil {
+				c.removeDefinedDomain(schema, shell, domType, arrayType)
+				return err
+			}
+			continue
+		}
+		i, chk := def.check, checkDefs[def.check]
 		conName := chk.name
 		if conName == "" {
-			if i == 0 {
-				conName = name + "_check"
-			} else {
-				conName = fmt.Sprintf("%s_check%d", name, i+1)
-			}
+			conName = c.chooseDomainConstraintName(domType, "check", "")
+		} else if dc, _ := dt.constraintNamed(conName); dc != nil {
+			c.removeDefinedDomain(schema, shell, domType, arrayType)
+			return errDomainConstraintExists(conName, name)
 		}
 		dc := &DomainConstraint{
 			OID:          c.oidGen.Next(),
@@ -862,14 +1044,28 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 			dt.defaultTypeRefs = nil
 		}
 	case 'N': // DROP NOT NULL (pg: AlterDomainNotNull(..., false))
+		// From 17 it drops the domain's not-null constraint.
+		// pg: src/backend/commands/typecmds.c — AlterDomainNotNull (findDomainNotNullConstraint)
+		if bt.NotNull && len(dt.notNullConstraints) > 0 {
+			c.dropDomainConstraint(dt, dt.notNullConstraints[0])
+		}
 		dt.NotNull = false
 		bt.NotNull = false
 	case 'O': // SET NOT NULL (pg: AlterDomainNotNull(..., true))
 		// pg: src/backend/commands/typecmds.c — AlterDomainNotNull (get_rels_with_domain)
-		if !bt.NotNull {
-			if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+		if bt.NotNull {
+			return nil
+		}
+		if c.release.domainNotNullConstraints {
+			if err := c.addDomainNotNullConstraint(bt, dt, ""); err != nil {
 				return err
 			}
+		}
+		if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+			if c.release.domainNotNullConstraints {
+				c.dropDomainConstraint(dt, dt.notNullConstraints[len(dt.notNullConstraints)-1])
+			}
+			return err
 		}
 		dt.NotNull = true
 		bt.NotNull = true
@@ -885,9 +1081,21 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 					return &Error{Code: CodeFeatureNotSupported,
 						Message: "specifying constraint deferrability not supported for domains"}
 				}
+				// A domain NOT NULL already takes none, of whatever name.
 				// pg: src/backend/commands/typecmds.c — AlterDomainAddConstraint (validateDomainNotNullConstraint)
-				if !bt.NotNull && !con.SkipValidation {
+				if bt.NotNull {
+					return nil
+				}
+				if c.release.domainNotNullConstraints {
+					if err := c.addDomainNotNullConstraint(bt, dt, con.Conname); err != nil {
+						return err
+					}
+				}
+				if !con.SkipValidation {
 					if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+						if c.release.domainNotNullConstraints {
+							c.dropDomainConstraint(dt, dt.notNullConstraints[len(dt.notNullConstraints)-1])
+						}
 						return err
 					}
 				}
@@ -899,15 +1107,16 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 					Message: "only CHECK constraints can be added to domains"}
 			}
 			addCheckExpr := con.CookedExpr
-			addCheckName := con.Conname
-			conName := addCheckName
+			// A name the domain's constraints hold is refused; without one,
+			// the constraint is named past every constraint of the schema.
+			// pg: src/backend/commands/typecmds.c — domainAddCheckConstraint
+			conName := con.Conname
 			if conName == "" {
-				conName = name + "_check"
-			}
-			// Check for duplicate constraint name.
-			for _, dc := range dt.Constraints {
-				if dc.Name == conName {
-					return errDuplicateObject("constraint", conName)
+				conName = c.chooseDomainConstraintName(bt, "check", "")
+			} else {
+				c.yieldGuessedDomainName(bt, dt, conName)
+				if dc, _ := dt.constraintNamed(conName); dc != nil {
+					return errDomainConstraintExists(conName, name)
 				}
 			}
 			dc := &DomainConstraint{
@@ -954,16 +1163,18 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 			dt.Constraints = append(dt.Constraints, dc)
 		}
 	case 'X': // DROP CONSTRAINT
+		// From 17 a not-null constraint is found too, and its drop drops the
+		// domain's NOT NULL.
+		// pg: src/backend/commands/typecmds.c — AlterDomainDropConstraint
 		dropConstraint := stmt.Name
-		found := false
-		for i, dc := range dt.Constraints {
-			if dc.Name == dropConstraint {
-				dt.Constraints = append(dt.Constraints[:i], dt.Constraints[i+1:]...)
-				found = true
-				break
+		dc, notNull := dt.constraintNamed(dropConstraint)
+		if dc != nil {
+			c.dropDomainConstraint(dt, dc)
+			if notNull {
+				dt.NotNull = false
+				bt.NotNull = false
 			}
-		}
-		if !found {
+		} else {
 			// pg: src/backend/commands/typecmds.c — AlterDomainDropConstraint (missing_ok)
 			if stmt.MissingOk {
 				c.addWarning(codeNotice, fmt.Sprintf("constraint %q of domain %q does not exist, skipping", dropConstraint, name))
@@ -974,21 +1185,18 @@ func (c *Catalog) AlterDomainStmt(stmt *nodes.AlterDomainStmt) error {
 	case 'V': // VALIDATE CONSTRAINT
 		// pg: src/backend/commands/typecmds.c — AlterDomainValidateConstraint
 		validateName := stmt.Name
-		found := false
-		for _, dc := range dt.Constraints {
-			if dc.Name == validateName {
-				// pg: src/backend/commands/typecmds.c — AlterDomainValidateConstraint (validateDomainCheckConstraint)
-				if err := c.checkDomainRowsUnused(bt.OID); err != nil {
-					return err
-				}
-				dc.ConValidated = true
-				found = true
-				break
-			}
-		}
-		if !found {
+		dc, notNull := dt.constraintNamed(validateName)
+		if dc == nil {
 			return &Error{Code: CodeUndefinedObject, Message: fmt.Sprintf("constraint %q does not exist", validateName)}
 		}
+		if notNull {
+			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("constraint %q of domain %q is not a check constraint", validateName, name)}
+		}
+		// pg: src/backend/commands/typecmds.c — AlterDomainValidateConstraint (validateDomainCheckConstraint)
+		if err := c.checkDomainRowsUnused(bt.OID); err != nil {
+			return err
+		}
+		dc.ConValidated = true
 	}
 
 	return nil

@@ -16,6 +16,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="[161.9142.1]" />
+    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="[170.191.0]" />
   </ItemGroup>
 </Project>

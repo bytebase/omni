@@ -2170,7 +2170,7 @@ func wrapModifiedCollationDependents(from, to *Catalog, diff *SchemaDiff, ops []
 				})
 				appendCommentRestoreOp('t', toOID, 0, key)
 				appendGrantRestoreOps('T', toOID)
-				for _, dc := range toDT.Constraints {
+				for _, dc := range toDT.allConstraints() {
 					appendCommentRestoreOp('d', dc.OID, 0, key+"."+dc.Name)
 				}
 			}

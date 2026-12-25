@@ -1,0 +1,440 @@
+# release	extension	default_version	schema	scripts
+12	adminpack	2.0	pg_catalog	1.0 1.0--1.1 1.1--2.0
+12	amcheck	1.2		1.0 1.0--1.1 1.1--1.2
+12	autoinc	1.0		1.0 unpackaged--1.0
+12	bloom	1.0		1.0
+12	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3 unpackaged--1.0
+12	btree_gist	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 unpackaged--1.0
+12	citext	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 unpackaged--1.0
+12	cube	1.4		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 unpackaged--1.0
+12	dblink	1.2		1.0--1.1 1.1--1.2 1.2 unpackaged--1.0
+12	dict_int	1.0		1.0 unpackaged--1.0
+12	dict_xsyn	1.0		1.0 unpackaged--1.0
+12	earthdistance	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	file_fdw	1.0		1.0
+12	fuzzystrmatch	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	hstore	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 unpackaged--1.0
+12	hstore_plperl	1.0		1.0
+12	hstore_plperlu	1.0		1.0
+12	hstore_plpython2u	1.0		1.0
+12	hstore_plpython3u	1.0		1.0
+12	hstore_plpythonu	1.0		1.0
+12	insert_username	1.0		1.0 unpackaged--1.0
+12	intagg	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	intarray	1.2		1.0--1.1 1.1--1.2 1.2 unpackaged--1.0
+12	isn	1.2		1.0--1.1 1.1 1.1--1.2 unpackaged--1.0
+12	jsonb_plperl	1.0		1.0
+12	jsonb_plperlu	1.0		1.0
+12	jsonb_plpython2u	1.0		1.0
+12	jsonb_plpython3u	1.0		1.0
+12	jsonb_plpythonu	1.0		1.0
+12	lo	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	ltree	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	ltree_plpython2u	1.0		1.0
+12	ltree_plpython3u	1.0		1.0
+12	ltree_plpythonu	1.0		1.0
+12	moddatetime	1.0		1.0 unpackaged--1.0
+12	pageinspect	1.7		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 unpackaged--1.0
+12	pg_buffercache	1.3		1.0--1.1 1.1--1.2 1.2 1.2--1.3 unpackaged--1.0
+12	pg_freespacemap	1.2		1.0--1.1 1.1 1.1--1.2 unpackaged--1.0
+12	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+12	pg_stat_statements	1.7		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 unpackaged--1.0
+12	pg_trgm	1.4		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 unpackaged--1.0
+12	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+12	pgcrypto	1.3		1.0--1.1 1.1--1.2 1.2--1.3 1.3 unpackaged--1.0
+12	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2 unpackaged--1.0
+12	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 unpackaged--1.0
+12	plperl	1.0	pg_catalog	1.0 unpackaged--1.0
+12	plperlu	1.0	pg_catalog	1.0 unpackaged--1.0
+12	plpgsql	1.0	pg_catalog	1.0 unpackaged--1.0
+12	plpython2u	1.0	pg_catalog	1.0 unpackaged--1.0
+12	plpython3u	1.0	pg_catalog	1.0 unpackaged--1.0
+12	plpythonu	1.0	pg_catalog	1.0 unpackaged--1.0
+12	pltcl	1.0	pg_catalog	1.0 unpackaged--1.0
+12	pltclu	1.0	pg_catalog	1.0 unpackaged--1.0
+12	postgres_fdw	1.0		1.0
+12	refint	1.0		1.0 unpackaged--1.0
+12	seg	1.3		1.0--1.1 1.1 1.1--1.2 1.2--1.3 unpackaged--1.0
+12	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2 unpackaged--1.0
+12	tablefunc	1.0		1.0 unpackaged--1.0
+12	tcn	1.0		1.0
+12	tsm_system_rows	1.0		1.0
+12	tsm_system_time	1.0		1.0
+12	unaccent	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	uuid-ossp	1.1		1.0--1.1 1.1 unpackaged--1.0
+12	xml2	1.1		1.0--1.1 1.1 unpackaged--1.0
+13	adminpack	2.1	pg_catalog	1.0 1.0--1.1 1.1--2.0 2.0--2.1
+13	amcheck	1.2		1.0 1.0--1.1 1.1--1.2
+13	autoinc	1.0		1.0
+13	bloom	1.0		1.0
+13	bool_plperl	1.0		1.0
+13	bool_plperlu	1.0		1.0
+13	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+13	btree_gist	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+13	citext	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6
+13	cube	1.4		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4
+13	dblink	1.2		1.0--1.1 1.1--1.2 1.2
+13	dict_int	1.0		1.0
+13	dict_xsyn	1.0		1.0
+13	earthdistance	1.1		1.0--1.1 1.1
+13	file_fdw	1.0		1.0
+13	fuzzystrmatch	1.1		1.0--1.1 1.1
+13	hstore	1.7		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7
+13	hstore_plperl	1.0		1.0
+13	hstore_plperlu	1.0		1.0
+13	hstore_plpython2u	1.0		1.0
+13	hstore_plpython3u	1.0		1.0
+13	hstore_plpythonu	1.0		1.0
+13	insert_username	1.0		1.0
+13	intagg	1.1		1.0--1.1 1.1
+13	intarray	1.3		1.0--1.1 1.1--1.2 1.2 1.2--1.3
+13	isn	1.2		1.0--1.1 1.1 1.1--1.2
+13	jsonb_plperl	1.0		1.0
+13	jsonb_plperlu	1.0		1.0
+13	jsonb_plpython2u	1.0		1.0
+13	jsonb_plpython3u	1.0		1.0
+13	jsonb_plpythonu	1.0		1.0
+13	lo	1.1		1.0--1.1 1.1
+13	ltree	1.2		1.0--1.1 1.1 1.1--1.2
+13	ltree_plpython2u	1.0		1.0
+13	ltree_plpython3u	1.0		1.0
+13	ltree_plpythonu	1.0		1.0
+13	moddatetime	1.0		1.0
+13	pageinspect	1.8		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 1.7--1.8
+13	pg_buffercache	1.3		1.0--1.1 1.1--1.2 1.2 1.2--1.3
+13	pg_freespacemap	1.2		1.0--1.1 1.1 1.1--1.2
+13	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+13	pg_stat_statements	1.8		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+13	pg_trgm	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 1.4--1.5
+13	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+13	pgcrypto	1.3		1.0--1.1 1.1--1.2 1.2--1.3 1.3
+13	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2
+13	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5
+13	plperl	1.0	pg_catalog	1.0
+13	plperlu	1.0	pg_catalog	1.0
+13	plpgsql	1.0	pg_catalog	1.0
+13	plpython2u	1.0	pg_catalog	1.0
+13	plpython3u	1.0	pg_catalog	1.0
+13	plpythonu	1.0	pg_catalog	1.0
+13	pltcl	1.0	pg_catalog	1.0
+13	pltclu	1.0	pg_catalog	1.0
+13	postgres_fdw	1.0		1.0
+13	refint	1.0		1.0
+13	seg	1.3		1.0--1.1 1.1 1.1--1.2 1.2--1.3
+13	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2
+13	tablefunc	1.0		1.0
+13	tcn	1.0		1.0
+13	tsm_system_rows	1.0		1.0
+13	tsm_system_time	1.0		1.0
+13	unaccent	1.1		1.0--1.1 1.1
+13	uuid-ossp	1.1		1.0--1.1 1.1
+13	xml2	1.1		1.0--1.1 1.1
+14	adminpack	2.1	pg_catalog	1.0 1.0--1.1 1.1--2.0 2.0--2.1
+14	amcheck	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+14	autoinc	1.0		1.0
+14	bloom	1.0		1.0
+14	bool_plperl	1.0		1.0
+14	bool_plperlu	1.0		1.0
+14	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+14	btree_gist	1.6		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5--1.6
+14	citext	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6
+14	cube	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+14	dblink	1.2		1.0--1.1 1.1--1.2 1.2
+14	dict_int	1.0		1.0
+14	dict_xsyn	1.0		1.0
+14	earthdistance	1.1		1.0--1.1 1.1
+14	file_fdw	1.0		1.0
+14	fuzzystrmatch	1.1		1.0--1.1 1.1
+14	hstore	1.8		1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+14	hstore_plperl	1.0		1.0
+14	hstore_plperlu	1.0		1.0
+14	hstore_plpython2u	1.0		1.0
+14	hstore_plpython3u	1.0		1.0
+14	hstore_plpythonu	1.0		1.0
+14	insert_username	1.0		1.0
+14	intagg	1.1		1.0--1.1 1.1
+14	intarray	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+14	isn	1.2		1.0--1.1 1.1 1.1--1.2
+14	jsonb_plperl	1.0		1.0
+14	jsonb_plperlu	1.0		1.0
+14	jsonb_plpython2u	1.0		1.0
+14	jsonb_plpython3u	1.0		1.0
+14	jsonb_plpythonu	1.0		1.0
+14	lo	1.1		1.0--1.1 1.1
+14	ltree	1.2		1.0--1.1 1.1 1.1--1.2
+14	ltree_plpython2u	1.0		1.0
+14	ltree_plpython3u	1.0		1.0
+14	ltree_plpythonu	1.0		1.0
+14	moddatetime	1.0		1.0
+14	old_snapshot	1.0		1.0
+14	pageinspect	1.9		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9
+14	pg_buffercache	1.3		1.0--1.1 1.1--1.2 1.2 1.2--1.3
+14	pg_freespacemap	1.2		1.0--1.1 1.1 1.1--1.2
+14	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+14	pg_stat_statements	1.9		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9
+14	pg_surgery	1.0		1.0
+14	pg_trgm	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 1.4--1.5 1.5--1.6
+14	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+14	pgcrypto	1.3		1.0--1.1 1.1--1.2 1.2--1.3 1.3
+14	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2
+14	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5
+14	plperl	1.0	pg_catalog	1.0
+14	plperlu	1.0	pg_catalog	1.0
+14	plpgsql	1.0	pg_catalog	1.0
+14	plpython2u	1.0	pg_catalog	1.0
+14	plpython3u	1.0	pg_catalog	1.0
+14	plpythonu	1.0	pg_catalog	1.0
+14	pltcl	1.0	pg_catalog	1.0
+14	pltclu	1.0	pg_catalog	1.0
+14	postgres_fdw	1.1		1.0 1.0--1.1
+14	refint	1.0		1.0
+14	seg	1.4		1.0--1.1 1.1 1.1--1.2 1.2--1.3 1.3--1.4
+14	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2
+14	tablefunc	1.0		1.0
+14	tcn	1.0		1.0
+14	tsm_system_rows	1.0		1.0
+14	tsm_system_time	1.0		1.0
+14	unaccent	1.1		1.0--1.1 1.1
+14	uuid-ossp	1.1		1.0--1.1 1.1
+14	xml2	1.1		1.0--1.1 1.1
+15	adminpack	2.1	pg_catalog	1.0 1.0--1.1 1.1--2.0 2.0--2.1
+15	amcheck	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+15	autoinc	1.0		1.0
+15	bloom	1.0		1.0
+15	bool_plperl	1.0		1.0
+15	bool_plperlu	1.0		1.0
+15	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+15	btree_gist	1.7		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5--1.6 1.6--1.7
+15	citext	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6
+15	cube	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+15	dblink	1.2		1.0--1.1 1.1--1.2 1.2
+15	dict_int	1.0		1.0
+15	dict_xsyn	1.0		1.0
+15	earthdistance	1.1		1.0--1.1 1.1
+15	file_fdw	1.0		1.0
+15	fuzzystrmatch	1.1		1.0--1.1 1.1
+15	hstore	1.8		1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+15	hstore_plperl	1.0		1.0
+15	hstore_plperlu	1.0		1.0
+15	hstore_plpython3u	1.0		1.0
+15	insert_username	1.0		1.0
+15	intagg	1.1		1.0--1.1 1.1
+15	intarray	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+15	isn	1.2		1.0--1.1 1.1 1.1--1.2
+15	jsonb_plperl	1.0		1.0
+15	jsonb_plperlu	1.0		1.0
+15	jsonb_plpython3u	1.0		1.0
+15	lo	1.1		1.0--1.1 1.1
+15	ltree	1.2		1.0--1.1 1.1 1.1--1.2
+15	ltree_plpython3u	1.0		1.0
+15	moddatetime	1.0		1.0
+15	old_snapshot	1.0		1.0
+15	pageinspect	1.11		1.0--1.1 1.1--1.2 1.10--1.11 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+15	pg_buffercache	1.3		1.0--1.1 1.1--1.2 1.2 1.2--1.3
+15	pg_freespacemap	1.2		1.0--1.1 1.1 1.1--1.2
+15	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+15	pg_stat_statements	1.10		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+15	pg_surgery	1.0		1.0
+15	pg_trgm	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 1.4--1.5 1.5--1.6
+15	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+15	pg_walinspect	1.0		1.0
+15	pgcrypto	1.3		1.0--1.1 1.1--1.2 1.2--1.3 1.3
+15	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2
+15	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5
+15	plperl	1.0	pg_catalog	1.0
+15	plperlu	1.0	pg_catalog	1.0
+15	plpgsql	1.0	pg_catalog	1.0
+15	plpython3u	1.0	pg_catalog	1.0
+15	pltcl	1.0	pg_catalog	1.0
+15	pltclu	1.0	pg_catalog	1.0
+15	postgres_fdw	1.1		1.0 1.0--1.1
+15	refint	1.0		1.0
+15	seg	1.4		1.0--1.1 1.1 1.1--1.2 1.2--1.3 1.3--1.4
+15	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2
+15	tablefunc	1.0		1.0
+15	tcn	1.0		1.0
+15	tsm_system_rows	1.0		1.0
+15	tsm_system_time	1.0		1.0
+15	unaccent	1.1		1.0--1.1 1.1
+15	uuid-ossp	1.1		1.0--1.1 1.1
+15	xml2	1.1		1.0--1.1 1.1
+16	adminpack	2.1	pg_catalog	1.0 1.0--1.1 1.1--2.0 2.0--2.1
+16	amcheck	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+16	autoinc	1.0		1.0
+16	bloom	1.0		1.0
+16	bool_plperl	1.0		1.0
+16	bool_plperlu	1.0		1.0
+16	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+16	btree_gist	1.7		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5--1.6 1.6--1.7
+16	citext	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6
+16	cube	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+16	dblink	1.2		1.0--1.1 1.1--1.2 1.2
+16	dict_int	1.0		1.0
+16	dict_xsyn	1.0		1.0
+16	earthdistance	1.2		1.0--1.1 1.1 1.1--1.2
+16	file_fdw	1.0		1.0
+16	fuzzystrmatch	1.2		1.0--1.1 1.1 1.1--1.2
+16	hstore	1.8		1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+16	hstore_plperl	1.0		1.0
+16	hstore_plperlu	1.0		1.0
+16	hstore_plpython3u	1.0		1.0
+16	insert_username	1.0		1.0
+16	intagg	1.1		1.0--1.1 1.1
+16	intarray	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+16	isn	1.2		1.0--1.1 1.1 1.1--1.2
+16	jsonb_plperl	1.0		1.0
+16	jsonb_plperlu	1.0		1.0
+16	jsonb_plpython3u	1.0		1.0
+16	lo	1.1		1.0--1.1 1.1
+16	ltree	1.2		1.0--1.1 1.1 1.1--1.2
+16	ltree_plpython3u	1.0		1.0
+16	moddatetime	1.0		1.0
+16	old_snapshot	1.0		1.0
+16	pageinspect	1.12		1.0--1.1 1.1--1.2 1.10--1.11 1.11--1.12 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+16	pg_buffercache	1.4		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4
+16	pg_freespacemap	1.2		1.0--1.1 1.1 1.1--1.2
+16	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+16	pg_stat_statements	1.10		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+16	pg_surgery	1.0		1.0
+16	pg_trgm	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 1.4--1.5 1.5--1.6
+16	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+16	pg_walinspect	1.1		1.0 1.0--1.1
+16	pgcrypto	1.3		1.0--1.1 1.1--1.2 1.2--1.3 1.3
+16	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2
+16	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5
+16	plperl	1.0	pg_catalog	1.0
+16	plperlu	1.0	pg_catalog	1.0
+16	plpgsql	1.0	pg_catalog	1.0
+16	plpython3u	1.0	pg_catalog	1.0
+16	pltcl	1.0	pg_catalog	1.0
+16	pltclu	1.0	pg_catalog	1.0
+16	postgres_fdw	1.1		1.0 1.0--1.1
+16	refint	1.0		1.0
+16	seg	1.4		1.0--1.1 1.1 1.1--1.2 1.2--1.3 1.3--1.4
+16	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2
+16	tablefunc	1.0		1.0
+16	tcn	1.0		1.0
+16	tsm_system_rows	1.0		1.0
+16	tsm_system_time	1.0		1.0
+16	unaccent	1.1		1.0--1.1 1.1
+16	uuid-ossp	1.1		1.0--1.1 1.1
+16	xml2	1.1		1.0--1.1 1.1
+17	amcheck	1.4		1.0 1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4
+17	autoinc	1.0		1.0
+17	bloom	1.0		1.0
+17	bool_plperl	1.0		1.0
+17	bool_plperlu	1.0		1.0
+17	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+17	btree_gist	1.7		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5--1.6 1.6--1.7
+17	citext	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6
+17	cube	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+17	dblink	1.2		1.0--1.1 1.1--1.2 1.2
+17	dict_int	1.0		1.0
+17	dict_xsyn	1.0		1.0
+17	earthdistance	1.2		1.0--1.1 1.1 1.1--1.2
+17	file_fdw	1.0		1.0
+17	fuzzystrmatch	1.2		1.0--1.1 1.1 1.1--1.2
+17	hstore	1.8		1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+17	hstore_plperl	1.0		1.0
+17	hstore_plperlu	1.0		1.0
+17	hstore_plpython3u	1.0		1.0
+17	insert_username	1.0		1.0
+17	intagg	1.1		1.0--1.1 1.1
+17	intarray	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+17	isn	1.2		1.0--1.1 1.1 1.1--1.2
+17	jsonb_plperl	1.0		1.0
+17	jsonb_plperlu	1.0		1.0
+17	jsonb_plpython3u	1.0		1.0
+17	lo	1.1		1.0--1.1 1.1
+17	ltree	1.3		1.0--1.1 1.1 1.1--1.2 1.2--1.3
+17	ltree_plpython3u	1.0		1.0
+17	moddatetime	1.0		1.0
+17	pageinspect	1.12		1.0--1.1 1.1--1.2 1.10--1.11 1.11--1.12 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+17	pg_buffercache	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+17	pg_freespacemap	1.2		1.0--1.1 1.1 1.1--1.2
+17	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+17	pg_stat_statements	1.11		1.0--1.1 1.1--1.2 1.10--1.11 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+17	pg_surgery	1.0		1.0
+17	pg_trgm	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 1.4--1.5 1.5--1.6
+17	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+17	pg_walinspect	1.1		1.0 1.0--1.1
+17	pgcrypto	1.3		1.0--1.1 1.1--1.2 1.2--1.3 1.3
+17	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2
+17	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5
+17	plperl	1.0	pg_catalog	1.0
+17	plperlu	1.0	pg_catalog	1.0
+17	plpgsql	1.0	pg_catalog	1.0
+17	plpython3u	1.0	pg_catalog	1.0
+17	pltcl	1.0	pg_catalog	1.0
+17	pltclu	1.0	pg_catalog	1.0
+17	postgres_fdw	1.1		1.0 1.0--1.1
+17	refint	1.0		1.0
+17	seg	1.4		1.0--1.1 1.1 1.1--1.2 1.2--1.3 1.3--1.4
+17	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2
+17	tablefunc	1.0		1.0
+17	tcn	1.0		1.0
+17	tsm_system_rows	1.0		1.0
+17	tsm_system_time	1.0		1.0
+17	unaccent	1.1		1.0--1.1 1.1
+17	uuid-ossp	1.1		1.0--1.1 1.1
+17	xml2	1.1		1.0--1.1 1.1
+18	amcheck	1.5		1.0 1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4--1.5
+18	autoinc	1.0		1.0
+18	bloom	1.0		1.0
+18	bool_plperl	1.0		1.0
+18	bool_plperlu	1.0		1.0
+18	btree_gin	1.3		1.0 1.0--1.1 1.1--1.2 1.2--1.3
+18	btree_gist	1.8		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+18	citext	1.8		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+18	cube	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+18	dblink	1.2		1.0--1.1 1.1--1.2 1.2
+18	dict_int	1.0		1.0
+18	dict_xsyn	1.0		1.0
+18	earthdistance	1.2		1.0--1.1 1.1 1.1--1.2
+18	file_fdw	1.0		1.0
+18	fuzzystrmatch	1.2		1.0--1.1 1.1 1.1--1.2
+18	hstore	1.8		1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8
+18	hstore_plperl	1.0		1.0
+18	hstore_plperlu	1.0		1.0
+18	hstore_plpython3u	1.0		1.0
+18	insert_username	1.0		1.0
+18	intagg	1.1		1.0--1.1 1.1
+18	intarray	1.5		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5
+18	isn	1.3		1.0--1.1 1.1 1.1--1.2 1.2--1.3
+18	jsonb_plperl	1.0		1.0
+18	jsonb_plperlu	1.0		1.0
+18	jsonb_plpython3u	1.0		1.0
+18	lo	1.2		1.0--1.1 1.1 1.1--1.2
+18	ltree	1.3		1.0--1.1 1.1 1.1--1.2 1.2--1.3
+18	ltree_plpython3u	1.0		1.0
+18	moddatetime	1.0		1.0
+18	pageinspect	1.13		1.0--1.1 1.1--1.2 1.10--1.11 1.11--1.12 1.12--1.13 1.2--1.3 1.3--1.4 1.4--1.5 1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+18	pg_buffercache	1.6		1.0--1.1 1.1--1.2 1.2 1.2--1.3 1.3--1.4 1.4--1.5 1.5--1.6
+18	pg_freespacemap	1.3		1.0--1.1 1.1 1.1--1.2 1.2--1.3
+18	pg_logicalinspect	1.0		1.0
+18	pg_prewarm	1.2		1.0--1.1 1.1 1.1--1.2
+18	pg_stat_statements	1.12		1.0--1.1 1.1--1.2 1.10--1.11 1.11--1.12 1.2--1.3 1.3--1.4 1.4 1.4--1.5 1.5--1.6 1.6--1.7 1.7--1.8 1.8--1.9 1.9--1.10
+18	pg_surgery	1.0		1.0
+18	pg_trgm	1.6		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4 1.4--1.5 1.5--1.6
+18	pg_visibility	1.2		1.0--1.1 1.1 1.1--1.2
+18	pg_walinspect	1.1		1.0 1.0--1.1
+18	pgcrypto	1.4		1.0--1.1 1.1--1.2 1.2--1.3 1.3 1.3--1.4
+18	pgrowlocks	1.2		1.0--1.1 1.1--1.2 1.2
+18	pgstattuple	1.5		1.0--1.1 1.1--1.2 1.2--1.3 1.3--1.4 1.4 1.4--1.5
+18	plperl	1.0	pg_catalog	1.0
+18	plperlu	1.0	pg_catalog	1.0
+18	plpgsql	1.0	pg_catalog	1.0
+18	plpython3u	1.0	pg_catalog	1.0
+18	pltcl	1.0	pg_catalog	1.0
+18	pltclu	1.0	pg_catalog	1.0
+18	postgres_fdw	1.2		1.0 1.0--1.1 1.1--1.2
+18	refint	1.0		1.0
+18	seg	1.4		1.0--1.1 1.1 1.1--1.2 1.2--1.3 1.3--1.4
+18	sslinfo	1.2		1.0--1.1 1.1--1.2 1.2
+18	tablefunc	1.0		1.0
+18	tcn	1.0		1.0
+18	tsm_system_rows	1.0		1.0
+18	tsm_system_time	1.0		1.0
+18	unaccent	1.1		1.0--1.1 1.1
+18	uuid-ossp	1.1		1.0--1.1 1.1
+18	xml2	1.2		1.0--1.1 1.1 1.1--1.2

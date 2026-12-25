@@ -74,7 +74,8 @@ func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
 	c.allowImplicitForeignServer = true
 	defer func() { c.allowImplicitForeignServer = false }()
 	// Roles are cluster objects SDL cannot declare, so a policy's roles,
-	// and the role a comment is on, are taken as given.
+	// the role a comment is on and a schema's AUTHORIZATION role are taken
+	// as given.
 	for _, stmt := range ordered {
 		switch s := stmt.(type) {
 		case *nodes.CreatePolicyStmt:
@@ -86,6 +87,12 @@ func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
 		case *nodes.CommentStmt:
 			if s.Objtype == nodes.OBJECT_ROLE {
 				if role := extractSimpleObjectName(s.Object); role != "" {
+					c.roles[role] = true
+				}
+			}
+		case *nodes.CreateSchemaStmt:
+			if s.Authrole != nil && !isPublicRoleSpec(s.Authrole) {
+				if role := c.ownerRoleName(s.Authrole); role != "" {
 					c.roles[role] = true
 				}
 			}

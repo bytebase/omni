@@ -69,6 +69,7 @@ const (
 	CodeCollationMismatch            = "42P21"
 	CodeInvalidColumnReference       = "42P10"
 	CodeObjectNotInPrerequisiteState = "55000"
+	CodeInvalidSchemaDefinition      = "42P15"
 	CodeFDWNoSchemas                 = "HV00P"
 	CodeCantChangeRuntimeParam       = "55P02"
 	CodeGeneratedAlways              = "428C9"

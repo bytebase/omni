@@ -41,7 +41,14 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 			newVersion = de
 		}
 	}
+	ctl := c.release.extensionControls[ext.Name]
 	if newVersion == nil || newVersion.Arg == nil {
+		// UPDATE with no TO updates to the default version.
+		if ctl != nil {
+			if err := c.checkExtensionUpdatePath(ext, ctl, ctl.defaultVersion); err != nil {
+				return err
+			}
+		}
 		ext.Version = ""
 		return nil
 	}
@@ -52,6 +59,11 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 	if version == ext.Version {
 		c.addWarning(CodeWarningSkip, fmt.Sprintf("version %q of extension %q is already installed", version, ext.Name))
 		return nil
+	}
+	if ctl != nil {
+		if err := c.checkExtensionUpdatePath(ext, ctl, version); err != nil {
+			return err
+		}
 	}
 	// An update from a version the catalog knows to another runs a script,
 	// unless no update path reaches it, which is refused too. The script's
@@ -68,6 +80,26 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 	}
 	ext.Version = version
 	return nil
+}
+
+// checkExtensionUpdatePath refuses to update ext to version when no update
+// scripts lead from its installed version there: the version it was
+// created or updated to, or the control file's default. An installed
+// version the scripts do not name, as a snapshot may hold, is not judged.
+//
+// pg: src/backend/commands/extension.c — ExecAlterExtensionStmt, identify_update_path
+func (c *Catalog) checkExtensionUpdatePath(ext *Extension, ctl *extensionControl, version string) error {
+	if c.installingSnapshot {
+		return nil
+	}
+	old := ext.Version
+	if old == "" {
+		old = ctl.defaultVersion
+	}
+	if old == version || !ctl.knows(old) || ctl.updatePath(old, version) {
+		return nil
+	}
+	return errInvalidParameterValue(fmt.Sprintf("extension %q has no update path from version %q to version %q", ext.Name, old, version))
 }
 
 // checkValidVersionName refuses a version name a script file name could not

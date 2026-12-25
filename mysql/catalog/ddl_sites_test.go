@@ -9,8 +9,8 @@ import (
 	"github.com/bytebase/omni/enginetest"
 	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/enginetest/grammar"
+	"github.com/bytebase/omni/enginetest/mysqlsource"
 	"github.com/bytebase/omni/mysql/internal/ddlcorpus"
-	"github.com/bytebase/omni/mysql/internal/mysqlsource"
 )
 
 // TestDDLSites holds the corpus's answers to the places in each release's
@@ -37,7 +37,7 @@ func TestDDLSites(t *testing.T) {
 		}
 		var used []map[int]bool
 		for _, release := range ddlcorpus.SiteReleases() {
-			root := mysqlsource.Tree(t, release.String())
+			root := mysqlsource.Tree(t, mysqlSources, "mysql-"+release.String()+".tar.gz")
 			sites, err := mysqlsource.Inventory(root, func(string) bool { return true })
 			if err != nil {
 				t.Fatal(err)

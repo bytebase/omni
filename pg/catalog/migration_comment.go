@@ -14,7 +14,11 @@ func generateCommentDDL(from, to *Catalog, diff *SchemaDiff) []MigrationOp {
 	for _, entry := range diff.Comments {
 		switch entry.Action {
 		case DiffAdd, DiffModify:
-			if renameOp, ok := renameNotNullForComment(from, to, entry); ok && !emittedRenames[renameOp.SQL] {
+			renameOp, ok := renameNotNullForComment(from, to, entry)
+			if !ok {
+				renameOp, ok = renameDomainNotNullForComment(from, to, entry)
+			}
+			if ok && !emittedRenames[renameOp.SQL] {
 				emittedRenames[renameOp.SQL] = true
 				ops = append(ops, renameOp)
 			}
@@ -148,7 +152,7 @@ func commentObjectExists(from, c *Catalog, entry CommentDiffEntry) bool {
 		if bt == nil || c.domainTypes[bt.OID] == nil {
 			return false
 		}
-		for _, dc := range c.domainTypes[bt.OID].Constraints {
+		for _, dc := range c.domainTypes[bt.OID].allConstraints() {
 			if dc.Name == sub {
 				return true
 			}
@@ -340,6 +344,62 @@ func commentDroppedWithNotNullConstraint(from, to *Catalog, entry CommentDiffEnt
 // renameNotNullForComment returns an ALTER TABLE ... RENAME CONSTRAINT op when
 // a comment targets a PG 18 cataloged NOT NULL constraint whose column was
 // already NOT NULL in from under a different constraint name.
+// renameDomainNotNullForComment renames a domain's not-null constraint, from
+// 17, to the name the target comments on it under, where both catalogs
+// state the constraint's name and it differs: a comment needs the name, and
+// a rename alone is not diffed, as a synced schema states no such name.
+//
+// pg: src/backend/commands/tablecmds.c — RenameConstraint (domain)
+func renameDomainNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (MigrationOp, bool) {
+	if from == nil || to == nil || entry.ObjType != 'd' || len(entry.objParts) < 3 {
+		return MigrationOp{}, false
+	}
+	schemaName, domainName, conName := entry.objParts[0], entry.objParts[1], entry.objParts[2]
+	domainOf := func(c *Catalog) (*BuiltinType, *DomainType) {
+		sc := c.GetSchema(schemaName)
+		if sc == nil {
+			return nil, nil
+		}
+		bt := c.typeByName[typeKey{ns: sc.OID, name: domainName}]
+		if bt == nil {
+			return nil, nil
+		}
+		return bt, c.domainTypes[bt.OID]
+	}
+	_, toDT := domainOf(to)
+	_, fromDT := domainOf(from)
+	if toDT == nil || fromDT == nil || domainRecreated(from, to, fromDT, toDT) {
+		return MigrationOp{}, false
+	}
+	if dc, notNull := toDT.constraintNamed(conName); dc == nil || !notNull || toDT.writtenNotNullName() != conName {
+		return MigrationOp{}, false
+	}
+	fromName := fromDT.writtenNotNullName()
+	if fromName == "" || fromName == conName {
+		return MigrationOp{}, false
+	}
+	// A CHECK of the name the migration keeps blocks it; one it drops,
+	// before the comments run, does not.
+	if dc, _ := fromDT.constraintNamed(conName); dc != nil {
+		if kept, notNull := toDT.constraintNamed(conName); kept != nil && !notNull {
+			return MigrationOp{}, false
+		}
+	}
+	if domainNotNullRenamedForCheck(fromDT, toDT) {
+		return MigrationOp{}, false
+	}
+	qn := migrationQualifiedName(schemaName, domainName)
+	return MigrationOp{
+		Type:          OpAlterType,
+		SchemaName:    schemaName,
+		ObjectName:    domainName,
+		SQL:           fmt.Sprintf("ALTER DOMAIN %s RENAME CONSTRAINT %s TO %s", qn, quoteIdentAlways(fromName), quoteIdentAlways(conName)),
+		Transactional: true,
+		Phase:         PhaseMain,
+		Priority:      PriorityColumn,
+	}, true
+}
+
 func renameNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (MigrationOp, bool) {
 	if from == nil || to == nil || !from.release.notNullConstraints || !to.release.notNullConstraints || entry.ObjType != 'c' || len(entry.objParts) < 3 {
 		return MigrationOp{}, false

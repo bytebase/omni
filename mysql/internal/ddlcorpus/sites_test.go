@@ -9,7 +9,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/bytebase/omni/enginetest/ddlcorpus"
-	"github.com/bytebase/omni/mysql/internal/mysqlsource"
+	"github.com/bytebase/omni/enginetest/mysqlsource"
 )
 
 func TestSiteRows(t *testing.T) {

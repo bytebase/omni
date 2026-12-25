@@ -1,30 +1,4 @@
 id	releases	side	change
-adom.add_constraint.not_null	17-18	pg	+ pg_constraint  domain constraint nn_dm_new on ty.d_int
-adom.add_constraint.not_null	17-18	pg	+ pg_depend  domain constraint nn_dm_new on ty.d_int → type ty.d_int (a)
-adom.add_constraint.not_null_no_inherit	17	pg	+ pg_constraint  domain constraint nn_dm_new on ty.d_int
-adom.add_constraint.not_null_no_inherit	17	pg	+ pg_depend  domain constraint nn_dm_new on ty.d_int → type ty.d_int (a)
-adom.add_constraint.not_null_unnamed	17-18	pg	+ pg_constraint  domain constraint d_int_not_null on ty.d_int
-adom.add_constraint.not_null_unnamed	17-18	pg	+ pg_depend  domain constraint d_int_not_null on ty.d_int → type ty.d_int (a)
-adom.drop_not_null	17-18	pg	- pg_constraint  domain constraint nn_dm on ty.d_dm_not_null
-adom.drop_not_null	17-18	pg	- pg_depend  domain constraint nn_dm on ty.d_dm_not_null → type ty.d_dm_not_null (a)
-adom.drop_not_null/dependent:ty.d_dm_not_null:column	17-18	pg	- pg_constraint  domain constraint nn_dm on ty.d_dm_not_null
-adom.drop_not_null/dependent:ty.d_dm_not_null:column	17-18	pg	- pg_depend  domain constraint nn_dm on ty.d_dm_not_null → type ty.d_dm_not_null (a)
-adom.drop_not_null/dependent:ty.d_dm_not_null:domain	17-18	pg	- pg_constraint  domain constraint nn_dm on ty.d_dm_not_null
-adom.drop_not_null/dependent:ty.d_dm_not_null:domain	17-18	pg	- pg_depend  domain constraint nn_dm on ty.d_dm_not_null → type ty.d_dm_not_null (a)
-adom.drop_not_null/dependent:ty.d_dm_not_null:function_argument	17-18	pg	- pg_constraint  domain constraint nn_dm on ty.d_dm_not_null
-adom.drop_not_null/dependent:ty.d_dm_not_null:function_argument	17-18	pg	- pg_depend  domain constraint nn_dm on ty.d_dm_not_null → type ty.d_dm_not_null (a)
-adom.drop_not_null/nameres:ty.d_dm_not_null=found	17-18	pg	- pg_constraint  domain constraint nn_dm on ty.d_dm_not_null
-adom.drop_not_null/nameres:ty.d_dm_not_null=found	17-18	pg	- pg_depend  domain constraint nn_dm on ty.d_dm_not_null → type ty.d_dm_not_null (a)
-adom.set_not_null	17-18	pg	+ pg_constraint  domain constraint d_int_not_null on ty.d_int
-adom.set_not_null	17-18	pg	+ pg_depend  domain constraint d_int_not_null on ty.d_int → type ty.d_int (a)
-adom.set_not_null/dependent:ty.d_int:column	17-18	pg	+ pg_constraint  domain constraint d_int_not_null on ty.d_int
-adom.set_not_null/dependent:ty.d_int:column	17-18	pg	+ pg_depend  domain constraint d_int_not_null on ty.d_int → type ty.d_int (a)
-adom.set_not_null/dependent:ty.d_int:domain	17-18	pg	+ pg_constraint  domain constraint d_int_not_null on ty.d_int
-adom.set_not_null/dependent:ty.d_int:domain	17-18	pg	+ pg_depend  domain constraint d_int_not_null on ty.d_int → type ty.d_int (a)
-adom.set_not_null/dependent:ty.d_int:function_argument	17-18	pg	+ pg_constraint  domain constraint d_int_not_null on ty.d_int
-adom.set_not_null/dependent:ty.d_int:function_argument	17-18	pg	+ pg_depend  domain constraint d_int_not_null on ty.d_int → type ty.d_int (a)
-adom.set_not_null/nameres:ty.d_int=found	17-18	pg	+ pg_constraint  domain constraint d_int_not_null on ty.d_int
-adom.set_not_null/nameres:ty.d_int=found	17-18	pg	+ pg_depend  domain constraint d_int_not_null on ty.d_int → type ty.d_int (a)
 aext.update.default	13-18	pg	+ pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 aext.update.default	13-18	pg	+ pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 aext.update.default	12-18	pg	+ pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -818,16 +792,6 @@ cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_
 cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view column pg_catalog.pg_roles.rolsuper (n)
 cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view column pg_catalog.pg_roles.rolvaliduntil (n)
 cv.or_replace.system_view	12-15	pg	- pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view pg_catalog.pg_roles (n)
-dom.create.every_clause	17-18	pg	+ pg_constraint  domain constraint d_dm_new_not_null on ty.d_dm_new
-dom.create.every_clause	17-18	pg	+ pg_depend  domain constraint d_dm_new_not_null on ty.d_dm_new → type ty.d_dm_new (a)
-dom.create.not_null	17-18	pg	+ pg_constraint  domain constraint d_dm_new_not_null on ty.d_dm_new
-dom.create.not_null	17-18	pg	+ pg_depend  domain constraint d_dm_new_not_null on ty.d_dm_new → type ty.d_dm_new (a)
-dom.create.not_null_named	17-18	pg	+ pg_constraint  domain constraint nn_dm_new on ty.d_dm_new
-dom.create.not_null_named	17-18	pg	+ pg_depend  domain constraint nn_dm_new on ty.d_dm_new → type ty.d_dm_new (a)
-dom.create.not_null_twice	17	pg	+ pg_constraint  domain constraint d_dm_new_not_null on ty.d_dm_new
-dom.create.not_null_twice	17	pg	+ pg_constraint  domain constraint d_dm_new_not_null1 on ty.d_dm_new
-dom.create.not_null_twice	17	pg	+ pg_depend  domain constraint d_dm_new_not_null on ty.d_dm_new → type ty.d_dm_new (a)
-dom.create.not_null_twice	17	pg	+ pg_depend  domain constraint d_dm_new_not_null1 on ty.d_dm_new → type ty.d_dm_new (a)
 dom.create.over_composite	12-18	omni	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → type ty.ty_comp (n)
 dom.create.over_composite	12-18	pg	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → composite type column ty.ty_comp.a (n)
 dom.create.over_domain	12-18	omni	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → type ty.d_dm_checked (n)

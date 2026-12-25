@@ -965,7 +965,8 @@ func TestDefineViewUnlogged(t *testing.T) {
 		}, nil)
 	stmt.View.Relpersistence = 'u'
 	err := c.DefineView(stmt)
-	assertErrorCode(t, err, CodeFeatureNotSupported)
+	// postgres:12.22 and postgres:18.7 answer 42601.
+	assertErrorCode(t, err, CodeSyntaxError)
 }
 
 func TestDefineViewNormalPersistence(t *testing.T) {

@@ -57,8 +57,8 @@ func TestMigrationSchema(t *testing.T) {
 		},
 		{
 			name:    "ALTER SCHEMA OWNER TO for modified schema owner",
-			fromSQL: "CREATE SCHEMA sales AUTHORIZATION alice;",
-			toSQL:   "CREATE SCHEMA sales AUTHORIZATION bob;",
+			fromSQL: "CREATE ROLE alice; CREATE SCHEMA sales AUTHORIZATION alice;",
+			toSQL:   "CREATE ROLE bob; CREATE SCHEMA sales AUTHORIZATION bob;",
 			check: func(t *testing.T, plan *MigrationPlan) {
 				if len(plan.Ops) != 1 {
 					t.Fatalf("expected 1 op, got %d", len(plan.Ops))

@@ -768,7 +768,7 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// child relations.
 	needsRollback := len(pending) > 1 || len(c.findChildRelations(rel.OID)) > 0 && (recurse || retypesColumn(pending)) || retypesIdentity(rel, pending) ||
 		altersNotNullInheritability(pending) && len(c.findChildRelations(rel.OID)) > 0 || attachesPartition(pending) || addsPrimaryKey(pending) ||
-		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || columnOptionsRefused ||
+		addsSerialColumn(pending) || c.altersTypedTables(rel, pending) || c.mayRefuseRowRewrite(rel, pending) || c.mayRefuseHeapRewrite(rel, pending) || columnOptionsRefused ||
 		detachesConcurrently(pending) || !recurse && addsCheck(pending) && len(c.findChildRelations(rel.OID)) > 0
 	// The indexes and constraints ALTER COLUMN TYPE and SET EXPRESSION
 	// build again are dropped once their pass has run, which an object that
@@ -787,10 +787,10 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	if needsRollback {
 		restore, before = c.snapshotAlterState()
 	}
-	var rewrites []*Relation
-	savedRewrites := c.rowRewrites
-	c.rowRewrites = &rewrites
-	defer func() { c.rowRewrites = savedRewrites }()
+	var rewrites, heapRewrites []*Relation
+	savedRewrites, savedHeapRewrites := c.rowRewrites, c.heapRewrites
+	c.rowRewrites, c.heapRewrites = &rewrites, &heapRewrites
+	defer func() { c.rowRewrites, c.heapRewrites = savedRewrites, savedHeapRewrites }()
 
 	// Execute pass by pass, each pass's subcommands in the order they were
 	// queued. Transforming an ADD CONSTRAINT queues it again in the pass
@@ -868,7 +868,130 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 			return err
 		}
 	}
+	// Logical decoding reads a user catalog table's rows where they are, so
+	// it is not rewritten.
+	// pg: src/backend/commands/tablecmds.c — ATRewriteTables (RelationIsUsedAsCatalogTable)
+	for _, r := range heapRewrites {
+		if usedAsCatalogTable(r) {
+			restore()
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot rewrite table %q used as a catalog table", r.Name)}
+		}
+	}
 	return nil
+}
+
+// noteHeapRewrite records that the running ALTER TABLE certainly rewrites
+// rel's rows into new storage: it changes the table's access method or
+// persistence, computes a stored generated column again, adds a column
+// whose value each row must compute, or changes a column's type through a
+// conversion that is not a relabeling.
+//
+// pg: src/backend/commands/tablecmds.c — ATRewriteTables (tab->rewrite)
+func (c *Catalog) noteHeapRewrite(rel *Relation) {
+	if c.heapRewrites != nil && (rel.RelKind == 'r' || rel.RelKind == 'm') && !slices.Contains(*c.heapRewrites, rel) {
+		*c.heapRewrites = append(*c.heapRewrites, rel)
+	}
+}
+
+// mayRefuseHeapRewrite reports whether one of pending may rewrite rel or a
+// table below it that is a user catalog table, which refuses the statement
+// after earlier subcommands ran.
+func (c *Catalog) mayRefuseHeapRewrite(rel *Relation, pending []pendingATCmd) bool {
+	if !slices.ContainsFunc(pending, func(p pendingATCmd) bool {
+		switch nodes.AlterTableType(p.cmd.Subtype) {
+		case nodes.AT_AddColumn, nodes.AT_AlterColumnType, nodes.AT_SetExpression,
+			nodes.AT_SetLogged, nodes.AT_SetUnLogged, nodes.AT_SetAccessMethod:
+			return true
+		}
+		return false
+	}) {
+		return false
+	}
+	if usedAsCatalogTable(rel) {
+		return true
+	}
+	for _, inh := range c.findAllInheritors(rel) {
+		if usedAsCatalogTable(inh.rel) {
+			return true
+		}
+	}
+	return false
+}
+
+// usedAsCatalogTable reports whether rel is a table or materialized view
+// whose user_catalog_table storage parameter is on.
+//
+// pg: src/include/utils/rel.h — RelationIsUsedAsCatalogTable
+func usedAsCatalogTable(rel *Relation) bool {
+	if rel.RelKind != 'r' && rel.RelKind != 'm' {
+		return false
+	}
+	for _, opt := range rel.Options {
+		if name, value, _ := strings.Cut(opt, "="); strings.EqualFold(name, "user_catalog_table") {
+			return boolLiteral(value)
+		}
+	}
+	return false
+}
+
+// addedColumnRewrites reports whether ADD COLUMN certainly rewrites the
+// table for the column col it added: an identity or a stored generated
+// column, a domain with constraints, or a default that still calls a
+// volatile function once planned, none of which a stored missing value can
+// stand for.
+//
+// pg: src/backend/commands/tablecmds.c:8164 (REL_18_7) — ATExecAddColumn
+func (c *Catalog) addedColumnRewrites(rel *Relation, col *Column) bool {
+	if rel.RelKind != 'r' {
+		return false
+	}
+	if col.Identity != 0 || col.Generated == 's' || c.domainHasConstraints(col.TypeOID) {
+		return true
+	}
+	if !col.HasDefault || col.Generated != 0 || col.DefaultAnalyzed == nil {
+		return false
+	}
+	// Planning folds what it can and inlines a SQL function's body; a
+	// volatile call it keeps leaves no constant to store.
+	// pg: src/backend/optimizer/util/clauses.c — contain_volatile_functions (after expression_planner)
+	m := newMutability(c)
+	kept := m.kept(col.DefaultAnalyzed)
+	return m.err == nil && kept.volatile
+}
+
+// domainHasConstraints reports whether typeOID is a domain that holds, or
+// whose base domains hold, a constraint.
+//
+// pg: src/backend/utils/cache/typcache.c — DomainHasConstraints
+func (c *Catalog) domainHasConstraints(typeOID uint32) bool {
+	for dt := c.domainTypes[typeOID]; dt != nil; dt = c.domainTypes[dt.BaseTypeOID] {
+		if dt.NotNull || len(dt.Constraints) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// typeChangeRewrites reports whether ALTER COLUMN TYPE from oldOID to newOID
+// with no USING certainly rewrites the rows: a column that keeps its type
+// keeps its values, a domain with constraints checks each value, and a cast function between two base types computes
+// each, but one between timestamp and timestamp with time zone, which the
+// TimeZone setting may make a relabeling.
+//
+// pg: src/backend/commands/tablecmds.c — ATColumnChangeRequiresRewrite
+func (c *Catalog) typeChangeRewrites(oldOID, newOID uint32) bool {
+	if oldOID == newOID {
+		return false
+	}
+	if c.domainHasConstraints(newOID) {
+		return true
+	}
+	from, to := c.getBaseType(oldOID), c.getBaseType(newOID)
+	if from == to || from == TIMESTAMPOID && to == TIMESTAMPTZOID || from == TIMESTAMPTZOID && to == TIMESTAMPOID {
+		return false
+	}
+	cast := c.castIndex[castKey{source: from, target: to}]
+	return cast != nil && cast.Method == 'f'
 }
 
 // prepChangePersistence checks SET LOGGED or SET UNLOGGED of rel, and
@@ -2049,6 +2172,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if c.addedColumnValues(addedCol) {
 			c.noteRowRewrite(rel)
 		}
+		if c.addedColumnRewrites(rel, addedCol) {
+			c.noteHeapRewrite(rel)
+		}
 		return nil
 
 	case nodes.AT_ColumnDefault:
@@ -2627,6 +2753,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if err := c.checkTableAccessMethod(targetAM); err != nil {
 			return err
 		}
+		if rel.RelKind != 'p' && tableAccessMethodName(rel.RelKind, rel.AccessMethod) != tableAccessMethodName(rel.RelKind, targetAM) {
+			c.noteHeapRewrite(rel)
+		}
 		if rel.AccessMethod != "" {
 			if oldAM := c.accessMethodByName[rel.AccessMethod]; oldAM != nil {
 				c.removeDep('r', rel.OID, 'm', oldAM.OID)
@@ -2651,6 +2780,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		if rel.Persistence != 'p' && c.release.rewriteChecksRowTypeUses {
 			c.noteRowRewrite(rel)
 		}
+		if rel.Persistence != 'p' {
+			c.noteHeapRewrite(rel)
+		}
 		rel.Persistence = 'p'
 		for _, seq := range c.sequenceByOID {
 			if seq != nil && seq.OwnerRelOID == rel.OID {
@@ -2665,6 +2797,9 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		}
 		if rel.Persistence != 'u' && c.release.rewriteChecksRowTypeUses {
 			c.noteRowRewrite(rel)
+		}
+		if rel.Persistence != 'u' {
+			c.noteHeapRewrite(rel)
 		}
 		rel.Persistence = 'u'
 		for _, seq := range c.sequenceByOID {
@@ -3036,6 +3171,9 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 		}
 	}
 	if bt == nil || schema == nil {
+		if c.sequenceRowType(schemaName, typeName) != nil {
+			return errSequenceRowType(typeName, stmt.RenameType)
+		}
 		return errUndefinedType(typeName)
 	}
 
@@ -3179,6 +3317,24 @@ func (c *Catalog) renameSequence(stmt *nodes.RenameStmt) error {
 	// Check for duplicate name in the relation namespace.
 	if _, exists := relationNamespaceKind(seq.Schema, newName); exists {
 		return errDuplicateTable(newName)
+	}
+	// Before 14 the sequence's row type takes the name too: a type of it
+	// refuses it, but for an array type its element made, which moves out
+	// of the way.
+	// pg: src/backend/catalog/pg_type.c (REL_13_23) — RenameTypeInternal
+	if c.release.sequenceRowTypes {
+		if old := c.typeByName[typeKey{ns: seq.Schema.OID, name: newName}]; old != nil {
+			moved := false
+			if old.IsDefined {
+				var err error
+				if moved, err = c.moveArrayTypeName(old, newName, seq.Schema.OID); err != nil {
+					return err
+				}
+			}
+			if !moved {
+				return errDuplicateObject("type", newName)
+			}
+		}
 	}
 
 	delete(seq.Schema.Sequences, seqName)
@@ -3547,22 +3703,18 @@ func (c *Catalog) renameDomainConstraint(stmt *nodes.RenameStmt) error {
 	}
 	oldName := stmt.Subname
 	newName := stmt.Newname
-	var target *DomainConstraint
-	for _, dc := range dt.Constraints {
-		if dc.Name == oldName {
-			target = dc
-			break
-		}
-	}
+	// From 17 a not-null constraint is found and holds its name too.
+	// pg: src/backend/catalog/pg_constraint.c — get_domain_constraint_oid
+	target, _ := dt.constraintNamed(oldName)
 	if target == nil {
 		return errUndefinedObject("constraint", oldName)
 	}
-	for _, dc := range dt.Constraints {
-		if dc.Name == newName {
-			return errDuplicateObject("constraint", newName)
-		}
+	c.yieldGuessedDomainName(bt, dt, newName)
+	if dc, _ := dt.constraintNamed(newName); dc != nil {
+		return errDuplicateObject("constraint", newName)
 	}
-	target.Name = newName
+	// The name the statement gives is the server's.
+	target.Name, target.nameGuessed = newName, false
 	return nil
 }
 
@@ -4936,6 +5088,9 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 	// pg: src/backend/commands/tablecmds.c — ATPrepAlterColumnType, ATRewriteTables
 	if relKindHasStorage(rel.RelKind) && col.Generated != 'v' {
 		c.noteRowRewrite(rel)
+		if castsRows && using == nil && c.typeChangeRewrites(col.TypeOID, newOID) {
+			c.noteHeapRewrite(rel)
+		}
 	} else if err := c.findCompositeTypeDependencies(rel.RowTypeOID, rel, ""); err != nil {
 		return err
 	}
@@ -6229,6 +6384,9 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			}
 		}
 		if bt == nil {
+			if c.sequenceRowType(sName, tName) != nil {
+				return false, errSequenceRowType(tName, stmt.ObjectType)
+			}
 			if stmt.MissingOk {
 				return true, nil
 			}
@@ -6464,6 +6622,11 @@ func (c *Catalog) alterRelationNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 		if _, exists := relationNamespaceKind(newSchema, seq.Name); exists {
 			return errDuplicateTable(seq.Name)
 		}
+		// Before 14 the sequence's row type moves with it.
+		// pg: src/backend/commands/typecmds.c (REL_13_23) — AlterTypeNamespaceInternal
+		if c.release.sequenceRowTypes && c.typeByName[typeKey{ns: newSchema.OID, name: seq.Name}] != nil {
+			return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("type %q already exists in schema %q", seq.Name, newSchema.Name)}
+		}
 		delete(seq.Schema.Sequences, seq.Name)
 		newSchema.Sequences[seq.Name] = seq
 		seq.Schema = newSchema
@@ -6662,6 +6825,9 @@ func (c *Catalog) alterTypeNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchem
 		}
 	}
 	if bt == nil || oldSchema == nil {
+		if c.sequenceRowType(schemaName, typeName) != nil {
+			return errSequenceRowType(typeName, stmt.ObjectType)
+		}
 		if stmt.MissingOk {
 			return nil
 		}
@@ -7238,7 +7404,7 @@ func (c *Catalog) atAddOf(rel *Relation, atc *nodes.AlterTableCmd) error {
 	if !ok {
 		return errInvalidParameterValue("OF requires a type name")
 	}
-	typeOID, err := c.typenameTypeID(tn)
+	typeOID, err := c.ofTypeID(tn)
 	if err != nil {
 		return err
 	}
@@ -7330,6 +7496,7 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 			col.Default = col.GenerationExpr
 			if col.Generated == 's' {
 				c.noteRowRewrite(rel)
+				c.noteHeapRewrite(rel)
 			}
 			return nil
 		}
@@ -7367,6 +7534,7 @@ func (c *Catalog) atSetExpression(rel *Relation, colName string, expr nodes.Node
 	// pg: src/backend/commands/tablecmds.c — ATExecSetExpression
 	if col.Generated == 's' {
 		c.noteRowRewrite(rel)
+		c.noteHeapRewrite(rel)
 	}
 	return nil
 }

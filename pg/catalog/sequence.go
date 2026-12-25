@@ -578,6 +578,50 @@ func (c *Catalog) findIdentitySequence(rel *Relation, attNum int16) (*Sequence, 
 	return nil, &Error{Code: CodeInternalError, Message: "no owned sequence found"}
 }
 
+// sequenceRowType returns, before 14, the sequence whose row type a type
+// name of schemaName and name finds where no type is found first: in the
+// schema named, or the first schema of the search path holding either.
+//
+// pg: src/backend/parser/parse_type.c — LookupTypeNameExtended
+func (c *Catalog) sequenceRowType(schemaName, name string) *Sequence {
+	if !c.release.sequenceRowTypes {
+		return nil
+	}
+	if schemaName != "" {
+		if s := c.schemaByName[schemaName]; s != nil && c.namedType(s.OID, name) == nil {
+			return s.Sequences[name]
+		}
+		return nil
+	}
+	for _, nsOID := range c.searchPathWithCatalog() {
+		if c.namedType(nsOID, name) != nil {
+			return nil
+		}
+		if s := c.schemas[nsOID]; s != nil && s.Sequences[name] != nil {
+			return s.Sequences[name]
+		}
+	}
+	return nil
+}
+
+// sequenceRowTypeIn reports, before 14, whether a sequence of schema nsOID
+// holds name for its row type.
+func (c *Catalog) sequenceRowTypeIn(nsOID uint32, name string) bool {
+	s := c.schemas[nsOID]
+	return c.release.sequenceRowTypes && s != nil && s.Sequences[name] != nil
+}
+
+// errSequenceRowType refuses ALTER TYPE of a sequence's row type, which
+// follows its sequence, and ALTER DOMAIN of it, which is no domain.
+//
+// pg: src/backend/commands/typecmds.c — RenameType, AlterTypeOwner, AlterTypeNamespace
+func errSequenceRowType(name string, objType nodes.ObjectType) error {
+	if objType == nodes.OBJECT_DOMAIN {
+		return errWrongObjectType(name, "a domain")
+	}
+	return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is a table's row type\nHint: Use ALTER TABLE instead.", name)}
+}
+
 // checkOneOwnedSequence refuses, before 13, to find the identity sequence of
 // rel's column attNum when another sequence is OWNED BY the column too:
 // getOwnedSequence takes every sequence the column owns and cannot choose.

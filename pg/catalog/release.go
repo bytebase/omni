@@ -67,6 +67,16 @@ type release struct {
 	// pg: src/backend/parser/parse_utilcmd.c — transformColumnDefinition
 	notNullConstraints bool
 
+	// domainNotNullConstraints (17): a domain's NOT NULL is a constraint of
+	// its own besides typnotnull (pg_constraint.contype 'n'), with a name
+	// given or chosen as <domain>_not_null, which ALTER DOMAIN ... DROP and
+	// RENAME CONSTRAINT and COMMENT ON CONSTRAINT find, VALIDATE CONSTRAINT
+	// refuses (42809), and another constraint of the domain may not take
+	// (42710). Before, NOT NULL is typnotnull alone.
+	//
+	// pg: src/backend/commands/typecmds.c — domainAddNotNullConstraint, AlterDomainNotNull, AlterDomainDropConstraint, AlterDomainValidateConstraint
+	domainNotNullConstraints bool
+
 	// opaquePseudoType (before 13): the pseudo-type opaque exists, and a
 	// function that takes or returns it is given the type a type's input
 	// or output, a trigger or a language handler needs, with a warning.
@@ -884,6 +894,15 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c:16034 (REL_12_22) — ComputePartitionAttrs
 	partitionKeyWholeRow bool
 
+	// sequenceRowTypes (before 14): a sequence has a row type of its name,
+	// as a table does. A type name finds it, and ALTER TYPE and OF refuse it
+	// as a table's row type (42809); renaming or moving the sequence moves
+	// it, which a type of the name refuses (42710). From 14 a sequence has
+	// none.
+	//
+	// pg: src/backend/catalog/heap.c (REL_13_23) — heap_create_with_catalog (reltype)
+	sequenceRowTypes bool
+
 	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
 	// holds makes that template's language, ignoring what the statement
 	// says, and one without HANDLER of any other name is refused (42704).
@@ -991,6 +1010,13 @@ type release struct {
 	// changes postgres_fdw_get_connections.
 	extensionScripts map[string]string
 
+	// extensionControls are the control files and script directories of
+	// the extensions the release's source tree builds
+	// (extension_controls.tsv), which CREATE and ALTER EXTENSION read for
+	// the default version, a fixed schema and the versions installation
+	// and update scripts reach.
+	extensionControls map[string]*extensionControl
+
 	// systemRelations are the release's system catalogs and the views of
 	// pg_catalog and information_schema (system_relations.tsv): 17's columns
 	// stand for 12 to 16's, and 15 added pg_parameter_acl and
@@ -1028,6 +1054,7 @@ func newRelease(v Version) release {
 	r := release{
 		notNullConstraints:                v >= PG18,
 		domainNotNullOnce:                 v >= PG18,
+		domainNotNullConstraints:          v >= PG17,
 		opaquePseudoType:                  v < PG13,
 		domainGeneratedRefused:            v >= PG18,
 		partitionCmdsCheckRelKind:         v >= PG18,
@@ -1104,6 +1131,7 @@ func newRelease(v Version) release {
 		languageTemplates:                 v < PG13,
 		dictOptionNumbersKept:             v >= PG13,
 		partitionKeyWholeRow:              v >= PG13,
+		sequenceRowTypes:                  v < PG14,
 		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
@@ -1156,6 +1184,7 @@ func newRelease(v Version) release {
 			}
 		}
 	}
+	r.extensionControls = extensionControls()[v]
 	switch {
 	case v < PG14:
 		r.extensionScripts = extensionScripts13

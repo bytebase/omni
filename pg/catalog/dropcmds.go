@@ -407,7 +407,7 @@ func (c *Catalog) removeTypeObjects(stmt *nodes.DropStmt) error {
 			dropTypeOIDs[oid] = true
 		}
 		if dt := c.domainTypes[bt.OID]; dt != nil {
-			for _, dc := range dt.Constraints {
+			for _, dc := range dt.allConstraints() {
 				dropDomainConOIDs[dc.OID] = true
 			}
 		}
@@ -551,7 +551,7 @@ func (c *Catalog) deleteUserType(bt *BuiltinType) {
 		}
 	}
 	if dt := c.domainTypes[bt.OID]; dt != nil {
-		for _, dc := range dt.Constraints {
+		for _, dc := range dt.allConstraints() {
 			c.removeDepsOf('c', dc.OID)
 		}
 	}

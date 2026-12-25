@@ -467,6 +467,9 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 		bt = c.namedType(schema.OID, typeName)
 	}
 	if bt == nil {
+		if c.sequenceRowType(schemaName, typeName) != nil {
+			return errSequenceRowType(typeName, nodes.ObjectType(stmt.ObjectType))
+		}
 		return errUndefinedType(typeName)
 	}
 	if nodes.ObjectType(stmt.ObjectType) == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
@@ -1314,7 +1317,7 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	ownedDomainConOIDs := map[uint32]bool{}
 	for oid := range ownedTypeOIDs {
 		if dt := c.domainTypes[oid]; dt != nil {
-			for _, dc := range dt.Constraints {
+			for _, dc := range dt.allConstraints() {
 				ownedDomainConOIDs[dc.OID] = true
 			}
 		}
