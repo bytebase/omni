@@ -33,6 +33,9 @@ type fakeServer struct {
 	open   bool
 }
 
+// errLost is what a fakeServer that died answers.
+var errLost = errors.New("connection lost")
+
 func (e *fakeEngine) start(run Run) *fakeServer {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -63,6 +66,9 @@ func (s *fakeServer) build() {
 func (s *fakeServer) Reset(context.Context) error {
 	if s.open {
 		return errors.New("reset with a case open")
+	}
+	if s.dead {
+		return errLost
 	}
 	if s.ruined {
 		return fmt.Errorf("%w: no reset", ErrRuined)
@@ -109,7 +115,7 @@ func (s *fakeServer) do(stmt string, a *Answer) error {
 	switch {
 	case verb == "die":
 		s.dead = true
-		return errors.New("connection lost")
+		return errLost
 	case verb == "flaky":
 		a.Notes = append(a.Notes, fmt.Sprintf("warning: 1 ran %d", s.ran))
 	case verb == "ruin":
@@ -243,6 +249,32 @@ func TestRecordProblems(t *testing.T) {
 	_, err = Record(context.Background(), fakeCorpus("a: leak x", "b: add y", "c: add z"), fakeTarget, &fakeEngine{every: 2}, Options{})
 	if err == nil || !strings.Contains(err.Error(), "the reset left the fixture otherwise") {
 		t.Errorf("a leak: %v", err)
+	}
+}
+
+// TestRecordSetupCrash: a setup that kills the server is the problem of its
+// own case, which names the crash, and the case after it runs on another
+// server, in either run.
+func TestRecordSetupCrash(t *testing.T) {
+	e := &fakeEngine{every: 5}
+	rec, err := Record(context.Background(), fakeCorpus("a: add x", "b: die now; add y", "c: add z"), fakeTarget, e, Options{Log: t.Logf})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{`1.0: b: setup "die now": the server crashed: got signal 11`}; !slices.Equal(rec.Problems, want) {
+		t.Errorf("problems %q, want %q", rec.Problems, want)
+	}
+	for id, want := range map[string]string{
+		"a": "   add x\nresult: ok\nchanges: 1 rows\n+ tables  x\n",
+		"c": "   add z\nresult: ok\nchanges: 1 rows\n+ tables  z\n",
+	} {
+		if got := rec.Answers[id].Text(); got != want {
+			t.Errorf("%s: %q, want %q", id, got, want)
+		}
+	}
+	// A server for each run, and another for each that b killed.
+	if e.starts != 4 {
+		t.Errorf("%d servers started, want 4", e.starts)
 	}
 }
 
