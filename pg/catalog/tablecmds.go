@@ -343,6 +343,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	inhDefault := make(map[string]string)
 	inhGenerated := make(map[string]byte)
 	inhGenerationExpr := make(map[string]string)
+	inhGenerationFrom := make(map[string]columnRef)
 	ownDefault := make(map[string]bool)
 	// The collation and storage the first parent gives each column, which
 	// every other parent's must equal.
@@ -430,7 +431,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					// type and collation, and a generated column stays one.
 					// pg: src/backend/commands/tablecmds.c:3051 (REL_18_7) — MergeAttributes
 					if isPartition {
-						if err := c.mergePartitionColumnOptions(existCD, pcol); err != nil {
+						if err := c.mergePartitionColumnOptions(existCD, parent, pcol); err != nil {
 							return err
 						}
 					}
@@ -532,6 +533,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					}
 					if existCD.InhCount == 0 {
 						inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
+						inhGenerationFrom[pcol.Name] = generationSource(parent, pcol)
 					}
 					// Merge NOT NULL from parent (skip NO INHERIT NOT NULL constraints).
 					if pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum) {
@@ -604,6 +606,8 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					}
 					inhDefault[pcol.Name] = pcol.Default
 					inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
+					inhGenerationFrom[pcol.Name] = generationSource(parent, pcol)
+					newCD.generationFrom = inhGenerationFrom[pcol.Name]
 					childColMap[pcol.Name] = len(colDefs)
 					colDefs = append(colDefs, newCD)
 				}
@@ -687,13 +691,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				continue
 			}
 			if cd.likeExpr && inhGenerated[cd.Name] != 0 {
-				if err := c.mergeLikeExprIntoGenerated(cd, schema, relName, inhGenerated[cd.Name], inhGenerationExpr[cd.Name]); err != nil {
+				if err := c.mergeLikeExprIntoGenerated(cd, schema, relName, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], inhGenerationFrom[cd.Name]); err != nil {
 					return err
 				}
 				continue
 			}
 			plainDefault := ownDefault[cd.Name] && cd.Generated == 0
-			if err := c.mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], plainDefault); err != nil {
+			if err := c.mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], inhGenerationFrom[cd.Name], plainDefault); err != nil {
 				return err
 			}
 		}
@@ -1635,7 +1639,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				columns[i].Default = genExpr
 			}
 		} else if columns[i].Generated != 0 && columns[i].GenerationExpr != "" {
-			c.recordCopiedGenerationDeps(rel, columns[i])
+			c.recordCopiedGenerationDeps(rel, columns[i], cd.generationFrom)
 		}
 	}
 
@@ -2348,6 +2352,7 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		if opts&tableLikeGenerated != 0 && col.Generated != 0 {
 			cd.Generated = col.Generated
 			cd.GenerationExpr = col.GenerationExpr
+			cd.generationFrom = generationSource(srcRel, col)
 			cd.likeExpr = true
 		}
 

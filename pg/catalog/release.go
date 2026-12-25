@@ -783,9 +783,14 @@ type release struct {
 	// drops it alone: CREATE TABLE ... LIKE, storing a copied default or
 	// generation expression over the one a column inherits as generated,
 	// fails (2BP01). Before, the dependency is automatic, and the copied
-	// expression replaces the generation expression.
+	// expression replaces the generation expression. From 15 the
+	// expression depends normally on the columns and objects it uses, so
+	// dropping one needs CASCADE (2BP01); before, the column itself depends
+	// on them automatically, and a drop of one takes the column along
+	// (recordGenerationDeps).
 	//
 	// pg: src/backend/catalog/pg_attrdef.c — StoreAttrDefault
+	// pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
 	generationExpressionsInternal bool
 
 	// selfReferencingKeysCloned (13): a partition created or attached

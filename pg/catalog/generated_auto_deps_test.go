@@ -1,8 +1,11 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
+
+	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // TestGeneratedColumnDependsOnColumns holds what a generated column's
@@ -91,6 +94,324 @@ func TestGeneratedColumnDependsOnColumns(t *testing.T) {
 			if got := strings.Join(names, ","); got != tc.columns {
 				t.Errorf("%s on %d: %s keeps %s, want %s", tc.name, v, tc.table, got, tc.columns)
 			}
+		}
+	}
+}
+
+// generationObjects are the objects TestGeneratedColumnDependsOnObjects's
+// generated columns use.
+const generationObjects = `CREATE SCHEMA x;
+CREATE FUNCTION f(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1';
+CREATE DOMAIN d AS int;
+CREATE TYPE ct AS (x int, y int);
+CREATE FUNCTION fop(int, int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1 + $2';
+CREATE OPERATOR ## (LEFTARG = int, RIGHTARG = int, FUNCTION = fop);
+CREATE COLLATION c1 FROM "C";
+CREATE TEXT SEARCH CONFIGURATION tsc (COPY = english);`
+
+// generationState is what TestGeneratedColumnDependsOnObjects compares
+// after a drop: the columns of each relation in public (its tables, views,
+// indexes and composite types) and its constraints, as
+// "cols=<relation>.<column>,... cons=<name>,...", "-" for none.
+func generationState(c *Catalog) string {
+	s := c.schemaByName["public"]
+	var cols []string
+	for _, rel := range s.Relations {
+		for _, col := range rel.Columns {
+			cols = append(cols, rel.Name+"."+col.Name)
+		}
+		for _, idx := range c.indexesByRel[rel.OID] {
+			for _, a := range idx.Columns {
+				for _, col := range rel.Columns {
+					if col.AttNum == a {
+						cols = append(cols, idx.Name+"."+col.Name)
+					}
+				}
+			}
+		}
+	}
+	var cons []string
+	for _, con := range c.constraints {
+		if con.Namespace == s.OID && con.Type != ConstraintNotNull {
+			cons = append(cons, con.Name)
+		}
+	}
+	list := func(xs []string) string {
+		if len(xs) == 0 {
+			return "-"
+		}
+		slices.Sort(xs)
+		return strings.Join(xs, ",")
+	}
+	return "cols=" + list(cols) + " cons=" + list(cons)
+}
+
+// TestGeneratedColumnDependsOnObjects holds what a generated column's
+// dependency on the objects its expression uses does, its own or one
+// CREATE TABLE copied from a parent, a partitioned table or a LIKE source,
+// as PostgreSQL 12.22, 14.25, 15.20 and 18.7 answer it, with the columns
+// and constraints each drop leaves as PostgreSQL leaves them. Before 15 the
+// column depends automatically on the functions, operators, types,
+// collations and text search configurations the expression uses, so a drop
+// of one takes the column along, with its indexes and constraints, unless
+// something depends normally on it: a view, a trigger's or a policy's
+// column, a foreign key referencing it. From 15 the expression depends
+// normally on them (2BP01). A column whose type or collation the
+// expression names too is taken along, though the column depends on them
+// normally as well.
+func TestGeneratedColumnDependsOnObjects(t *testing.T) {
+	auto := answers{{PG12, "ok"}, {PG15, "2BP01"}}
+	for _, tc := range []struct {
+		name, setup, sql string
+		want             answers
+		state            string // generationState wherever the drop is taken
+	}{
+		{"drop_fn", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_cascade", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED);`,
+			`DROP FUNCTION f(int) CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_index", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE INDEX ti ON t (g); CREATE INDEX ta ON t (a);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a,ta.a cons=-"},
+		{"drop_fn_view", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE INDEX ti ON t (g); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_view_cascade", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP FUNCTION f(int) CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_view_whole_row", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE VIEW v AS SELECT t FROM t;`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a,v.t cons=-"},
+		{"drop_fn_check", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED CHECK (g > 0));`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_check_two_cols", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED, CONSTRAINT ck CHECK (g > a));`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_stats", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE STATISTICS st ON a, g FROM t;`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_trigger_of", `CREATE FUNCTION x.tf() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TRIGGER tg AFTER UPDATE OF g ON t FOR EACH ROW EXECUTE FUNCTION x.tf();`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_policy", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE POLICY p ON t USING (g > 0);`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_index_expr_too", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE INDEX ti ON t (f(a));`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_default_too", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED, b int DEFAULT f(1));`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_two_tables", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE u (a int, b int, h int GENERATED ALWAYS AS (f(b) + a) STORED);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a,u.a,u.b cons=-"},
+		{"drop_fn_inherit", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE c () INHERITS (t); CREATE INDEX ci ON c (g);`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_inherit_view_child", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE c () INHERITS (t); CREATE VIEW v AS SELECT g FROM c;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_inherit_view_parent_cascade", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE c () INHERITS (t); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP FUNCTION f(int) CASCADE`, answers{{PG12, "ok"}}, "cols=c.a,ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_inherit_attached", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE c (a int, g int GENERATED ALWAYS AS (f(a)) STORED); ALTER TABLE c INHERIT t;`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_partition", `CREATE TABLE p (a int, g int GENERATED ALWAYS AS (f(a)) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); CREATE TABLE p2 (a int, g int GENERATED ALWAYS AS (f(a)) STORED); ALTER TABLE p ATTACH PARTITION p2 FOR VALUES FROM (10) TO (20); CREATE INDEX pi ON p (g);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,p.a,p1.a,p2.a cons=-"},
+		{"drop_fn_partition_sub", `CREATE TABLE p (a int, b int, g int GENERATED ALWAYS AS (f(a)) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10) PARTITION BY LIST (b); CREATE TABLE p11 PARTITION OF p1 FOR VALUES IN (1);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,p.a,p.b,p1.a,p1.b,p11.a,p11.b cons=-"},
+		{"drop_fn_like", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE l (LIKE t INCLUDING GENERATED);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,l.a,t.a cons=-"},
+		{"drop_fn_like_only", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE l (LIKE t INCLUDING GENERATED); DROP TABLE t;`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,l.a cons=-"},
+		{"drop_fn_add_column", `CREATE TABLE t (a int); ALTER TABLE t ADD COLUMN g int GENERATED ALWAYS AS (f(a)) STORED;`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_domain", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a::d + 1) STORED);`,
+			`DROP DOMAIN d`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_type_domain", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a::d + 1) STORED);`,
+			`DROP TYPE d`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_type_composite", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a, a)::ct).x) STORED);`,
+			`DROP TYPE ct`, auto, "cols=t.a cons=-"},
+		{"drop_operator", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a ## 1) STORED);`,
+			`DROP OPERATOR ## (int, int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_operator_fn", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a ## 1) STORED);`,
+			`DROP FUNCTION fop(int, int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_operator_fn_cascade", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a ## 1) STORED);`,
+			`DROP FUNCTION fop(int, int) CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_collation", `CREATE TABLE t (b text, g text GENERATED ALWAYS AS (b COLLATE c1) STORED);`,
+			`DROP COLLATION c1`, auto, "cols=ct.x,ct.y,t.b cons=-"},
+		{"drop_collation_cmp", `CREATE TABLE t (b text, g bool GENERATED ALWAYS AS (b < 'x' COLLATE c1) STORED);`,
+			`DROP COLLATION c1`, auto, "cols=ct.x,ct.y,t.b cons=-"},
+		{"drop_ts_config", `CREATE TABLE t (b text, g tsvector GENERATED ALWAYS AS (to_tsvector('tsc'::regconfig, b)) STORED);`,
+			`DROP TEXT SEARCH CONFIGURATION tsc`, auto, "cols=ct.x,ct.y,t.b cons=-"},
+		{"drop_schema_cascade", `CREATE SCHEMA s; CREATE FUNCTION s.sf(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (s.sf(a)) STORED);`,
+			`DROP SCHEMA s CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_owned", `CREATE ROLE r; CREATE FUNCTION rf(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER FUNCTION rf(int) OWNER TO r; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (rf(a)) STORED);`,
+			`DROP OWNED BY r`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_extension", `CREATE EXTENSION hstore; CREATE TABLE t (a int, g text GENERATED ALWAYS AS (hstore('k', a::text)::text) STORED);`,
+			`DROP EXTENSION hstore`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_two_gen_cols", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED, h int GENERATED ALWAYS AS (f(a) + 1) STORED, k int GENERATED ALWAYS AS (a + 1) STORED);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a,t.k cons=-"},
+		{"drop_fn_foreign", `CREATE FOREIGN DATA WRAPPER w; CREATE SERVER sv FOREIGN DATA WRAPPER w; CREATE FOREIGN TABLE ft (a int, g int GENERATED ALWAYS AS (f(a)) STORED) SERVER sv;`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,ft.a cons=-"},
+		{"drop_fn_fk", `CREATE TABLE r (g int PRIMARY KEY); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED REFERENCES r);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,r.g,r_pkey.g,t.a cons=r_pkey"},
+		{"drop_fn_unique", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED UNIQUE);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_unique_fk_ref", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED UNIQUE); CREATE TABLE r (z int REFERENCES t (g));`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"own_type_domain", `CREATE TABLE t (a int, g d GENERATED ALWAYS AS (a::d) STORED);`,
+			`DROP DOMAIN d`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"own_type_domain_other", `CREATE TABLE t (a int, g d GENERATED ALWAYS AS (a) STORED);`,
+			`DROP DOMAIN d`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"own_collation", `CREATE TABLE t (b text, g text COLLATE c1 GENERATED ALWAYS AS (b COLLATE c1) STORED);`,
+			`DROP COLLATION c1`, auto, "cols=ct.x,ct.y,t.b cons=-"},
+		{"own_collation_other", `CREATE TABLE t (b text, g text COLLATE c1 GENERATED ALWAYS AS (b) STORED);`,
+			`DROP COLLATION c1`, answers{{PG12, "2BP01"}}, ""},
+		{"cascade_view_ext_member", `CREATE EXTENSION hstore; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE VIEW v AS SELECT g FROM t; ALTER EXTENSION hstore ADD VIEW v;`,
+			`DROP FUNCTION f(int) CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_extension_view", `CREATE EXTENSION hstore; CREATE TABLE t (a int, g text GENERATED ALWAYS AS (hstore('k', a::text)::text) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP EXTENSION hstore`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_extension_view_cascade", `CREATE EXTENSION hstore; CREATE TABLE t (a int, g text GENERATED ALWAYS AS (hstore('k', a::text)::text) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP EXTENSION hstore CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_owned_view", `CREATE ROLE r; CREATE FUNCTION rf(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER FUNCTION rf(int) OWNER TO r; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (rf(a)) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP OWNED BY r`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_owned_view_cascade", `CREATE ROLE r; CREATE FUNCTION rf(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; ALTER FUNCTION rf(int) OWNER TO r; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (rf(a)) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP OWNED BY r CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"no_inherit", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE c () INHERITS (t); ALTER TABLE c NO INHERIT t;`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,t.a cons=-"},
+		{"detached", `CREATE TABLE p (a int, g int GENERATED ALWAYS AS (f(a)) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER TABLE p DETACH PARTITION p1;`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,p.a,p1.a cons=-"},
+		{"detached_view_on_parent", `CREATE TABLE p (a int, g int GENERATED ALWAYS AS (f(a)) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); ALTER TABLE p DETACH PARTITION p1; CREATE VIEW v AS SELECT g FROM p;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"add_column_inherited", `CREATE TABLE t (a int); CREATE TABLE c () INHERITS (t); ALTER TABLE t ADD COLUMN g int GENERATED ALWAYS AS (f(a)) STORED; ALTER TABLE c NO INHERIT t;`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,t.a cons=-"},
+		{"two_parents", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE t2 (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE c () INHERITS (t, t2);`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,t.a,t2.a cons=-"},
+		{"like_view", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE l (LIKE t INCLUDING GENERATED); CREATE VIEW v AS SELECT g FROM l;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_fn_in_two_stmt_objects", `CREATE FUNCTION f2(int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT $1'; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a) + f2(a)) STORED);`,
+			`DROP FUNCTION f(int), f2(int)`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_fn_and_view", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"partition_view_on_partition", `CREATE TABLE p (a int, g int GENERATED ALWAYS AS (f(a)) STORED) PARTITION BY RANGE (a); CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10); CREATE VIEW v AS SELECT g FROM p1;`,
+			`DROP FUNCTION f(int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_type_cascade_view", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a::d + 1) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TYPE d CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"drop_type_view", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a::d + 1) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TYPE d`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_operator_view", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (a ## 1) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP OPERATOR ## (int, int)`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_collation_view", `CREATE TABLE t (b text, g text GENERATED ALWAYS AS (b COLLATE c1) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP COLLATION c1`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_collation_cascade_view", `CREATE TABLE t (b text, g text GENERATED ALWAYS AS (b COLLATE c1) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP COLLATION c1 CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.b cons=-"},
+		{"drop_ts_view", `CREATE TABLE t (b text, g tsvector GENERATED ALWAYS AS (to_tsvector('tsc'::regconfig, b)) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TEXT SEARCH CONFIGURATION tsc`, answers{{PG12, "2BP01"}}, ""},
+		{"drop_type_composite_index", `CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a, a)::ct).x) STORED); CREATE INDEX ti ON t (g);`,
+			`DROP TYPE ct`, auto, "cols=t.a cons=-"},
+		{"drop_enum_const", `CREATE TYPE e AS ENUM ('x', 'y'); CREATE TABLE t (a int, g bool GENERATED ALWAYS AS ('x'::e < 'y'::e AND a > 0) STORED);`,
+			`DROP TYPE e`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+	} {
+		for v := PG12; v <= PG18; v++ {
+			c := NewWithVersion(v)
+			execSQL(t, c, generationObjects)
+			execSQL(t, c, tc.setup)
+			got := "ok"
+			if err := execSQLErr(c, tc.sql); err != nil {
+				got = errorVerdict(err)
+			}
+			if want := tc.want.at(v); got != want {
+				t.Errorf("%s on %d: got %s, want %s", tc.name, v, got, want)
+				continue
+			}
+			if got != "ok" {
+				continue
+			}
+			if state := generationState(c); state != tc.state {
+				t.Errorf("%s on %d: leaves %s, want %s", tc.name, v, state, tc.state)
+			}
+			if tc.name == "cascade_view_ext_member" && c.extByName["hstore"] != nil {
+				t.Errorf("%s on %d: keeps extension hstore, which PostgreSQL drops", tc.name, v)
+			}
+		}
+	}
+}
+
+// TestGeneratedColumnDropChanges holds the catalog rows a drop that takes a
+// generated column along removes, as the DDL corpus reads them
+// (changeReadout), to the rows PostgreSQL 12.22 and 18.7 remove: the
+// column, its expression and their dependencies, and an index on it.
+func TestGeneratedColumnDropChanges(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		version Version
+		setup   string
+		sql     string
+		changes []string
+	}{
+		{"drop_fn", PG12, `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED);`, `DROP FUNCTION f(int)`, []string{
+			"- pg_attrdef  default value for public.t.g",
+			"- pg_attribute  table public.t column g",
+			"- pg_depend  default value for public.t.g → table column public.t.g (a)",
+			"- pg_depend  function public.f(integer) → schema public (n)",
+			"- pg_depend  table column public.t.g → function public.f(integer) (a)",
+			"- pg_depend  table column public.t.g → table column public.t.a (a)",
+			"- pg_proc  function public.f(integer)",
+		}},
+		{"drop_fn_index", PG12, `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE INDEX ti ON t (g); CREATE INDEX ta ON t (a);`, `DROP FUNCTION f(int)`, []string{
+			"- pg_attrdef  default value for public.t.g",
+			"- pg_attribute  index public.ti column g",
+			"- pg_attribute  table public.t column g",
+			"- pg_class  index public.ti",
+			"- pg_depend  default value for public.t.g → table column public.t.g (a)",
+			"- pg_depend  function public.f(integer) → schema public (n)",
+			"- pg_depend  index public.ti → table column public.t.g (a)",
+			"- pg_depend  table column public.t.g → function public.f(integer) (a)",
+			"- pg_depend  table column public.t.g → table column public.t.a (a)",
+			"- pg_index  index public.ti",
+			"- pg_proc  function public.f(integer)",
+		}},
+		{"drop_fn_like", PG12, `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED); CREATE TABLE l (LIKE t INCLUDING GENERATED);`, `DROP FUNCTION f(int)`, []string{
+			"- pg_attrdef  default value for public.l.g",
+			"- pg_attrdef  default value for public.t.g",
+			"- pg_attribute  table public.l column g",
+			"- pg_attribute  table public.t column g",
+			"- pg_depend  default value for public.l.g → table column public.l.g (a)",
+			"- pg_depend  default value for public.t.g → table column public.t.g (a)",
+			"- pg_depend  function public.f(integer) → schema public (n)",
+			"- pg_depend  table column public.l.g → function public.f(integer) (a)",
+			"- pg_depend  table column public.l.g → table column public.l.a (a)",
+			"- pg_depend  table column public.t.g → function public.f(integer) (a)",
+			"- pg_depend  table column public.t.g → table column public.t.a (a)",
+			"- pg_proc  function public.f(integer)",
+		}},
+		{"own_type_domain", PG12, `CREATE TABLE t (a int, g d GENERATED ALWAYS AS (a::d) STORED);`, `DROP DOMAIN d`, []string{
+			"- pg_attrdef  default value for public.t.g",
+			"- pg_attribute  table public.t column g",
+			"- pg_depend  default value for public.t.g → table column public.t.g (a)",
+			"- pg_depend  table column public.t.g → table column public.t.a (a)",
+			"- pg_depend  table column public.t.g → type public.d (a)",
+			"- pg_depend  table column public.t.g → type public.d (n)",
+			"- pg_depend  type public.d → schema public (n)",
+			"- pg_depend  type public.d[] → type public.d (i)",
+			"- pg_type  type public.d",
+			"- pg_type  type public.d[]",
+		}},
+		{"drop_fn_cascade", PG18, `CREATE TABLE t (a int, g int GENERATED ALWAYS AS (f(a)) STORED);`, `DROP FUNCTION f(int) CASCADE`, []string{
+			"- pg_attrdef  default value for public.t.g",
+			"- pg_attribute  table public.t column g",
+			"- pg_depend  default value for public.t.g → function public.f(integer) (n)",
+			"- pg_depend  default value for public.t.g → table column public.t.a (n)",
+			"- pg_depend  default value for public.t.g → table column public.t.g (i)",
+			"- pg_depend  function public.f(integer) → schema public (n)",
+			"- pg_proc  function public.f(integer)",
+		}},
+	} {
+		c := NewWithVersion(tc.version)
+		execSQL(t, c, generationObjects)
+		execSQL(t, c, tc.setup)
+		before := c.changeReadout()
+		execSQL(t, c, tc.sql)
+		lines, err := enginecorpus.Delta(before, c.changeReadout())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, l := range lines {
+			if strings.HasPrefix(l, "+ ") || strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "~ ") {
+				got = append(got, strings.TrimRight(l, "\n"))
+			}
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, tc.changes) {
+			t.Errorf("%s on %d: changes\n%s\nwant\n%s", tc.name, tc.version, strings.Join(got, "\n"), strings.Join(tc.changes, "\n"))
 		}
 	}
 }

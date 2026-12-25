@@ -834,9 +834,12 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		}
 		for _, x := range colls {
 			for _, dep := range c.findNormalDependents('L', x.coll.OID) {
-				if !inDropSet(dep.ObjType, dep.ObjOID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 'L', x.coll.OID) {
 					return errDependentObjects("extension", extLabel)
 				}
+			}
+			if c.autoDependentColumnsNeedCascade('L', x.coll.OID, inDropSet) {
+				return errDependentObjects("extension", extLabel)
 			}
 		}
 		for _, x := range rels {
@@ -892,6 +895,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 					return errDependentObjects("extension", extLabel)
 				}
 			}
+			if c.autoDependentColumnsNeedCascade('f', proc.OID, inDropSet) {
+				return errDependentObjects("extension", extLabel)
+			}
 		}
 		for _, relOID := range amRelOIDs {
 			if !relOIDs[relOID] {
@@ -916,14 +922,17 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 		}
 		for _, bt := range types {
 			for _, depRelOID := range c.typeRelationDependents(bt) {
-				if !relOIDs[depRelOID] {
+				if !relOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 					return errDependentObjects("extension", extLabel)
 				}
 			}
 			for _, dep := range c.typeNormalDependents(bt) {
-				if !inDropSet(dep.ObjType, dep.ObjOID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 					return errDependentObjects("extension", extLabel)
 				}
+			}
+			if c.typeAutoDependentsNeedCascade(bt, inDropSet) {
+				return errDependentObjects("extension", extLabel)
 			}
 		}
 		for oid, extName := range c.extensionMembers {
@@ -936,6 +945,9 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 						return errDependentObjects("extension", extLabel)
 					}
 				}
+			}
+			if c.autoDependentColumnsNeedCascade('O', oid, inDropSet) {
+				return errDependentObjects("extension", extLabel)
 			}
 		}
 		for _, s := range extSchemas {
