@@ -35,7 +35,7 @@ type Difference struct {
 	Kind     string
 	Line     string
 	Rule     Rule   // for a release change, the row of changes.tsv or rewrites.tsv that accounts for it
-	more     []Rule // the other rows that account for it, with Rule, as for notices one at a time
+	more     []Rule // the other rows that account for it with Rule, as each of several notices has its own, or each rewrite of one value
 }
 
 // A Rule is a row of an equivalence table.
@@ -639,30 +639,28 @@ func (cl *classifier) unmatchedNotices(a, b []string) (onlyA, onlyB []string) {
 // them: each row the row rewrites of rewrites.tsv that the pair crosses,
 // applied in turn, rename to a row the newer shows takes that name, unless
 // two rows would then share one. It returns them with a release change for
-// each row it renamed, filed under the first rewrite that applied.
+// each row it renamed, which the rewrites that applied account for.
 func (cl *classifier) renameRows(older, newer map[string]*shownRow, from, to string) (map[string]*shownRow, []Difference) {
 	if len(cl.Eq.renames) == 0 || older == nil {
 		return older, nil
 	}
 	name := map[string]string{} // older header -> its new name
-	rule := map[string]Rule{}
+	rules := map[string][]Rule{}
 	for h := range older {
 		rel, rest, ok := strings.Cut(h, "  ")
 		if !ok {
 			continue
 		}
-		var first Rule
+		var used []Rule
 		for _, r := range cl.Eq.renames[rel] {
 			if v := r.Pattern.ReplaceAllString(rest, r.Replace); spans(r.From, from, to) && v != rest {
 				rest = v
-				if first.Line == 0 {
-					first = Rule{"rewrites.tsv", r.Line}
-				}
+				used = append(used, Rule{"rewrites.tsv", r.Line})
 			}
 		}
-		if nh := rel + "  " + rest; first.Line > 0 {
+		if nh := rel + "  " + rest; len(used) > 0 {
 			if _, ok := newer[nh]; ok {
-				name[h], rule[h] = nh, first
+				name[h], rules[h] = nh, used
 			}
 		}
 	}
@@ -686,7 +684,7 @@ func (cl *classifier) renameRows(older, newer map[string]*shownRow, from, to str
 		}
 		renamed[nh] = older[h]
 		if nh != h {
-			out = append(out, Difference{From: from, To: to, Kind: KindRelease, Rule: rule[h], Line: h + " → " + nh})
+			out = append(out, Difference{From: from, To: to, Kind: KindRelease, Rule: rules[h][0], more: rules[h][1:], Line: h + " → " + nh})
 		}
 	}
 	if len(renamed) != len(older) {
@@ -905,14 +903,16 @@ func (cl *classifier) rowDifferences(header string, a, b *shownRow, from, to str
 			if va == vb {
 				continue
 			}
-			r := cl.change(header, b, col, from, to, setups)
+			var rs []Rule
 			same := false
-			if r.Line == 0 {
-				same, r = cl.equivalent(rel+"."+col, va, vb, from, to)
+			if r := cl.change(header, b, col, from, to, setups); r.Line > 0 {
+				rs = []Rule{r}
+			} else {
+				same, rs = cl.equivalent(rel+"."+col, va, vb, from, to)
 			}
 			switch {
-			case r.Line > 0:
-				out = append(out, Difference{From: from, To: to, Kind: KindRelease, Rule: r,
+			case len(rs) > 0:
+				out = append(out, Difference{From: from, To: to, Kind: KindRelease, Rule: rs[0], more: rs[1:],
 					Line: header + ": " + fmt.Sprintf("%s: %s → %s", col, va, vb)})
 			case same:
 				add(KindRepresentation, "%s: %s ↔ %s", col, va, vb)
@@ -957,8 +957,9 @@ func (cl *classifier) rowDifferences(header string, a, b *shownRow, from, to str
 // equivalent reports whether representations.tsv declares two values of a
 // column, or each side of two changes, equal, or whether rewrites.tsv
 // rewrites the older into the newer on a pair that crosses its release:
-// then it returns the first rewrite that did, a release change.
-func (cl *classifier) equivalent(col, a, b, from, to string) (bool, Rule) {
+// then it returns the rewrites that did, in the order they applied, and the
+// line is a release change.
+func (cl *classifier) equivalent(col, a, b, from, to string) (bool, []Rule) {
 	pairs := cl.Eq.values[col]
 	var rws []Rewrite
 	for _, r := range cl.Eq.rewrites[col] {
@@ -967,7 +968,7 @@ func (cl *classifier) equivalent(col, a, b, from, to string) (bool, Rule) {
 		}
 	}
 	if pairs == nil && rws == nil {
-		return false, Rule{}
+		return false, nil
 	}
 	var used []Rule
 	same := func(x, y string) bool {
@@ -978,7 +979,9 @@ func (cl *classifier) equivalent(col, a, b, from, to string) (bool, Rule) {
 		for _, r := range rws {
 			if v := r.Pattern.ReplaceAllString(w, r.Replace); v != w {
 				w = v
-				used = append(used, Rule{"rewrites.tsv", r.Line})
+				if rule := (Rule{"rewrites.tsv", r.Line}); !slices.Contains(used, rule) {
+					used = append(used, rule)
+				}
 			}
 		}
 		return w == y
@@ -991,10 +994,10 @@ func (cl *classifier) equivalent(col, a, b, from, to string) (bool, Rule) {
 	} else {
 		ok = same(a, b)
 	}
-	if !ok || len(used) == 0 {
-		return ok, Rule{}
+	if !ok {
+		return false, nil
 	}
-	return true, used[0]
+	return true, used
 }
 
 // samePrecondition reports whether two errors with one code come from one

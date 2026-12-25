@@ -1,6 +1,7 @@
 package ddlcorpus
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -164,6 +165,45 @@ func TestRewrites(t *testing.T) {
 		all = append(all, ds...)
 	}
 	if got, want := eq.Stale(all), []string{"rewrites.tsv:3 accounts for no line of the answers or baselines"}; !slices.Equal(got, want) {
+		t.Errorf("Stale = %q, want %q", got, want)
+	}
+}
+
+// TestRewritesTogether: where several rewrites turn one value or one row's
+// name into the newer's, the line is counted under the first, and none of
+// them is stale; one that changed a value that still differs is.
+func TestRewritesTogether(t *testing.T) {
+	cl := tablesClassifier(t, map[string]string{"rewrites.tsv": "" +
+		"8.5\tshow create table.text\t\\bint\\([0-9]+\\)\tint\tno display width\n" +
+		"8.5\tshow create table.text\t\\btinyint\\([0-9]+\\)\ttinyint\tthe same\n" +
+		"8.5\tpartitions\t#SP#\t#sp#\tlower case\n" +
+		"8.5\tpartitions\t#P#\t#p#\tthe same\n" +
+		"8.5\ttables.COMMENT\ta\tb\tnever enough alone\n"}, nil)
+	from, to := "8.1/x", "8.5/x"
+	var all []Difference
+	for _, tc := range []struct{ older, newer, want string }{
+		{"~ show create table  t\n      text: a int(11), b tinyint(4) → a int(11), b tinyint(4), c int(11)\n",
+			"~ show create table  t\n      text: a int, b tinyint → a int, b tinyint, c int\n",
+			"release change: show create table  t: text: a int(11), b tinyint(4) → a int(11), b tinyint(4), c int(11) → a int, b tinyint → a int, b tinyint, c int (rewrites.tsv:1 rewrites.tsv:2)"},
+		{"+ partitions  t#P#p0#SP#s0\n", "+ partitions  t#p#p0#sp#s0\n",
+			"release change: partitions  t#P#p0#SP#s0 → partitions  t#p#p0#sp#s0 (rewrites.tsv:3 rewrites.tsv:4)"},
+		{"+ tables  t\n      COMMENT = a\n", "+ tables  t\n      COMMENT = c\n", "real: tables  t: COMMENT: a → c"},
+	} {
+		ds := cl.answerDifferences(cl.parseAnswer("   STMT\nresult: ok\nchanges: 1 rows\n"+tc.older), cl.parseAnswer("   STMT\nresult: ok\nchanges: 1 rows\n"+tc.newer), from, to, [2]map[string]*shownRow{})
+		all = append(all, ds...)
+		var got []string
+		for _, d := range ds {
+			l := d.Kind + ": " + d.Line
+			if d.Kind == KindRelease {
+				l += " (" + strings.Trim(fmt.Sprint(append([]Rule{d.Rule}, d.more...)), "[]") + ")"
+			}
+			got = append(got, l)
+		}
+		if want := []string{tc.want}; !slices.Equal(got, want) {
+			t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), tc.want)
+		}
+	}
+	if got, want := cl.Eq.Stale(all), []string{"rewrites.tsv:5 accounts for no line of the answers or baselines"}; !slices.Equal(got, want) {
 		t.Errorf("Stale = %q, want %q", got, want)
 	}
 }
