@@ -31,6 +31,25 @@ type Answers struct {
 	// lines: what a corpus that records every target on one fixture says of
 	// the fixture. ReadAnswers leaves it to the corpus to read.
 	Header string
+	// Against names, for a target that answers part of the cases, the one it
+	// is held to, a target that answers them all: it keeps the answers that
+	// differ from the other's. Same are the cases it ran and answered as the
+	// other did, by id and target, each "=" in the index, which tells them
+	// from cases it never ran. Classify reads the answers a target holds, so
+	// such a target has no place in its chain.
+	Against map[string]string
+	Same    map[string]map[string]bool
+}
+
+// Answer is a case's answer on a target: the one it holds, or the one it
+// was held to and gave too, less the sites, which it may not name.
+func (a *Answers) Answer(id, target string) (string, bool) {
+	if a.Same[id][target] {
+		text, ok := a.Text[id][a.Against[target]]
+		return WithoutSite(text), ok
+	}
+	text, ok := a.Text[id][target]
+	return text, ok
 }
 
 func (a *Answers) noun() string {
@@ -50,6 +69,10 @@ type RecordedOn struct {
 
 const recordedOnLine = "# %s recorded on fixture %s readout %d"
 
+// sameCell is the index's cell of a case a target answered as the one it is
+// held to.
+const sameCell = "="
+
 const setupHeader = "== setup\n"
 
 func answersDir(dir string) string { return filepath.Join(dir, "answers") }
@@ -65,6 +88,7 @@ func NewAnswers(targets []string, by string) *Answers {
 		Setups:  map[string]map[string]map[string]string{},
 		On:      map[string]RecordedOn{},
 		By:      by,
+		Same:    map[string]map[string]bool{},
 	}
 }
 
@@ -79,7 +103,21 @@ func ReadAnswers(dir string, targets []string, by string) (*Answers, error) {
 	if err != nil {
 		return nil, err
 	}
+	var columns []string // the index's targets
 	for _, line := range strings.Split(string(b), "\n") {
+		if !strings.HasPrefix(line, "#") {
+			cells := strings.Split(line, "\t")
+			if columns == nil {
+				columns = cells
+				continue
+			}
+			for i, c := range cells[1:] {
+				if c == sameCell && i+1 < len(columns) {
+					a.setSame(cells[0], columns[i+1])
+				}
+			}
+			continue
+		}
 		if !strings.HasPrefix(line, "# ") || !strings.Contains(line, " recorded on ") {
 			continue
 		}
@@ -219,6 +257,16 @@ func (a *Answers) MergeSome(target string, cases []Recorded, asked func(id strin
 	if asked == nil {
 		asked = func(string) bool { return true }
 	}
+	// The targets held to this one are written out before its answers
+	// change, and held to the new ones after: what each answered stays.
+	for t, other := range a.Against {
+		if other == target {
+			a.unfold(t)
+			defer a.fold(t)
+		}
+	}
+	a.unfold(target)
+	defer a.fold(target)
 	kept := map[string]bool{} // family + setup key, which a case not asked for runs
 	for id, byTarget := range a.Text {
 		if text, ok := byTarget[target]; ok && !asked(id) {
@@ -279,6 +327,66 @@ func (a *Answers) MergeSome(target string, cases []Recorded, asked func(id strin
 	return nil
 }
 
+// setSame marks a case a target answered as the one it is held to.
+func (a *Answers) setSame(id, target string) {
+	if a.Same[id] == nil {
+		a.Same[id] = map[string]bool{}
+	}
+	a.Same[id][target] = true
+}
+
+// unfold writes out the answers a target gave as the one it is held to, and
+// what their setups changed.
+func (a *Answers) unfold(target string) {
+	other := a.Against[target]
+	for id, same := range a.Same {
+		if !same[target] {
+			continue
+		}
+		if text, ok := a.Answer(id, target); ok {
+			a.Text[id][target] = text
+			setups := a.Setups[a.Family[id]][SetupKeyOf(text)]
+			if theirs, ok := setups[other]; ok {
+				setups[target] = theirs
+			}
+		}
+		delete(same, target)
+	}
+}
+
+// fold keeps of a target's answers those that differ from the ones of the
+// target it is held to, in their setup's changes or in their text, the sites
+// apart where the target names none; and of its setups those that the answers
+// it keeps run.
+func (a *Answers) fold(target string) {
+	other, ok := a.Against[target]
+	if !ok {
+		return
+	}
+	kept := map[string]bool{} // family + setup key
+	for id, byTarget := range a.Text {
+		text, ok := byTarget[target]
+		if !ok {
+			continue
+		}
+		setups := a.Setups[a.Family[id]][SetupKeyOf(text)]
+		theirs, ok := byTarget[other]
+		if ok && (text == theirs || text == WithoutSite(theirs)) && setups[target] == setups[other] {
+			a.setSame(id, target)
+			delete(byTarget, target)
+			continue
+		}
+		kept[a.Family[id]+"\x00"+SetupKeyOf(text)] = true
+	}
+	for fam, bySetup := range a.Setups {
+		for key, byTarget := range bySetup {
+			if !kept[fam+"\x00"+key] {
+				delete(byTarget, target)
+			}
+		}
+	}
+}
+
 // Write writes the answer files, the setup files and the index.
 func (a *Answers) Write(dir string) error {
 	if err := os.MkdirAll(answersDir(dir), 0o755); err != nil {
@@ -298,6 +406,11 @@ func (a *Answers) Write(dir string) error {
 			fmt.Fprintf(&index, recordedOnLine+"\n", t, on.Fixture, on.Readout)
 		}
 	}
+	for _, t := range a.Targets {
+		if other, ok := a.Against[t]; ok {
+			fmt.Fprintf(&index, "# %s holds the answers that differ from %s's; %s is a case it answered as %s did.\n", t, other, sameCell, other)
+		}
+	}
 	fmt.Fprintf(&index, "# Each case's result on each %s; equal letters in a row mean equal answers (answers/<family>.txt).\n", a.noun())
 	index.WriteString("id")
 	for _, t := range a.Targets {
@@ -315,6 +428,10 @@ func (a *Answers) Write(dir string) error {
 			index.WriteString(id)
 			for _, t := range a.Targets {
 				text, ok := a.Text[id][t]
+				if a.Same[id][t] {
+					index.WriteString("\t" + sameCell)
+					continue
+				}
 				if !ok {
 					index.WriteString("\t")
 					continue

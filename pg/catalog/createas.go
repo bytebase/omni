@@ -220,6 +220,13 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		}
 	}
 
+	// DefineRelation's MergeAttributes counts the columns before it looks
+	// for a name given twice.
+	// pg: src/backend/commands/tablecmds.c — MergeAttributes (MaxHeapAttributeNumber)
+	if len(cols) > MaxHeapAttributeNumber {
+		return &Error{Code: CodeTooManyColumns, Message: fmt.Sprintf("tables can have at most %d columns", MaxHeapAttributeNumber)}
+	}
+
 	// Build Column objects.
 	columns := make([]*Column, len(cols))
 	colByName := make(map[string]int, len(cols))

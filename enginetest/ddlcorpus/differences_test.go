@@ -458,3 +458,51 @@ func TestDifferencesTextReleaseChanges(t *testing.T) {
 		t.Errorf("got\n%s\nwant it to hold\n%s", got, want)
 	}
 }
+
+// TestClassifySeveralErrors: the codes of every error of an answer, and
+// whether it ended the transaction, are what it did; the text of the errors
+// after the first is wording.
+func TestClassifySeveralErrors(t *testing.T) {
+	answer := func(more []Error, ended bool) *Answer {
+		return &Answer{Statement: "ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0)", Code: "2714", Message: "c exists", Lines: []string{"state: 5"}, More: more, Ended: ended}
+	}
+	see := Error{Code: "1750", Site: "f", File: "a.cc", Message: "Could not create it.\nSee before.", Lines: []string{"state: 0"}}
+	reworded := see
+	reworded.Message = "Could not create the constraint."
+	for _, tc := range []struct {
+		name     string
+		from, to *Answer
+		want     string // kind: line, "" for none
+	}{
+		{"alike", answer([]Error{see}, true), answer([]Error{see}, true), ""},
+		{"an error fewer", answer([]Error{see}, false), answer(nil, false), KindReal + ": result: ERROR 2714, 1750 → ERROR 2714"},
+		{"the transaction goes on", answer(nil, true), answer(nil, false), KindReal + ": result: ERROR 2714, transaction ended → ERROR 2714"},
+		{"worded otherwise", answer([]Error{see}, true), answer([]Error{reworded}, true),
+			KindWording + ": then 1: site: f (a.cc)\nmessage: Could not create it.\nSee before.\nstate: 0 → site: f (a.cc)\nmessage: Could not create the constraint.\nstate: 0"},
+	} {
+		ans := NewAnswers([]string{"15", "16"}, "a test")
+		for tg, a := range map[string]*Answer{"15": tc.from, "16": tc.to} {
+			if err := ans.Merge(tg, []Recorded{{ID: "x", Family: "f", Answer: a}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		ds, err := Classify(&Classification{Answers: ans, Chain: []string{"15", "16"}, Eq: &Equivalences{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := ""
+		for _, d := range ds {
+			got += d.Kind + ": " + d.Line
+		}
+		if got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	text := answer([]Error{see}, true).Text()
+	if got := WithoutSite(text); strings.Contains(got, "site") || len(strings.Split(text, "\n"))-len(strings.Split(got, "\n")) != 1 {
+		t.Errorf("without its sites:\n%s", got)
+	}
+	if got := ResultOf(text); got != "2714" {
+		t.Errorf("result %q, want the first error's", got)
+	}
+}
