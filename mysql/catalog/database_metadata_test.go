@@ -2277,12 +2277,79 @@ func TestDatabaseMetadataSyncedViewKeepsSnapshotCollations(t *testing.T) {
 // the chain's length: a view's column resolves the column it reads once.
 // Resolving it a second time for its collation doubled the work per view, so
 // 22 views took seconds.
+// A view comes to read itself when RENAME TABLE gives it the name of the
+// table it reads, which mysql:8.0.46 allows. Resolving its UNION's collation
+// must end there, as resolving its type does.
+func TestDatabaseMetadataViewReadingItselfThroughUnionEnds(t *testing.T) {
+	c := New()
+	_, err := c.Exec(`
+		CREATE DATABASE a;
+		USE a;
+		CREATE TABLE t (c VARCHAR(5));
+		CREATE VIEW v AS SELECT CONCAT(c, 'x') AS c FROM t UNION ALL SELECT 'y';
+		RENAME TABLE t TO t0, v TO t;
+	`, nil)
+	require.NoError(t, err)
+	views := c.DatabaseMetadata("a").GetSchemas()[0].GetViews()
+	require.Len(t, views, 1)
+	require.Equal(t, "t", views[0].Name)
+}
+
+// A national literal is utf8mb3 whatever the session, and a Unicode
+// character set takes in another of one derivation, as left_is_superset
+// (sql/item.cc) converts them. mysql:8.0.46 creates each view below with
+// these collations and refuses CONCAT(_latin1'x', 'y') under SET NAMES greek
+// with 1267.
+func TestDatabaseMetadataNationalLiteralCollation(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`
+		CREATE DATABASE a;
+		USE a;
+		SET NAMES latin1;
+		CREATE VIEW v1 AS SELECT N'x' AS c;
+		CREATE VIEW v2 AS SELECT CONCAT(N'x', _utf8mb3'y') AS c;
+		CREATE VIEW v3 AS SELECT CONCAT(N'x', 'y') AS c;
+		CREATE VIEW v4 AS SELECT c FROM (SELECT N'x' AS c) d;
+		CREATE VIEW l3 AS SELECT CONCAT(_utf8mb3'x', _latin1'y') AS c;
+		SET NAMES greek;
+		CREATE VIEW g1 AS SELECT CONCAT(_utf8mb4'x', 'y') AS c;
+		CREATE VIEW g2 AS SELECT CONCAT(N'x', 'y') AS c;
+		CREATE VIEW g7 AS SELECT CONCAT(N'x', _greek'y') AS c, CONCAT(_utf8mb4'x', _greek'y') AS d;
+		SET NAMES utf8mb4 COLLATE utf8mb4_general_ci;
+		CREATE VIEW v5 AS SELECT N'x' AS c;
+		CREATE VIEW v6 AS SELECT CONCAT(N'x', 'y') AS c;
+		CREATE VIEW v7 AS SELECT CONCAT(N'x', _latin1'y') AS c;
+	`, &ExecOptions{ContinueOnError: true})
+	require.NoError(t, err)
+	for _, r := range results {
+		require.NoError(t, r.Error, r.SQL)
+	}
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("a").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.Collation
+		}
+	}
+	require.Equal(t, map[string]string{
+		"v1.c": "utf8mb3_general_ci", "v2.c": "utf8mb3_general_ci", "v3.c": "utf8mb3_general_ci",
+		"v4.c": "utf8mb3_general_ci", "l3.c": "utf8mb3_general_ci",
+		"g1.c": "utf8mb4_0900_ai_ci", "g2.c": "utf8mb3_general_ci",
+		"g7.c": "utf8mb3_general_ci", "g7.d": "utf8mb4_0900_ai_ci",
+		"v5.c": "utf8mb3_general_ci", "v6.c": "utf8mb4_general_ci", "v7.c": "utf8mb3_general_ci",
+	}, got)
+
+	results, err = c.Exec("SET NAMES greek; CREATE VIEW g3 AS SELECT CONCAT(_latin1'x', 'y') AS c", nil)
+	require.NoError(t, err)
+	assertError(t, results[1].Error, 1267)
+}
+
 func TestDatabaseMetadataViewChainsResolveLinearly(t *testing.T) {
 	const depth = 32
 	for _, chain := range []struct{ name, first, next string }{
 		{"number", "SELECT 1 AS n", "SELECT n FROM v%d"},
 		{"literal", "SELECT 'x' AS n", "SELECT n FROM v%d"},
 		{"function", "SELECT c AS n FROM t", "SELECT CONCAT(n, 'x') AS n FROM v%d"},
+		{"union", "SELECT c AS n FROM t", "SELECT CONCAT(n, 'x') AS n FROM v%d UNION ALL SELECT 'y'"},
 	} {
 		var b strings.Builder
 		b.WriteString("CREATE DATABASE a; USE a; CREATE TABLE t (c VARCHAR(5)); CREATE VIEW v0 AS " + chain.first + ";")

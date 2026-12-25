@@ -32,7 +32,9 @@ func analyzeExpr(c *Catalog, expr nodes.ExprNode, scope *analyzerScope) (Analyze
 			Introducer: n.Charset,
 			Type:       rt,
 		}
-		if n.Charset == "" {
+		if n.National {
+			lit.collation = nationalLiteralCollation()
+		} else if n.Charset == "" {
 			lit.collation = c.literalCollation()
 		}
 		return lit, nil

@@ -1309,6 +1309,9 @@ func inferViewExprCollation(expr nodes.ExprNode, relations viewRelations) (viewC
 	case *nodes.ColumnRef:
 		return inferViewColumnRefCollation(e, relations), nil
 	case *nodes.StringLit:
+		if e.National {
+			return nationalLiteralCollation(), nil
+		}
 		charset := normalizeCharsetName(strings.TrimPrefix(toLower(e.Charset), "_"))
 		if charset == "" && relations.literal.valid {
 			return relations.literal, nil
@@ -1580,7 +1583,7 @@ func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) boo
 	if analyzed == nil {
 		return false
 	}
-	meta, ok := resolveQueryTargetMeta(c, db, analyzed, i, true)
+	meta, ok := resolveQueryTargetShape(c, db, analyzed, i, true)
 	if !ok {
 		return false
 	}
@@ -1589,6 +1592,13 @@ func isNonStringViewColumn(c *Catalog, db *Database, analyzed *Query, i int) boo
 		return true
 	}
 	return false
+}
+
+// nationalLiteralCollation is the collation of N'...': utf8mb3's default,
+// coercible, whatever the session's collation_connection, as mysql:8.0.46
+// types N'x' under SET NAMES latin1.
+func nationalLiteralCollation() viewCollationInfo {
+	return newViewCollation("utf8mb3", "", viewDerivationCoercible)
 }
 
 // literalCollation is the collation a string literal without a character set
@@ -1707,16 +1717,31 @@ func isCharsetSuperset(charset, other string) bool {
 	if charset == other {
 		return true
 	}
+	// A Unicode character set holds every other one, and utf8mb4 holds
+	// utf8mb3, as left_is_superset (sql/item.cc) converts two operands of one
+	// derivation: mysql:8.0.46 types CONCAT(N'x', 'y') under SET NAMES latin1
+	// as utf8mb3, and CONCAT(_utf8mb4'x', 'y') under SET NAMES greek as
+	// utf8mb4.
 	switch charset {
 	case "utf8mb4":
-		return other == "latin1" || other == "ascii" || other == "utf8mb3" || other == "utf8"
-	case "utf8mb3":
-		return other == "ascii"
+		return other == "utf8mb3" || other == "utf8" || !isUnicodeCharset(other)
+	case "utf8mb3", "utf8":
+		return !isUnicodeCharset(other)
 	case "latin1":
 		return other == "ascii"
 	default:
 		return false
 	}
+}
+
+// isUnicodeCharset reports whether a character set is one of MySQL's Unicode
+// sets (MY_CS_UNICODE).
+func isUnicodeCharset(charset string) bool {
+	switch normalizeCharsetName(charset) {
+	case "utf8mb4", "utf8mb3", "utf8", "ucs2", "utf16", "utf16le", "utf32":
+		return true
+	}
+	return false
 }
 
 func errIllegalMixCollations(left, right viewCollationInfo, op string) error {
