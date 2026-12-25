@@ -47,10 +47,12 @@ type AccessResolver interface {
 	//   - a *SyntaxError positioned from its Start, for one the engine rejects;
 	//   - ErrMixUserSystemTables, for one naming user and system tables, which
 	//     one naming a view over both does not do;
-	//   - another error, for a query whose rows no check of this instance's
-	//     tables or masking of its result covers: one that reads another
-	//     server, or sends its rows to a file, or, unless it reads system
-	//     tables alone, to a variable, as SELECT ... INTO @v does.
+	//   - another error, for a query that reads another server, whose tables
+	//     no grant here covers, or whose SELECT ... INTO sends its rows to a
+	//     file or, unless it reads system tables alone, to a variable, as
+	//     QuerySpans has no lineage for those rows.
+	// What an expression or a SET leaves in a variable is not followed, as in
+	// QuerySpans.
 	// The error ends the script.
 	Accesses(ctx context.Context, request QuerySpanRequest, statements []QuerySpanStatement) ([]*StatementAccess, error)
 }
