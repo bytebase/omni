@@ -178,7 +178,12 @@ func TestNewNoOpDispatch(t *testing.T) {
 		{"CreateUserMappingStmt", "CREATE USER MAPPING FOR CURRENT_USER SERVER test_srv"},
 		{"AlterUserMappingStmt", "ALTER USER MAPPING FOR CURRENT_USER SERVER test_srv OPTIONS (ADD password 'secret')"},
 		{"DropUserMappingStmt", "DROP USER MAPPING FOR CURRENT_USER SERVER test_srv"},
-		{"ImportForeignSchemaStmt", "IMPORT FOREIGN SCHEMA remote_schema FROM SERVER test_srv INTO public"},
+		// IMPORT needs a wrapper whose handler imports, as postgres_fdw's does.
+		{"ImportForeignSchemaStmt wrapper", "CREATE EXTENSION postgres_fdw"},
+		{"ImportForeignSchemaStmt server", "CREATE SERVER test_import_srv FOREIGN DATA WRAPPER postgres_fdw"},
+		{"ImportForeignSchemaStmt", "IMPORT FOREIGN SCHEMA remote_schema FROM SERVER test_import_srv INTO public"},
+		{"ImportForeignSchemaStmt cleanup server", "DROP SERVER test_import_srv"},
+		{"ImportForeignSchemaStmt cleanup wrapper", "DROP EXTENSION postgres_fdw"},
 
 		// Operators/Collations
 		{"AlterCollationStmt", "ALTER COLLATION \"C\" REFRESH VERSION"},

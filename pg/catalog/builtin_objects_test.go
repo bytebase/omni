@@ -81,6 +81,31 @@ func TestTextSearchBuiltins(t *testing.T) {
 	}, query)
 }
 
+// conversionBuiltinsQuery reads a line of conversion_builtins.tsv, less its
+// releases, for each conversion a fresh database holds, all of which initdb
+// made in pg_catalog: its name, source and destination encodings, function,
+// whether it is the default for its encodings, and whether it is pinned.
+const conversionBuiltinsQuery = `SELECT c.conname, concat_ws(E'\t', c.conname, pg_encoding_to_char(c.conforencoding),
+    pg_encoding_to_char(c.contoencoding), c.conproc::regproc, CASE WHEN c.condefault THEN 'default' ELSE '' END,
+    CASE WHEN %s THEN 'pinned' ELSE '' END)
+  FROM pg_conversion c ORDER BY c.conname`
+
+// TestConversionBuiltins holds conversion_builtins.tsv to the conversions a
+// fresh database of each release's pinned server holds
+// (conversionBuiltinsQuery). A recording writes the file.
+func TestConversionBuiltins(t *testing.T) {
+	checkBuiltinObjects(t, "conversion_builtins.tsv", conversionBuiltinsTSV, func(db *sql.DB) error {
+		var outside int
+		if err := db.QueryRow(`SELECT count(*) FROM pg_conversion WHERE connamespace <> 'pg_catalog'::regnamespace`).Scan(&outside); err != nil {
+			return err
+		}
+		if outside != 0 {
+			return fmt.Errorf("%d conversions outside pg_catalog", outside)
+		}
+		return nil
+	}, fmt.Sprintf(conversionBuiltinsQuery, builtinPinnedSQL("pg_conversion", "c")))
+}
+
 // checkBuiltinObjects holds file, whose embedded text is committed, to what
 // query answers on a fresh database of each release's pinned server, after
 // check passes there: each row is a key, which orders the rows and tells

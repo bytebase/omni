@@ -1022,6 +1022,11 @@ type release struct {
 	// more, and 18 estonian, each with its snowball dictionary.
 	tsBuiltins func() *tsBuiltins
 
+	// conversionBuiltins are the conversions initdb makes in the release
+	// (conversion_builtins.tsv): 13 dropped the four between SQL_ASCII and
+	// MULE_INTERNAL or UTF8.
+	conversionBuiltins func() []conversionBuiltin
+
 	// refuseSyntax refuses a statement written in syntax a later release
 	// added, as this release's grammar does (pg18_syntax.go). It is nil for a
 	// release that takes all the syntax the parser reads.
@@ -1135,6 +1140,7 @@ func newRelease(v Version) release {
 		systemRelations:                   systemRelations17,
 		gucSettings:                       gucSettingsOf(int(v)),
 		tsBuiltins:                        tsBuiltinsOf(int(v)),
+		conversionBuiltins:                conversionBuiltinsOf(int(v)),
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14

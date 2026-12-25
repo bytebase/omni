@@ -2723,7 +2723,7 @@ func (c *Catalog) dropDependentObject(objType byte, objOID uint32) {
 		c.cascadeDropOpClass(objOID)
 	case 'Q':
 		c.cascadeDropOpFamily(objOID)
-	case 'P', 'M', 'D', 'C':
+	case 'P', 'M', 'D', 'C', 'V':
 		if o := c.nsObjectByDep(objType, objOID); o != nil {
 			c.dropNsDependents(o)
 			c.removeNsObject(o)
