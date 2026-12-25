@@ -1465,9 +1465,10 @@ func (ac *analyzeCtx) addRangeTableEntryForFunction(
 			if ac.appendOutputParamColumns(fexpr, &colNames, &colTypes, &colTypMods, &colCollations) {
 				continue
 			}
+			// pg: src/backend/parser/parse_relation.c — addRangeTableEntryForFunction (TYPEFUNC_RECORD)
 			return nil, &Error{
-				Code:    CodeFeatureNotSupported,
-				Message: "function returning record requires column definition list",
+				Code:    CodeSyntaxError,
+				Message: `a column definition list is required for functions returning "record"`,
 			}
 		default:
 			return nil, &Error{
