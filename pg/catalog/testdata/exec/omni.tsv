@@ -7967,7 +7967,7 @@ cmv.create_matview.exists	12-18	42P07	42P07
 cmv.create_matview.exists_if_not_exists	12-18	ok	ok
 cmv.create_matview.function	12-18	ok	ok
 cmv.create_matview.missing_schema	12-18	3F000	3F000
-cmv.create_matview.no_collation	12-18	42P22	ok
+cmv.create_matview.no_collation	12-18	42P22	42P22
 cmv.create_matview.options	12-18	ok	ok
 cmv.create_matview.options/collision:mv_ctas_new=array_type	12-18	ok	ok
 cmv.create_matview.options/collision:mv_ctas_new=index	12-18	42P07	42P07
@@ -9294,8 +9294,8 @@ ctas.create_table_as.exists_view	12-18	42P07	42P07
 ctas.create_table_as.fewer_columns	12-18	ok	ok
 ctas.create_table_as.matview_source	12-18	ok	ok
 ctas.create_table_as.missing_schema	12-18	3F000	3F000
-ctas.create_table_as.no_collation	12-18	42P22	ok
-ctas.create_table_as.no_collation_no_data	12-18	42P22	ok
+ctas.create_table_as.no_collation	12-18	42P22	42P22
+ctas.create_table_as.no_collation_no_data	12-18	42P22	42P22
 ctas.create_table_as.no_schema	12-18	3F000	3F000
 ctas.create_table_as.on_commit_permanent	12-18	42P16	42P16
 ctas.create_table_as.on_commit_unlogged	12-18	42P16	42P16
@@ -9907,7 +9907,7 @@ cv.create.collate_cross_database	12-18	0A000	0A000
 cv.create.collate_missing	12-18	42704	42704
 cv.create.collate_too_many_dots	12-18	42601	42601
 cv.create.collation_explicit	12-18	ok	ok
-cv.create.collation_indeterminate	12-18	42P22	ok
+cv.create.collation_indeterminate	12-18	42P22	42P22
 cv.create.column_names	12-18	ok	ok
 cv.create.column_names/collision:x=sibling	12-18	ok	ok
 cv.create.column_names/collision:x=system	12-18	ok	ok

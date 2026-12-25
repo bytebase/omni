@@ -673,6 +673,15 @@ type release struct {
 	// pg: src/backend/parser/parse_oper.c — make_op
 	internalCallsRefused bool
 
+	// ctasNameCheckedFirst (14): CREATE TABLE AS and CREATE MATERIALIZED
+	// VIEW refuse a name another relation holds (42P07) before the query
+	// runs. Before, only IF NOT EXISTS looks first, and a name is found
+	// taken when the relation is created, after each column's collation is
+	// checked (42P22).
+	//
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs (CreateTableAsRelExists)
+	ctasNameCheckedFirst bool
+
 	// alterTableForeignByRelkind (13): ALTER TABLE's parse analysis takes a
 	// foreign table as one, refusing a key, unique or exclusion constraint
 	// on it (0A000), whichever of ALTER TABLE and ALTER FOREIGN TABLE names
@@ -1024,6 +1033,7 @@ func newRelease(v Version) release {
 		addColumnTransformedAtRun:         v >= PG13,
 		polymorphicFamilies:               v >= PG13,
 		internalCallsRefused:              v >= PG14,
+		ctasNameCheckedFirst:              v >= PG14,
 		alterTableForeignByRelkind:        v >= PG13,
 		enumLabelsMultiInsert:             v >= PG16,
 		returnShellPlainNameOnly:          v >= PG14,
