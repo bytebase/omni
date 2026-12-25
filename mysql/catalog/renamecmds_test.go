@@ -102,8 +102,9 @@ func TestRenameTableNotFound(t *testing.T) {
 // 2026-12-25): they follow the table, through a swap and a case change, keep
 // their order, and stay on it when the statement fails; a table with a
 // trigger cannot move to another database (1435), which ALTER TABLE answers
-// before a table of the new name (1050) and RENAME TABLE after it, and a
-// RENAME TABLE refused there leaves every pair it names as it was.
+// for its last RENAME before a table of the new name (1050) and RENAME TABLE
+// after it, and a RENAME TABLE refused there leaves every pair it names as it
+// was.
 func TestRenameTableMovesTriggers(t *testing.T) {
 	c := New()
 	run := func(sql string) error {
@@ -186,6 +187,18 @@ func TestRenameTableMovesTriggers(t *testing.T) {
 	}
 	if got, want := triggers(), map[string]string{"trg": "u", "trg_b": "u", "trg2": "t3"}; !maps.Equal(got, want) {
 		t.Fatalf("after the refused renames: triggers on %v, want %v", got, want)
+	}
+
+	// ALTER TABLE carries out its last RENAME alone, and judges 1435 by it.
+	if err := run("ALTER TABLE rel.u RENAME TO other.tmp, RENAME TO rel.u2"); err != nil {
+		t.Fatal(err)
+	}
+	assertError(t, run("ALTER TABLE rel.u2 RENAME TO rel.w, RENAME TO other.w"), ErrTriggerInWrongSchema)
+	if err := run("ALTER TABLE rel.u2 RENAME TO rel.u"); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := triggers(), map[string]string{"trg": "u", "trg_b": "u", "trg2": "t3"}; !maps.Equal(got, want) {
+		t.Fatalf("after the RENAME lists: triggers on %v, want %v", got, want)
 	}
 
 	if err := run("ALTER TABLE u RENAME TO U"); err != nil {

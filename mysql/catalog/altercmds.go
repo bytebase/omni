@@ -66,6 +66,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		return errNoSuchTable(db.Name, tableName)
 	}
+	if err := c.alterRenameKeepsTriggers(db, tbl, stmt.Commands); err != nil {
+		return err
+	}
 	// PERFORMANCE_SCHEMA holds the performance schema's own tables: on a table
 	// that exists MySQL answers 1031 for it, after the prepare-time checks and
 	// before the commands (mysql:8.0.46).
@@ -2184,6 +2187,38 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	return errKeyDoesNotExist(cmd.Name, tbl.Name)
 }
 
+// alterRenameKeepsTriggers refuses a statement that moves a table with a
+// trigger to another database: a table's triggers live in its database,
+// which it cannot leave while it has one. mysql:8.0.46 answers 1435 for the
+// statement's last RENAME, the one it carries out, before the commands and
+// before it looks for a table of the new name (sql_table.cc,
+// mysql_alter_table): `RENAME TO other.tmp, RENAME TO rel.u` keeps the table
+// and its triggers in rel. A database that is not there is the command's to
+// answer.
+func (c *Catalog) alterRenameKeepsTriggers(db *Database, tbl *Table, commands []*nodes.AlterTableCmd) error {
+	if tbl.Temporary {
+		return nil
+	}
+	var last *nodes.AlterTableCmd
+	for _, cmd := range commands {
+		if cmd != nil && cmd.Type == nodes.ATRenameTable {
+			last = cmd
+		}
+	}
+	if last == nil {
+		return nil
+	}
+	schema := ""
+	if last.NewTable != nil {
+		schema = last.NewTable.Schema
+	}
+	newDB, err := c.resolveDatabase(schema)
+	if err != nil || newDB == db || !tableHasTriggers(db, tbl.Name) {
+		return nil
+	}
+	return errTriggerInWrongSchema()
+}
+
 // alterRenameTable moves a table to a new name.
 func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTableCmd, preExprs map[nodes.ExprNode]bool) error {
 	newTable := cmd.NewTable
@@ -2208,12 +2243,6 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	newKey := newDB.relationKey(newName)
 	oldKey := oldDB.relationKey(tbl.Name)
 
-	// A table's triggers live in its database, which it cannot leave while
-	// it has one: mysql:8.0.46 answers 1435 before it looks for a table of
-	// the new name (sql_table.cc, mysql_alter_table).
-	if newDB != oldDB && !tbl.Temporary && tableHasTriggers(oldDB, tbl.Name) {
-		return errTriggerInWrongSchema()
-	}
 	if (newDB != oldDB || newKey != oldKey) && (newDB.tables(tbl.Temporary)[newKey] != nil || !tbl.Temporary && newDB.Views[newKey] != nil) {
 		return errDupTable(newName)
 	}
