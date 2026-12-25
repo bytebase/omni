@@ -1,0 +1,55 @@
+package analysis
+
+import "context"
+
+// StatementAccess is what authorizing a statement needs. It is read from the
+// statement's text and the catalog's names, never from column lineage, so a
+// statement has one where it has no ResolvedSpan: over a view whose definition
+// cannot be read, or a construct whose lineage is not modeled.
+type StatementAccess struct {
+	Type QueryType
+	// Database is as on ResolvedSpan.
+	Database string
+	// ExplainAnalyze is as on ResolvedSpan.
+	ExplainAnalyze bool
+	// Tables holds the tables and views the statement names, as table-level
+	// resources (Column empty), whether or not the catalog has them. It never
+	// holds what a view or a function reads: a reader granted a view reads it
+	// whatever the view reads. A table function a statement reads rows from is
+	// named here like a view. A SelectInfoSchema statement's system tables may
+	// be left out. For a statement whose tables the catalog has, it is
+	// ResolvedSpan.SourceColumns.
+	Tables ColumnSet
+	// TablesBehindViews holds the tables and views that the views in Tables
+	// read, through nested views, and that Tables does not hold. It authorizes
+	// nothing.
+	TablesBehindViews ColumnSet
+	// Unexpanded holds each name, in the statement or behind its views, whose
+	// own reads are unknown, so TablesBehindViews may lack some: a name the
+	// catalog does not have, which may be a view's, a view whose definition
+	// cannot be read, and a table function. A system table is never one.
+	Unexpanded ColumnSet
+	// HasConditions is set when a query has a clause whose columns
+	// ResolvedSpan.PredicateColumns holds, unless the clause holds constants
+	// alone, as LIMIT 10 does. It is syntactic, so it also covers a statement
+	// that has no span. A condition in the definition of a view the statement
+	// reads does not set it.
+	HasConditions bool
+}
+
+// AccessResolver reports what the statements of a script access. An engine's
+// analysis Engine implements it beside QuerySpanResolver; an engine without it
+// states a statement's access on its span alone.
+type AccessResolver interface {
+	// Accesses returns one StatementAccess for each statement, in order,
+	// following the session between them as QuerySpans does. A statement whose
+	// lineage cannot be resolved is no error. A statement is refused with
+	//   - a *SyntaxError positioned from its Start, for one the engine rejects;
+	//   - ErrMixUserSystemTables, for one naming user and system tables;
+	//   - another error, for a query whose rows no check of this instance's
+	//     tables or masking of its result covers: one that reads another
+	//     server, or sends its rows to a variable or a file, as SELECT ...
+	//     INTO @v does.
+	// The error ends the script.
+	Accesses(ctx context.Context, request QuerySpanRequest, statements []QuerySpanStatement) ([]*StatementAccess, error)
+}

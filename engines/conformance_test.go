@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"testing"
 
@@ -103,6 +104,11 @@ func TestConformance(t *testing.T) {
 				statement := analysis.QuerySpanStatement{Text: "SELECT é FROM", Start: analysis.Position{Line: 2, Column: 1}}
 				_, err := resolver.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{statement})
 				checkSyntaxError(t, "QuerySpans", err, 2)
+
+				if resolver, ok := Capability[analysis.AccessResolver](kind); ok {
+					_, err := resolver.Accesses(context.Background(), request, []analysis.QuerySpanStatement{statement})
+					checkSyntaxError(t, "Accesses", err, 2)
+				}
 			}
 
 			if diagnoser, ok := Capability[analysis.Diagnoser](kind); ok {
@@ -159,7 +165,8 @@ func checkSyntaxError(t *testing.T, call string, err error, line int) {
 }
 
 // TestQuerySpansWithoutCatalog holds QuerySpans to Catalog's contract: a nil
-// function is something the caller knows nothing of, not a panic.
+// function is something the caller knows nothing of, not a panic. Accesses
+// needs no catalog to say what a statement names.
 func TestQuerySpansWithoutCatalog(t *testing.T) {
 	for _, kind := range kinds() {
 		resolver, ok := Capability[analysis.QuerySpanResolver](kind)
@@ -172,12 +179,19 @@ func TestQuerySpansWithoutCatalog(t *testing.T) {
 			if err == nil && len(spans) != 1 {
 				t.Errorf("got %d spans and no error", len(spans))
 			}
+			if resolver, ok := Capability[analysis.AccessResolver](kind); ok {
+				accesses, err := resolver.Accesses(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{statement})
+				if err != nil || len(accesses) != 1 || len(accesses[0].Tables) != 1 || len(accesses[0].Unexpanded) != 1 {
+					t.Errorf("Accesses = %+v, %v; want t, unexpanded", accesses, err)
+				}
+			}
 		})
 	}
 }
 
 // TestQuerySpansOfUnreadableView fails for an engine that reports a stored
-// view it cannot parse as a syntax error in the query that reads it.
+// view it cannot parse as a syntax error in the query that reads it, or that
+// cannot say what the query accesses.
 func TestQuerySpansOfUnreadableView(t *testing.T) {
 	database := &analysis.Database{Name: "db", Metadata: &metadata.DatabaseSchemaMetadata{Name: "db"}}
 	for _, schema := range []string{"", "public", "dbo"} {
@@ -198,9 +212,16 @@ func TestQuerySpansOfUnreadableView(t *testing.T) {
 			continue
 		}
 		t.Run(kind.String(), func(t *testing.T) {
-			_, err := resolver.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{{Text: "SELECT a FROM v", Start: analysis.Position{Line: 1, Column: 1}}})
+			statements := []analysis.QuerySpanStatement{{Text: "SELECT a FROM v", Start: analysis.Position{Line: 1, Column: 1}}}
+			_, err := resolver.QuerySpans(context.Background(), request, statements)
 			if syntaxErr, ok := errors.AsType[*analysis.SyntaxError](err); ok {
 				t.Errorf("the query is valid, got %v", syntaxErr)
+			}
+			if resolver, ok := Capability[analysis.AccessResolver](kind); ok {
+				accesses, err := resolver.Accesses(context.Background(), request, statements)
+				if err != nil || len(accesses) != 1 || !maps.Equal(accesses[0].Tables, accesses[0].Unexpanded) || len(accesses[0].Tables) != 1 {
+					t.Errorf("Accesses = %+v, %v; want v, unexpanded", accesses, err)
+				}
 			}
 		})
 	}

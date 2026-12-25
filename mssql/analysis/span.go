@@ -7,6 +7,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/ast"
 )
 
 // untracedError reports the values a statement reads that this package cannot
@@ -75,6 +76,32 @@ func (e *linkedServerError) Error() string {
 		return "a pass-through query's columns are the remote server's, so they cannot be traced"
 	default:
 		return "an ad-hoc provider read's columns are the provider's, not the connected instance's, so they cannot be traced"
+	}
+}
+
+// linkedTableError reports a read of server's table, named by the parts
+// written after the server.
+func linkedTableError(server, database, schema, table string) *linkedServerError {
+	parts := slices.DeleteFunc([]string{database, schema, table}, func(part string) bool { return part == "" })
+	return &linkedServerError{Server: server, Table: strings.Join(parts, ".")}
+}
+
+// linkedFunctionError reports a table function another server answers, or
+// returns nil for one the connected instance does.
+func linkedFunctionError(fn *ast.FuncCallExpr) error {
+	if fn.Name == nil {
+		return nil
+	}
+	switch strings.ToUpper(fn.Name.Object) {
+	case "OPENQUERY":
+		// A pass-through query: the columns are the remote server's, and the
+		// statement spells none of them.
+		return &linkedServerError{Server: rowsetServerArgument(fn), PassThrough: true}
+	case "OPENROWSET":
+		// An ad-hoc provider read, with no linked server to name.
+		return &linkedServerError{}
+	default:
+		return nil
 	}
 }
 
