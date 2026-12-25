@@ -7,9 +7,9 @@ import (
 
 // TestRenameUnkeptObjects holds renames to the DDL corpus's answers
 // (rnobj.*, rnrel.index/kind:*) on PostgreSQL 12 to 18. The catalog keeps no
-// conversion, publication, subscription or extended statistics, so it
-// accepts their renames, refusing only a schema that does not exist; it
-// refuses a language (proclang.go) or text search object (tsearch.go) it
+// publication, subscription or extended statistics, so it accepts their
+// renames, refusing only a schema that does not exist; it refuses a
+// language (proclang.go), text search object or conversion (tsearch.go) it
 // does not hold; ALTER INDEX renames any relation but a composite type, as
 // ALTER TABLE does.
 func TestRenameUnkeptObjects(t *testing.T) {
@@ -22,7 +22,7 @@ CREATE TYPE s.comp AS (a int);`
 	tests := []struct {
 		sql, code string
 	}{
-		{sql: "ALTER CONVERSION s.conv RENAME TO conv2"},
+		{sql: "ALTER CONVERSION s.conv RENAME TO conv2", code: CodeUndefinedObject},
 		{sql: "ALTER CONVERSION nosuch.conv RENAME TO conv2", code: CodeUndefinedSchema},
 		{sql: "ALTER LANGUAGE lang RENAME TO lang2", code: CodeUndefinedObject},
 		{sql: "ALTER PROCEDURAL LANGUAGE lang RENAME TO lang2", code: CodeUndefinedObject},
@@ -34,7 +34,7 @@ CREATE TYPE s.comp AS (a int);`
 		{sql: "ALTER TEXT SEARCH DICTIONARY s.tsd RENAME TO tsd2", code: CodeUndefinedObject},
 		{sql: "ALTER TEXT SEARCH PARSER s.tsp RENAME TO tsp2", code: CodeUndefinedObject},
 		{sql: "ALTER TEXT SEARCH TEMPLATE nosuch.tst RENAME TO tst2", code: CodeUndefinedSchema},
-		{sql: "ALTER CONVERSION app.s.conv RENAME TO conv2"},
+		{sql: "ALTER CONVERSION app.s.conv RENAME TO conv2", code: CodeUndefinedObject},
 		{sql: "ALTER CONVERSION app.nosuch.conv RENAME TO conv2", code: CodeUndefinedSchema},
 		{sql: "ALTER STATISTICS app.nosuch.st RENAME TO st2", code: CodeUndefinedSchema},
 		{sql: "ALTER INDEX s.t RENAME TO t2"},

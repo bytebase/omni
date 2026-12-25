@@ -584,7 +584,7 @@ func TestCommentNoOpTypes(t *testing.T) {
 		sql  string
 	}{
 		{"Collation", "COMMENT ON COLLATION \"C\" IS 'test'"},
-		{"Conversion", "COMMENT ON CONVERSION test_conv IS 'test'"},
+		{"Conversion", "COMMENT ON CONVERSION utf8_to_koi8_r IS 'test'"},
 		{"Database", "COMMENT ON DATABASE test_db IS 'test'"},
 		{"Tablespace", "COMMENT ON TABLESPACE pg_default IS 'test'"},
 		{"TextSearchConfig", "COMMENT ON TEXT SEARCH CONFIGURATION english IS 'test'"},
