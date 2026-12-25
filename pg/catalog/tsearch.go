@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -653,28 +654,17 @@ func (c *Catalog) refuseDroppedPinnedNsObjects(before *Catalog) error {
 	return nil
 }
 
-// checkDiscardTemp refuses DISCARD TEMP or ALL when dropping the temporary
-// schemas' text search objects and conversions, with what depends on them,
-// would drop one initdb pinned.
+// checkDiscardTemp refuses DISCARD TEMP or ALL when dropping what the
+// temporary schemas hold, with what depends on it, would drop a text search
+// object or conversion initdb pinned: it runs the cleanup on a copy first.
 //
 // pg: src/backend/catalog/namespace.c — RemoveTempRelations (performDeletion)
 func (c *Catalog) checkDiscardTemp() error {
-	if c.nsObjs == nil {
-		return nil
-	}
-	var temps []*Schema
-	for _, s := range c.schemas {
-		if isTempSchemaName(s.Name) && len(c.nsObjectsIn(s)) > 0 {
-			temps = append(temps, s)
-		}
-	}
-	if len(temps) == 0 {
+	if c.nsObjs == nil || !slices.ContainsFunc(slices.Collect(maps.Values(c.schemas)), func(s *Schema) bool { return isTempSchemaName(s.Name) }) {
 		return nil
 	}
 	trial := c.Clone()
-	for _, s := range temps {
-		trial.dropNsObjectsIn(trial.schemas[s.OID])
-	}
+	trial.discardTempObjects()
 	return trial.refuseDroppedPinnedNsObjects(c)
 }
 

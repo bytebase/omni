@@ -2142,6 +2142,47 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -4763,6 +4804,47 @@
 | DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
@@ -7402,6 +7484,47 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -10027,6 +10150,47 @@
 | DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
@@ -12666,6 +12830,47 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -15291,6 +15496,47 @@
 | DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
@@ -17927,6 +18173,47 @@
 | DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY tss.dn (TEMPLATE = tss.tn)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.dn
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE FUNCTION pg_temp.ini(internal) RETURNS internal LANGUAGE internal STRICT AS 'dsimple_init'
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH TEMPLATE tss.tn (INIT = pg_temp.ini, LEXIZE = dsimple_lexize)
+< ok 0 -
+> exec
+| DISCARD TEMP
+< ok 0 -
+> exec
+| COMMENT ON TEXT SEARCH TEMPLATE tss.tn IS 'x'
+< error
+| 42704 text search template "tss.tn" does not exist
 > exec
 | ROLLBACK
 < ok 0 -
