@@ -26,6 +26,10 @@ type Extension struct {
 	// requires are the extensions its control file requires, which it
 	// depends on.
 	requires []string
+	// membersUnknown is set when the objects the extension made may not be
+	// the ones the catalog ran its script for: it has no bundled script, or
+	// was installed or updated at a version other than the default.
+	membersUnknown bool
 }
 
 // CreateExtension loads and executes a bundled extension DDL script, after
@@ -125,7 +129,45 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 		c.warnings = warnings
 		return err
 	}
+	// The catalog runs the script of the default version, whatever version
+	// the statement names.
+	if ext := c.extByName[stmt.Extname]; ext != nil && (given["old_version"] || given["new_version"] && !c.isDefaultExtensionVersion(ext.Name, version)) {
+		ext.membersUnknown = true
+	}
 	return nil
+}
+
+// isDefaultExtensionVersion reports whether version is the default version
+// of the extension's control file on the catalog's release; "" stands for
+// it.
+func (c *Catalog) isDefaultExtensionVersion(name, version string) bool {
+	if version == "" {
+		return true
+	}
+	ctl := c.release.extensionControls[name]
+	return ctl != nil && ctl.defaultVersion == version
+}
+
+// extensionMembersUnknown reports whether ext may have a member the
+// catalog does not hold: on a snapshot, in an SDL, when its objects may not
+// be the ones its bundled script makes (membersUnknown), and while an
+// extension whose script the catalog does not bundle is installed, whose
+// objects ALTER EXTENSION ... ADD may have made members of ext. An object
+// the catalog does not hold is otherwise a member of no extension the
+// catalog does.
+func (c *Catalog) extensionMembersUnknown(ext *Extension) bool {
+	if c.snapshot || c.allowImplicitForeignServer || ext.membersUnknown {
+		return true
+	}
+	for _, other := range c.extensions {
+		if other.OID < FirstNormalObjectId || other.Name == "plpgsql" {
+			continue
+		}
+		if _, bundled := c.extensionScript(other.Name); !bundled {
+			return true
+		}
+	}
+	return false
 }
 
 // createExtension installs an extension the catalog does not hold, in the
@@ -291,6 +333,8 @@ func (c *Catalog) createExtension(name, schemaName, version string, cascade bool
 		Relocatable: name != "plpgsql",
 		Version:     version,
 		requires:    requires,
+		// plpgsql's objects are made below (installPLpgSQL).
+		membersUnknown: !ok && name != "plpgsql",
 	}
 	c.extensions[ext.OID] = ext
 	c.extByName[ext.Name] = ext

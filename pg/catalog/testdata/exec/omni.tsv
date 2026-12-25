@@ -536,7 +536,7 @@ aextc.drop_function	12-18	ok	ok
 aextc.drop_function/dependent:ext.seg_size:default	12-18	ok	ok
 aextc.drop_function/dependent:ext.seg_size:policy	12-18	ok	ok
 aextc.drop_function/dependent:ext.seg_size:view	12-18	ok	ok
-aextc.drop_function/missing:ext.seg_size	12-18	42883	ok
+aextc.drop_function/missing:ext.seg_size	12-18	42883	42883
 aextc.drop_function/missing:seg	12-18	42704	42704
 aextc.drop_function/system:ext.seg_size=pg_catalog.now()	12-18	55000	55000
 aextc.drop_operator_class	12-18	ok	ok

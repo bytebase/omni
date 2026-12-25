@@ -49,6 +49,9 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 				return err
 			}
 		}
+		if !c.isDefaultExtensionVersion(ext.Name, ext.Version) {
+			ext.membersUnknown = true
+		}
 		ext.Version = ""
 		return nil
 	}
@@ -77,6 +80,9 @@ func (c *Catalog) alterExtension(stmt *nodes.AlterExtensionStmt) error {
 				return err
 			}
 		}
+	}
+	if !c.isDefaultExtensionVersion(ext.Name, ext.Version) || !c.isDefaultExtensionVersion(ext.Name, version) {
+		ext.membersUnknown = true
 	}
 	ext.Version = version
 	return nil
@@ -169,10 +175,11 @@ func (c *Catalog) alterExtensionContents(stmt *nodes.AlterExtensionContentsStmt)
 	m, err := c.extensionMemberAddress(stmt.Objtype, stmt.Object)
 	if err != nil {
 		// A member the catalog cannot see, such as an object of an extension
-		// whose script it does not hold, may still be the one DROP names. A
-		// missing language is one where languages are known
-		// (lookupLanguage).
-		if !adding && missingObject(err) && stmt.Objtype != nodes.OBJECT_LANGUAGE && !isNsObjectKind(stmt.Objtype) {
+		// whose script it does not hold, may still be the one DROP names
+		// (extensionMembersUnknown). Otherwise PostgreSQL refuses it too:
+		// as missing, or as no member of the extension. A missing language
+		// is one where languages are known (lookupLanguage).
+		if !adding && missingObject(err) && stmt.Objtype != nodes.OBJECT_LANGUAGE && !isNsObjectKind(stmt.Objtype) && c.extensionMembersUnknown(ext) {
 			return nil
 		}
 		return err
