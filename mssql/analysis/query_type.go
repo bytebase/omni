@@ -32,10 +32,17 @@ func classifyQueryType(node ast.Node, allSystems bool) analysis.QueryType {
 		}
 		return analysis.Select
 
+	// The value a variable is set to may be a query's.
+	case *ast.SetStmt, *ast.DeclareStmt:
+		if allSystems {
+			return analysis.SelectInfoSchema
+		}
+		return analysis.Select
+
 	// Session statements that read nothing are treated as Select, as are
 	// statements that change nothing: flow that jumps or ends, messages to
 	// the client, a wait, and a bare GO.
-	case *ast.SetStmt, *ast.SetOptionStmt, *ast.DeclareStmt,
+	case *ast.SetOptionStmt,
 		*ast.GoStmt, *ast.BreakStmt, *ast.ContinueStmt, *ast.GotoStmt, *ast.LabelStmt,
 		*ast.ReturnStmt, *ast.LinenoStmt, *ast.PrintStmt, *ast.ThrowStmt:
 		return analysis.Select
