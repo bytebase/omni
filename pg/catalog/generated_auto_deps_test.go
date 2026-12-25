@@ -403,6 +403,55 @@ func TestGeneratedColumnUnderPlainParent(t *testing.T) {
 	}
 }
 
+// TestGeneratedColumnNamesTableMember holds DROP TABLE of a table whose
+// index or owned sequence a generated column's expression names (a
+// regclass constant), as PostgreSQL 12.22, 14.25, 15.20 and 18.7 answer
+// it. Before 15 the column goes with the index or sequence, unless
+// something depends normally on it (2BP01). From 15 the expression depends
+// normally on the index or sequence, and PostgreSQL refuses the drop
+// (2BP01). The catalog does not check what depends on a table's indexes
+// and sequences when the table goes, so from 15 it takes the drop: omni
+// records that gap, which fails once it closes.
+func TestGeneratedColumnNamesTableMember(t *testing.T) {
+	const index = `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED);`
+	const serial = `CREATE TABLE u (z serial); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('u_z_seq'::regclass)::oid::int + a) STORED);`
+	const identity = `CREATE TABLE u (z int GENERATED ALWAYS AS IDENTITY); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('u_z_seq'::regclass)::oid::int + a) STORED);`
+	const view = ` CREATE VIEW v AS SELECT g FROM t;`
+	gap := answers{{PG12, ""}, {PG15, "ok"}}
+	for _, tc := range []struct {
+		name, setup string
+		want, omni  answers // omni: the catalog's answer where it differs
+		state       string
+	}{
+		{"index", index, answers{{PG12, "ok"}, {PG15, "2BP01"}}, gap, "cols=ct.x,ct.y,t.a cons=-"},
+		{"index_view", index + view, answers{{PG12, "2BP01"}}, gap, ""},
+		{"serial", serial, answers{{PG12, "ok"}, {PG15, "2BP01"}}, gap, "cols=ct.x,ct.y,t.a cons=-"},
+		{"serial_view", serial + view, answers{{PG12, "2BP01"}}, gap, ""},
+		{"identity_view", identity + view, answers{{PG12, "2BP01"}}, gap, ""},
+	} {
+		for v := PG12; v <= PG18; v++ {
+			c := NewWithVersion(v)
+			execSQL(t, c, generationObjects)
+			execSQL(t, c, tc.setup)
+			got := "ok"
+			if err := execSQLErr(c, `DROP TABLE u`); err != nil {
+				got = errorVerdict(err)
+			}
+			want := tc.want.at(v)
+			if g := tc.omni.at(v); g != "" {
+				want = g
+			}
+			if got != want {
+				t.Errorf("%s on %d: got %s, want %s", tc.name, v, got, want)
+				continue
+			}
+			if state := generationState(c); got == "ok" && v < PG15 && state != tc.state {
+				t.Errorf("%s on %d: leaves %s, want %s", tc.name, v, state, tc.state)
+			}
+		}
+	}
+}
+
 // TestGeneratedColumnDropChanges holds the catalog rows a drop that takes a
 // generated column along removes, as the DDL corpus reads them
 // (changeReadout), to the rows PostgreSQL 12.22 and 18.7 remove: the

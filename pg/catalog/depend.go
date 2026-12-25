@@ -750,13 +750,24 @@ func (c *Catalog) typeAutoDependentsNeedCascade(bt *BuiltinType, inDrop func(obj
 // relationAutoDependentsNeedCascade reports whether dropping rel needs
 // CASCADE for what depends normally on a generated column the drop takes
 // along: one whose expression names rel (a regclass constant) or its row
-// type, as autoDependentColumnsNeedCascade does for each.
+// type, or an index or sequence that goes with rel, as
+// autoDependentColumnsNeedCascade does for each.
 func (c *Catalog) relationAutoDependentsNeedCascade(rel *Relation, inDrop func(objType byte, oid uint32) bool) bool {
 	if c.autoDependentColumnsNeedCascade('r', rel.OID, inDrop) {
 		return true
 	}
-	if bt := c.typeByOID[rel.RowTypeOID]; rel.RowTypeOID != 0 && bt != nil {
-		return c.typeAutoDependentsNeedCascade(bt, inDrop)
+	if bt := c.typeByOID[rel.RowTypeOID]; rel.RowTypeOID != 0 && bt != nil && c.typeAutoDependentsNeedCascade(bt, inDrop) {
+		return true
+	}
+	for _, idx := range c.indexesByRel[rel.OID] {
+		if c.autoDependentColumnsNeedCascade('i', idx.OID, inDrop) || c.autoDependentColumnsNeedCascade('r', idx.OID, inDrop) {
+			return true
+		}
+	}
+	for _, seq := range c.sequenceByOID {
+		if seq.OwnerRelOID == rel.OID && c.autoDependentColumnsNeedCascade('s', seq.OID, inDrop) {
+			return true
+		}
 	}
 	return false
 }
