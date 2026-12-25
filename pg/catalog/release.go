@@ -878,6 +878,12 @@ type release struct {
 	// pg: src/backend/catalog/pg_depend.c:880 (REL_12_22) — getOwnedSequence
 	identitySequenceByDependency bool
 
+	// partitionKeyWholeRow (13): a partition key expression may read the
+	// table's whole row. Before, it is refused (42P17).
+	//
+	// pg: src/backend/commands/tablecmds.c:16034 (REL_12_22) — ComputePartitionAttrs
+	partitionKeyWholeRow bool
+
 	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
 	// holds makes that template's language, ignoring what the statement
 	// says, and one without HANDLER of any other name is refused (42704).
@@ -1006,6 +1012,11 @@ type release struct {
 	// more, and 18 estonian, each with its snowball dictionary.
 	tsBuiltins func() *tsBuiltins
 
+	// conversionBuiltins are the conversions initdb makes in the release
+	// (conversion_builtins.tsv): 13 dropped the four between SQL_ASCII and
+	// MULE_INTERNAL or UTF8.
+	conversionBuiltins func() []conversionBuiltin
+
 	// refuseSyntax refuses a statement written in syntax a later release
 	// added, as this release's grammar does (pg18_syntax.go). It is nil for a
 	// release that takes all the syntax the parser reads.
@@ -1092,6 +1103,7 @@ func newRelease(v Version) release {
 		extensionControlPath:              v >= PG18,
 		languageTemplates:                 v < PG13,
 		dictOptionNumbersKept:             v >= PG13,
+		partitionKeyWholeRow:              v >= PG13,
 		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
@@ -1117,6 +1129,7 @@ func newRelease(v Version) release {
 		systemRelations:                   systemRelations17,
 		gucSettings:                       gucSettingsOf(int(v)),
 		tsBuiltins:                        tsBuiltinsOf(int(v)),
+		conversionBuiltins:                conversionBuiltinsOf(int(v)),
 	}
 	if v < PG15 {
 		r.systemRelations = systemRelations14

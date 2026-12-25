@@ -1990,6 +1990,11 @@ func (c *Catalog) checkPartitionKeyExpr(rel *Relation, expr AnalyzedExpr) error 
 		}
 		return true
 	})
+	// 12 refuses the whole row first, which 13 reads as every column.
+	// pg: src/backend/commands/tablecmds.c:16034 (REL_12_22) — ComputePartitionAttrs
+	if read[0] && !c.release.partitionKeyWholeRow {
+		return errInvalidObjectDefinition("partition key expressions cannot contain whole-row references")
+	}
 	for attNum := range read {
 		if attNum < 0 {
 			return errInvalidObjectDefinition("partition key expressions cannot contain system column references")

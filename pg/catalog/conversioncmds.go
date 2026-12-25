@@ -8,19 +8,21 @@ import (
 	nodes "github.com/bytebase/omni/pg/ast"
 )
 
-// checkConversion checks CREATE CONVERSION as PostgreSQL does, in its
+// createConversion runs CREATE CONVERSION as PostgreSQL does, in its
 // order: the schema created in; the source and destination encodings,
-// which must name encodings and, from 13, neither SQL_ASCII; then the
-// function, looked up by the arguments a conversion function takes, which
-// must return the type it does. The catalog keeps no conversion, so whether
-// one of the name, or a default one for the two encodings, exists already
-// is not checked; nor is what the function does with an empty string,
-// which PostgreSQL calls it with.
+// which must name encodings and, from 13, neither SQL_ASCII; the function,
+// looked up by the arguments a conversion function takes, which must
+// return the type it does; then the conversion, refused when the schema
+// holds one of its name, or, for a DEFAULT one, a default one for the two
+// encodings (42710). What the function does with an empty string, which
+// PostgreSQL calls it with, is not checked.
 //
 // pg: src/backend/commands/conversioncmds.c — CreateConversionCommand
-func (c *Catalog) checkConversion(stmt *nodes.CreateConversionStmt) error {
-	schemaName, _ := qualifiedName(stmt.ConversionName)
-	if _, err := c.creationSchema(schemaName); err != nil {
+// pg: src/backend/catalog/pg_conversion.c — ConversionCreate, FindDefaultConversion
+func (c *Catalog) createConversion(stmt *nodes.CreateConversionStmt) error {
+	schemaName, name := qualifiedName(stmt.ConversionName)
+	schema, err := c.creationSchema(schemaName)
+	if err != nil {
 		return err
 	}
 	from, err := c.encodingByName(stmt.ForEncodingName)
@@ -40,7 +42,26 @@ func (c *Catalog) checkConversion(stmt *nodes.CreateConversionStmt) error {
 	if c.release.conversionRefusesSQLASCII && (from == "SQL_ASCII" || to == "SQL_ASCII") {
 		return errInvalidObjectDefinition("encoding conversion to or from \"SQL_ASCII\" is not supported")
 	}
-	return c.checkConversionFunc(stmt.FuncName)
+	fn, err := c.checkConversionFunc(stmt.FuncName)
+	if err != nil {
+		return err
+	}
+	o := &nsObject{kind: nodes.OBJECT_CONVERSION, Namespace: schema.OID, Name: name, from: from, to: to, isDefault: stmt.Def}
+	if fn != 0 {
+		o.funcs = []uint32{fn}
+	}
+	if c.nsCollision(o.kind, o.Namespace, o.Name, nil) != nil {
+		return errDuplicateObject("conversion", name)
+	}
+	if stmt.Def {
+		for _, other := range c.namedObjects().byOID {
+			if other.kind == nodes.OBJECT_CONVERSION && other.isDefault && other.Namespace == schema.OID &&
+				other.from == from && other.to == to && !c.existenceUncertain(other) {
+				return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("default conversion for %s to %s already exists", from, to)}
+			}
+		}
+	}
+	return c.storeNsObject(o)
 }
 
 // conversionFuncArgs are the argument types of a conversion function from
@@ -51,26 +72,27 @@ var conversionFuncArgs = []uint32{INT4OID, INT4OID, CSTRINGOID, INTERNALOID, INT
 // it returns: integer from 14, void before. Before 14 a built-in conversion
 // function took five arguments and returned void; the catalog holds those
 // of 14, so a name that may resolve to one in pg_catalog is taken, as is,
-// before 13, one of the conversion functions for SQL_ASCII 13 dropped.
+// before 13, one of the conversion functions for SQL_ASCII 13 dropped. It
+// returns the function's OID, 0 for such a one.
 //
 // pg: src/backend/commands/conversioncmds.c — CreateConversionCommand
-func (c *Catalog) checkConversionFunc(names *nodes.List) error {
+func (c *Catalog) checkConversionFunc(names *nodes.List) (uint32, error) {
 	args, ret, retName := conversionFuncArgs, INT4OID, "integer"
 	if !c.release.conversionFuncReturnsInteger {
 		args, ret, retName = conversionFuncArgs[:5], VOIDOID, "void"
 		if c.builtinConversionFunc(names) {
-			return nil
+			return 0, nil
 		}
 	}
 	proc, err := c.lookupFuncName(names, args, false)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if !c.mayReturn(proc, ret) {
-		return errInvalidObjectDefinition(fmt.Sprintf("encoding conversion function %s must return type %s",
+		return 0, errInvalidObjectDefinition(fmt.Sprintf("encoding conversion function %s must return type %s",
 			nameListToString(names), retName))
 	}
-	return nil
+	return proc.OID, nil
 }
 
 // builtinConversionFunc reports whether a conversion's function, before
