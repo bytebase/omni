@@ -423,6 +423,7 @@ func TestCreateSchemaPgPrefixLong(t *testing.T) {
 func TestCreateSchemaAuthorizationNoName(t *testing.T) {
 	c := New()
 	// CREATE SCHEMA AUTHORIZATION alice -> schema name defaults to "alice"
+	execStatements(t, c, "CREATE ROLE alice")
 	stmt := &nodes.CreateSchemaStmt{
 		Authrole: &nodes.RoleSpec{
 			Roletype: int(nodes.ROLESPEC_CSTRING),
@@ -445,6 +446,7 @@ func TestCreateSchemaAuthorizationNoName(t *testing.T) {
 func TestCreateSchemaAuthorizationWithName(t *testing.T) {
 	c := New()
 	// CREATE SCHEMA myschema AUTHORIZATION alice -> schema name is "myschema", owner is "alice"
+	execStatements(t, c, "CREATE ROLE alice")
 	stmt := &nodes.CreateSchemaStmt{
 		Schemaname: "myschema",
 		Authrole: &nodes.RoleSpec{
@@ -467,11 +469,13 @@ func TestCreateSchemaAuthorizationWithName(t *testing.T) {
 
 func TestCreateSchemaAuthorizationPgPrefixError(t *testing.T) {
 	c := New()
-	// CREATE SCHEMA AUTHORIZATION pg_admin -> schema name would be "pg_admin" which is reserved
+	// CREATE SCHEMA AUTHORIZATION pg_monitor -> schema name would be
+	// "pg_monitor", which is reserved. The role is looked up first, so it
+	// must exist: a predefined one does.
 	stmt := &nodes.CreateSchemaStmt{
 		Authrole: &nodes.RoleSpec{
 			Roletype: int(nodes.ROLESPEC_CSTRING),
-			Rolename: "pg_admin",
+			Rolename: "pg_monitor",
 		},
 	}
 	err := c.CreateSchemaCommand(stmt)

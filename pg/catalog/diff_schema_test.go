@@ -103,8 +103,8 @@ func TestDiffSchema(t *testing.T) {
 		},
 		{
 			name:    "schema modified owner changed",
-			fromSQL: "CREATE SCHEMA sales AUTHORIZATION alice;",
-			toSQL:   "CREATE SCHEMA sales AUTHORIZATION bob;",
+			fromSQL: "CREATE ROLE alice; CREATE SCHEMA sales AUTHORIZATION alice;",
+			toSQL:   "CREATE ROLE bob; CREATE SCHEMA sales AUTHORIZATION bob;",
 			check: func(t *testing.T, d *SchemaDiff) {
 				if len(d.Schemas) != 1 {
 					t.Fatalf("expected 1 schema diff, got %d", len(d.Schemas))
@@ -129,8 +129,8 @@ func TestDiffSchema(t *testing.T) {
 		},
 		{
 			name:    "multiple schemas added dropped modified",
-			fromSQL: "CREATE SCHEMA alpha AUTHORIZATION alice; CREATE SCHEMA beta; CREATE SCHEMA gamma;",
-			toSQL:   "CREATE SCHEMA alpha AUTHORIZATION bob; CREATE SCHEMA delta; CREATE SCHEMA gamma;",
+			fromSQL: "CREATE ROLE alice; CREATE SCHEMA alpha AUTHORIZATION alice; CREATE SCHEMA beta; CREATE SCHEMA gamma;",
+			toSQL:   "CREATE ROLE bob; CREATE SCHEMA alpha AUTHORIZATION bob; CREATE SCHEMA delta; CREATE SCHEMA gamma;",
 			check: func(t *testing.T, d *SchemaDiff) {
 				// alpha: modified (owner changed)
 				// beta: dropped

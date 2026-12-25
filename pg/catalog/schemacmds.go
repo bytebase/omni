@@ -16,9 +16,17 @@ func (c *Catalog) CreateSchemaCommand(stmt *nodes.CreateSchemaStmt) error {
 
 	// If AUTHORIZATION is specified and no explicit schema name, use the role name.
 	// pg: src/backend/commands/schemacmds.c — CreateSchemaCommand (authId / schemaName logic)
+	// The AUTHORIZATION role is looked up first: PUBLIC is no role.
+	// pg: src/backend/commands/schemacmds.c — CreateSchemaCommand (get_rolespec_oid)
 	var ownerName string
 	if stmt.Authrole != nil {
+		if isPublicRoleSpec(stmt.Authrole) {
+			return errUndefinedObject("role", "public")
+		}
 		ownerName = c.ownerRoleName(stmt.Authrole)
+		if err := c.checkRole(ownerName); err != nil {
+			return err
+		}
 		if schemaName == "" {
 			schemaName = ownerName
 		}
@@ -39,6 +47,17 @@ func (c *Catalog) CreateSchemaCommand(stmt *nodes.CreateSchemaStmt) error {
 			return nil
 		}
 		return errDuplicateSchema(schemaName)
+	}
+	// Parse analysis gives each element the schema being created, and
+	// refuses one that names another, before any element runs.
+	// pg: src/backend/parser/parse_utilcmd.c — transformCreateSchemaStmtElements, setSchemaName
+	if stmt.SchemaElts != nil {
+		for _, elt := range stmt.SchemaElts.Items {
+			if named := schemaElementSchema(elt); named != "" && named != schemaName {
+				return &Error{Code: CodeInvalidSchemaDefinition,
+					Message: fmt.Sprintf("CREATE specifies a schema (%s) different from the one being created (%s)", named, schemaName)}
+			}
+		}
 	}
 	var saved *Catalog
 	if stmt.SchemaElts != nil {
@@ -88,14 +107,39 @@ func (c *Catalog) CreateSchemaCommand(stmt *nodes.CreateSchemaStmt) error {
 		c.currentUser = prevCurrentUser
 	}
 
-	// Roles are cluster-wide and a dump does not create them, so an
-	// AUTHORIZATION role is recorded as observed rather than required — only
-	// once the whole statement succeeded, as a rollback would discard it.
+	// A role a snapshot does not hold, which checkRole takes there, is
+	// recorded as observed once the whole statement succeeded, as a
+	// rollback would discard it.
 	if ownerName != "" {
 		c.roles[ownerName] = true
 	}
 
 	return nil
+}
+
+// schemaElementSchema returns the schema a CREATE SCHEMA element names for
+// what it creates or the relation it is on: a sequence's, a table's, a
+// view's, or an index's or trigger's table's; "" for none.
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformCreateSchemaStmtElements
+func schemaElementSchema(elt nodes.Node) string {
+	var rv *nodes.RangeVar
+	switch e := elt.(type) {
+	case *nodes.CreateSeqStmt:
+		rv = e.Sequence
+	case *nodes.CreateStmt:
+		rv = e.Relation
+	case *nodes.ViewStmt:
+		rv = e.View
+	case *nodes.IndexStmt:
+		rv = e.Relation
+	case *nodes.CreateTrigStmt:
+		rv = e.Relation
+	}
+	if rv == nil {
+		return ""
+	}
+	return rv.Schemaname
 }
 
 // RemoveSchemas drops one or more schemas from the catalog.
