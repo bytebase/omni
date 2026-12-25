@@ -514,8 +514,17 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		// The catalog keeps casts and no comment on them.
 		_, _, err := c.lookupCastObject(stmt.Object, false)
 		return err
-	case nodes.OBJECT_EXTENSION,
-		nodes.OBJECT_PUBLICATION,
+	case nodes.OBJECT_EXTENSION:
+		// The catalog keeps extensions and no comment on them; it checks
+		// that the one named exists, as DROP EXTENSION does. An SDL names
+		// extensions it does not create.
+		// pg: src/backend/catalog/objectaddress.c — get_object_address_unqualified (get_extension_oid)
+		name := extractSimpleObjectName(stmt.Object)
+		if c.extByName[name] == nil && !c.snapshot && !c.allowImplicitForeignServer {
+			return errUndefinedObject("extension", name)
+		}
+		return nil
+	case nodes.OBJECT_PUBLICATION,
 		nodes.OBJECT_DATABASE,
 		nodes.OBJECT_LARGEOBJECT:
 		// No-op: these object types are not tracked by pgddl.

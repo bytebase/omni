@@ -7662,7 +7662,7 @@ cmt.domain_constraint/nameres:ty.d_dm_checked=shadowed	12-18	42704	42704
 cmt.event_trigger	12-18	ok	ok
 cmt.event_trigger.missing	12-18	42704	42704
 cmt.extension	12-18	ok	ok
-cmt.extension/missing:tablefunc	12-18	42704	ok
+cmt.extension/missing:tablefunc	12-18	42704	42704
 cmt.fdw	12-18	ok	ok
 cmt.fdw/missing:fdw_fd_plain	12-18	42704	42704
 cmt.foreign_table	12-18	ok	ok
