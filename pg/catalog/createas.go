@@ -123,8 +123,12 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 	// relation is created, after each column's collation is checked; IF NOT
 	// EXISTS looks first.
 	// pg: src/backend/commands/createas.c (REL_13_23) — ExecCreateTableAs (if_not_exists)
+	// A CREATE TABLE AS with data, and before 17 a materialized view with
+	// data, checks the planned query's columns.
+	// pg: src/backend/commands/createas.c — ExecCreateTableAs (intorel_startup, create_ctas_nodata)
+	planned := !into.SkipData && (nodes.ObjectType(stmt.Objtype) == nodes.OBJECT_TABLE || c.release.matviewCreatedRestricted)
 	if !c.release.ctasNameCheckedFirst && !stmt.IfNotExists {
-		if err := c.checkCreateAsCollations(analyzedQuery, into); err != nil {
+		if err := c.checkCreateAsCollations(analyzedQuery, into, planned); err != nil {
 			return err
 		}
 	}
@@ -199,7 +203,7 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		}
 	}
 
-	if err := c.checkCreateAsCollations(analyzedQuery, into); err != nil {
+	if err := c.checkCreateAsCollations(analyzedQuery, into, planned); err != nil {
 		return err
 	}
 
@@ -943,10 +947,15 @@ func (c *Catalog) checkExecuteStmt(execStmt *nodes.ExecuteStmt) (*preparedStmt, 
 // checkCreateAsCollations refuses a column of a collatable type that has no
 // collation, as one whose inputs' implicit collations conflict (a UNION of
 // two collations, c || d) has none, under the name the INTO list gives it.
+// A statement that runs its query with data (planned) checks the columns
+// the planner produces, which may simplify a CASE, a COALESCE or a SQL
+// function call down to one input and its collation; a query holding any of
+// those is not judged then.
 //
 // pg: src/backend/commands/createas.c — intorel_startup, create_ctas_nodata
-func (c *Catalog) checkCreateAsCollations(q *Query, into *nodes.IntoClause) error {
-	if q == nil {
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions, inline_function
+func (c *Catalog) checkCreateAsCollations(q *Query, into *nodes.IntoClause, planned bool) error {
+	if q == nil || planned && c.queryMaySimplify(q) {
 		return nil
 	}
 	var names []string
@@ -1010,4 +1019,81 @@ func (c *Catalog) checkSearchCycleRewrite(q *Query) error {
 	}
 	visit(q)
 	return err
+}
+
+// queryMaySimplify reports whether q, or a query under it, holds an
+// expression the planner may reduce to one of its inputs: a CASE whose test
+// or operand, or a COALESCE one of whose arguments, folds to a constant, or
+// a call of a SQL function, which it may inline. LEAST and GREATEST fold
+// only when every argument does.
+//
+// pg: src/backend/optimizer/util/clauses.c — eval_const_expressions, inline_function
+func (c *Catalog) queryMaySimplify(q *Query) bool {
+	found := false
+	sqlRoutine := func(oid uint32) bool {
+		if up := c.userProcs[oid]; up != nil {
+			return up.Language == "sql"
+		}
+		p := c.procByOID[oid]
+		return p != nil && p.Lang == sqlLanguageOID
+	}
+	var visit func(q *Query)
+	visit = func(q *Query) {
+		if q == nil || found {
+			return
+		}
+		walk := func(e AnalyzedExpr) {
+			WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+				switch v := x.(type) {
+				case *CaseExprQ:
+					// A test the planner folds to a constant picks a branch.
+					for _, w := range v.When {
+						if w != nil && foldsToConstant(w.Condition) {
+							found = true
+						}
+					}
+					found = found || v.Arg != nil && foldsToConstant(v.Arg)
+				case *CoalesceExprQ:
+					found = found || slices.ContainsFunc(v.Args, foldsToConstant)
+				case *FuncCallExpr:
+					found = found || sqlRoutine(v.FuncOID)
+				case *OpExpr:
+					if op := c.operByOID[v.OpOID]; op != nil {
+						found = found || sqlRoutine(op.Code)
+					}
+				case *SubLinkExpr:
+					visit(v.SubQuery)
+				}
+				return !found
+			})
+		}
+		for _, te := range q.TargetList {
+			walk(te.Expr)
+		}
+		for _, cte := range q.CTEList {
+			visit(cte.Query)
+		}
+		walkQueryParts(q, nil, walk, visit)
+		visit(q.LArg)
+		visit(q.RArg)
+	}
+	visit(q)
+	return found
+}
+
+// foldsToConstant reports whether e reads no column, parameter or
+// subquery, so that eval_const_expressions may fold it to a constant.
+func foldsToConstant(e AnalyzedExpr) bool {
+	if e == nil {
+		return false
+	}
+	folds := true
+	WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+		switch x.(type) {
+		case *VarExpr, *ParamExpr, *SubLinkExpr, *AggExpr, *WindowFuncExpr:
+			folds = false
+		}
+		return folds
+	})
+	return folds
 }
