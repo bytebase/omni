@@ -231,8 +231,9 @@ func (c *Catalog) ExecAlterOwnerStmt(stmt *nodes.AlterOwnerStmt) error {
 		return c.alterForeignServerOwner(stmt)
 	case nodes.OBJECT_LANGUAGE:
 		return c.alterLanguageOwner(stmt)
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSDICTIONARY,
-		nodes.OBJECT_TSCONFIGURATION:
+	case nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSCONFIGURATION:
+		return c.alterNsObjectOwner(stmt)
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
 		// The catalog keeps none of these; it checks the new owner, then
 		// the schema the name gives.
 		// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt
@@ -864,6 +865,9 @@ func (c *Catalog) roleInUse(name string) bool {
 			return true
 		}
 	}
+	if c.nsObjectOwnedBy(name) {
+		return true
+	}
 	for _, opc := range c.opClasses {
 		if opc.OwnerName == name {
 			return true
@@ -1395,6 +1399,24 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		}
 	}
 
+	// Text search dictionaries and configurations the roles own, which an
+	// owned extension's members join; one initdb pinned refuses the drop.
+	// pg: src/backend/catalog/pg_shdepend.c — shdepDropOwned
+	// pg: src/backend/catalog/dependency.c — findDependentObjects (IsPinnedObject)
+	var ownedNs []*nsObject
+	ownedNsOIDs := map[uint32]bool{}
+	if c.nsObjs != nil {
+		ownedNs = c.nsObjs.sorted(func(o *nsObject) bool {
+			return o.OwnerName != "" && owners[o.OwnerName] || inOwnedExt(o.OID)
+		})
+	}
+	for _, o := range ownedNs {
+		if o.pinned {
+			return pinnedDropError(o.desc(), quoteIdentifier(o.Name))
+		}
+		ownedNsOIDs[o.OID] = true
+	}
+
 	type ownedColl struct {
 		schema *Schema
 		uc     *UserCollation
@@ -1474,6 +1496,11 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			return err
 		}
 	}
+	for _, o := range ownedNs {
+		if err := checkExtPin(o.OID); err != nil {
+			return err
+		}
+	}
 	for _, x := range ownedCollations {
 		if err := checkExtPin(x.uc.OID); err != nil {
 			return err
@@ -1481,6 +1508,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	}
 	for _, s := range ownedSchemas {
 		if err := checkExtPin(s.OID); err != nil {
+			return err
+		}
+		if err := c.refusePinnedNsObjectIn(s); err != nil {
 			return err
 		}
 	}
@@ -1554,12 +1584,19 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			return ownedCollationOIDs[objOID]
 		case 'l':
 			return ownedLangOIDs[objOID]
+		case 'P', 'M', 'D', 'C':
+			return ownedNsOIDs[objOID]
 		}
 		return false
 	}
 
 	// Preflight all external dependencies before mutating any catalog state.
 	if !cascade {
+		for _, o := range ownedNs {
+			if c.nsObjectDependedOn(o, inDropSet) {
+				return errDependentObjects(o.desc(), o.Name)
+			}
+		}
 		for _, l := range ownedLangs {
 			for _, dep := range c.findNormalDependents('l', l.OID) {
 				if !inDropSet(dep.ObjType, dep.ObjOID) {
@@ -1615,6 +1652,11 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			}
 			for _, uc := range s.Collations {
 				if uc != nil && !inDropSet('L', uc.OID) {
+					return errDependentObjects("schema", s.Name)
+				}
+			}
+			for _, o := range c.nsObjectsIn(s) {
+				if !ownedNsOIDs[o.OID] {
 					return errDependentObjects("schema", s.Name)
 				}
 			}
@@ -1786,6 +1828,9 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 	// Execute the drop set now that all checks passed.
 	for _, l := range ownedLangs {
 		c.dropLanguage(l, cascade)
+	}
+	for _, o := range ownedNs {
+		c.dropNsObject(o, cascade)
 	}
 	for _, x := range rels {
 		if c.relationByOID[x.rel.OID] == nil {
@@ -2186,6 +2231,7 @@ func (c *Catalog) ReassignOwned(stmt *nodes.ReassignOwnedStmt) error {
 			l.OwnerName = newOwner
 		}
 	}
+	c.reassignNsObjects(owners, newOwner)
 	return nil
 }
 
@@ -2330,6 +2376,7 @@ func (c *Catalog) RenameRole(stmt *nodes.RenameStmt) error {
 			l.OwnerName = stmt.Newname
 		}
 	}
+	c.reassignNsObjects(map[string]bool{oldName: true}, stmt.Newname)
 	for _, opc := range c.opClasses {
 		if opc.OwnerName == oldName {
 			opc.OwnerName = stmt.Newname

@@ -158,6 +158,9 @@ type ConstExpr struct {
 	// RelOID is the relation, sequence or index a regclass names, 0 when the
 	// catalog holds none.
 	RelOID uint32
+	// SearchObjectOID is the text search configuration a regconfig names,
+	// or the dictionary a regdictionary does, 0 when the catalog holds none.
+	SearchObjectOID uint32
 }
 
 func (c *ConstExpr) exprType() uint32      { return c.TypeOID }

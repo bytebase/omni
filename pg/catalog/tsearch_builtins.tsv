@@ -1,0 +1,659 @@
+12-18	parser	default	prsd_start	prsd_nexttoken	prsd_end	prsd_headline	prsd_lextype	pinned
+12-18	token	default	1	asciiword
+12-18	token	default	2	word
+12-18	token	default	3	numword
+12-18	token	default	4	email
+12-18	token	default	5	url
+12-18	token	default	6	host
+12-18	token	default	7	sfloat
+12-18	token	default	8	version
+12-18	token	default	9	hword_numpart
+12-18	token	default	10	hword_part
+12-18	token	default	11	hword_asciipart
+12-18	token	default	12	blank
+12-18	token	default	13	tag
+12-18	token	default	14	protocol
+12-18	token	default	15	numhword
+12-18	token	default	16	asciihword
+12-18	token	default	17	hword
+12-18	token	default	18	url_path
+12-18	token	default	19	file
+12-18	token	default	20	float
+12-18	token	default	21	int
+12-18	token	default	22	uint
+12-18	token	default	23	entity
+12-18	template	ispell	dispell_init	dispell_lexize	pinned
+12-18	template	simple	dsimple_init	dsimple_lexize	pinned
+12-18	template	snowball	dsnowball_init	dsnowball_lexize	
+12-18	template	synonym	dsynonym_init	dsynonym_lexize	pinned
+12-18	template	thesaurus	thesaurus_init	thesaurus_lexize	pinned
+12-18	dictionary	arabic_stem	snowball	language = 'arabic'	
+14-18	dictionary	armenian_stem	snowball	language = 'armenian'	
+14-18	dictionary	basque_stem	snowball	language = 'basque'	
+14-18	dictionary	catalan_stem	snowball	language = 'catalan'	
+12-18	dictionary	danish_stem	snowball	language = 'danish', stopwords = 'danish'	
+12-18	dictionary	dutch_stem	snowball	language = 'dutch', stopwords = 'dutch'	
+12-18	dictionary	english_stem	snowball	language = 'english', stopwords = 'english'	
+18	dictionary	estonian_stem	snowball	language = 'estonian'	
+12-18	dictionary	finnish_stem	snowball	language = 'finnish', stopwords = 'finnish'	
+12-18	dictionary	french_stem	snowball	language = 'french', stopwords = 'french'	
+12-18	dictionary	german_stem	snowball	language = 'german', stopwords = 'german'	
+13-18	dictionary	greek_stem	snowball	language = 'greek'	
+14-18	dictionary	hindi_stem	snowball	language = 'hindi'	
+12-18	dictionary	hungarian_stem	snowball	language = 'hungarian', stopwords = 'hungarian'	
+12-18	dictionary	indonesian_stem	snowball	language = 'indonesian'	
+12-18	dictionary	irish_stem	snowball	language = 'irish'	
+12-18	dictionary	italian_stem	snowball	language = 'italian', stopwords = 'italian'	
+12-18	dictionary	lithuanian_stem	snowball	language = 'lithuanian'	
+12-18	dictionary	nepali_stem	snowball	language = 'nepali', stopwords = 'nepali'	
+12-18	dictionary	norwegian_stem	snowball	language = 'norwegian', stopwords = 'norwegian'	
+12-18	dictionary	portuguese_stem	snowball	language = 'portuguese', stopwords = 'portuguese'	
+12-18	dictionary	romanian_stem	snowball	language = 'romanian'	
+12-18	dictionary	russian_stem	snowball	language = 'russian', stopwords = 'russian'	
+14-18	dictionary	serbian_stem	snowball	language = 'serbian'	
+12-18	dictionary	simple	simple		pinned
+12-18	dictionary	spanish_stem	snowball	language = 'spanish', stopwords = 'spanish'	
+12-18	dictionary	swedish_stem	snowball	language = 'swedish', stopwords = 'swedish'	
+12-18	dictionary	tamil_stem	snowball	language = 'tamil'	
+12-18	dictionary	turkish_stem	snowball	language = 'turkish', stopwords = 'turkish'	
+14-18	dictionary	yiddish_stem	snowball	language = 'yiddish'	
+12-18	configuration	arabic	default	
+14-18	configuration	armenian	default	
+14-18	configuration	basque	default	
+14-18	configuration	catalan	default	
+12-18	configuration	danish	default	
+12-18	configuration	dutch	default	
+12-18	configuration	english	default	
+18	configuration	estonian	default	
+12-18	configuration	finnish	default	
+12-18	configuration	french	default	
+12-18	configuration	german	default	
+13-18	configuration	greek	default	
+14-18	configuration	hindi	default	
+12-18	configuration	hungarian	default	
+12-18	configuration	indonesian	default	
+12-18	configuration	irish	default	
+12-18	configuration	italian	default	
+12-18	configuration	lithuanian	default	
+12-18	configuration	nepali	default	
+12-18	configuration	norwegian	default	
+12-18	configuration	portuguese	default	
+12-18	configuration	romanian	default	
+12-18	configuration	russian	default	
+14-18	configuration	serbian	default	
+12-18	configuration	simple	default	pinned
+12-18	configuration	spanish	default	
+12-18	configuration	swedish	default	
+12-18	configuration	tamil	default	
+12-18	configuration	turkish	default	
+14-18	configuration	yiddish	default	
+12-18	mapping	arabic	asciiword	1	arabic_stem
+12-18	mapping	arabic	word	1	arabic_stem
+12-18	mapping	arabic	numword	1	simple
+12-18	mapping	arabic	email	1	simple
+12-18	mapping	arabic	url	1	simple
+12-18	mapping	arabic	host	1	simple
+12-18	mapping	arabic	sfloat	1	simple
+12-18	mapping	arabic	version	1	simple
+12-18	mapping	arabic	hword_numpart	1	simple
+12-18	mapping	arabic	hword_part	1	arabic_stem
+12-18	mapping	arabic	hword_asciipart	1	arabic_stem
+12-18	mapping	arabic	numhword	1	simple
+12-18	mapping	arabic	asciihword	1	arabic_stem
+12-18	mapping	arabic	hword	1	arabic_stem
+12-18	mapping	arabic	url_path	1	simple
+12-18	mapping	arabic	file	1	simple
+12-18	mapping	arabic	float	1	simple
+12-18	mapping	arabic	int	1	simple
+12-18	mapping	arabic	uint	1	simple
+14-18	mapping	armenian	asciiword	1	armenian_stem
+14-18	mapping	armenian	word	1	armenian_stem
+14-18	mapping	armenian	numword	1	simple
+14-18	mapping	armenian	email	1	simple
+14-18	mapping	armenian	url	1	simple
+14-18	mapping	armenian	host	1	simple
+14-18	mapping	armenian	sfloat	1	simple
+14-18	mapping	armenian	version	1	simple
+14-18	mapping	armenian	hword_numpart	1	simple
+14-18	mapping	armenian	hword_part	1	armenian_stem
+14-18	mapping	armenian	hword_asciipart	1	armenian_stem
+14-18	mapping	armenian	numhword	1	simple
+14-18	mapping	armenian	asciihword	1	armenian_stem
+14-18	mapping	armenian	hword	1	armenian_stem
+14-18	mapping	armenian	url_path	1	simple
+14-18	mapping	armenian	file	1	simple
+14-18	mapping	armenian	float	1	simple
+14-18	mapping	armenian	int	1	simple
+14-18	mapping	armenian	uint	1	simple
+14-18	mapping	basque	asciiword	1	basque_stem
+14-18	mapping	basque	word	1	basque_stem
+14-18	mapping	basque	numword	1	simple
+14-18	mapping	basque	email	1	simple
+14-18	mapping	basque	url	1	simple
+14-18	mapping	basque	host	1	simple
+14-18	mapping	basque	sfloat	1	simple
+14-18	mapping	basque	version	1	simple
+14-18	mapping	basque	hword_numpart	1	simple
+14-18	mapping	basque	hword_part	1	basque_stem
+14-18	mapping	basque	hword_asciipart	1	basque_stem
+14-18	mapping	basque	numhword	1	simple
+14-18	mapping	basque	asciihword	1	basque_stem
+14-18	mapping	basque	hword	1	basque_stem
+14-18	mapping	basque	url_path	1	simple
+14-18	mapping	basque	file	1	simple
+14-18	mapping	basque	float	1	simple
+14-18	mapping	basque	int	1	simple
+14-18	mapping	basque	uint	1	simple
+14-18	mapping	catalan	asciiword	1	catalan_stem
+14-18	mapping	catalan	word	1	catalan_stem
+14-18	mapping	catalan	numword	1	simple
+14-18	mapping	catalan	email	1	simple
+14-18	mapping	catalan	url	1	simple
+14-18	mapping	catalan	host	1	simple
+14-18	mapping	catalan	sfloat	1	simple
+14-18	mapping	catalan	version	1	simple
+14-18	mapping	catalan	hword_numpart	1	simple
+14-18	mapping	catalan	hword_part	1	catalan_stem
+14-18	mapping	catalan	hword_asciipart	1	catalan_stem
+14-18	mapping	catalan	numhword	1	simple
+14-18	mapping	catalan	asciihword	1	catalan_stem
+14-18	mapping	catalan	hword	1	catalan_stem
+14-18	mapping	catalan	url_path	1	simple
+14-18	mapping	catalan	file	1	simple
+14-18	mapping	catalan	float	1	simple
+14-18	mapping	catalan	int	1	simple
+14-18	mapping	catalan	uint	1	simple
+12-18	mapping	danish	asciiword	1	danish_stem
+12-18	mapping	danish	word	1	danish_stem
+12-18	mapping	danish	numword	1	simple
+12-18	mapping	danish	email	1	simple
+12-18	mapping	danish	url	1	simple
+12-18	mapping	danish	host	1	simple
+12-18	mapping	danish	sfloat	1	simple
+12-18	mapping	danish	version	1	simple
+12-18	mapping	danish	hword_numpart	1	simple
+12-18	mapping	danish	hword_part	1	danish_stem
+12-18	mapping	danish	hword_asciipart	1	danish_stem
+12-18	mapping	danish	numhword	1	simple
+12-18	mapping	danish	asciihword	1	danish_stem
+12-18	mapping	danish	hword	1	danish_stem
+12-18	mapping	danish	url_path	1	simple
+12-18	mapping	danish	file	1	simple
+12-18	mapping	danish	float	1	simple
+12-18	mapping	danish	int	1	simple
+12-18	mapping	danish	uint	1	simple
+12-18	mapping	dutch	asciiword	1	dutch_stem
+12-18	mapping	dutch	word	1	dutch_stem
+12-18	mapping	dutch	numword	1	simple
+12-18	mapping	dutch	email	1	simple
+12-18	mapping	dutch	url	1	simple
+12-18	mapping	dutch	host	1	simple
+12-18	mapping	dutch	sfloat	1	simple
+12-18	mapping	dutch	version	1	simple
+12-18	mapping	dutch	hword_numpart	1	simple
+12-18	mapping	dutch	hword_part	1	dutch_stem
+12-18	mapping	dutch	hword_asciipart	1	dutch_stem
+12-18	mapping	dutch	numhword	1	simple
+12-18	mapping	dutch	asciihword	1	dutch_stem
+12-18	mapping	dutch	hword	1	dutch_stem
+12-18	mapping	dutch	url_path	1	simple
+12-18	mapping	dutch	file	1	simple
+12-18	mapping	dutch	float	1	simple
+12-18	mapping	dutch	int	1	simple
+12-18	mapping	dutch	uint	1	simple
+12-18	mapping	english	asciiword	1	english_stem
+12-18	mapping	english	word	1	english_stem
+12-18	mapping	english	numword	1	simple
+12-18	mapping	english	email	1	simple
+12-18	mapping	english	url	1	simple
+12-18	mapping	english	host	1	simple
+12-18	mapping	english	sfloat	1	simple
+12-18	mapping	english	version	1	simple
+12-18	mapping	english	hword_numpart	1	simple
+12-18	mapping	english	hword_part	1	english_stem
+12-18	mapping	english	hword_asciipart	1	english_stem
+12-18	mapping	english	numhword	1	simple
+12-18	mapping	english	asciihword	1	english_stem
+12-18	mapping	english	hword	1	english_stem
+12-18	mapping	english	url_path	1	simple
+12-18	mapping	english	file	1	simple
+12-18	mapping	english	float	1	simple
+12-18	mapping	english	int	1	simple
+12-18	mapping	english	uint	1	simple
+18	mapping	estonian	asciiword	1	estonian_stem
+18	mapping	estonian	word	1	estonian_stem
+18	mapping	estonian	numword	1	simple
+18	mapping	estonian	email	1	simple
+18	mapping	estonian	url	1	simple
+18	mapping	estonian	host	1	simple
+18	mapping	estonian	sfloat	1	simple
+18	mapping	estonian	version	1	simple
+18	mapping	estonian	hword_numpart	1	simple
+18	mapping	estonian	hword_part	1	estonian_stem
+18	mapping	estonian	hword_asciipart	1	estonian_stem
+18	mapping	estonian	numhword	1	simple
+18	mapping	estonian	asciihword	1	estonian_stem
+18	mapping	estonian	hword	1	estonian_stem
+18	mapping	estonian	url_path	1	simple
+18	mapping	estonian	file	1	simple
+18	mapping	estonian	float	1	simple
+18	mapping	estonian	int	1	simple
+18	mapping	estonian	uint	1	simple
+12-18	mapping	finnish	asciiword	1	finnish_stem
+12-18	mapping	finnish	word	1	finnish_stem
+12-18	mapping	finnish	numword	1	simple
+12-18	mapping	finnish	email	1	simple
+12-18	mapping	finnish	url	1	simple
+12-18	mapping	finnish	host	1	simple
+12-18	mapping	finnish	sfloat	1	simple
+12-18	mapping	finnish	version	1	simple
+12-18	mapping	finnish	hword_numpart	1	simple
+12-18	mapping	finnish	hword_part	1	finnish_stem
+12-18	mapping	finnish	hword_asciipart	1	finnish_stem
+12-18	mapping	finnish	numhword	1	simple
+12-18	mapping	finnish	asciihword	1	finnish_stem
+12-18	mapping	finnish	hword	1	finnish_stem
+12-18	mapping	finnish	url_path	1	simple
+12-18	mapping	finnish	file	1	simple
+12-18	mapping	finnish	float	1	simple
+12-18	mapping	finnish	int	1	simple
+12-18	mapping	finnish	uint	1	simple
+12-18	mapping	french	asciiword	1	french_stem
+12-18	mapping	french	word	1	french_stem
+12-18	mapping	french	numword	1	simple
+12-18	mapping	french	email	1	simple
+12-18	mapping	french	url	1	simple
+12-18	mapping	french	host	1	simple
+12-18	mapping	french	sfloat	1	simple
+12-18	mapping	french	version	1	simple
+12-18	mapping	french	hword_numpart	1	simple
+12-18	mapping	french	hword_part	1	french_stem
+12-18	mapping	french	hword_asciipart	1	french_stem
+12-18	mapping	french	numhword	1	simple
+12-18	mapping	french	asciihword	1	french_stem
+12-18	mapping	french	hword	1	french_stem
+12-18	mapping	french	url_path	1	simple
+12-18	mapping	french	file	1	simple
+12-18	mapping	french	float	1	simple
+12-18	mapping	french	int	1	simple
+12-18	mapping	french	uint	1	simple
+12-18	mapping	german	asciiword	1	german_stem
+12-18	mapping	german	word	1	german_stem
+12-18	mapping	german	numword	1	simple
+12-18	mapping	german	email	1	simple
+12-18	mapping	german	url	1	simple
+12-18	mapping	german	host	1	simple
+12-18	mapping	german	sfloat	1	simple
+12-18	mapping	german	version	1	simple
+12-18	mapping	german	hword_numpart	1	simple
+12-18	mapping	german	hword_part	1	german_stem
+12-18	mapping	german	hword_asciipart	1	german_stem
+12-18	mapping	german	numhword	1	simple
+12-18	mapping	german	asciihword	1	german_stem
+12-18	mapping	german	hword	1	german_stem
+12-18	mapping	german	url_path	1	simple
+12-18	mapping	german	file	1	simple
+12-18	mapping	german	float	1	simple
+12-18	mapping	german	int	1	simple
+12-18	mapping	german	uint	1	simple
+13-18	mapping	greek	asciiword	1	greek_stem
+13-18	mapping	greek	word	1	greek_stem
+13-18	mapping	greek	numword	1	simple
+13-18	mapping	greek	email	1	simple
+13-18	mapping	greek	url	1	simple
+13-18	mapping	greek	host	1	simple
+13-18	mapping	greek	sfloat	1	simple
+13-18	mapping	greek	version	1	simple
+13-18	mapping	greek	hword_numpart	1	simple
+13-18	mapping	greek	hword_part	1	greek_stem
+13-18	mapping	greek	hword_asciipart	1	greek_stem
+13-18	mapping	greek	numhword	1	simple
+13-18	mapping	greek	asciihword	1	greek_stem
+13-18	mapping	greek	hword	1	greek_stem
+13-18	mapping	greek	url_path	1	simple
+13-18	mapping	greek	file	1	simple
+13-18	mapping	greek	float	1	simple
+13-18	mapping	greek	int	1	simple
+13-18	mapping	greek	uint	1	simple
+14-18	mapping	hindi	asciiword	1	english_stem
+14-18	mapping	hindi	word	1	hindi_stem
+14-18	mapping	hindi	numword	1	simple
+14-18	mapping	hindi	email	1	simple
+14-18	mapping	hindi	url	1	simple
+14-18	mapping	hindi	host	1	simple
+14-18	mapping	hindi	sfloat	1	simple
+14-18	mapping	hindi	version	1	simple
+14-18	mapping	hindi	hword_numpart	1	simple
+14-18	mapping	hindi	hword_part	1	hindi_stem
+14-18	mapping	hindi	hword_asciipart	1	english_stem
+14-18	mapping	hindi	numhword	1	simple
+14-18	mapping	hindi	asciihword	1	english_stem
+14-18	mapping	hindi	hword	1	hindi_stem
+14-18	mapping	hindi	url_path	1	simple
+14-18	mapping	hindi	file	1	simple
+14-18	mapping	hindi	float	1	simple
+14-18	mapping	hindi	int	1	simple
+14-18	mapping	hindi	uint	1	simple
+12-18	mapping	hungarian	asciiword	1	hungarian_stem
+12-18	mapping	hungarian	word	1	hungarian_stem
+12-18	mapping	hungarian	numword	1	simple
+12-18	mapping	hungarian	email	1	simple
+12-18	mapping	hungarian	url	1	simple
+12-18	mapping	hungarian	host	1	simple
+12-18	mapping	hungarian	sfloat	1	simple
+12-18	mapping	hungarian	version	1	simple
+12-18	mapping	hungarian	hword_numpart	1	simple
+12-18	mapping	hungarian	hword_part	1	hungarian_stem
+12-18	mapping	hungarian	hword_asciipart	1	hungarian_stem
+12-18	mapping	hungarian	numhword	1	simple
+12-18	mapping	hungarian	asciihword	1	hungarian_stem
+12-18	mapping	hungarian	hword	1	hungarian_stem
+12-18	mapping	hungarian	url_path	1	simple
+12-18	mapping	hungarian	file	1	simple
+12-18	mapping	hungarian	float	1	simple
+12-18	mapping	hungarian	int	1	simple
+12-18	mapping	hungarian	uint	1	simple
+12-18	mapping	indonesian	asciiword	1	indonesian_stem
+12-18	mapping	indonesian	word	1	indonesian_stem
+12-18	mapping	indonesian	numword	1	simple
+12-18	mapping	indonesian	email	1	simple
+12-18	mapping	indonesian	url	1	simple
+12-18	mapping	indonesian	host	1	simple
+12-18	mapping	indonesian	sfloat	1	simple
+12-18	mapping	indonesian	version	1	simple
+12-18	mapping	indonesian	hword_numpart	1	simple
+12-18	mapping	indonesian	hword_part	1	indonesian_stem
+12-18	mapping	indonesian	hword_asciipart	1	indonesian_stem
+12-18	mapping	indonesian	numhword	1	simple
+12-18	mapping	indonesian	asciihword	1	indonesian_stem
+12-18	mapping	indonesian	hword	1	indonesian_stem
+12-18	mapping	indonesian	url_path	1	simple
+12-18	mapping	indonesian	file	1	simple
+12-18	mapping	indonesian	float	1	simple
+12-18	mapping	indonesian	int	1	simple
+12-18	mapping	indonesian	uint	1	simple
+12-18	mapping	irish	asciiword	1	irish_stem
+12-18	mapping	irish	word	1	irish_stem
+12-18	mapping	irish	numword	1	simple
+12-18	mapping	irish	email	1	simple
+12-18	mapping	irish	url	1	simple
+12-18	mapping	irish	host	1	simple
+12-18	mapping	irish	sfloat	1	simple
+12-18	mapping	irish	version	1	simple
+12-18	mapping	irish	hword_numpart	1	simple
+12-18	mapping	irish	hword_part	1	irish_stem
+12-18	mapping	irish	hword_asciipart	1	irish_stem
+12-18	mapping	irish	numhword	1	simple
+12-18	mapping	irish	asciihword	1	irish_stem
+12-18	mapping	irish	hword	1	irish_stem
+12-18	mapping	irish	url_path	1	simple
+12-18	mapping	irish	file	1	simple
+12-18	mapping	irish	float	1	simple
+12-18	mapping	irish	int	1	simple
+12-18	mapping	irish	uint	1	simple
+12-18	mapping	italian	asciiword	1	italian_stem
+12-18	mapping	italian	word	1	italian_stem
+12-18	mapping	italian	numword	1	simple
+12-18	mapping	italian	email	1	simple
+12-18	mapping	italian	url	1	simple
+12-18	mapping	italian	host	1	simple
+12-18	mapping	italian	sfloat	1	simple
+12-18	mapping	italian	version	1	simple
+12-18	mapping	italian	hword_numpart	1	simple
+12-18	mapping	italian	hword_part	1	italian_stem
+12-18	mapping	italian	hword_asciipart	1	italian_stem
+12-18	mapping	italian	numhword	1	simple
+12-18	mapping	italian	asciihword	1	italian_stem
+12-18	mapping	italian	hword	1	italian_stem
+12-18	mapping	italian	url_path	1	simple
+12-18	mapping	italian	file	1	simple
+12-18	mapping	italian	float	1	simple
+12-18	mapping	italian	int	1	simple
+12-18	mapping	italian	uint	1	simple
+12-18	mapping	lithuanian	asciiword	1	lithuanian_stem
+12-18	mapping	lithuanian	word	1	lithuanian_stem
+12-18	mapping	lithuanian	numword	1	simple
+12-18	mapping	lithuanian	email	1	simple
+12-18	mapping	lithuanian	url	1	simple
+12-18	mapping	lithuanian	host	1	simple
+12-18	mapping	lithuanian	sfloat	1	simple
+12-18	mapping	lithuanian	version	1	simple
+12-18	mapping	lithuanian	hword_numpart	1	simple
+12-18	mapping	lithuanian	hword_part	1	lithuanian_stem
+12-18	mapping	lithuanian	hword_asciipart	1	lithuanian_stem
+12-18	mapping	lithuanian	numhword	1	simple
+12-18	mapping	lithuanian	asciihword	1	lithuanian_stem
+12-18	mapping	lithuanian	hword	1	lithuanian_stem
+12-18	mapping	lithuanian	url_path	1	simple
+12-18	mapping	lithuanian	file	1	simple
+12-18	mapping	lithuanian	float	1	simple
+12-18	mapping	lithuanian	int	1	simple
+12-18	mapping	lithuanian	uint	1	simple
+12-18	mapping	nepali	asciiword	1	nepali_stem
+12-18	mapping	nepali	word	1	nepali_stem
+12-18	mapping	nepali	numword	1	simple
+12-18	mapping	nepali	email	1	simple
+12-18	mapping	nepali	url	1	simple
+12-18	mapping	nepali	host	1	simple
+12-18	mapping	nepali	sfloat	1	simple
+12-18	mapping	nepali	version	1	simple
+12-18	mapping	nepali	hword_numpart	1	simple
+12-18	mapping	nepali	hword_part	1	nepali_stem
+12-18	mapping	nepali	hword_asciipart	1	nepali_stem
+12-18	mapping	nepali	numhword	1	simple
+12-18	mapping	nepali	asciihword	1	nepali_stem
+12-18	mapping	nepali	hword	1	nepali_stem
+12-18	mapping	nepali	url_path	1	simple
+12-18	mapping	nepali	file	1	simple
+12-18	mapping	nepali	float	1	simple
+12-18	mapping	nepali	int	1	simple
+12-18	mapping	nepali	uint	1	simple
+12-18	mapping	norwegian	asciiword	1	norwegian_stem
+12-18	mapping	norwegian	word	1	norwegian_stem
+12-18	mapping	norwegian	numword	1	simple
+12-18	mapping	norwegian	email	1	simple
+12-18	mapping	norwegian	url	1	simple
+12-18	mapping	norwegian	host	1	simple
+12-18	mapping	norwegian	sfloat	1	simple
+12-18	mapping	norwegian	version	1	simple
+12-18	mapping	norwegian	hword_numpart	1	simple
+12-18	mapping	norwegian	hword_part	1	norwegian_stem
+12-18	mapping	norwegian	hword_asciipart	1	norwegian_stem
+12-18	mapping	norwegian	numhword	1	simple
+12-18	mapping	norwegian	asciihword	1	norwegian_stem
+12-18	mapping	norwegian	hword	1	norwegian_stem
+12-18	mapping	norwegian	url_path	1	simple
+12-18	mapping	norwegian	file	1	simple
+12-18	mapping	norwegian	float	1	simple
+12-18	mapping	norwegian	int	1	simple
+12-18	mapping	norwegian	uint	1	simple
+12-18	mapping	portuguese	asciiword	1	portuguese_stem
+12-18	mapping	portuguese	word	1	portuguese_stem
+12-18	mapping	portuguese	numword	1	simple
+12-18	mapping	portuguese	email	1	simple
+12-18	mapping	portuguese	url	1	simple
+12-18	mapping	portuguese	host	1	simple
+12-18	mapping	portuguese	sfloat	1	simple
+12-18	mapping	portuguese	version	1	simple
+12-18	mapping	portuguese	hword_numpart	1	simple
+12-18	mapping	portuguese	hword_part	1	portuguese_stem
+12-18	mapping	portuguese	hword_asciipart	1	portuguese_stem
+12-18	mapping	portuguese	numhword	1	simple
+12-18	mapping	portuguese	asciihword	1	portuguese_stem
+12-18	mapping	portuguese	hword	1	portuguese_stem
+12-18	mapping	portuguese	url_path	1	simple
+12-18	mapping	portuguese	file	1	simple
+12-18	mapping	portuguese	float	1	simple
+12-18	mapping	portuguese	int	1	simple
+12-18	mapping	portuguese	uint	1	simple
+12-18	mapping	romanian	asciiword	1	romanian_stem
+12-18	mapping	romanian	word	1	romanian_stem
+12-18	mapping	romanian	numword	1	simple
+12-18	mapping	romanian	email	1	simple
+12-18	mapping	romanian	url	1	simple
+12-18	mapping	romanian	host	1	simple
+12-18	mapping	romanian	sfloat	1	simple
+12-18	mapping	romanian	version	1	simple
+12-18	mapping	romanian	hword_numpart	1	simple
+12-18	mapping	romanian	hword_part	1	romanian_stem
+12-18	mapping	romanian	hword_asciipart	1	romanian_stem
+12-18	mapping	romanian	numhword	1	simple
+12-18	mapping	romanian	asciihword	1	romanian_stem
+12-18	mapping	romanian	hword	1	romanian_stem
+12-18	mapping	romanian	url_path	1	simple
+12-18	mapping	romanian	file	1	simple
+12-18	mapping	romanian	float	1	simple
+12-18	mapping	romanian	int	1	simple
+12-18	mapping	romanian	uint	1	simple
+12-18	mapping	russian	asciiword	1	english_stem
+12-18	mapping	russian	word	1	russian_stem
+12-18	mapping	russian	numword	1	simple
+12-18	mapping	russian	email	1	simple
+12-18	mapping	russian	url	1	simple
+12-18	mapping	russian	host	1	simple
+12-18	mapping	russian	sfloat	1	simple
+12-18	mapping	russian	version	1	simple
+12-18	mapping	russian	hword_numpart	1	simple
+12-18	mapping	russian	hword_part	1	russian_stem
+12-18	mapping	russian	hword_asciipart	1	english_stem
+12-18	mapping	russian	numhword	1	simple
+12-18	mapping	russian	asciihword	1	english_stem
+12-18	mapping	russian	hword	1	russian_stem
+12-18	mapping	russian	url_path	1	simple
+12-18	mapping	russian	file	1	simple
+12-18	mapping	russian	float	1	simple
+12-18	mapping	russian	int	1	simple
+12-18	mapping	russian	uint	1	simple
+14-18	mapping	serbian	asciiword	1	serbian_stem
+14-18	mapping	serbian	word	1	serbian_stem
+14-18	mapping	serbian	numword	1	simple
+14-18	mapping	serbian	email	1	simple
+14-18	mapping	serbian	url	1	simple
+14-18	mapping	serbian	host	1	simple
+14-18	mapping	serbian	sfloat	1	simple
+14-18	mapping	serbian	version	1	simple
+14-18	mapping	serbian	hword_numpart	1	simple
+14-18	mapping	serbian	hword_part	1	serbian_stem
+14-18	mapping	serbian	hword_asciipart	1	serbian_stem
+14-18	mapping	serbian	numhword	1	simple
+14-18	mapping	serbian	asciihword	1	serbian_stem
+14-18	mapping	serbian	hword	1	serbian_stem
+14-18	mapping	serbian	url_path	1	simple
+14-18	mapping	serbian	file	1	simple
+14-18	mapping	serbian	float	1	simple
+14-18	mapping	serbian	int	1	simple
+14-18	mapping	serbian	uint	1	simple
+12-18	mapping	simple	asciiword	1	simple
+12-18	mapping	simple	word	1	simple
+12-18	mapping	simple	numword	1	simple
+12-18	mapping	simple	email	1	simple
+12-18	mapping	simple	url	1	simple
+12-18	mapping	simple	host	1	simple
+12-18	mapping	simple	sfloat	1	simple
+12-18	mapping	simple	version	1	simple
+12-18	mapping	simple	hword_numpart	1	simple
+12-18	mapping	simple	hword_part	1	simple
+12-18	mapping	simple	hword_asciipart	1	simple
+12-18	mapping	simple	numhword	1	simple
+12-18	mapping	simple	asciihword	1	simple
+12-18	mapping	simple	hword	1	simple
+12-18	mapping	simple	url_path	1	simple
+12-18	mapping	simple	file	1	simple
+12-18	mapping	simple	float	1	simple
+12-18	mapping	simple	int	1	simple
+12-18	mapping	simple	uint	1	simple
+12-18	mapping	spanish	asciiword	1	spanish_stem
+12-18	mapping	spanish	word	1	spanish_stem
+12-18	mapping	spanish	numword	1	simple
+12-18	mapping	spanish	email	1	simple
+12-18	mapping	spanish	url	1	simple
+12-18	mapping	spanish	host	1	simple
+12-18	mapping	spanish	sfloat	1	simple
+12-18	mapping	spanish	version	1	simple
+12-18	mapping	spanish	hword_numpart	1	simple
+12-18	mapping	spanish	hword_part	1	spanish_stem
+12-18	mapping	spanish	hword_asciipart	1	spanish_stem
+12-18	mapping	spanish	numhword	1	simple
+12-18	mapping	spanish	asciihword	1	spanish_stem
+12-18	mapping	spanish	hword	1	spanish_stem
+12-18	mapping	spanish	url_path	1	simple
+12-18	mapping	spanish	file	1	simple
+12-18	mapping	spanish	float	1	simple
+12-18	mapping	spanish	int	1	simple
+12-18	mapping	spanish	uint	1	simple
+12-18	mapping	swedish	asciiword	1	swedish_stem
+12-18	mapping	swedish	word	1	swedish_stem
+12-18	mapping	swedish	numword	1	simple
+12-18	mapping	swedish	email	1	simple
+12-18	mapping	swedish	url	1	simple
+12-18	mapping	swedish	host	1	simple
+12-18	mapping	swedish	sfloat	1	simple
+12-18	mapping	swedish	version	1	simple
+12-18	mapping	swedish	hword_numpart	1	simple
+12-18	mapping	swedish	hword_part	1	swedish_stem
+12-18	mapping	swedish	hword_asciipart	1	swedish_stem
+12-18	mapping	swedish	numhword	1	simple
+12-18	mapping	swedish	asciihword	1	swedish_stem
+12-18	mapping	swedish	hword	1	swedish_stem
+12-18	mapping	swedish	url_path	1	simple
+12-18	mapping	swedish	file	1	simple
+12-18	mapping	swedish	float	1	simple
+12-18	mapping	swedish	int	1	simple
+12-18	mapping	swedish	uint	1	simple
+12-18	mapping	tamil	asciiword	1	tamil_stem
+12-18	mapping	tamil	word	1	tamil_stem
+12-18	mapping	tamil	numword	1	simple
+12-18	mapping	tamil	email	1	simple
+12-18	mapping	tamil	url	1	simple
+12-18	mapping	tamil	host	1	simple
+12-18	mapping	tamil	sfloat	1	simple
+12-18	mapping	tamil	version	1	simple
+12-18	mapping	tamil	hword_numpart	1	simple
+12-18	mapping	tamil	hword_part	1	tamil_stem
+12-18	mapping	tamil	hword_asciipart	1	tamil_stem
+12-18	mapping	tamil	numhword	1	simple
+12-18	mapping	tamil	asciihword	1	tamil_stem
+12-18	mapping	tamil	hword	1	tamil_stem
+12-18	mapping	tamil	url_path	1	simple
+12-18	mapping	tamil	file	1	simple
+12-18	mapping	tamil	float	1	simple
+12-18	mapping	tamil	int	1	simple
+12-18	mapping	tamil	uint	1	simple
+12-18	mapping	turkish	asciiword	1	turkish_stem
+12-18	mapping	turkish	word	1	turkish_stem
+12-18	mapping	turkish	numword	1	simple
+12-18	mapping	turkish	email	1	simple
+12-18	mapping	turkish	url	1	simple
+12-18	mapping	turkish	host	1	simple
+12-18	mapping	turkish	sfloat	1	simple
+12-18	mapping	turkish	version	1	simple
+12-18	mapping	turkish	hword_numpart	1	simple
+12-18	mapping	turkish	hword_part	1	turkish_stem
+12-18	mapping	turkish	hword_asciipart	1	turkish_stem
+12-18	mapping	turkish	numhword	1	simple
+12-18	mapping	turkish	asciihword	1	turkish_stem
+12-18	mapping	turkish	hword	1	turkish_stem
+12-18	mapping	turkish	url_path	1	simple
+12-18	mapping	turkish	file	1	simple
+12-18	mapping	turkish	float	1	simple
+12-18	mapping	turkish	int	1	simple
+12-18	mapping	turkish	uint	1	simple
+14-18	mapping	yiddish	asciiword	1	yiddish_stem
+14-18	mapping	yiddish	word	1	yiddish_stem
+14-18	mapping	yiddish	numword	1	simple
+14-18	mapping	yiddish	email	1	simple
+14-18	mapping	yiddish	url	1	simple
+14-18	mapping	yiddish	host	1	simple
+14-18	mapping	yiddish	sfloat	1	simple
+14-18	mapping	yiddish	version	1	simple
+14-18	mapping	yiddish	hword_numpart	1	simple
+14-18	mapping	yiddish	hword_part	1	yiddish_stem
+14-18	mapping	yiddish	hword_asciipart	1	yiddish_stem
+14-18	mapping	yiddish	numhword	1	simple
+14-18	mapping	yiddish	asciihword	1	yiddish_stem
+14-18	mapping	yiddish	hword	1	yiddish_stem
+14-18	mapping	yiddish	url_path	1	simple
+14-18	mapping	yiddish	file	1	simple
+14-18	mapping	yiddish	float	1	simple
+14-18	mapping	yiddish	int	1	simple
+14-18	mapping	yiddish	uint	1	simple
