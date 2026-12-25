@@ -2,7 +2,7 @@
 
 What TiDB does with each DDL statement, on each release it answers for, recorded and replayed without a server. `TestDDLCorpus` in `tidb/catalog` runs it; `tidb/internal/ddlcorpus` records it, and `enginetest/ddlcorpus` holds what every engine's corpus shares. It follows the MySQL corpus, whose [README](../../../../mysql/catalog/testdata/exec/README.md) says what the two have in common; this file says what is TiDB's own. The design is `docs/specs/2026-12-24-tidb-ddl-behavior-across-releases-design.md`.
 
-So far it is a pilot: one family, `ALTER TABLE` on columns, on TiDB 6.5.12 and 8.5.8.
+So far it holds one family, `ALTER TABLE` on columns, on TiDB 6.5.12 and 8.5.8. The other families follow, and 7.1.6, 7.5.8 and 8.1.2 with them (design, §11).
 
 ## Files
 

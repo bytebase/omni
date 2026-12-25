@@ -1,6 +1,6 @@
 # TiDB DDL behavior across releases
 
-Status: 2026-12-25. Design agreed, and the pilot (§11, step 1) done: `ALTER TABLE` on columns, on 6.5.12 and 8.5.8. §11.1 says what it showed, and the sections below hold its corrections. The other families, the other releases and the sweep wait for the user's go-ahead.
+Status: 2026-12-25. Design agreed, and the pilot (§11, step 1) done: `ALTER TABLE` on columns, on 6.5.12 and 8.5.8. §11.1 says what it showed, and the sections below hold its corrections. The user gave the go-ahead for the rest the same day: the other families, all five releases and the sweep, recorded in batches of a pull request each, the pilot's first.
 
 This is the TiDB counterpart of [the MySQL corpus](2026-12-21-mysql-ddl-behavior-across-releases-design.md) and [the PostgreSQL corpus](2026-12-17-pg-ddl-behavior-across-releases-design.md), and it is written as a difference from them. A fact here is one of three: *measured* on a server (§12 says how), *read* in TiDB's source or documentation, or *assumed*. A number with no such word is measured.
 
