@@ -159,6 +159,9 @@ func (c *Catalog) ExecCreateTableAs(stmt *nodes.CreateTableAsStmt) error {
 		if err := c.checkSearchCycleRewrite(analyzedQuery); err != nil {
 			return err
 		}
+		if err := c.checkViewRewrite(analyzedQuery); err != nil {
+			return err
+		}
 	}
 
 	relkind := byte('m')
@@ -468,6 +471,9 @@ func (c *Catalog) ExecRefreshMatView(stmt *nodes.RefreshMatViewStmt) error {
 		// pg: src/backend/commands/matview.c — refresh_matview_datafill (QueryRewrite)
 		if !stmt.SkipData {
 			if err := c.checkSearchCycleRewrite(rel.AnalyzedQuery); err != nil {
+				return err
+			}
+			if err := c.checkViewRewrite(rel.AnalyzedQuery); err != nil {
 				return err
 			}
 		}
@@ -1026,6 +1032,107 @@ func (c *Catalog) checkSearchCycleRewrite(q *Query) error {
 	}
 	visit(q)
 	return err
+}
+
+// checkViewRewrite refuses a query the rewriter cannot expand for its views:
+// one whose views lead back to a view being expanded (42P17), or, while
+// restrict_nonsystem_relation_kind names view, one that reads a view a user
+// made (55000). Each view of the range table is expanded in turn, then the
+// WITH queries and the subqueries of expressions; a view's query is expanded
+// with the view on the stack.
+//
+// pg: src/backend/rewrite/rewriteHandler.c — fireRIRrules, ApplyRetrieveRule
+func (c *Catalog) checkViewRewrite(q *Query) error {
+	restricted := c.viewsRestricted()
+	done := map[uint32]bool{}
+	var active []uint32
+	var expand func(q *Query) error
+	expandExprs := func(q *Query) error {
+		var err error
+		walkQueryParts(q, nil, func(e AnalyzedExpr) {
+			WalkAnalyzedExpr(e, func(x AnalyzedExpr) bool {
+				if sl, ok := x.(*SubLinkExpr); ok && err == nil {
+					err = expand(sl.SubQuery)
+					return false
+				}
+				return err == nil
+			})
+		}, func(*Query) {})
+		return err
+	}
+	expand = func(q *Query) error {
+		if q == nil {
+			return nil
+		}
+		for _, r := range q.RangeTable {
+			if r.Kind == RTESubquery {
+				if err := expand(r.Subquery); err != nil {
+					return err
+				}
+				continue
+			}
+			if r.Kind != RTERelation {
+				continue
+			}
+			rel := c.relationByOID[r.RelOID]
+			if rel == nil || rel.RelKind != 'v' || done[rel.OID] {
+				if rel != nil && rel.RelKind == 'v' && restricted {
+					return errRestrictedView(rel.Name)
+				}
+				continue
+			}
+			if slices.Contains(active, rel.OID) {
+				return &Error{Code: CodeInvalidObjectDefinition, Message: fmt.Sprintf("infinite recursion detected in rules for relation %q", rel.Name)}
+			}
+			if restricted {
+				return errRestrictedView(rel.Name)
+			}
+			active = append(active, rel.OID)
+			err := expand(rel.AnalyzedQuery)
+			active = active[:len(active)-1]
+			if err != nil {
+				return err
+			}
+			done[rel.OID] = true
+		}
+		for _, side := range []*Query{q.LArg, q.RArg} {
+			if err := expand(side); err != nil {
+				return err
+			}
+		}
+		for _, cte := range q.CTEList {
+			if err := expand(cte.Query); err != nil {
+				return err
+			}
+		}
+		return expandExprs(q)
+	}
+	return expand(q)
+}
+
+// viewsRestricted reports whether the session's
+// restrict_nonsystem_relation_kind names view.
+//
+// pg: src/backend/tcop/postgres.c — check_restrict_nonsystem_relation_kind
+func (c *Catalog) viewsRestricted() bool {
+	v, ok := c.sessionSettings[gucKey("restrict_nonsystem_relation_kind")]
+	if !ok || v == untrackedSetting {
+		return false
+	}
+	for _, kind := range strings.Split(strings.Trim(v, "'\""), ",") {
+		if strings.EqualFold(strings.TrimSpace(kind), "view") {
+			return true
+		}
+	}
+	return false
+}
+
+// errRestrictedView refuses to read a view a user made while
+// restrict_nonsystem_relation_kind names view.
+//
+// pg: src/backend/rewrite/rewriteHandler.c — ApplyRetrieveRule
+func errRestrictedView(name string) error {
+	return &Error{Code: CodeObjectNotInPrerequisiteState, Message: fmt.Sprintf("access to non-system view %q is restricted", name)}
 }
 
 // queryMaySimplify reports whether q, or a query under it, holds an
