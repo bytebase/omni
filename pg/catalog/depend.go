@@ -620,7 +620,7 @@ func (c *Catalog) partitionForeignKeys(rel *Relation) []*Constraint {
 // the generated columns that depend automatically on the object refType
 // refOID through what their expressions use, before 15 (recordGenerationDeps),
 // leaving out those of a relation being dropped whole. A column's entries
-// on other columns of its table, which DROP COLUMN follows, are not these.
+// on its own table, which DROP COLUMN follows, are not these.
 //
 // pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
 func (c *Catalog) autoDependentColumns(refType byte, refOID uint32) []dependentObject {
@@ -749,25 +749,9 @@ func (c *Catalog) typeAutoDependentsNeedCascade(bt *BuiltinType, inDrop func(obj
 
 // relationAutoDependentsNeedCascade reports whether dropping rel needs
 // CASCADE for what depends normally on a generated column the drop takes
-// along: one whose expression names rel (a regclass constant) or its row
-// type, or an index or sequence that goes with rel, as
-// autoDependentColumnsNeedCascade does for each.
+// along, one whose expression names rel's row type, as
+// typeAutoDependentsNeedCascade does.
 func (c *Catalog) relationAutoDependentsNeedCascade(rel *Relation, inDrop func(objType byte, oid uint32) bool) bool {
-	if c.autoDependentColumnsNeedCascade('r', rel.OID, inDrop) {
-		return true
-	}
-	if bt := c.typeByOID[rel.RowTypeOID]; rel.RowTypeOID != 0 && bt != nil && c.typeAutoDependentsNeedCascade(bt, inDrop) {
-		return true
-	}
-	for _, idx := range c.indexesByRel[rel.OID] {
-		if c.autoDependentColumnsNeedCascade('i', idx.OID, inDrop) || c.autoDependentColumnsNeedCascade('r', idx.OID, inDrop) {
-			return true
-		}
-	}
-	for _, seq := range c.sequenceByOID {
-		if seq.OwnerRelOID == rel.OID && c.autoDependentColumnsNeedCascade('s', seq.OID, inDrop) {
-			return true
-		}
-	}
-	return false
+	bt := c.typeByOID[rel.RowTypeOID]
+	return rel.RowTypeOID != 0 && bt != nil && c.typeAutoDependentsNeedCascade(bt, inDrop)
 }

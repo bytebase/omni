@@ -117,21 +117,42 @@ func (c *Catalog) recordWrittenColumnDeps(rel *Relation, attNum int16, read []An
 // automatically on them, so dropping one takes the generated column along
 // (dropAutoDependentColumns), unless something depends normally on that.
 //
+// PostgreSQL 12 to 14 take a relation, sequence or index a regclass
+// constant names the same way. The catalog records those normally: their
+// drops with a table (an index with its constraint or column, a sequence
+// with its column or identity) check nothing a column they would take has,
+// so it refuses such a drop without CASCADE rather than take what depends
+// on the column.
+//
 // pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
 // pg: src/backend/catalog/pg_attrdef.c:194 (REL_15_20) — StoreAttrDefault
 func (c *Catalog) recordGenerationDeps(rel *Relation, attNum int16, exprs ...AnalyzedExpr) {
 	for _, e := range exprs {
-		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), e, rel.OID, c.generationDep(), c.generationDep())
+		if e == nil {
+			continue
+		}
+		var refs []depRef
+		c.walkExprRefsWithRel(e, rel.OID, &refs, make(map[depRef]bool))
+		for _, ref := range refs {
+			c.recordDependency('r', rel.OID, int32(attNum), ref.refType, ref.refOID, ref.refSubID, c.generationDepOn(rel, ref.refType, ref.refOID))
+		}
 	}
 }
 
-// generationDep is the kind of a generated column's dependency on what its
-// expression reads and uses (recordGenerationDeps).
-func (c *Catalog) generationDep() DepType {
-	if c.release.generationExpressionsInternal {
+// generationDepOn is the kind of a generated column's dependency on what
+// its expression reads or uses (recordGenerationDeps): the object refType
+// refOID, or a column of rel.
+func (c *Catalog) generationDepOn(rel *Relation, refType byte, refOID uint32) DepType {
+	if c.release.generationExpressionsInternal || isRelationRef(refType) && refOID != rel.OID {
 		return DepNormal
 	}
 	return DepAuto
+}
+
+// isRelationRef reports whether refType names a relation, sequence or
+// index (relationRefType).
+func isRelationRef(refType byte) bool {
+	return refType == 'r' || refType == 's' || refType == 'i'
 }
 
 // generationSource names column col of rel as the source of a generation
@@ -150,12 +171,11 @@ func generationSource(rel *Relation, col *Column) columnRef {
 // read again on the new table, whose column numbers may differ, for the
 // columns it reads. What else it names may resolve otherwise on the search
 // path now, so the objects are the source column's: its dependencies of
-// the kind a generation expression records. A copy the analyzer cannot
-// read records no columns.
+// the kind a generation expression records on each. A copy the analyzer
+// cannot read records no columns.
 //
 // pg: src/backend/commands/tablecmds.c — MergeAttributes (cooked defaults), StoreAttrDefault
 func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column, from columnRef) {
-	kind := c.generationDep()
 	if src := c.relationByOID[from.relOID]; src != nil {
 		if idx, ok := src.colByName[from.name]; ok && src.Columns[idx].Generated != 0 {
 			srcAtt := int32(src.Columns[idx].AttNum)
@@ -167,7 +187,7 @@ func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column, from co
 			}
 			var copied []DepEntry
 			for _, d := range c.deps {
-				if d.ObjType != 'r' || d.ObjOID != src.OID || d.ObjSubID != srcAtt || d.DepType != kind ||
+				if d.ObjType != 'r' || d.ObjOID != src.OID || d.ObjSubID != srcAtt || d.DepType != c.generationDepOn(src, d.RefType, d.RefOID) ||
 					d.RefType == 'r' && d.RefOID == src.OID {
 					continue
 				}
@@ -189,7 +209,7 @@ func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column, from co
 		return
 	}
 	for _, attNum := range c.exprColumns(analyzed, rel.OID) {
-		c.recordDependency('r', rel.OID, int32(col.AttNum), 'r', rel.OID, int32(attNum), kind)
+		c.recordDependency('r', rel.OID, int32(col.AttNum), 'r', rel.OID, int32(attNum), c.generationDepOn(rel, 'r', rel.OID))
 	}
 }
 

@@ -153,11 +153,11 @@ func generationState(c *Catalog) string {
 // and constraints each drop leaves as PostgreSQL leaves them. Before 15 the
 // column depends automatically on the functions, operators, types,
 // collations and text search configurations the expression uses, and on
-// the relations, sequences and indexes whose row type or regclass it
-// names, so a drop of one (DROP of the object, of its extension, of what
-// its role owns, or a cascade) takes the column along, with its indexes
-// and constraints, unless something depends normally on it: a view, a
-// trigger's or a policy's column, a foreign key referencing it. From 15 the expression
+// the relations whose row type it names, so a drop of one (DROP of the
+// object, of its extension, of what its role owns, or a cascade) takes the
+// column along, with its indexes and constraints, unless something depends
+// normally on it: a view, a trigger's or a policy's column, a foreign key
+// referencing it. From 15 the expression
 // depends normally on them (2BP01). A column whose type or collation the
 // expression names too is taken along, though the column depends on them
 // normally as well.
@@ -308,8 +308,6 @@ func TestGeneratedColumnDependsOnObjects(t *testing.T) {
 			`DROP TABLE rt CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
 		{"own_row_type", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g rt GENERATED ALWAYS AS (ROW(a)::rt) STORED);`,
 			`DROP TABLE rt`, auto, "cols=ct.x,ct.y,t.a cons=-"},
-		{"regclass", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('rt'::regclass)::oid::int + a) STORED);`,
-			`DROP TABLE rt`, auto, "cols=ct.x,ct.y,t.a cons=-"},
 		{"regclass_view", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('rt'::regclass)::oid::int + a) STORED); CREATE VIEW v AS SELECT g FROM t;`,
 			`DROP TABLE rt`, answers{{PG12, "2BP01"}}, ""},
 		{"view_row_type", `CREATE VIEW rv AS SELECT 1 AS x; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rv).x) STORED);`,
@@ -326,12 +324,8 @@ func TestGeneratedColumnDependsOnObjects(t *testing.T) {
 			`DROP EXTENSION hstore`, answers{{PG12, "2BP01"}}, ""},
 		{"ext_row_type", `CREATE EXTENSION hstore; CREATE TABLE rt (x int); ALTER EXTENSION hstore ADD TABLE rt; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED);`,
 			`DROP EXTENSION hstore`, auto, "cols=ct.x,ct.y,t.a cons=-"},
-		{"seq_regclass", `CREATE SEQUENCE sq; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('sq'::regclass)::oid::int + a) STORED);`,
-			`DROP SEQUENCE sq`, auto, "cols=ct.x,ct.y,t.a cons=-"},
 		{"seq_regclass_view", `CREATE SEQUENCE sq; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('sq'::regclass)::oid::int + a) STORED); CREATE VIEW v AS SELECT g FROM t;`,
 			`DROP SEQUENCE sq`, answers{{PG12, "2BP01"}}, ""},
-		{"index_regclass", `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED);`,
-			`DROP INDEX ui`, auto, "cols=ct.x,ct.y,t.a,u.z cons=-"},
 		{"index_regclass_view", `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED); CREATE VIEW v AS SELECT g FROM t;`,
 			`DROP INDEX ui`, answers{{PG12, "2BP01"}}, ""},
 	} {
@@ -403,50 +397,62 @@ func TestGeneratedColumnUnderPlainParent(t *testing.T) {
 	}
 }
 
-// TestGeneratedColumnNamesTableMember holds DROP TABLE of a table whose
-// index or owned sequence a generated column's expression names (a
-// regclass constant), as PostgreSQL 12.22, 14.25, 15.20 and 18.7 answer
-// it. Before 15 the column goes with the index or sequence, unless
-// something depends normally on it (2BP01). From 15 the expression depends
-// normally on the index or sequence, and PostgreSQL refuses the drop
-// (2BP01). The catalog does not check what depends on a table's indexes
-// and sequences when the table goes, so from 15 it takes the drop: omni
-// records that gap, which fails once it closes.
-func TestGeneratedColumnNamesTableMember(t *testing.T) {
-	const index = `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED);`
+// TestGeneratedColumnNamesRelation holds a drop of a relation, sequence or
+// index a generated column's expression names by a regclass constant, as
+// PostgreSQL 12.22, 14.25, 15.20 and 18.7 answer it. Before 15 the column
+// depends on it automatically and goes with it, unless something depends
+// normally on the column (2BP01); from 15 the expression depends on it
+// normally (2BP01). The catalog records it normally on every release
+// (recordGenerationDeps), so before 15 it refuses what PostgreSQL takes.
+// And it does not check what depends on the index a constraint drop takes,
+// or on a table's indexes and sequences when the table goes, so it takes
+// those drops and keeps the column. omni records each difference, which
+// fails once it closes.
+func TestGeneratedColumnNamesRelation(t *testing.T) {
+	const view = ` CREATE VIEW v AS SELECT g FROM t;`
+	const rt = `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('rt'::regclass)::oid::int + a) STORED);`
+	const sq = `CREATE SEQUENCE sq; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('sq'::regclass)::oid::int + a) STORED);`
+	const ui = `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED);`
+	const uq = `CREATE TABLE u (z int CONSTRAINT uq UNIQUE); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('uq'::regclass)::oid::int + a) STORED);`
 	const serial = `CREATE TABLE u (z serial); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('u_z_seq'::regclass)::oid::int + a) STORED);`
 	const identity = `CREATE TABLE u (z int GENERATED ALWAYS AS IDENTITY); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('u_z_seq'::regclass)::oid::int + a) STORED);`
-	const view = ` CREATE VIEW v AS SELECT g FROM t;`
-	gap := answers{{PG12, ""}, {PG15, "ok"}}
+	auto := answers{{PG12, "ok"}, {PG15, "2BP01"}}
+	refused := answers{{PG12, "2BP01"}}
+	before15 := answers{{PG12, "2BP01"}, {PG15, ""}} // refuses what 12 to 14 take
+	from15 := answers{{PG12, ""}, {PG15, "ok"}}      // takes what 15 refuses
+	taken := answers{{PG12, "ok"}}                   // takes what every release refuses
 	for _, tc := range []struct {
-		name, setup string
-		want, omni  answers // omni: the catalog's answer where it differs
-		state       string
+		name, setup, sql string
+		want, omni       answers // omni: the catalog's answer where it differs
 	}{
-		{"index", index, answers{{PG12, "ok"}, {PG15, "2BP01"}}, gap, "cols=ct.x,ct.y,t.a cons=-"},
-		{"index_view", index + view, answers{{PG12, "2BP01"}}, gap, ""},
-		{"serial", serial, answers{{PG12, "ok"}, {PG15, "2BP01"}}, gap, "cols=ct.x,ct.y,t.a cons=-"},
-		{"serial_view", serial + view, answers{{PG12, "2BP01"}}, gap, ""},
-		{"identity_view", identity + view, answers{{PG12, "2BP01"}}, gap, ""},
+		{"table", rt, `DROP TABLE rt`, auto, before15},
+		{"table_view", rt + view, `DROP TABLE rt`, refused, nil},
+		{"sequence", sq, `DROP SEQUENCE sq`, auto, before15},
+		{"sequence_view", sq + view, `DROP SEQUENCE sq`, refused, nil},
+		{"index", ui, `DROP INDEX ui`, auto, before15},
+		{"index_view", ui + view, `DROP INDEX ui`, refused, nil},
+		{"constraint_index", uq, `ALTER TABLE u DROP CONSTRAINT uq`, auto, from15},
+		{"constraint_index_view", uq + view, `ALTER TABLE u DROP CONSTRAINT uq`, refused, taken},
+		{"table_index", ui, `DROP TABLE u`, auto, from15},
+		{"table_index_view", ui + view, `DROP TABLE u`, refused, taken},
+		{"table_serial", serial, `DROP TABLE u`, auto, from15},
+		{"table_serial_view", serial + view, `DROP TABLE u`, refused, taken},
+		{"table_identity_view", identity + view, `DROP TABLE u`, refused, taken},
 	} {
 		for v := PG12; v <= PG18; v++ {
 			c := NewWithVersion(v)
 			execSQL(t, c, generationObjects)
 			execSQL(t, c, tc.setup)
 			got := "ok"
-			if err := execSQLErr(c, `DROP TABLE u`); err != nil {
+			if err := execSQLErr(c, tc.sql); err != nil {
 				got = errorVerdict(err)
 			}
 			want := tc.want.at(v)
-			if g := tc.omni.at(v); g != "" {
-				want = g
+			if o := tc.omni.at(v); o != "" {
+				want = o
 			}
 			if got != want {
 				t.Errorf("%s on %d: got %s, want %s", tc.name, v, got, want)
-				continue
-			}
-			if state := generationState(c); got == "ok" && v < PG15 && state != tc.state {
-				t.Errorf("%s on %d: leaves %s, want %s", tc.name, v, state, tc.state)
 			}
 		}
 	}
