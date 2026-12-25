@@ -9561,7 +9561,7 @@ ctp.partition_by.unlogged	12-17	ok	ok
 ctp.partition_by.unlogged	18	0A000	0A000
 ctp.partition_by.using	12-16	0A000	0A000
 ctp.partition_by.using	17-18	ok	ok
-ctp.partition_by.whole_row	12	42P17	ok
+ctp.partition_by.whole_row	12	42P17	42P17
 ctp.partition_by.whole_row	13-18	ok	ok
 ctp.partition_by.with_options	12-15	22023	22023
 ctp.partition_by.with_options	16-18	42809	42809
