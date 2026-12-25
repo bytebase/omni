@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/metadata"
@@ -176,6 +177,20 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 		execSQL(t, from, sql)
 		if again := GenerateMigration(from, to, Diff(from, to)).SQL(); again != "" {
 			t.Errorf("on 18, a table's NOT NULL beside a domain's: after the migration:\n%s", again)
+		}
+	}
+	// Dropping one domain's constraint leaves another's of its name.
+	{
+		from, to := NewWithVersion(PG18), NewWithVersion(PG18)
+		execSQL(t, from, `CREATE DOMAIN d1 AS int CONSTRAINT t_a_not_null NOT NULL; CREATE DOMAIN d2 AS int CONSTRAINT t_a_not_null CHECK (VALUE > 0); CREATE TABLE t (a int);`)
+		execSQL(t, to, `CREATE DOMAIN d2 AS int CONSTRAINT t_a_not_null CHECK (VALUE > 0); CREATE TABLE t (a int); ALTER TABLE t ALTER COLUMN a SET NOT NULL`)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if strings.Contains(sql, "RENAME") {
+			t.Errorf("on 18, a dropped domain's NOT NULL: migration renames:\n%s", sql)
+		}
+		execSQL(t, from, sql)
+		if again := GenerateMigration(from, to, Diff(from, to)).SQL(); again != "" {
+			t.Errorf("on 18, a dropped domain's NOT NULL: after the migration:\n%s", again)
 		}
 	}
 	// 17 makes both NOT NULLs, and a migration does too.

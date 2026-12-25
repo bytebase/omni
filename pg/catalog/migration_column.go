@@ -1215,7 +1215,9 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 		return t
 	}
 	droppedCons := make(map[uint32]bool)
-	droppedDomainCons := make(map[uint32]map[string]bool)
+	// The domain constraints the migration drops, by OID: two domains of a
+	// schema may hold constraints of one name.
+	droppedDomainCons := make(map[uint32]bool)
 	if diff != nil {
 		markRelCons := func(r *Relation) {
 			if r == nil {
@@ -1275,12 +1277,9 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 			if bt == nil {
 				continue
 			}
-			if droppedDomainCons[bt.Namespace] == nil {
-				droppedDomainCons[bt.Namespace] = make(map[string]bool)
-			}
 			if de.Action == DiffDrop {
 				for _, dc := range de.From.allConstraints() {
-					droppedDomainCons[bt.Namespace][dc.Name] = true
+					droppedDomainCons[dc.OID] = true
 				}
 				continue
 			}
@@ -1291,7 +1290,7 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 				}
 				for _, dc := range de.From.allConstraints() {
 					if !kept[dc.Name] {
-						droppedDomainCons[bt.Namespace][dc.Name] = true
+						droppedDomainCons[dc.OID] = true
 					}
 				}
 			}
@@ -1318,7 +1317,7 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 			continue
 		}
 		for _, dc := range dt.allConstraints() {
-			if droppedDomainCons[bt.Namespace][dc.Name] {
+			if droppedDomainCons[dc.OID] {
 				continue
 			}
 			t.add(bt.Namespace, dc.Name)
