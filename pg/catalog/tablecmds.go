@@ -1689,7 +1689,9 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// Clone indexes and comments from LIKE sources.
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (like_defined indexes)
 	for _, ls := range likeSources {
-		if ls.opts&tableLikeIndexes != 0 {
+		// A foreign table takes no index.
+		// pg: src/backend/parser/parse_utilcmd.c:1556 (REL_18_7) — expandTableLikeClause (RELKIND_FOREIGN_TABLE)
+		if ls.opts&tableLikeIndexes != 0 && relkind != 'f' {
 			c.cloneLikeIndexes(schema, ls.rel, rel)
 		}
 		if ls.opts&tableLikeComments != 0 {
@@ -2428,9 +2430,11 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause, foreign b
 			cd.likeExpr = true
 		}
 
-		// Copy identity if INCLUDING IDENTITY or INCLUDING ALL.
+		// Copy identity if INCLUDING IDENTITY or INCLUDING ALL, into a
+		// table that is not foreign.
 		// pg: src/backend/parser/parse_utilcmd.c:1078 (REL_12_22) — transformTableLikeClause (getOwnedSequence)
-		if opts&tableLikeIdentity != 0 && col.Identity != 0 {
+		// pg: src/backend/parser/parse_utilcmd.c:1219 (REL_18_7) — transformTableLikeClause (!cxt->isforeign)
+		if opts&tableLikeIdentity != 0 && col.Identity != 0 && !foreign {
 			if err := c.checkOneOwnedSequence(srcRel, col.AttNum); err != nil {
 				return nil, nil, nil, 0, err
 			}
@@ -2438,8 +2442,9 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause, foreign b
 			cd.likeIdentitySequence = c.identitySequenceOf(srcRel, col.AttNum)
 		}
 
-		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (CREATE_TABLE_LIKE_STORAGE)
-		if opts&tableLikeStorage != 0 {
+		// The storage too, into a table that is not foreign.
+		// pg: src/backend/parser/parse_utilcmd.c:1239 (REL_18_7) — transformTableLikeClause (CREATE_TABLE_LIKE_STORAGE, !cxt->isforeign)
+		if opts&tableLikeStorage != 0 && !foreign {
 			cd.storage = col.Storage
 		}
 
@@ -3027,7 +3032,9 @@ func (c *Catalog) checkLikePartitionIndexes(rel *Relation, likeSources []likeSou
 	// pg: src/backend/catalog/index.c — index_check_primary_key
 	hasPK := slices.ContainsFunc(c.consByRel[rel.OID], func(con *Constraint) bool { return con.Type == ConstraintPK })
 	for _, ls := range likeSources {
-		if ls.opts&tableLikeIndexes == 0 {
+		// A foreign table takes no index, so none is read.
+		// pg: src/backend/parser/parse_utilcmd.c:1556 (REL_18_7) — expandTableLikeClause (RELKIND_FOREIGN_TABLE)
+		if ls.opts&tableLikeIndexes == 0 || rel.RelKind == 'f' {
 			continue
 		}
 		for _, idx := range c.indexesByRel[ls.rel.OID] {
