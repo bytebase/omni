@@ -633,6 +633,7 @@ func (p *Parser) parseOptionalPrecision(dt *nodes.DataType) error {
 			}
 		}
 		dt.Scale = int(p.cur.Ival)
+		dt.HasScale = true
 		p.advance()
 	}
 	if p.cur.Type != ')' {

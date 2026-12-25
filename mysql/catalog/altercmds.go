@@ -2673,6 +2673,7 @@ func (c *Catalog) buildColumnFromDef(tbl *Table, colDef *nodes.ColumnDef) *Colum
 				col.Charset = normalizeCharsetName(charsetForCollation(col.Collation))
 			}
 		}
+		sizeDeclaredText(col, colDef.TypeName, tbl.Charset)
 		// A string type with CHARACTER SET binary is the binary type: MySQL
 		// stores `ADD a CHAR BYTE` and `ADD a CHAR COLLATE BINARY` as
 		// `a` binary(1), measured on mysql:8.0.46.

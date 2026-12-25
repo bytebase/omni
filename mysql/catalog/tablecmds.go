@@ -389,6 +389,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				}
 			}
 
+			sizeDeclaredText(col, colDef.TypeName, tbl.Charset)
+
 			// MySQL converts string types with CHARACTER SET binary to binary types.
 			// ENUM and SET are not converted — they keep CHARACTER SET binary annotation.
 			if strings.EqualFold(col.Charset, "binary") && isStringType(col.DataType) && !isEnumSetType(col.DataType) {
@@ -3930,16 +3932,13 @@ func binaryOpToString(op nodes.BinaryOp) string {
 }
 
 func formatColumnType(dt *nodes.DataType) string {
-	name := normalizedTypeName(dt.Name)
-	if name == "float" && dt.Length > 24 && dt.Scale == 0 {
-		name = "double"
+	name := normalizedColumnDataType(dt)
+	if name == "mediumtext" && normalizedTypeName(dt.Name) == "varchar" {
+		return name
 	}
-	if name == "varchar" && dt.Length > 65535 {
-		return "mediumtext"
-	}
-	if name == "text" && dt.Length > 0 {
-		name = promoteTextType(dt.Length)
-	}
+	// FLOAT(p) keeps no precision: it is a float up to 24 and a double above
+	// (normalizedColumnDataType). FLOAT(M,D) keeps both numbers.
+	floatPrecision := normalizedTypeName(dt.Name) == "float" && !dt.HasScale
 
 	// MySQL type aliases: BOOLEAN/BOOL → tinyint(1), NUMERIC → decimal, SERIAL → bigint unsigned
 	// GEOMETRYCOLLECTION → geomcollection (MySQL 8.0 normalized form)
@@ -3981,10 +3980,10 @@ func formatColumnType(dt *nodes.DataType) string {
 		} else {
 			fmt.Fprintf(&buf, "(%d,%d)", dt.Length, dt.Scale)
 		}
-	} else if isTextBlobLengthStripped(name) {
-		// TEXT(n) and BLOB(n) — MySQL stores the length internally but
-		// SHOW CREATE TABLE displays just TEXT / BLOB without the length.
-		// Do not emit length.
+	} else if isTextBlobLengthStripped(name) || floatPrecision {
+		// TEXT(n) and BLOB(n) become the text or blob type that holds n,
+		// which SHOW CREATE TABLE writes without a length, and FLOAT(p) a
+		// float or a double without one.
 	} else if name == "year" {
 		// YEAR(4) is deprecated in MySQL 8.0 — SHOW CREATE TABLE shows just `year`.
 	} else if name == "bit" && dt.Length == 0 {
@@ -3992,7 +3991,9 @@ func formatColumnType(dt *nodes.DataType) string {
 	} else if (name == "char" || name == "binary") && dt.Length == 0 {
 		// CHAR/BINARY with no length → MySQL shows char(1)/binary(1)
 		buf.WriteString("(1)")
-	} else if dt.Length > 0 && dt.Scale > 0 {
+	} else if dt.Length > 0 && (dt.Scale > 0 || dt.HasScale) {
+		// FLOAT(30,0) and DOUBLE(10,0) keep their zero scale: mysql:8.0.46
+		// writes float(30,0) and double(10,0).
 		fmt.Fprintf(&buf, "(%d,%d)", dt.Length, dt.Scale)
 	} else if dt.Length > 0 {
 		fmt.Fprintf(&buf, "(%d)", dt.Length)
@@ -4022,18 +4023,71 @@ func formatColumnType(dt *nodes.DataType) string {
 	return buf.String()
 }
 
+// normalizedColumnDataType is the data type MySQL stores a declared type as.
+// A length or precision can choose it, as the server's Create_field::init
+// and prepare_blob_field do (mysql:8.0.46 measured):
+//
+//   - FLOAT(p) is a float for p up to 24 and a double above it, and keeps
+//     no precision: FLOAT(10) is float, FLOAT(30) double. FLOAT(M,D) stays
+//     a float.
+//   - BLOB(n) is the smallest blob type that holds n bytes: BLOB(255) is
+//     tinyblob, BLOB(256) blob, BLOB(65536) mediumblob, BLOB(3000000000)
+//     longblob, and BLOB(0) tinyblob.
+//   - TEXT(n) is the smallest text type that holds n characters of its
+//     character set (sizeDeclaredText); this is the type for utf8mb4.
+//   - VARCHAR(n) past 65535 is mediumtext.
+//
+// mysql: sql/create_field.cc — Create_field::init (FLOAT); sql/sql_table.cc —
+// prepare_blob_field (BLOB and TEXT)
 func normalizedColumnDataType(dt *nodes.DataType) string {
 	name := normalizedTypeName(dt.Name)
-	if name == "float" && dt.Length > 24 && dt.Scale == 0 {
+	switch {
+	case name == "float" && !dt.HasScale && dt.Length > 24:
 		return "double"
-	}
-	if name == "varchar" && dt.Length > 65535 {
+	case name == "varchar" && dt.Length > 65535:
 		return "mediumtext"
-	}
-	if name == "text" && dt.Length > 0 {
-		return promoteTextType(dt.Length)
+	case name == "text" && dt.HasLength:
+		return lobTypeForBytes("text", int64(dt.Length)*4)
+	case name == "blob" && dt.HasLength:
+		return lobTypeForBytes("blob", int64(dt.Length))
 	}
 	return name
+}
+
+// sizeDeclaredText gives a TEXT(n) column the smallest text type that holds
+// n characters of its character set at their widest, which is the table's
+// where the column names none: on mysql:8.0.46 TEXT(100) is text under
+// utf8mb4 and tinytext under latin1, TEXT(85) CHARACTER SET utf8mb3 tinytext
+// and TEXT(86) text, and TEXT(100) CHARACTER SET binary, which becomes a
+// blob, tinyblob.
+//
+// mysql: sql/sql_table.cc — prepare_blob_field, get_blob_type_from_length of
+// max_display_width_in_bytes
+func sizeDeclaredText(col *Column, dt *nodes.DataType, tableCharset string) {
+	if dt == nil || !dt.HasLength || normalizedTypeName(dt.Name) != "text" {
+		return
+	}
+	cs := col.Charset
+	if cs == "" {
+		cs = tableCharset
+	}
+	t := lobTypeForBytes("text", int64(dt.Length)*int64(charsetMaxBytes(cs)))
+	col.DataType, col.ColumnType = t, t
+}
+
+// lobTypeForBytes is the smallest of the text or blob types that holds n
+// bytes: tiny up to 255, plain up to 65535, medium up to 16777215, else long.
+func lobTypeForBytes(kind string, n int64) string {
+	switch {
+	case n <= 255:
+		return "tiny" + kind
+	case n <= 65535:
+		return kind
+	case n <= 16777215:
+		return "medium" + kind
+	default:
+		return "long" + kind
+	}
 }
 
 func normalizedTypeName(name string) string {
@@ -4092,20 +4146,6 @@ func charsetMatchesCollation(charset, collation string) bool {
 	return derived == "" || strings.EqualFold(normalizeCharsetName(charset), derived)
 }
 
-func promoteTextType(chars int) string {
-	bytes := chars * 4
-	switch {
-	case bytes <= 255:
-		return "tinytext"
-	case bytes <= 65535:
-		return "text"
-	case bytes <= 16777215:
-		return "mediumtext"
-	default:
-		return "longtext"
-	}
-}
-
 // isIntegerType returns true for MySQL integer types.
 func isIntegerType(dt string) bool {
 	switch dt {
@@ -4148,11 +4188,11 @@ func defaultIntDisplayWidth(typeName string, unsigned bool) int {
 	return 11
 }
 
-// isTextBlobLengthStripped returns true for types where MySQL strips the length
-// in SHOW CREATE TABLE output (TEXT(n) → text, BLOB(n) → blob).
+// isTextBlobLengthStripped returns true for the types a TEXT(n) or BLOB(n)
+// becomes, which SHOW CREATE TABLE writes without a length.
 func isTextBlobLengthStripped(dt string) bool {
 	switch dt {
-	case "text", "blob":
+	case "tinytext", "text", "mediumtext", "longtext", "tinyblob", "blob", "mediumblob", "longblob":
 		return true
 	}
 	return false

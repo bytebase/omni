@@ -6483,26 +6483,6 @@ ct.types.binaryattr/long64:t_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns 
 ct.types.binaryattr/long64:t_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.t  COLLATION_NAME = utf8mb4_bin
 ct.types.binaryattr/long64:t_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `c` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL
 ct.types.binaryattr/long64:t_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `t` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
-ct.types.decimal	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.f2  COLUMN_TYPE = double
-ct.types.decimal	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create table  rel.t_new  text +   `f2` double DEFAULT NULL
-ct.types.decimal	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_new.f2  COLUMN_TYPE = double(30)
-ct.types.decimal	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create table  rel.t_new  text +   `f2` double(30) DEFAULT NULL
-ct.types.decimal/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.t_new.f2  COLUMN_TYPE = double
-ct.types.decimal/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create table  rel.t_new  text +   `f2` double DEFAULT NULL
-ct.types.decimal/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.t_new.f2  COLUMN_TYPE = double(30)
-ct.types.decimal/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create table  rel.t_new  text +   `f2` double(30) DEFAULT NULL
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ columns  rel.T_NEW.f2  COLUMN_TYPE = double
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.t_new.f2  COLUMN_TYPE = double
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ show create table  rel.T_NEW  text +   `f2` double DEFAULT NULL
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ show create table  rel.t_new  text +   `f2` double DEFAULT NULL
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ columns  rel.T_NEW.f2  COLUMN_TYPE = double(30)
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.t_new.f2  COLUMN_TYPE = double(30)
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ show create table  rel.T_NEW  text +   `f2` double(30) DEFAULT NULL
-ct.types.decimal/case:t_new	5.7.16-9.7.4/lctn1	omni	+ show create table  rel.t_new  text +   `f2` double(30) DEFAULT NULL
-ct.types.decimal/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.f2  COLUMN_TYPE = double
-ct.types.decimal/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `f2` double DEFAULT NULL
-ct.types.decimal/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.f2  COLUMN_TYPE = double(30)
-ct.types.decimal/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `f2` double(30) DEFAULT NULL
 ct.types.enum	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.e  CHARACTER_OCTET_LENGTH = 1
 ct.types.enum	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.s  CHARACTER_OCTET_LENGTH = 3
 ct.types.enum	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.t_new.e  CHARACTER_OCTET_LENGTH = 4
@@ -6549,56 +6529,6 @@ ct.types.length.decimal/case:t_new	5.7.16-5.7.44/lctn0,lctn2	omni	+ columns  rel
 ct.types.length.decimal/case:t_new	5.7.16-5.7.44/lctn1	omni	+ columns  rel.t_new.c  CHARACTER_OCTET_LENGTH = 4
 ct.types.length.decimal/long64:t_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.c  CHARACTER_OCTET_LENGTH = 1
 ct.types.length.decimal/long64:t_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.c  CHARACTER_OCTET_LENGTH = 4
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.b  CHARACTER_MAXIMUM_LENGTH = 4294967295
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.b  CHARACTER_OCTET_LENGTH = 4294967295
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.b  COLUMN_TYPE = longblob
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_new.b  DATA_TYPE = longblob
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create table  rel.t_new  text +   `b` longblob
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_new.b  CHARACTER_MAXIMUM_LENGTH = 65535
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_new.b  CHARACTER_OCTET_LENGTH = 65535
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_new.b  COLUMN_TYPE = blob
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_new.b  DATA_TYPE = blob
-ct.types.length.long	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create table  rel.t_new  text +   `b` blob
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.t_new.b  CHARACTER_MAXIMUM_LENGTH = 4294967295
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.t_new.b  CHARACTER_OCTET_LENGTH = 4294967295
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.t_new.b  COLUMN_TYPE = longblob
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.t_new.b  DATA_TYPE = longblob
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create table  rel.t_new  text +   `b` longblob
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.t_new.b  CHARACTER_MAXIMUM_LENGTH = 65535
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.t_new.b  CHARACTER_OCTET_LENGTH = 65535
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.t_new.b  COLUMN_TYPE = blob
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.t_new.b  DATA_TYPE = blob
-ct.types.length.long/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create table  rel.t_new  text +   `b` blob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ columns  rel.T_NEW.b  CHARACTER_MAXIMUM_LENGTH = 4294967295
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ columns  rel.T_NEW.b  CHARACTER_OCTET_LENGTH = 4294967295
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ columns  rel.T_NEW.b  COLUMN_TYPE = longblob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ columns  rel.T_NEW.b  DATA_TYPE = longblob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.t_new.b  CHARACTER_MAXIMUM_LENGTH = 4294967295
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.t_new.b  CHARACTER_OCTET_LENGTH = 4294967295
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.t_new.b  COLUMN_TYPE = longblob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.t_new.b  DATA_TYPE = longblob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	mysql	+ show create table  rel.T_NEW  text +   `b` longblob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	mysql	+ show create table  rel.t_new  text +   `b` longblob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ columns  rel.T_NEW.b  CHARACTER_MAXIMUM_LENGTH = 65535
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ columns  rel.T_NEW.b  CHARACTER_OCTET_LENGTH = 65535
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ columns  rel.T_NEW.b  COLUMN_TYPE = blob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ columns  rel.T_NEW.b  DATA_TYPE = blob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.t_new.b  CHARACTER_MAXIMUM_LENGTH = 65535
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.t_new.b  CHARACTER_OCTET_LENGTH = 65535
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.t_new.b  COLUMN_TYPE = blob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.t_new.b  DATA_TYPE = blob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ show create table  rel.T_NEW  text +   `b` blob
-ct.types.length.long/case:t_new	5.7.16-9.7.4/lctn1	omni	+ show create table  rel.t_new  text +   `b` blob
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  CHARACTER_MAXIMUM_LENGTH = 4294967295
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  CHARACTER_OCTET_LENGTH = 4294967295
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  COLUMN_TYPE = longblob
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  DATA_TYPE = longblob
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `b` longblob
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  CHARACTER_MAXIMUM_LENGTH = 65535
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  CHARACTER_OCTET_LENGTH = 65535
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  COLUMN_TYPE = blob
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.b  DATA_TYPE = blob
-ct.types.length.long/long64:t_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create table  rel.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text +   `b` blob
 ct.types.national	8.0.11-8.0.28/lctn0	mysql	+ show create table  rel.t_new  text +   `a` varchar(5) CHARACTER SET utf8 COLLATE utf8_general_ci DEFAULT NULL
 ct.types.national	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ show create table  rel.t_new  text +   `a` varchar(5) CHARACTER SET utf8 DEFAULT NULL
 ct.types.national	8.0.29/lctn0	mysql	+ show create table  rel.t_new  text +   `a` varchar(5) CHARACTER SET utf8mb3 COLLATE utf8_general_ci DEFAULT NULL
