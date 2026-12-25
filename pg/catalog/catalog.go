@@ -127,6 +127,9 @@ type Catalog struct {
 	// release before 13 made from pg_pltemplate, outside the extension
 	// plpgsql, which a DROP EXTENSION plpgsql leaves (hasPLpgSQLRoutines).
 	plpgsqlRoutinesFree bool
+	// nsObjs are the text search parsers, templates, dictionaries and
+	// configurations (tsearch.go), made from the release's on first use.
+	nsObjs *nsObjectSet
 	// extensionMembers maps the OIDs of the objects that belong to an
 	// extension to its name, "" when unknown (isExtensionMember).
 	extensionMembers map[uint32]string

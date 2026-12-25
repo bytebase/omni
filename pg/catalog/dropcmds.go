@@ -69,12 +69,9 @@ func (c *Catalog) RemoveObjects(stmt *nodes.DropStmt) error {
 		return c.removeOpClassObjects(stmt)
 	case nodes.OBJECT_OPFAMILY:
 		return c.removeOpFamilyObjects(stmt)
-	case nodes.OBJECT_CONVERSION,
-		nodes.OBJECT_STATISTIC_EXT,
-		nodes.OBJECT_TSPARSER,
-		nodes.OBJECT_TSDICTIONARY,
-		nodes.OBJECT_TSTEMPLATE,
-		nodes.OBJECT_TSCONFIGURATION:
+	case nodes.OBJECT_TSPARSER, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSTEMPLATE, nodes.OBJECT_TSCONFIGURATION:
+		return c.removeNsObjects(stmt)
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
 		// The catalog keeps none of these; it checks the schema each name
 		// gives, which IF EXISTS lets be missing.
 		// pg: src/backend/commands/dropcmds.c — RemoveObjects, does_not_exist_skipping

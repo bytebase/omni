@@ -91,52 +91,6 @@ func ReadAnswers(dir string) (*Answers, error) {
 	return a, nil
 }
 
-// Result is what release did with the statement of case id: "ok", or the
-// SQLSTATE it refused it with. It is false when the release has no answer
-// to the case.
-func (a *Answers) Result(id string, release int) (string, bool) {
-	text, ok := a.Text[id][targetName(release)]
-	if !ok {
-		return "", false
-	}
-	if code := answerOf(text).Code; code != "" {
-		return code, true
-	}
-	return "ok", true
-}
-
-// Changes is what release's answer to case id says the statement changed:
-// each changed row's header line ("+ pg_class  table rel.t"), without its
-// columns. It is false when the release has no answer to the case.
-func (a *Answers) Changes(id string, release int) ([]string, bool) {
-	text, ok := a.Text[id][targetName(release)]
-	if !ok {
-		return nil, false
-	}
-	var out []string
-	in := false
-	for _, l := range strings.Split(text, "\n") {
-		switch {
-		case strings.HasPrefix(l, "changes: "):
-			in = true
-		case in && isChangeHeader(l):
-			out = append(out, l)
-		}
-	}
-	return out, true
-}
-
-// isChangeHeader reports whether an answer's line heads a changed row: a
-// mark (added, removed, changed, renamed), the catalog, and the row.
-func isChangeHeader(l string) bool {
-	for _, mark := range []string{"+ pg_", "- pg_", "~ pg_", "≈ pg_"} {
-		if strings.HasPrefix(l, mark) {
-			return true
-		}
-	}
-	return false
-}
-
 // Merge replaces a release's answers with a recording's (ddlcorpus.Answers'
 // MergeSome): a recording of some cases (Match) leaves every other case's
 // answer, and each setup another case still runs, as it was.

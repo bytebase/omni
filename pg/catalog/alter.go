@@ -2952,8 +2952,9 @@ func (c *Catalog) ExecRenameStmt(stmt *nodes.RenameStmt) error {
 		return c.renameDomainConstraint(stmt)
 	case nodes.OBJECT_ATTRIBUTE:
 		return c.renameAttribute(stmt)
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
-		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+		return c.renameNsObject(stmt)
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
 		// Nor can it tell whether the new name is free.
 		// pg: src/backend/commands/alter.c — ExecRenameStmt, AlterObjectRename_internal
 		return c.checkUnkeptObjectSchema(stmt.Object)
@@ -6241,6 +6242,8 @@ func (c *Catalog) ExecAlterObjectSchemaStmt(stmt *nodes.AlterObjectSchemaStmt) e
 		return c.alterOpFamilyNamespace(stmt, newSchema)
 	case nodes.OBJECT_COLLATION:
 		return c.alterCollationNamespace(stmt, newSchema)
+	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+		return c.alterNsObjectNamespace(stmt, newSchema)
 	default:
 		// The catalog keeps no object of the other kinds, so it checks only
 		// the target of the move.
@@ -6454,8 +6457,11 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			}
 			return false, err
 		}
-	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT, nodes.OBJECT_TSCONFIGURATION,
-		nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+	case nodes.OBJECT_TSCONFIGURATION, nodes.OBJECT_TSDICTIONARY, nodes.OBJECT_TSPARSER, nodes.OBJECT_TSTEMPLATE:
+		// The grammar takes no IF EXISTS here.
+		_, err := c.lookupNsObjectOrUnknown(stmt.ObjectType, nsObjectNames(stmt.Object))
+		return false, err
+	case nodes.OBJECT_CONVERSION, nodes.OBJECT_STATISTIC_EXT:
 		// The grammar takes no IF EXISTS here.
 		// pg: src/backend/commands/alter.c — ExecAlterObjectSchemaStmt
 		return false, c.checkUnkeptObjectSchema(stmt.Object)
