@@ -277,20 +277,6 @@ at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_attrdef  defau
 at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_depend  default value for rel.t_inh_child.a → table column rel.t_inh_child.a (a)
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_attrdef  default value for rel.t_partition.a
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  default value for rel.t_partition.a → table column rel.t_partition.a (a)
-at.detach_partition.concurrently	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently/clauses_on	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently/clauses_on	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently/dependent:rel.t_partitioned:view	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently/dependent:rel.t_partitioned:view	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently/nameres:rel.t_partitioned=found	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently/nameres:rel.t_partitioned=found	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently_constraint_merged	14-18	omni	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 100)) AND (k < 200)))
-at.detach_partition.concurrently_constraint_merged	14-18	pg	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 100) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	omni	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 100)) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	omni	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub_1  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 100)) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	pg	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 100) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	pg	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub_1  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 100) AND (k < 200)))
 at.detach_partition.referenced	12-17	pg	- pg_constraint  table constraint t_referencing_a_k_fkey1 on rel.t_referencing
 at.detach_partition.referenced	18	pg	- pg_constraint  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing
 at.detach_partition.referenced	12-17	pg	- pg_depend  table constraint t_referencing_a_k_fkey1 on rel.t_referencing → index rel.t_partition_a_k_key (n)
