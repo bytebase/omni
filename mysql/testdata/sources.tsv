@@ -8,7 +8,7 @@
 # and grammar forms with (mysql/internal/ddlcorpus), from MySQL's yum
 # repository for the image's Oracle Linux release: the debug package from 8.0
 # on, and on 5.7 the server package, which holds mysqld-debug. A release's
-# source tarball, from MySQL's CDN, is what mysql/internal/mysqlsource reads the
+# source tarball, from MySQL's CDN, is what enginetest/mysqlsource reads the
 # DDL corpus's error sites from; a release's tarball moves from Downloads/ to
 # archives/ once a newer one of its series is out, and keeps its checksum.
 # columns: name, sha256, url

@@ -1,6 +1,7 @@
-// Package mysqlsource reads MySQL's source at a release the DDL corpus
-// records (mysql/catalog/testdata/exec): the places that raise an error, by
-// the function a debug build's trace names for them (Sites). It is a test
+// Package mysqlsource reads the source of MySQL, or of a server forked from
+// it, at a release the engine's DDL corpus records
+// (mysql/catalog/testdata/exec): the places that raise an error, by the
+// function a debug build's trace names for them (Inventory). It is a test
 // harness: Tree fetches the source through enginetest, and nothing outside
 // tests imports it.
 package mysqlsource
@@ -17,20 +18,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/bytebase/omni/enginetest"
 )
-
-// sources is mysql/testdata/sources.tsv, which names each release's source
-// tarball mysql-<release>.tar.gz.
-var sources = func() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "testdata", "sources.tsv")
-}()
 
 // kept are the parts of the source tree an extraction keeps: the server, the
 // storage engines a stock server builds that DDL reaches, mysys, which
@@ -52,32 +45,33 @@ var kept = []string{
 	"share/",
 }
 
-// treeLocks keeps the tests of one binary from extracting the same release
+// treeLocks keeps the tests of one binary from extracting the same tarball
 // twice at once. Tests of other binaries may still race; the rename settles
 // that.
-var treeLocks sync.Map // release -> *sync.Mutex
+var treeLocks sync.Map // the tarball's name -> *sync.Mutex
 
-// Tree returns the root of MySQL's source tree at a release ("8.0.46"): the
-// directory holding sql/ and storage/, with only the parts kept lists. The
-// tarball is fetched once per machine through enginetest.Fetched, which
-// checks its checksum on every call, and extracted once beside it, under a
-// name that says what it keeps. The
-// extraction lands under a temporary name and is renamed into place, so a
-// tree that exists is whole.
-func Tree(t testing.TB, release string) string {
+// Tree returns the root of a release's source tree: the directory holding
+// sql/ and storage/, with only the parts kept lists. sources is the engine's
+// testdata/sources.tsv and name its row for the release's source tarball
+// ("mysql-8.0.46.tar.gz"). The tarball is fetched once per machine through
+// enginetest.Fetched, which checks its checksum on every call, and extracted
+// once beside it, under a name that says what it keeps. The extraction lands
+// under a temporary name and is renamed into place, so a tree that exists is
+// whole.
+func Tree(t testing.TB, sources, name string) string {
 	t.Helper()
-	mu, _ := treeLocks.LoadOrStore(release, &sync.Mutex{})
+	mu, _ := treeLocks.LoadOrStore(name, &sync.Mutex{})
 	mu.(*sync.Mutex).Lock()
 	defer mu.(*sync.Mutex).Unlock()
 
-	tarball := enginetest.Fetched(t, sources, "mysql-"+release+".tar.gz")
+	tarball := enginetest.Fetched(t, sources, name)
 	sum := sha256.Sum256([]byte(strings.Join(kept, "\n")))
 	dest := tarball + ".tree-" + hex.EncodeToString(sum[:4])
 	if fi, err := os.Stat(dest); err == nil && fi.IsDir() {
 		return dest
 	}
 	if err := extract(tarball, dest); err != nil {
-		t.Fatalf("extract MySQL %s: %v", release, err)
+		t.Fatalf("extract %s: %v", name, err)
 	}
 	return dest
 }
