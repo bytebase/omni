@@ -7991,7 +7991,7 @@ cmv.create_matview.temp_schema	17-18	ok	ok
 cmv.create_matview.temp_table	12-18	0A000	0A000
 cmv.create_matview.too_many_column_names	12-18	42601	42601
 cmv.create_matview.too_many_columns	12-18	54011	54011
-cmv.create_matview.unlogged	12-18	0A000	ok
+cmv.create_matview.unlogged	12-18	0A000	0A000
 cmv.create_matview.using	12-18	ok	ok
 cmv.create_matview.view_source	12-18	ok	ok
 cmv.create_matview.with_data	12-18	ok	ok
