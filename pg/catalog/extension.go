@@ -102,6 +102,19 @@ func (c *Catalog) CreateExtension(stmt *nodes.CreateExtensionStmt) error {
 			return errInvalidParameterValue(fmt.Sprintf("FROM version must be different from installation target version %q", version))
 		}
 	}
+	// The version to install, the control file's default when none is
+	// named, must have an installation script or be reached from one by
+	// update scripts.
+	// pg: src/backend/commands/extension.c — CreateExtensionInternal (find_install_path)
+	if ctl := c.release.extensionControls[stmt.Extname]; ctl != nil && !given["old_version"] && !c.installingSnapshot {
+		target := version
+		if !given["new_version"] {
+			target = ctl.defaultVersion
+		}
+		if !ctl.canInstall(target) {
+			return errInvalidParameterValue(fmt.Sprintf("extension %q has no installation script nor update path for version %q", stmt.Extname, target))
+		}
+	}
 
 	// The statement installs the extensions it cascades to and the one it
 	// names, or none of them.
@@ -135,6 +148,17 @@ func (c *Catalog) createExtension(name, schemaName, version string, cascade bool
 		targetSchema, err = c.resolveTargetSchema(schemaName)
 		if err != nil {
 			return err
+		}
+	}
+	// An extension whose control file names its schema goes there, and
+	// another named for it is refused but by CASCADE.
+	// pg: src/backend/commands/extension.c — CreateExtensionInternal (control->schema)
+	if ctl := c.release.extensionControls[name]; ctl != nil && ctl.schema != "" && !c.installingSnapshot {
+		if schemaName != "" && schemaName != ctl.schema && !cascade {
+			return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("extension %q must be installed in schema %q", name, ctl.schema)}
+		}
+		if s := c.schemaByName[ctl.schema]; s != nil {
+			targetSchema = s
 		}
 	}
 
