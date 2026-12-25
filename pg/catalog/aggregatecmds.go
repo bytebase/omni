@@ -292,7 +292,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 	if err != nil {
 		return err
 	}
-	if rettype != transType {
+	if rettype != transType && !c.isSignatureStandIn(transfn.OID) {
 		return errDatatypeMismatch(fmt.Sprintf("return type of transition function %s is not %s",
 			nameItemsString(def.transfn.Items), c.formatType(transType, -1)))
 	}
@@ -306,7 +306,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		if mtransfn, rettype, err = c.lookupAggFunction(def.mtransfn.Items, mtransArgs, args.variadic); err != nil {
 			return err
 		}
-		if rettype != mtransType {
+		if rettype != mtransType && !c.isSignatureStandIn(mtransfn.OID) {
 			return errDatatypeMismatch(fmt.Sprintf("return type of transition function %s is not %s",
 				nameItemsString(def.mtransfn.Items), c.formatType(mtransType, -1)))
 		}
@@ -317,23 +317,32 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 			if minvtransfn, rettype, err = c.lookupAggFunction(def.minvtransfn.Items, mtransArgs, args.variadic); err != nil {
 				return err
 			}
-			if rettype != mtransType {
+			if rettype != mtransType && !c.isSignatureStandIn(minvtransfn.OID) {
 				return errDatatypeMismatch(fmt.Sprintf("return type of inverse transition function %s is not %s",
 					nameItemsString(def.minvtransfn.Items), c.formatType(mtransType, -1)))
 			}
-			if minvtransfn.IsStrict != mtransfn.IsStrict {
+			if minvtransfn.IsStrict != mtransfn.IsStrict && !c.strictnessUnknown(minvtransfn.OID) && !c.strictnessUnknown(mtransfn.OID) {
 				return errInvalidFunctionDefinition("strictness of aggregate's forward and inverse transition functions must match")
+			}
+			// A forward transition function whose strictness a stand-in
+			// does not know has the inverse's, which it must match.
+			if c.strictnessUnknown(mtransfn.OID) && !c.strictnessUnknown(minvtransfn.OID) && minvtransfn.IsStrict &&
+				def.minitval == nil && (numArgs < 1 || !c.IsBinaryCoercible(argTypes[0], mtransType)) {
+				return errInvalidFunctionDefinition("must not omit initial value when transition function is strict and transition type is not compatible with input type")
 			}
 		}
 	}
 
-	// The final function decides the result type.
+	// The final function decides the result type, which a stand-in built
+	// from a signature does not know.
 	finalType := transType
 	var finalfn *BuiltinProc
+	finalKnown := true
 	if def.finalfn != nil {
 		if finalfn, finalType, err = c.lookupFinalFunction(def.finalfn.Items, transType, args, numDirectArgs, def.finalExtra); err != nil {
 			return err
 		}
+		finalKnown = !c.isSignatureStandIn(finalfn.OID)
 	}
 
 	var combinefn, serialfn, deserialfn *BuiltinProc
@@ -342,7 +351,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		if combinefn, combineType, err = c.lookupAggFunction(def.combinefn.Items, []uint32{transType, transType}, 0); err != nil {
 			return err
 		}
-		if combineType != transType {
+		if combineType != transType && !c.isSignatureStandIn(combinefn.OID) {
 			return errDatatypeMismatch(fmt.Sprintf("return type of combine function %s is not %s",
 				nameItemsString(def.combinefn.Items), c.formatType(transType, -1)))
 		}
@@ -354,7 +363,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		if serialfn, rettype, err = c.lookupAggFunction(def.serialfn.Items, []uint32{INTERNALOID}, 0); err != nil {
 			return err
 		}
-		if rettype != BYTEAOID {
+		if rettype != BYTEAOID && !c.isSignatureStandIn(serialfn.OID) {
 			return errDatatypeMismatch(fmt.Sprintf("return type of serialization function %s is not %s",
 				nameItemsString(def.serialfn.Items), c.formatType(BYTEAOID, -1)))
 		}
@@ -363,31 +372,48 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		if deserialfn, rettype, err = c.lookupAggFunction(def.deserialfn.Items, []uint32{BYTEAOID, INTERNALOID}, 0); err != nil {
 			return err
 		}
-		if rettype != INTERNALOID {
+		if rettype != INTERNALOID && !c.isSignatureStandIn(deserialfn.OID) {
 			return errDatatypeMismatch(fmt.Sprintf("return type of deserialization function %s is not %s",
 				nameItemsString(def.deserialfn.Items), c.formatType(INTERNALOID, -1)))
 		}
 	}
 
-	if !c.polymorphicResultSettles(finalType, argTypes) {
-		return errDatatypeMismatch("cannot determine result data type")
+	checkResult := func() error {
+		if !c.polymorphicResultSettles(finalType, argTypes) {
+			return errDatatypeMismatch("cannot determine result data type")
+		}
+		if finalType == INTERNALOID && !slices.Contains(argTypes, INTERNALOID) {
+			return errInvalidFunctionDefinition(`unsafe use of pseudo-type "internal"`)
+		}
+		return nil
 	}
-	if finalType == INTERNALOID && !slices.Contains(argTypes, INTERNALOID) {
-		return errInvalidFunctionDefinition(`unsafe use of pseudo-type "internal"`)
+	if err := checkResult(); err != nil {
+		return err
 	}
 
 	// A moving-aggregate implementation returns what the plain one does.
 	var mfinalfn *BuiltinProc
 	if mtransType != 0 {
 		mfinalType := mtransType
+		mfinalKnown := true
 		if def.mfinalfn != nil {
 			if mfinalfn, mfinalType, err = c.lookupFinalFunction(def.mfinalfn.Items, mtransType, args, numDirectArgs, def.mfinalExtra); err != nil {
 				return err
 			}
+			mfinalKnown = !c.isSignatureStandIn(mfinalfn.OID)
 		}
-		if mfinalType != finalType {
+		switch {
+		case finalKnown && mfinalKnown && mfinalType != finalType:
 			return errInvalidFunctionDefinition(fmt.Sprintf("moving-aggregate implementation returns type %s, but plain implementation returns type %s",
 				c.formatType(mfinalType, -1), c.formatType(finalType, -1)))
+		case !finalKnown && mfinalKnown:
+			// The plain implementation returns what the moving one does,
+			// which a final function that is a stand-in does not tell, and
+			// that result is checked as the final function's would be.
+			finalType, finalKnown = mfinalType, true
+			if err := checkResult(); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -426,7 +452,7 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		if existing.Kind != PROKIND_AGGREGATE {
 			return &Error{Code: CodeWrongObjectType, Message: "cannot change routine kind"}
 		}
-		if existing.RetType != finalType || existing.RetSet {
+		if finalKnown && existing.RetType != finalType || existing.RetSet {
 			return errInvalidFunctionDefinition("cannot change return type of existing function")
 		}
 		oldNames := inputArgNames(existing.ArgNames, existing.ArgModes)
@@ -453,7 +479,20 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = args.names, args.modes, args.allTypes()
 		up.Parallel = parallel
 		up.ArgNames, up.ArgModes, up.AllArgTypes = args.names, args.modes, args.allTypes()
+		// A result still to come from a stand-in now comes from this one.
+		switch {
+		case finalKnown:
+			up.resultStandIn, up.resultStandInArgs = 0, nil
+		case up.resultStandIn != 0:
+			up.resultStandIn = finalfn.OID
+			up.resultStandInArgs, _ = finalFunctionArgs(transType, args, numDirectArgs, def.finalExtra)
+		}
 		c.removeDepsOf('f', existing.OID)
+		// The aggregate keeps its result, which a final function that is a
+		// stand-in built from a signature does not tell.
+		if !finalKnown {
+			finalType = existing.RetType
+		}
 		c.recordAggregateDependencies(existing.OID, argTypes, finalType, support, sortop)
 		return nil
 	}
@@ -494,6 +533,10 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		AllArgTypes:      args.allTypes(),
 		AggKind:          aggKind,
 		AggNumDirectArgs: int16(numDirectArgs),
+	}
+	if !finalKnown {
+		up.resultStandIn = finalfn.OID
+		up.resultStandInArgs, _ = finalFunctionArgs(transType, args, numDirectArgs, def.finalExtra)
 	}
 	c.userProcs[procOID] = up
 	c.recordAggregateDependencies(procOID, argTypes, finalType, support, sortop)
@@ -640,12 +683,10 @@ func (c *Catalog) aggregateStateType(tn *nodes.TypeName) (uint32, error) {
 	return t, nil
 }
 
-// lookupFinalFunction finds a final function, which takes the state and the
-// direct arguments, or with FINALFUNC_EXTRA every argument, and may not be
-// strict then. It returns the function and the aggregate's result type.
-//
-// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (finalfn, mfinalfn)
-func (c *Catalog) lookupFinalFunction(name []nodes.Node, stateType uint32, args aggregateArgs, numDirectArgs int, extra bool) (*BuiltinProc, uint32, error) {
+// finalFunctionArgs returns the types an aggregate passes its final
+// function, the state and the direct arguments or with FINALFUNC_EXTRA
+// every argument, and the VARIADIC type among them.
+func finalFunctionArgs(stateType uint32, args aggregateArgs, numDirectArgs int, extra bool) ([]uint32, uint32) {
 	fnArgs := append([]uint32{stateType}, args.types...)
 	variadic := args.variadic
 	if extra {
@@ -657,6 +698,16 @@ func (c *Catalog) lookupFinalFunction(name []nodes.Node, stateType uint32, args 
 			variadic = 0
 		}
 	}
+	return fnArgs, variadic
+}
+
+// lookupFinalFunction finds a final function, which takes the state and the
+// direct arguments, or with FINALFUNC_EXTRA every argument, and may not be
+// strict then. It returns the function and the aggregate's result type.
+//
+// pg: src/backend/catalog/pg_aggregate.c — AggregateCreate (finalfn, mfinalfn)
+func (c *Catalog) lookupFinalFunction(name []nodes.Node, stateType uint32, args aggregateArgs, numDirectArgs int, extra bool) (*BuiltinProc, uint32, error) {
+	fnArgs, variadic := finalFunctionArgs(stateType, args, numDirectArgs, extra)
 	fn, rettype, err := c.lookupAggFunction(name, fnArgs, variadic)
 	if err != nil {
 		return nil, 0, err

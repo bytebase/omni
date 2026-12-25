@@ -1276,8 +1276,11 @@ func (c *Catalog) indexExprMutable(expr AnalyzedExpr) (bool, error) {
 	return mutable, m.err
 }
 
+// isProcMutable reports whether the function procOID is declared other than
+// IMMUTABLE. A stand-in built from a signature whose volatility is not the
+// server's (volatilityUnknown) is taken as immutable.
 func (c *Catalog) isProcMutable(procOID uint32) bool {
-	if procOID == 0 {
+	if procOID == 0 || c.volatilityUnknown(procOID) {
 		return false
 	}
 	bp := c.procByOID[procOID]

@@ -643,7 +643,7 @@ func (c *Catalog) findTriggerFunc(name *nodes.List, retType uint32) (*BuiltinPro
 	// Before 13, one that returns opaque is taken for a trigger, and made to
 	// return trigger once the trigger is made.
 	// pg: src/backend/commands/trigger.c:716 (REL_12_22) — CreateTrigger
-	if procs[i].RetType != retType && !(retType == TRIGGEROID && procs[i].RetType == OPAQUEOID) {
+	if !c.mayReturn(procs[i], retType) && !(retType == TRIGGEROID && procs[i].RetType == OPAQUEOID) {
 		return nil, errInvalidObjectDefinition(fmt.Sprintf("function %s must return type %s", funcName, c.FormatType(retType, -1)))
 	}
 	return procs[i], nil

@@ -998,7 +998,7 @@ func (ac *analyzeCtx) usingCondition(l, r *VarExpr) (AnalyzedExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-	if op.Result != BOOLOID {
+	if !ac.catalog.operatorMayReturn(op, BOOLOID) {
 		return nil, &Error{Code: CodeDatatypeMismatch, Message: fmt.Sprintf("argument of JOIN/USING must be type boolean, not type %s", ac.catalog.formatType(op.Result, -1))}
 	}
 	var left, right AnalyzedExpr = l, r
@@ -1411,6 +1411,17 @@ func (ac *analyzeCtx) addRangeTableEntryForFunction(
 			// ROWS FROM and WITH ORDINALITY place columns after this
 			// function's, whose number is unknown.
 			return nil, &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("function %s, whose columns are unknown, needs a column definition list in ROWS FROM or WITH ORDINALITY", funcNames[i])}
+		}
+
+		// A stand-in built from a signature may return record, which its
+		// column definition list then describes.
+		if f, ok := fexpr.(*FuncCallExpr); ok && ac.catalog.isSignatureStandIn(f.FuncOID) {
+			if coldeflist := recordFunctionColdefList(rf, funcColdefLists, i, len(funcExprs)); coldeflist != nil {
+				if err := addColDefList(i, coldeflist); err != nil {
+					return nil, err
+				}
+				continue
+			}
 		}
 
 		if cls != typeFuncRecord && recordFunctionColdefList(rf, funcColdefLists, i, len(funcExprs)) != nil {
@@ -3296,7 +3307,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		return nil, &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("%s is a procedure", ac.catalog.funcSignatureString(fc.Funcname, argNames, argTypes))}
 	}
 	aggKind := ac.catalog.aggKind(proc)
-	if err := checkFuncCallClauses(fc, funcName, proc, aggKind, aggOrder, aggFilter); err != nil {
+	if err := ac.catalog.checkFuncCallClauses(fc, funcName, proc, aggKind, aggOrder, aggFilter); err != nil {
 		return nil, err
 	}
 	// pg: src/backend/parser/parse_func.c — ParseFuncOrColumn (AGGKIND_IS_ORDERED_SET)
@@ -3592,7 +3603,7 @@ func newAggExpr(fc *nodes.FuncCall, oid uint32, name string, retType, coll uint3
 // cannot take are refused where it is built.
 //
 // pg: src/backend/parser/parse_func.c — ParseFuncOrColumn
-func checkFuncCallClauses(fc *nodes.FuncCall, name string, proc *BuiltinProc, aggKind byte, aggOrder []*AggSortBy, aggFilter AnalyzedExpr) error {
+func (c *Catalog) checkFuncCallClauses(fc *nodes.FuncCall, name string, proc *BuiltinProc, aggKind byte, aggOrder []*AggSortBy, aggFilter AnalyzedExpr) error {
 	wrongType := func(format string, a ...any) error {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(format, a...)}
 	}
@@ -3628,7 +3639,9 @@ func checkFuncCallClauses(fc *nodes.FuncCall, name string, proc *BuiltinProc, ag
 			return wrongType("ORDER BY specified, but %s is not an aggregate function", name)
 		case aggFilter != nil:
 			return wrongType("FILTER specified, but %s is not an aggregate function", name)
-		case fc.Over != nil:
+		case fc.Over != nil && !c.isSignatureStandIn(proc.OID):
+			// A stand-in built from a signature may be of a window
+			// function, WINDOW being an attribute it does not know.
 			return wrongType("OVER specified, but %s is not a window function nor an aggregate function", name)
 		}
 	}
@@ -7873,7 +7886,7 @@ func (c *Catalog) validateTablesampleMethod(method *nodes.List) error {
 			if pNS != nsOID {
 				continue
 			}
-			if p.RetType != TSMHANDLEROID {
+			if !c.mayReturn(p, TSMHANDLEROID) {
 				return &Error{
 					Code:    CodeWrongObjectType,
 					Message: fmt.Sprintf("function %s must return type tsm_handler", shown),

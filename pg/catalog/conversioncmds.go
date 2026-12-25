@@ -88,7 +88,7 @@ func (c *Catalog) checkConversionFunc(names *nodes.List) (uint32, error) {
 	if err != nil {
 		return 0, err
 	}
-	if proc.RetType != ret {
+	if !c.mayReturn(proc, ret) {
 		return 0, errInvalidObjectDefinition(fmt.Sprintf("encoding conversion function %s must return type %s",
 			nameListToString(names), retName))
 	}

@@ -1494,7 +1494,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		if err != nil {
 			return err
 		}
-		if bp := c.procByOID[canonicalOID]; bp != nil && bp.Volatile != 'i' {
+		if bp := c.procByOID[canonicalOID]; bp != nil && bp.Volatile != 'i' && !c.volatilityUnknown(canonicalOID) {
 			return errInvalidObjectDefinition("range canonical function must be immutable")
 		}
 		canonical = resolved
@@ -1505,7 +1505,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		if err != nil {
 			return err
 		}
-		if bp := c.procByOID[subtypeDiffOID]; bp != nil && bp.Volatile != 'i' {
+		if bp := c.procByOID[subtypeDiffOID]; bp != nil && bp.Volatile != 'i' && !c.volatilityUnknown(subtypeDiffOID) {
 			return errInvalidObjectDefinition("range subtype diff function must be immutable")
 		}
 		subtypeDiff = resolved
@@ -2652,9 +2652,9 @@ func (c *Catalog) checkTypeIOResult(proc *BuiltinProc, what string, names *nodes
 }
 
 // checkTypeFunctionResult refuses a type support function that does not
-// return result; a missing optional function passes.
+// return result, or may (mayReturn); a missing optional function passes.
 func (c *Catalog) checkTypeFunctionResult(proc *BuiltinProc, what string, names *nodes.List, result uint32) error {
-	if proc == nil || proc.RetType == result {
+	if proc == nil || c.mayReturn(proc, result) {
 		return nil
 	}
 	return errInvalidObjectDefinition(fmt.Sprintf("%s %s must return type %s", what, nameListToString(names), c.formatType(result, -1)))
