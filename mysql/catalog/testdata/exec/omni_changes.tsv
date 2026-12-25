@@ -17872,16 +17872,12 @@ view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	mysql	+ columns  rel.v_new.?
 view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.?
 view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'x' AS `?`
 view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'x' AS `?`
-view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select 'x' AS `?`
 view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select 'x' AS `?`
 view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	omni	+ columns  rel.v_new.🐬
 view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.🐬
 view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'x' AS `🐬`
 view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'x' AS `🐬`
-view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.alias.unconvertible	5.7.16-8.0.16/lctn0	omni	+ views  rel.v_new  VIEW_DEFINITION = select 'x' AS `🐬`
 view.create.alias.unconvertible	5.7.16-5.7.44/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select 'x' AS `🐬`
 view.create.allclauses	8.0.11-9.7.4/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `rel`.`v_new` (`x`) AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain` where (`rel`.`t_plain`.`a` > 0) WITH LOCAL CHECK OPTION
@@ -18541,20 +18537,17 @@ view.create.expr	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONC
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`t_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_plain`
-view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`t_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_plain`
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/case-db:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
@@ -18562,27 +18555,23 @@ view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  re
 view.create.expr/case-db:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`REL`.`t_plain`.`a` + 1) AS `a + 1`,concat(`REL`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `REL`.`t_plain`
-view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select (`REL`.`t_plain`.`a` + 1) AS `a + 1`,concat(`REL`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `REL`.`t_plain`
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/case:rel	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/case:rel	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/case:rel	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`t_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_plain`
-view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`t_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`t_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_plain`
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/case:rel.t_plain	5.7.16-5.7.44/lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
@@ -18590,7 +18579,6 @@ view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v
 view.create.expr/case:rel.t_plain	8.4.13-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`T_PLAIN`.`a` + 1) AS `a + 1`,concat(`rel`.`T_PLAIN`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`T_PLAIN`
-view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`T_PLAIN`.`a` + 1) AS `a + 1`,concat(`rel`.`T_PLAIN`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`T_PLAIN`
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.1  COLUMN_DEFAULT = 0
 view.create.expr/case:v_new	5.7.16-5.7.44/lctn0	mysql	+ columns  rel.V_NEW.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
@@ -18609,9 +18597,7 @@ view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.lit
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.1
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	omni	+ columns  rel.V_NEW.1  COLUMN_DEFAULT = ∅
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.CONCAT(c, 'x')
@@ -18630,53 +18616,44 @@ view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.v_new.lit  CO
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.expr/case:v_new	5.7.16-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
-view.create.expr/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=fk-child	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=fk-parent	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=memory	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=memory	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`t_mixed`.`a` + 1) AS `a + 1`,concat(`rel`.`t_mixed`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_mixed`
-view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`t_mixed`.`a` + 1) AS `a + 1`,concat(`rel`.`t_mixed`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`t_mixed`
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
@@ -18684,46 +18661,39 @@ view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni
 view.create.expr/kind:rel.t_plain=mixed-case	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`T_Mixed`.`a` + 1) AS `a + 1`,concat(`rel`.`T_Mixed`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`T_Mixed`
-view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`T_Mixed`.`a` + 1) AS `a + 1`,concat(`rel`.`T_Mixed`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`T_Mixed`
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=myisam	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=other-db	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  DATA_TYPE = varbinary
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
-view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/kind:rel.t_plain=partitioned	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.NULL  DATA_TYPE = binary
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.a + 1  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
-view.create.expr/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.1  COLUMN_DEFAULT = 0
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 21
 view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.NULL  COLUMN_TYPE = varbinary(0)
@@ -18731,7 +18701,6 @@ view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ co
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.lit  COLUMN_DEFAULT = 
 view.create.expr/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`v_plain`.`a` + 1) AS `a + 1`,concat(`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`v_plain`.`a` + 1) AS `a + 1`,concat(`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
-view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.expr/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (`v_plain`.`a` + 1) AS `a + 1`,concat(`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (`v_plain`.`a` + 1) AS `a + 1`,concat(`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.1  COLUMN_DEFAULT = ∅
@@ -18741,7 +18710,6 @@ view.create.expr/kind:rel.t_plain=view	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ col
 view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.lit  COLUMN_DEFAULT = ∅
 view.create.expr/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`v_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (`rel`.`v_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
-view.create.expr/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.expr/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	omni	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`v_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select (`rel`.`v_plain`.`a` + 1) AS `a + 1`,concat(`rel`.`v_plain`.`c`,'x') AS `CONCAT(c, 'x')`,1 AS `1`,'lit' AS `lit`,NULL AS `NULL` from `rel`.`v_plain`
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1  COLUMN_DEFAULT = 0
@@ -18749,13 +18717,11 @@ view.create.expr/long64:v_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	mysql	+ columns  r
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  COLUMN_TYPE = varbinary(0)
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  DATA_TYPE = varbinary
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lit  COLUMN_DEFAULT = 
-view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1  COLUMN_DEFAULT = ∅
 view.create.expr/long64:v_new	5.7.16-5.7.44/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.CONCAT(c, 'x')  CHARACTER_OCTET_LENGTH = 84
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  COLUMN_TYPE = binary(0)
 view.create.expr/long64:v_new	8.4.13-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.NULL  DATA_TYPE = binary
 view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.lit  COLUMN_DEFAULT = ∅
-view.create.expr/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.forshare.nowait	8.0.11-9.7.4/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
 view.create.forshare.nowait	8.0.46-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
 view.create.forshare.nowait	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
@@ -19093,50 +19059,36 @@ view.create.forupdate.oflist/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ show c
 view.create.forupdate.oflist/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select `x`.`a` AS `a` from (`rel`.`t_plain` `x` join `rel`.`t_pk` `y`) for update of `x`,`y`
 view.create.forupdate.oflist/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select `x`.`a` AS `a` from (`rel`.`t_plain` `x` join `rel`.`t_pk` `y`) for update of `x`,`y`
 view.create.function	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case-db:rel.f_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case-db:rel.f_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/case-db:rel.f_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case-db:rel.f_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case-db:rel.f_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/case-db:rel.f_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`REL`.`t_plain`.`a`) AS `f` from `REL`.`t_plain`
-view.create.function/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`REL`.`t_plain`.`a`) AS `f` from `REL`.`t_plain`
 view.create.function/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:rel.f_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`F_PLAIN`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case:rel.f_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/case:rel.f_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`F_PLAIN`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:rel.f_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case:rel.f_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/case:rel.f_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`T_PLAIN`.`a`) AS `f` from `rel`.`T_PLAIN`
-view.create.function/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`T_PLAIN`.`a`) AS `f` from `rel`.`T_PLAIN`
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.f
 view.create.function/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ show create view  rel.V_NEW  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`V_NEW` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.function/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.function/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.function/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.function/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.f
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
@@ -19144,77 +19096,57 @@ view.create.function/case:v_new	5.7.16-9.7.4/lctn0	omni	+ show create view  rel.
 view.create.function/case:v_new	5.7.16-9.7.4/lctn1	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.function/case:v_new	5.7.16-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.function/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
 view.create.function/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_child`.`a`) AS `f` from `rel`.`t_child`
-view.create.function/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_child`.`a`) AS `f` from `rel`.`t_child`
 view.create.function/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_child`.`a`) AS `f` from `rel`.`t_child`
-view.create.function/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_child`.`a`) AS `f` from `rel`.`t_child`
 view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.f  IS_NULLABLE = YES
 view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_parent`.`a`) AS `f` from `rel`.`t_parent`
-view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_parent`.`a`) AS `f` from `rel`.`t_parent`
 view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.f  IS_NULLABLE = NO
 view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_parent`.`a`) AS `f` from `rel`.`t_parent`
-view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_parent`.`a`) AS `f` from `rel`.`t_parent`
 view.create.function/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_memory`.`a`) AS `f` from `rel`.`t_memory`
-view.create.function/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_memory`.`a`) AS `f` from `rel`.`t_memory`
 view.create.function/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_memory`.`a`) AS `f` from `rel`.`t_memory`
-view.create.function/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_memory`.`a`) AS `f` from `rel`.`t_memory`
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`T_Mixed`.`a`) AS `f` from `rel`.`T_Mixed`
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_mixed`.`a`) AS `f` from `rel`.`t_mixed`
-view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`T_Mixed`.`a`) AS `f` from `rel`.`T_Mixed`
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_mixed`.`a`) AS `f` from `rel`.`t_mixed`
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`T_Mixed`.`a`) AS `f` from `rel`.`T_Mixed`
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn1	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_mixed`.`a`) AS `f` from `rel`.`t_mixed`
-view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`T_Mixed`.`a`) AS `f` from `rel`.`T_Mixed`
 view.create.function/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_mixed`.`a`) AS `f` from `rel`.`t_mixed`
 view.create.function/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_myisam`.`a`) AS `f` from `rel`.`t_myisam`
-view.create.function/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_myisam`.`a`) AS `f` from `rel`.`t_myisam`
 view.create.function/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_myisam`.`a`) AS `f` from `rel`.`t_myisam`
-view.create.function/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_myisam`.`a`) AS `f` from `rel`.`t_myisam`
 view.create.function/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`other`.`t_plain`.`a`) AS `f` from `other`.`t_plain`
-view.create.function/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`other`.`t_plain`.`a`) AS `f` from `other`.`t_plain`
 view.create.function/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`other`.`t_plain`.`a`) AS `f` from `other`.`t_plain`
-view.create.function/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`other`.`t_plain`.`a`) AS `f` from `other`.`t_plain`
 view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.f  IS_NULLABLE = YES
 view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`t_part`.`a`) AS `f` from `rel`.`t_part`
-view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_part`.`a`) AS `f` from `rel`.`t_part`
 view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.f  IS_NULLABLE = NO
 view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`t_part`.`a`) AS `f` from `rel`.`t_part`
-view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_part`.`a`) AS `f` from `rel`.`t_part`
 view.create.function/kind:rel.t_plain=view	8.0.22-9.7.4/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`rel`.`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`f_plain`(`v_plain`.`a`) AS `f` from `rel`.`v_plain`
-view.create.function/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.function/kind:rel.t_plain=view	8.0.22-9.7.4/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`f_plain`(`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select rel.f_plain(`rel`.`v_plain`.`a`) AS `f` from `rel`.`v_plain`
-view.create.function/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.function/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select rel.f_plain(`rel`.`v_plain`.`a`) AS `f` from `rel`.`v_plain`
 view.create.function/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` AS select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.function/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select `rel`.`f_plain`(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.function/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` AS select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
-view.create.function/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.function/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select rel.f_plain(`rel`.`t_plain`.`a`) AS `f` from `rel`.`t_plain`
 view.create.invoker/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
 view.create.invoker/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
@@ -19463,19 +19395,15 @@ view.create.lockinsharemode/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ s
 view.create.lockinsharemode/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain` lock in share mode
 view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.Name_exp_1
 view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
-view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
 view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
-view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
 view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.Name_exp_1
 view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
-view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
 view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
-view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.longname/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.Name_exp_1
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.Name_exp_1
@@ -19483,10 +19411,8 @@ view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ show create view  rel
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn0,lctn2	omni	+ columns  rel.V_NEW.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.v_new.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -19495,42 +19421,30 @@ view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	omni	+ show create view  rel.
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
-view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.longname/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
 view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.Name_exp_1
 view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
-view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `Name_exp_1`
 view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` AS select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
-view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.longname/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  VIEW_DEFINITION = select 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' AS `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
 view.create.nesting.toodeep	5.7.16/lctn0,lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
 view.create.nesting.toodeep	8.0.11-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
-view.create.nesting.toodeep	5.7.16/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.nesting.toodeep	8.0.11-8.0.30/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.nesting.toodeep	5.7.16/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
 view.create.nesting.toodeep	8.0.11-8.0.21/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
 view.create.nesting.toodeep	5.7.16/lctn0,lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `rel`.`v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
 view.create.nesting.toodeep	8.0.11-8.0.21/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `rel`.`v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
-view.create.nesting.toodeep	5.7.16/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.nesting.toodeep	8.0.11-8.0.30/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.nesting.toodeep	5.7.16/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `rel`.`v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
 view.create.nesting.toodeep	8.0.11-8.0.21/lctn0	omni	+ views  rel.v_new  VIEW_DEFINITION = select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select (select `rel`.`v_plain`.`a` from `rel`.`v_plain` limit 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) AS `x`
 view.create.nofrom	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.n  COLUMN_DEFAULT = 0000-00-00 00:00:00
 view.create.nofrom	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_new.one  COLUMN_DEFAULT = 0
-view.create.nofrom	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.nofrom	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.n  COLUMN_DEFAULT = ∅
 view.create.nofrom	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_new.one  COLUMN_DEFAULT = ∅
-view.create.nofrom	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.nofrom/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.n  COLUMN_DEFAULT = 0000-00-00 00:00:00
 view.create.nofrom/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.one  COLUMN_DEFAULT = 0
-view.create.nofrom/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.nofrom/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.n  COLUMN_DEFAULT = ∅
 view.create.nofrom/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.one  COLUMN_DEFAULT = ∅
-view.create.nofrom/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.n  COLUMN_DEFAULT = 0000-00-00 00:00:00
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.one  COLUMN_DEFAULT = 0
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.n
@@ -19539,9 +19453,7 @@ view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.one
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ columns  rel.v_new.one  COLUMN_DEFAULT = 0
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.n
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn0	omni	+ columns  rel.V_NEW.n  COLUMN_DEFAULT = ∅
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.one
@@ -19551,72 +19463,38 @@ view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn1	omni	+ columns  rel.v_new.one  
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
-view.create.nofrom/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.nofrom/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.n  COLUMN_DEFAULT = 0000-00-00 00:00:00
 view.create.nofrom/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.one  COLUMN_DEFAULT = 0
-view.create.nofrom/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.nofrom/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.n  COLUMN_DEFAULT = ∅
 view.create.nofrom/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.one  COLUMN_DEFAULT = ∅
-view.create.nofrom/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
-view.create.orderlimit	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain` order by `rel`.`t_plain`.`a` desc limit 2
-view.create.orderlimit/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.orderlimit/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain` order by `rel`.`t_plain`.`a` desc limit 2
 view.create.orderlimit/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `REL`.`t_plain`.`a` AS `a` from `REL`.`t_plain` order by `REL`.`t_plain`.`a` desc limit 2
-view.create.orderlimit/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `REL`.`t_plain`.`a` AS `a` from `REL`.`t_plain` order by `REL`.`t_plain`.`a` desc limit 2
-view.create.orderlimit/case:rel	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/case:rel	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain` order by `rel`.`t_plain`.`a` desc limit 2
-view.create.orderlimit/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.orderlimit/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain` order by `rel`.`t_plain`.`a` desc limit 2
 view.create.orderlimit/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`T_PLAIN`.`a` AS `a` from `rel`.`T_PLAIN` order by `rel`.`T_PLAIN`.`a` desc limit 2
-view.create.orderlimit/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/case:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`T_PLAIN`.`a` AS `a` from `rel`.`T_PLAIN` order by `rel`.`T_PLAIN`.`a` desc limit 2
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ columns  rel.v_new.a
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	omni	+ columns  rel.V_NEW.a
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
-view.create.orderlimit/case:v_new	5.7.16-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.orderlimit/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/kind:rel.t_plain=fk-child	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.orderlimit/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/kind:rel.t_plain=fk-parent	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.orderlimit/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/kind:rel.t_plain=memory	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_mixed`.`a` AS `a` from `rel`.`t_mixed` order by `rel`.`t_mixed`.`a` desc limit 2
-view.create.orderlimit/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.orderlimit/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_mixed`.`a` AS `a` from `rel`.`t_mixed` order by `rel`.`t_mixed`.`a` desc limit 2
 view.create.orderlimit/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`T_Mixed`.`a` AS `a` from `rel`.`T_Mixed` order by `rel`.`T_Mixed`.`a` desc limit 2
-view.create.orderlimit/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/kind:rel.t_plain=mixed-case	5.7.16-9.7.4/lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`T_Mixed`.`a` AS `a` from `rel`.`T_Mixed` order by `rel`.`T_Mixed`.`a` desc limit 2
-view.create.orderlimit/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/kind:rel.t_plain=myisam	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.orderlimit/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/kind:rel.t_plain=other-db	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.orderlimit/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.orderlimit/kind:rel.t_plain=partitioned	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `v_plain`.`a` AS `a` from `rel`.`v_plain` order by `v_plain`.`a` desc limit 2
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `v_plain`.`a` AS `a` from `rel`.`v_plain` order by `v_plain`.`a` desc limit 2
-view.create.orderlimit/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `v_plain`.`a` AS `a` from `rel`.`v_plain` order by `v_plain`.`a` desc limit 2
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `v_plain`.`a` AS `a` from `rel`.`v_plain` order by `v_plain`.`a` desc limit 2
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`v_plain`.`a` AS `a` from `rel`.`v_plain` order by `rel`.`v_plain`.`a` desc limit 2
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`v_plain`.`a` AS `a` from `rel`.`v_plain` order by `rel`.`v_plain`.`a` desc limit 2
-view.create.orderlimit/kind:rel.t_plain=view	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-8.0.21/lctn0	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`v_plain`.`a` AS `a` from `rel`.`v_plain` order by `rel`.`v_plain`.`a` desc limit 2
 view.create.orderlimit/kind:rel.t_plain=view	5.7.16-5.7.44/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`v_plain`.`a` AS `a` from `rel`.`v_plain` order by `rel`.`v_plain`.`a` desc limit 2
-view.create.orderlimit/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
-view.create.orderlimit/long64:v_new	5.7.16-9.7.4/lctn0,lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.orreplace.algorithm/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=TEMPTABLE DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
 view.create.orreplace.algorithm/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a` from `rel`.`t_plain`
 view.create.orreplace.algorithm/case-db:rel.t_plain	5.7.16-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=TEMPTABLE DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `REL`.`t_plain`.`a` AS `a` from `REL`.`t_plain`
@@ -20000,20 +19878,14 @@ view.create.values	8.0.19-9.7.4/lctn0	mysql	+ columns  rel.v_new.column_0  COLUM
 view.create.values	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.column_0  COLUMN_DEFAULT = 0
 view.create.values	8.0.19-9.7.4/lctn0	mysql	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = 0
 view.create.values	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = 0
-view.create.values	8.0.19-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.values	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.values	8.0.19-9.7.4/lctn0	omni	+ columns  rel.v_new.column_0  COLUMN_DEFAULT = ∅
 view.create.values	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.column_0  COLUMN_DEFAULT = ∅
 view.create.values	8.0.19-9.7.4/lctn0	omni	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = ∅
 view.create.values	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = ∅
-view.create.values	8.0.19-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.values	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.values/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.column_0  COLUMN_DEFAULT = 0
 view.create.values/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = 0
-view.create.values/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.values/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.column_0  COLUMN_DEFAULT = ∅
 view.create.values/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = ∅
-view.create.values/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.values/case:v_new	8.0.19-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.column_0  COLUMN_DEFAULT = 0
 view.create.values/case:v_new	8.0.19-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.column_1  COLUMN_DEFAULT = 0
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.v_new.column_0
@@ -20022,9 +19894,7 @@ view.create.values/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.v_new.colu
 view.create.values/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.column_1  COLUMN_DEFAULT = 0
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.values/case:v_new	8.0.19-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.values/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	omni	+ columns  rel.V_NEW.column_0
 view.create.values/case:v_new	8.0.19-9.7.4/lctn0	omni	+ columns  rel.V_NEW.column_0  COLUMN_DEFAULT = ∅
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	omni	+ columns  rel.V_NEW.column_1
@@ -20034,20 +19904,14 @@ view.create.values/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.colum
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.values/case:v_new	8.0.46-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.values/case:v_new	8.0.19-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
-view.create.values/case:v_new	8.0.46-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_0  COLUMN_DEFAULT = 0
 view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_0  COLUMN_DEFAULT = 0
 view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_1  COLUMN_DEFAULT = 0
 view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_1  COLUMN_DEFAULT = 0
-view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
-view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_0  COLUMN_DEFAULT = ∅
 view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_0  COLUMN_DEFAULT = ∅
 view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_1  COLUMN_DEFAULT = ∅
 view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_1  COLUMN_DEFAULT = ∅
-view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
-view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.window	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20061,8 +19925,6 @@ view.create.window	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRE
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20073,15 +19935,12 @@ view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PREC
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20089,27 +19948,23 @@ view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `REL`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `REL`.`t_plain`.`a` )  AS `rn` from `REL`.`t_plain`
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `REL`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `REL`.`t_plain`.`a` )  AS `rn` from `REL`.`t_plain`
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20117,7 +19972,6 @@ view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`T_PLAIN`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_PLAIN`.`a` )  AS `rn` from `rel`.`T_PLAIN`
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`T_PLAIN`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_PLAIN`.`a` )  AS `rn` from `rel`.`T_PLAIN`
 view.create.window/case:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  COLUMN_DEFAULT = 0
 view.create.window/case:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  COLUMN_TYPE = bigint unsigned
@@ -20136,9 +19990,7 @@ view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  
 view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ tables  rel.v_new
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	mysql	+ views  rel.V_NEW  IS_UPDATABLE = NO
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ views  rel.v_new
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ columns  rel.V_NEW.a
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ columns  rel.V_NEW.rn
 view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.V_NEW.rn  COLUMN_DEFAULT = ∅
@@ -20154,8 +20006,6 @@ view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.rn  N
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ views  rel.V_NEW
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ views  rel.V_NEW  IS_UPDATABLE = YES
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=fk-child	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20169,8 +20019,6 @@ view.create.window/kind:rel.t_plain=fk-child	8.0.12-9.7.4/lctn0	mysql	+ columns 
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20181,8 +20029,6 @@ view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=fk-parent	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20196,8 +20042,6 @@ view.create.window/kind:rel.t_plain=fk-parent	8.0.12-9.7.4/lctn0	mysql	+ columns
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20208,8 +20052,6 @@ view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns 
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=memory	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20223,8 +20065,6 @@ view.create.window/kind:rel.t_plain=memory	8.0.12-9.7.4/lctn0	mysql	+ columns  r
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20235,8 +20075,6 @@ view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  re
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=mixed-case	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20251,8 +20089,6 @@ view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ 
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_mixed`.`a` )  AS `rn` from `rel`.`t_mixed`
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_mixed`.`a` )  AS `rn` from `rel`.`t_mixed`
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
@@ -20265,8 +20101,6 @@ view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ c
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`T_Mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_Mixed`.`a` )  AS `rn` from `rel`.`T_Mixed`
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`T_Mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_Mixed`.`a` )  AS `rn` from `rel`.`T_Mixed`
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
@@ -20281,8 +20115,6 @@ view.create.window/kind:rel.t_plain=myisam	8.0.12-9.7.4/lctn0	mysql	+ columns  r
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20293,8 +20125,6 @@ view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  re
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=other-db	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20308,8 +20138,6 @@ view.create.window/kind:rel.t_plain=other-db	8.0.12-9.7.4/lctn0	mysql	+ columns 
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20320,8 +20148,6 @@ view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=partitioned	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20335,8 +20161,6 @@ view.create.window/kind:rel.t_plain=partitioned	8.0.12-9.7.4/lctn0	mysql	+ colum
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
@@ -20347,8 +20171,6 @@ view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ column
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=view	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
@@ -20363,8 +20185,6 @@ view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ column
 view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  IS_UPDATABLE = NO
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
 view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
@@ -20377,8 +20197,6 @@ view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns
 view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_new  IS_UPDATABLE = YES
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  IS_UPDATABLE = YES
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = 0
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = 0
@@ -20393,8 +20211,6 @@ view.create.window/long64:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_newxxx
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = 20
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = 0
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = 0
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = NO
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = ∅
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = ∅
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = 
@@ -20405,8 +20221,6 @@ view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxx
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = ∅
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = ∅
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = ∅
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  IS_UPDATABLE = YES
 view.create.with	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.a  COLUMN_TYPE = int
 view.create.with	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.a  COLUMN_TYPE = int
 view.create.with	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.a  DATA_TYPE = int
