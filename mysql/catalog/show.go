@@ -181,7 +181,7 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	// Partition clause.
 	if tbl.Partitioning != nil {
 		b.WriteString("\n")
-		b.WriteString(showPartitioning(tbl.Partitioning))
+		b.WriteString(showPartitioning(shownPartitioning(tbl)))
 	}
 
 	return b.String()
@@ -452,7 +452,7 @@ func showIndex(idx *Index) string {
 
 	cols := make([]string, 0, len(idx.Columns))
 	for _, ic := range idx.Columns {
-		cols = append(cols, showIndexColumn(ic))
+		cols = append(cols, showIndexColumn(idx.Table, ic))
 	}
 	b.WriteString(strings.Join(cols, ","))
 	b.WriteString(")")
@@ -487,10 +487,10 @@ func showIndex(idx *Index) string {
 	return b.String()
 }
 
-func showIndexColumn(ic *IndexColumn) string {
+func showIndexColumn(tbl *Table, ic *IndexColumn) string {
 	var b strings.Builder
 	if ic.Expr != "" {
-		b.WriteString(fmt.Sprintf("(%s)", ic.Expr))
+		b.WriteString(fmt.Sprintf("(%s)", shownKeyPartExpr(tbl, ic)))
 	} else {
 		b.WriteString(fmt.Sprintf("`%s`", ic.Name))
 		if ic.Length > 0 {
@@ -721,6 +721,37 @@ func isEnumSetType(dt string) bool {
 		return true
 	}
 	return false
+}
+
+// shownKeyPartExpr is a functional key part as SHOW CREATE TABLE writes it,
+// each column named as tbl now spells it (resolveColumnRefs), its JSON paths
+// as ic.Expr writes them; ic.Expr keeps the statement's names, as
+// information_schema.STATISTICS does.
+func shownKeyPartExpr(tbl *Table, ic *IndexColumn) string {
+	if resolved, changed := resolveColumnRefs(tbl, ic.ExprNode); changed {
+		return normalizeFunctionalIndexExprSQL(nodeToSQL(resolved), tbl.Charset)
+	}
+	return ic.Expr
+}
+
+// shownPartitioning is tbl's partitioning as SHOW CREATE TABLE writes it: its
+// expressions name each column as tbl now spells it (resolveColumnRefs).
+// Comparison and migration read tbl.Partitioning as it is.
+func shownPartitioning(tbl *Table) *PartitionInfo {
+	pi := tbl.Partitioning
+	expr, exprChanged := resolveColumnRefs(tbl, pi.exprNode)
+	sub, subChanged := resolveColumnRefs(tbl, pi.subExprNode)
+	if !exprChanged && !subChanged {
+		return pi
+	}
+	shown := *pi
+	if exprChanged {
+		shown.Expr = nodeToSQL(expr)
+	}
+	if subChanged {
+		shown.SubExpr = nodeToSQL(sub)
+	}
+	return &shown
 }
 
 // isExpressionIndex returns true if any column in the index is an expression.

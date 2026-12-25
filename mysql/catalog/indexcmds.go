@@ -75,7 +75,7 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 			Descending: ic.Desc,
 		}
 		if cr, ok := ic.Expr.(*nodes.ColumnRef); ok && !ic.Functional {
-			col.Name = cr.Column
+			col.Name = tbl.storedColumnName(cr.Column)
 		} else {
 			expr := stripColumnQualifiers(ic.Expr)
 			col.Expr = nodeToSQL(expr)

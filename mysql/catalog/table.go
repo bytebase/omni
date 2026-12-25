@@ -111,6 +111,13 @@ type PartitionInfo struct {
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string
+	// exprNode and subExprNode are the partitioning and subpartitioning
+	// expressions of the statement that made the partitioning, which SHOW
+	// CREATE TABLE writes with each column named as the table spells it
+	// (shownPartitioning); Expr and SubExpr keep the statement's names, as
+	// information_schema.PARTITIONS does. Nil where the partitioning was not
+	// built from a statement.
+	exprNode, subExprNode nodes.ExprNode
 }
 
 // PartitionDefInfo holds a single partition definition.

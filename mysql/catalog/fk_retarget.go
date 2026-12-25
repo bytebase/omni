@@ -129,17 +129,28 @@ func (c *Catalog) referencingForeignKeysOf(dbName, name string) []fkRef {
 }
 
 // alterColumnRenames maps each column an ALTER TABLE renames, by lowered name,
-// to its new name. Every command names a column as the table had it, so a swap
-// maps each of two names to the other.
-func alterColumnRenames(commands []*nodes.AlterTableCmd) map[string]string {
+// to its new name. Every command names a column as tbl has it before the
+// statement, so a swap maps each of two names to the other. A MODIFY or a
+// CHANGE that spells the column in another case renames it too: after
+// MODIFY A INT on a parent's `a`, a child shows REFERENCES `p` (`A`)
+// (mysql:8.0.46).
+func alterColumnRenames(tbl *Table, commands []*nodes.AlterTableCmd) map[string]string {
 	renames := make(map[string]string)
+	respelled := func(name, newName string) bool {
+		if col := tbl.GetColumn(name); col != nil {
+			return col.Name != newName
+		}
+		return name != newName
+	}
 	for _, cmd := range commands {
 		switch {
 		case cmd == nil:
 		case cmd.Type == nodes.ATRenameColumn:
 			renames[toLower(cmd.Name)] = cmd.NewName
-		case cmd.Type == nodes.ATChangeColumn && cmd.Column != nil && cmd.Column.Name != cmd.Name:
+		case cmd.Type == nodes.ATChangeColumn && cmd.Column != nil && respelled(cmd.Name, cmd.Column.Name):
 			renames[toLower(cmd.Name)] = cmd.Column.Name
+		case cmd.Type == nodes.ATModifyColumn && cmd.Column != nil && respelled(cmd.Column.Name, cmd.Column.Name):
+			renames[toLower(cmd.Column.Name)] = cmd.Column.Name
 		}
 	}
 	return renames

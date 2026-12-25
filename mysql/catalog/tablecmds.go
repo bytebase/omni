@@ -657,7 +657,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		return validateKeyColumnsExist(tbl, nil, con)
 	}
 	for _, con := range stmt.Constraints {
-		cols := extractColumnNames(con)
+		cols := tbl.storedColumnNames(extractColumnNames(con))
 
 		switch con.Type {
 		case nodes.ConstrPrimaryKey:
@@ -673,7 +673,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := validatePrimaryKeyColumns(tbl, cols); err != nil {
 				return err
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			if declared {
 				if err := validateUniqueOrPrimaryNotSpatial(tbl, idxCols, resolveConstraintIndexType(con)); err != nil {
 					return err
@@ -722,7 +722,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 					return err
 				}
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			idxName := con.Name
 			if idxName == "" {
 				idxName = defaultIndexName(tbl, cols, idxCols)
@@ -782,7 +782,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := checkKeyColumns(con); err != nil {
 				return err
 			}
-			fkIdxCols := buildIndexColumns(con)
+			fkIdxCols := buildIndexColumns(tbl, con)
 			if declared {
 				if err := c.validateIndexColumns(tbl, fkIdxCols, false, false, false); err != nil {
 					return err
@@ -815,7 +815,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				Columns:     cols,
 				RefDatabase: refDB,
 				RefTable:    refTable,
-				RefColumns:  con.RefColumns,
+				RefColumns:  c.fkParentColumnNames(db, tbl, refDB, refTable, con.RefColumns),
 				OnDelete:    refActionToString(con.OnDelete),
 				OnUpdate:    refActionToString(con.OnUpdate),
 			})
@@ -848,7 +848,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 					return err
 				}
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			idxName := con.Name
 			if idxName == "" {
 				idxName = defaultIndexName(tbl, cols, idxCols)
@@ -912,7 +912,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := checkKeyColumns(con); err != nil {
 				return err
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			if err := c.validateIndexColumns(tbl, idxCols, true, false, false); err != nil {
 				return err
 			}
@@ -950,7 +950,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := checkKeyColumns(con); err != nil {
 				return err
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			if err := c.validateIndexColumns(tbl, idxCols, false, true, false); err != nil {
 				return err
 			}
@@ -1221,6 +1221,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		} else {
 			pi.Type = "RANGE"
 			pi.Expr = nodeToSQL(pc.Expr)
+			pi.exprNode = pc.Expr
 		}
 	case nodes.PartitionList:
 		if len(pc.Columns) > 0 {
@@ -1229,10 +1230,12 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		} else {
 			pi.Type = "LIST"
 			pi.Expr = nodeToSQL(pc.Expr)
+			pi.exprNode = pc.Expr
 		}
 	case nodes.PartitionHash:
 		pi.Type = "HASH"
 		pi.Expr = nodeToSQL(pc.Expr)
+		pi.exprNode = pc.Expr
 	case nodes.PartitionKey:
 		pi.Type = "KEY"
 		pi.Columns = pc.Columns
@@ -1250,6 +1253,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		case nodes.PartitionHash:
 			pi.SubType = "HASH"
 			pi.SubExpr = nodeToSQL(pc.SubPartExpr)
+			pi.subExprNode = pc.SubPartExpr
 		case nodes.PartitionKey:
 			pi.SubType = "KEY"
 			pi.SubColumns = pc.SubPartColumns
@@ -2196,27 +2200,39 @@ func (c *Catalog) validateForeignKeys(db *Database, tbl *Table) error {
 	return nil
 }
 
+// fkParentTable is the table a foreign key of tbl, in db, references, or nil
+// where there is none yet. tbl itself is the parent of a key that references
+// its own table, which a CREATE TABLE has not added to db yet.
+func (c *Catalog) fkParentTable(db *Database, tbl *Table, refDatabase, refTable string) *Table {
+	refDB := db
+	if refDatabase != "" {
+		refDB = c.GetDatabase(refDatabase)
+	}
+	if refDB == nil {
+		return nil
+	}
+	if db.relationKey(refTable) == db.relationKey(tbl.Name) && refDB == db {
+		return tbl
+	}
+	return refDB.GetTable(refTable)
+}
+
+// fkParentColumnNames is the referenced columns of a foreign key as its
+// parent spells them, where the parent exists: REFERENCES p (A) and
+// REFERENCES p (bC) to `a INT` and `Bc INT` store a and Bc as
+// REFERENCED_COLUMN_NAME and show REFERENCES `p` (`a`) and (`Bc`), on
+// mysql:5.7.44 and mysql:8.0.46 alike. A parent that does not exist yet keeps
+// the statement's names.
+func (c *Catalog) fkParentColumnNames(db *Database, tbl *Table, refDatabase, refTable string, names []string) []string {
+	if parent := c.fkParentTable(db, tbl, refDatabase, refTable); parent != nil {
+		return parent.storedColumnNames(names)
+	}
+	return append([]string(nil), names...)
+}
+
 // validateSingleFK validates a single FK constraint against its referenced table.
 func (c *Catalog) validateSingleFK(db *Database, tbl *Table, con *Constraint) error {
-	// Resolve the referenced table.
-	refDBName := con.RefDatabase
-	var refDB *Database
-	if refDBName != "" {
-		refDB = c.GetDatabase(refDBName)
-	} else {
-		refDB = db
-	}
-
-	var refTbl *Table
-	if refDB != nil {
-		// Self-referencing FK: the table being created references itself.
-		if db.relationKey(con.RefTable) == db.relationKey(tbl.Name) && refDB == db {
-			refTbl = tbl
-		} else {
-			refTbl = refDB.GetTable(con.RefTable)
-		}
-	}
-
+	refTbl := c.fkParentTable(db, tbl, con.RefDatabase, con.RefTable)
 	if refTbl == nil {
 		return errFKNoRefTable(con.RefTable)
 	}
@@ -2363,8 +2379,11 @@ func extractColumnNames(con *nodes.Constraint) []string {
 	return con.Columns
 }
 
-// buildIndexColumns converts AST IndexColumn list to catalog IndexColumn list.
-func buildIndexColumns(con *nodes.Constraint) []*IndexColumn {
+// buildIndexColumns converts a key's AST parts to the catalog's, each column
+// named as tbl names it (storedColumnName). A functional key part keeps the
+// statement's names, which information_schema.STATISTICS shows as EXPRESSION;
+// SHOW CREATE TABLE resolves them (showIndexColumn).
+func buildIndexColumns(tbl *Table, con *nodes.Constraint) []*IndexColumn {
 	if len(con.IndexColumns) > 0 {
 		result := make([]*IndexColumn, 0, len(con.IndexColumns))
 		for _, ic := range con.IndexColumns {
@@ -2373,7 +2392,7 @@ func buildIndexColumns(con *nodes.Constraint) []*IndexColumn {
 				Descending: ic.Desc,
 			}
 			if cr, ok := ic.Expr.(*nodes.ColumnRef); ok && !ic.Functional {
-				idxCol.Name = cr.Column
+				idxCol.Name = tbl.storedColumnName(cr.Column)
 			} else {
 				expr := stripColumnQualifiers(ic.Expr)
 				idxCol.Expr = nodeToSQL(expr)
@@ -2386,9 +2405,70 @@ func buildIndexColumns(con *nodes.Constraint) []*IndexColumn {
 	// Fallback to simple column names.
 	result := make([]*IndexColumn, 0, len(con.Columns))
 	for _, name := range con.Columns {
-		result = append(result, &IndexColumn{Name: name})
+		result = append(result, &IndexColumn{Name: tbl.storedColumnName(name)})
 	}
 	return result
+}
+
+// storedColumnName is the name of t's column that name refers to, as the
+// table's definition spells it, or name itself where t has no such column.
+// A key part is the column it names, whatever the statement's case: for
+// `b INT` and `KEY (B)`, mysql:8.0.46 shows KEY `b` (`b`) and stores b as
+// STATISTICS.COLUMN_NAME, and so it does for a primary, unique, fulltext,
+// spatial or foreign key and the index a foreign key makes.
+func (t *Table) storedColumnName(name string) string {
+	if col := t.GetColumn(name); col != nil {
+		return col.Name
+	}
+	return name
+}
+
+// storedColumnNames is storedColumnName of each name, in a new slice.
+func (t *Table) storedColumnNames(names []string) []string {
+	if names == nil {
+		return nil
+	}
+	out := make([]string, len(names))
+	for i, name := range names {
+		out[i] = t.storedColumnName(name)
+	}
+	return out
+}
+
+// resolveColumnRefs is expr with each column it names spelled as tbl now
+// spells it, as SHOW CREATE TABLE prints an expression MySQL has resolved
+// against the table: the functional key part ((A + B)) shows as
+// ((`a` + `b`)), and PARTITION BY HASH (A + B) as HASH ((`a` + `b`)), where
+// information_schema keeps the statement's (`A` + `B`) for both; after
+// MODIFY A INT they show `A` (mysql:8.0.46). expr is not changed: where a
+// name differs, a copy is returned and changed is true.
+func resolveColumnRefs(tbl *Table, expr nodes.ExprNode) (resolved nodes.ExprNode, changed bool) {
+	if expr == nil || tbl == nil {
+		return expr, false
+	}
+	differs := func(n nodes.Node) bool {
+		cr, ok := n.(*nodes.ColumnRef)
+		return ok && cr.Table == "" && cr.Column != "" && tbl.storedColumnName(cr.Column) != cr.Column
+	}
+	found := false
+	nodes.Inspect(expr, func(n nodes.Node) bool {
+		if differs(n) {
+			found = true
+		}
+		return !found
+	})
+	if !found {
+		return expr, false
+	}
+	cloned := cloneExpr(expr)
+	nodes.Inspect(cloned, func(n nodes.Node) bool {
+		if differs(n) {
+			cr := n.(*nodes.ColumnRef)
+			cr.Column = tbl.storedColumnName(cr.Column)
+		}
+		return true
+	})
+	return cloned, true
 }
 
 // allocIndexName generates a unique index name based on the first column,
@@ -2678,18 +2758,7 @@ func (c *Catalog) validateForeignKeysNonStandardOnly(db *Database, tbl *Table) e
 }
 
 func (c *Catalog) validateSingleFKNonStandardOnly(db *Database, tbl *Table, con *Constraint) error {
-	refDB := db
-	if con.RefDatabase != "" {
-		refDB = c.GetDatabase(con.RefDatabase)
-	}
-	var refTbl *Table
-	if refDB != nil {
-		if db.relationKey(con.RefTable) == db.relationKey(tbl.Name) && refDB == db {
-			refTbl = tbl
-		} else {
-			refTbl = refDB.GetTable(con.RefTable)
-		}
-	}
+	refTbl := c.fkParentTable(db, tbl, con.RefDatabase, con.RefTable)
 	if refTbl == nil {
 		return nil
 	}
