@@ -162,6 +162,14 @@ func (c *Catalog) removeIndexObjects(stmt *nodes.DropStmt) error {
 			return err
 		}
 
+		// An index of a partitioned table cannot be dropped concurrently,
+		// unless it is temporary, which drops it plainly.
+		// pg: src/backend/commands/tablecmds.c — RemoveRelations (RELKIND_PARTITIONED_INDEX)
+		if stmt.Concurrent {
+			if table := c.relationByOID[idx.RelOID]; table != nil && table.RelKind == 'p' && table.Persistence != 't' {
+				return &Error{Code: CodeFeatureNotSupported, Message: fmt.Sprintf("cannot drop partitioned index %q concurrently", idxName)}
+			}
+		}
 		if c.isExtensionMember(idx.OID) {
 			return errDependentObjects("extension", c.extensionMembers[idx.OID])
 		}
