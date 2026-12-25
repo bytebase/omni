@@ -7272,7 +7272,7 @@ btype.create.no_input	12-18	42P17	42P17
 btype.create.no_output	12-18	42P17	42P17
 btype.create.no_shell	12	42883	42883
 btype.create.no_shell	13-18	42710	42710
-btype.create.opaque	12	ok	setup:42704
+btype.create.opaque	12	ok	ok
 btype.create.output_missing	12-18	42883	42883
 btype.create.output_wrong_result	12-18	42P17	42P17
 btype.create.preferred_not_boolean	12-18	42601	42601
@@ -13345,7 +13345,7 @@ trig.create.instead_statement	12-18	0A000	0A000
 trig.create.instead_table	12-18	42809	42809
 trig.create.long_truncated_equal	12-18	42710	42710
 trig.create.matview	12-18	42809	42809
-trig.create.opaque_function	12	ok	setup:42704
+trig.create.opaque_function	12	ok	ok
 trig.create.or_replace	14-18	ok	ok
 trig.create.or_replace_child	14-18	42710	42710
 trig.create.or_replace_constraint	14-18	42710	42710
