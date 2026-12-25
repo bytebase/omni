@@ -295,9 +295,6 @@ func lastOperand(sel *ast.SelectStmt) *ast.SelectStmt {
 
 // viewClauses refuses the clauses a view's select_statement does not have.
 func (b *binder) viewClauses(sel *ast.SelectStmt) error {
-	if sel.IntoTable != nil {
-		return mssqlErr(156, "Incorrect syntax near the keyword 'INTO'.")
-	}
 	if sel.OptionClause != nil {
 		return mssqlErr(156, "Incorrect syntax near the keyword 'OPTION'.")
 	}
@@ -617,6 +614,9 @@ func (b *binder) block(sel *ast.SelectStmt, parent *qscope) ([]qcol, bool, error
 			return nil, false, err
 		}
 	}
+	if err := selectIntoIdentities(sel); err != nil {
+		return nil, false, err
+	}
 	if sel.ForClause != nil && sel.ForClause.Mode != ast.ForBrowse {
 		// FOR XML and FOR JSON give one column, which has no name.
 		return []qcol{{typ: qtString}}, false, nil
@@ -854,6 +854,34 @@ func (b *binder) selectList(sel *ast.SelectStmt, sc *qscope, blk *qblock) ([]qco
 		}
 	}
 	return cols, opaque, nil
+}
+
+// selectIntoIdentities refuses a SELECT ... INTO of two IDENTITY(...).
+func selectIntoIdentities(sel *ast.SelectStmt) error {
+	identities := 0
+	for _, item := range listItems(sel.TargetList) {
+		if target, ok := item.(*ast.ResTarget); ok {
+			if _, ok := target.Val.(*ast.IdentityExpr); ok {
+				identities++
+			}
+		}
+	}
+	if identities < 2 {
+		return nil
+	}
+	return mssqlErr(ErrMultipleSelectIntoIdentities, "Attempting to add multiple identity columns to table '%s' using the SELECT INTO statement.", objectName(sel.IntoTable))
+}
+
+// identity checks the type of the column an IDENTITY(...) makes. Its two values
+// SQL Server reads when the SELECT runs (measured).
+func (b *binder) identity(e *ast.IdentityExpr) error {
+	if !b.c.validDataType(e.DataType, false) {
+		return mssqlErr(ErrUnknownType, "Type %s is not a defined system type.", e.DataType.Name)
+	}
+	if !b.c.validIdentityType(e.DataType) {
+		return mssqlErr(ErrIdentityColumnType, "Identity column '%s' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.", strings.ToLower(e.DataType.Name))
+	}
+	return nil
 }
 
 // pseudoColumn reports whether ref is $IDENTITY, IDENTITYCOL, $ROWGUID or
@@ -2213,6 +2241,8 @@ func (b *binder) expr(n ast.Node, sc *qscope, x ectx) (qtype, error) {
 			return qtNumber, err
 		}
 		return t, err
+	case *ast.IdentityExpr:
+		return qtNumber, b.identity(e)
 	case *ast.StarExpr, *ast.DatePart:
 		return qtUnknown, nil
 	case *ast.OverClause:

@@ -2833,7 +2833,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 		}
 		if !c.lenientMetadataLoad && action.Column.Identity != nil {
 			explicitNull := action.Column.Nullable != nil && !action.Column.Nullable.NotNull
-			if !isValidIdentityDataType(action.Column.DataType) || explicitNull {
+			if !c.validIdentityType(action.Column.DataType) || explicitNull {
 				return mssqlErr(ErrIdentityColumnType, "Identity column '%s' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.", action.Column.Name)
 			}
 			if err := identityValueError(action.Column); err != nil {
@@ -2961,7 +2961,7 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 			newNullable = false
 		}
 		if !c.lenientMetadataLoad && col.IsIdentity {
-			if !isValidIdentityDataType(action.DataType) || newNullable {
+			if !c.validIdentityType(action.DataType) || newNullable {
 				return mssqlErr(ErrIdentityColumnType, "Identity column '%s' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.", col.Name)
 			}
 		}

@@ -290,6 +290,18 @@ func TestQuerySpanExtractorTempTableRoundTrips(t *testing.T) {
 		require.Equal(t, "id", span2.Results[0].Name)
 		require.Equal(t, "b", span2.Results[1].Name)
 	})
+
+	t.Run("select identity into temp table", func(t *testing.T) {
+		s := newExtractorSession("db")
+		span, err := s.resolve("SELECT IDENTITY(INT, 1, 1) AS n, a INTO #numbered FROM t")
+		require.NoError(t, err)
+		require.Len(t, span.Results, 2)
+		require.Equal(t, "n", span.Results[0].Name)
+		require.Empty(t, span.Results[0].SourceColumns)
+		require.False(t, span.Results[0].IsPlainField)
+		require.NotEmpty(t, span.Results[1].SourceColumns)
+		require.Equal(t, []string{"n", "a"}, s.tempTables["#numbered"].Columns)
+	})
 }
 
 func TestQuerySpanExtractorRegressions(t *testing.T) {

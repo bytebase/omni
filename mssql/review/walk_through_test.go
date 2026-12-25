@@ -337,7 +337,6 @@ func TestWalkThroughFindings(t *testing.T) {
 		{"create schema inline view select star", "CREATE SCHEMA s2 CREATE VIEW s2.v2 AS SELECT *;", 0, "`SELECT *` requires a `FROM` clause."},
 		{"view with TABLESAMPLE", "CREATE VIEW dbo.v2 AS SELECT a FROM dbo.t TABLESAMPLE (10 PERCENT);", 0, "SQL Server doesn't accept `TABLESAMPLE` in a view."},
 		{"view with NEXT VALUE FOR", "CREATE VIEW dbo.v2 AS SELECT NEXT VALUE FOR dbo.sq AS n;", 0, "SQL Server doesn't accept `NEXT VALUE FOR` in a view."},
-		{"view with SELECT INTO", "CREATE VIEW dbo.v2 AS SELECT a INTO dbo.x FROM dbo.t;", 0, "SQL Server doesn't accept `SELECT INTO` in a view."},
 		{"ROW_NUMBER without ORDER BY", "CREATE VIEW dbo.v2 AS SELECT ROW_NUMBER() OVER () AS rn FROM dbo.t;", 0, "SQL Server's `ROW_NUMBER` needs an `OVER` clause with `ORDER BY`."},
 		{"aggregate in WHERE", "CREATE VIEW dbo.v2 AS SELECT a FROM dbo.t WHERE SUM(b) > 1;", 0, "SQL Server doesn't accept an aggregate in `WHERE`."},
 		{"aggregate of an outer column in a subquery's WHERE", "CREATE VIEW dbo.v2 AS SELECT a FROM dbo.t GROUP BY a HAVING EXISTS (SELECT 1 FROM dbo.r WHERE SUM(t.b) > 1);", -1, ""},

@@ -10076,6 +10076,758 @@
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
 > exec ^
 < ok 0 -
 > exec
@@ -18669,7 +19421,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B406F8D6__standin18' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B4FB1D0F__standin18' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -20145,6 +20897,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -28806,7 +30310,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BAB3F665__standin29' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BC9C3ED7__standin29' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -30309,6 +31813,737 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 207 1 16 1 Invalid column name 'a'.
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -38972,7 +41207,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A160F3F4__standin41' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A53184D8__standin41' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -40471,6 +42706,734 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -49136,7 +52099,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A80DF183__standin55' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#ADC6CAD9__standin55' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -50639,6 +53602,734 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -59227,7 +62918,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AEBAEF12__standin66' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B65C10DA__standin66' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -60703,6 +64394,734 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -69311,7 +73730,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B567ECA1__standin74' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BEF156DB__standin74' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -70787,6 +75206,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -79405,7 +84576,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BC14EA30__standin81' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A69278A3__standin81' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -80881,6 +86052,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -89522,7 +95445,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A2C1E7BF__standin85' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AE339A6B__standin85' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -90998,6 +96921,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -99586,7 +106261,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A96EE54E__standin92' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B5D4BC33__standin92' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -101062,6 +107737,734 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -109648,7 +117051,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B01BE2DD__standin96' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BE6A0234__standin96' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -111124,6 +118527,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -119635,7 +127790,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B6C8E06C__standin101' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A60B23FC__standin101' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -121111,6 +129266,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -129700,7 +138607,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BD75DDFB__standin109' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#ADAC45C4__standin109' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -131176,6 +140083,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -139782,7 +149441,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A422DB8A__standin115' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B54D678C__standin115' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -141258,6 +150917,758 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -149924,7 +160335,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AACFD919__standin123' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BCEE8954__standin123' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -151427,6 +161838,736 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with int
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with int
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -160092,7 +171233,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B17CD6A8__standin130' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A583CF55__standin130' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -161595,6 +172736,736 @@
 | ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
 < error
 | 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+< error
+| 2752 1 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT identity(int, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+< error
+| 8109 1 16 1 Attempting to add multiple identity columns to table 'c' using the SELECT INTO statement.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2749 1 16 1 Identity column 'b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'varchar' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+< error
+| 2752 2 16 1 Identity column 'b' contains invalid SEED.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT b = IDENTITY(INT) INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'xml' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+< error
+| 2716 3 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type xml.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type xml.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type dbo.b is not a defined system type.
+| 2749 1 16 1 Identity column 'dbo.b' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+< error
+| 2716 1 16 1 Column, parameter, or variable #1: Cannot specify a column width on data type int.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type int.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+< error
+| 2749 1 16 1 Identity column 'timestamp' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+< error
+| 2753 3 16 1 Identity column 'b' contains invalid INCREMENT.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals equal to, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+< error
+| 243 3 16 1 Type b is not a defined system type.
+| 2724 4 16 1 Parameter or variable '' has an invalid data type.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type b.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+< error
+| 2750 1 16 1 Column or parameter #1: Specified column precision 39 is greater than the maximum precision of 38.
+| 2715 5 16 1 Column, parameter, or variable #0: Cannot find data type decimal.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+< error
+| 2731 1 16 1 Column 'b' has invalid width: 0.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION SELECT 2 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION ALL SELECT 2
+< ok 2 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 INTO c
+< error
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT a + 1 INTO c FROM a
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals add, type equals geography.
+| 1038 5 15 1 An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON [PRIMARY] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT * INTO c ON d FROM a
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON "default"
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d(b)
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON 'd'
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO #c ON [PRIMARY]
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+< error
+| 1921 1 16 1 Invalid filegroup 'd' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO d..c
+< error
+| 2702 2 16 1 Database 'd' does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO .c
+< ok 1 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO [c] FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO "c" FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
+< error
+| 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -

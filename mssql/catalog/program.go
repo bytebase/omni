@@ -316,7 +316,13 @@ func (pb *programBinder) stmt(n ast.Node) error {
 		if pb.function() && s.IntoTable == nil && returnsData(s) {
 			return mssqlErr(444, "Select statements included within a function cannot return data to a client.")
 		}
-		return pb.query(s)
+		if err := pb.query(s); err != nil {
+			return err
+		}
+		if into := firstOperand(s).IntoTable; into != nil {
+			return pb.sideEffect(into, "SELECT INTO", nil)
+		}
+		return nil
 	case *ast.InsertStmt:
 		if err := pb.sideEffect(s.Relation, "INSERT", nil); err != nil {
 			return err

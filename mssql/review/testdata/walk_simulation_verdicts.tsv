@@ -899,6 +899,82 @@ ok	one_table@missing	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b 
 4902	one_table@missing	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4902	one_table@missing	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4902	one_table@missing	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	one_table@missing	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	one_table@missing	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	one_table@missing	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	one_table@missing	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	one_table@missing	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	one_table@missing	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	one_table@missing	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	one_table@missing	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	one_table@missing	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	one_table@missing	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	one_table@missing	suite:select-into	SELECT 1 INTO c
+208	one_table@missing	suite:select-into	SELECT a + 1 INTO c FROM a
+208	one_table@missing	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	one_table@missing	suite:select-into	SELECT * INTO c ON d FROM a
+1921	one_table@missing	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	one_table@missing	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	one_table@missing	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	one_table@missing	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	one_table@missing	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	one_table@missing	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	one_table@missing	suite:select-into	SELECT 1 AS b INTO d..c
+ok	one_table@missing	suite:select-into	SELECT 1 AS b INTO .c
+208	one_table@missing	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	one_table@missing	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	one_table@missing	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	one_table@missing	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	one_table@type	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@type	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@type	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -1798,6 +1874,82 @@ ok	one_table@type	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS 
 4902	one_table@type	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4902	one_table@type	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4902	one_table@type	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	one_table@type	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	one_table@type	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	one_table@type	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	one_table@type	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	one_table@type	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	one_table@type	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	one_table@type	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	one_table@type	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	one_table@type	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	one_table@type	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	one_table@type	suite:select-into	SELECT 1 INTO c
+208	one_table@type	suite:select-into	SELECT a + 1 INTO c FROM a
+208	one_table@type	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	one_table@type	suite:select-into	SELECT * INTO c ON d FROM a
+1921	one_table@type	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	one_table@type	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	one_table@type	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	one_table@type	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	one_table@type	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	one_table@type	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	one_table@type	suite:select-into	SELECT 1 AS b INTO d..c
+ok	one_table@type	suite:select-into	SELECT 1 AS b INTO .c
+208	one_table@type	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	one_table@type	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	one_table@type	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	one_table@type	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	one_table@table	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@table	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@table	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -2697,6 +2849,82 @@ ok	one_table@table	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS
 2705	one_table@table	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 2705	one_table@table	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 2705	one_table@table	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	one_table@table	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+207	one_table@table	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	one_table@table	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	one_table@table	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	one_table@table	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	one_table@table	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	one_table@table	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	one_table@table	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	one_table@table	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	one_table@table	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+207	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	one_table@table	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	one_table@table	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	one_table@table	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	one_table@table	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	one_table@table	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	one_table@table	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	one_table@table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	one_table@table	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	one_table@table	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	one_table@table	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	one_table@table	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	one_table@table	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	one_table@table	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	one_table@table	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	one_table@table	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	one_table@table	suite:select-into	SELECT 1 INTO c
+207	one_table@table	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	one_table@table	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	one_table@table	suite:select-into	SELECT * INTO c ON d FROM a
+1921	one_table@table	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	one_table@table	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	one_table@table	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	one_table@table	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	one_table@table	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	one_table@table	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	one_table@table	suite:select-into	SELECT 1 AS b INTO d..c
+ok	one_table@table	suite:select-into	SELECT 1 AS b INTO .c
+ok	one_table@table	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	one_table@table	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	one_table@table	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	one_table@table	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	one_table@column	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@column	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@column	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -3596,6 +3824,82 @@ ok	one_table@column	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b A
 2705	one_table@column	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 2705	one_table@column	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 2705	one_table@column	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	one_table@column	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+ok	one_table@column	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	one_table@column	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	one_table@column	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	one_table@column	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	one_table@column	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	one_table@column	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	one_table@column	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	one_table@column	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	one_table@column	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	one_table@column	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	one_table@column	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	one_table@column	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	one_table@column	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	one_table@column	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	one_table@column	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	one_table@column	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	one_table@column	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	one_table@column	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	one_table@column	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	one_table@column	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	one_table@column	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	one_table@column	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	one_table@column	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	one_table@column	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	one_table@column	suite:select-into	SELECT 1 INTO c
+1038	one_table@column	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	one_table@column	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	one_table@column	suite:select-into	SELECT * INTO c ON d FROM a
+1921	one_table@column	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	one_table@column	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	one_table@column	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	one_table@column	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	one_table@column	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	one_table@column	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	one_table@column	suite:select-into	SELECT 1 AS b INTO d..c
+ok	one_table@column	suite:select-into	SELECT 1 AS b INTO .c
+ok	one_table@column	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	one_table@column	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	one_table@column	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	one_table@column	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	one_table@index	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@index	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@index	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -4495,6 +4799,82 @@ ok	one_table@index	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS
 2705	one_table@index	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 2705	one_table@index	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 2705	one_table@index	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	one_table@index	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+ok	one_table@index	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	one_table@index	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	one_table@index	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	one_table@index	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	one_table@index	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	one_table@index	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	one_table@index	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	one_table@index	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	one_table@index	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	one_table@index	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	one_table@index	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	one_table@index	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	one_table@index	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	one_table@index	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	one_table@index	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	one_table@index	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	one_table@index	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	one_table@index	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	one_table@index	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	one_table@index	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	one_table@index	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	one_table@index	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	one_table@index	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	one_table@index	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	one_table@index	suite:select-into	SELECT 1 INTO c
+1038	one_table@index	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	one_table@index	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	one_table@index	suite:select-into	SELECT * INTO c ON d FROM a
+1921	one_table@index	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	one_table@index	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	one_table@index	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	one_table@index	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	one_table@index	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	one_table@index	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	one_table@index	suite:select-into	SELECT 1 AS b INTO d..c
+ok	one_table@index	suite:select-into	SELECT 1 AS b INTO .c
+ok	one_table@index	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	one_table@index	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	one_table@index	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	one_table@index	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@view	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@view	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@view	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -5394,6 +5774,82 @@ ok	objects@view	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS a 
 4909	objects@view	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@view	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@view	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	objects@view	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	objects@view	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+ok	objects@view	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	objects@view	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	objects@view	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	objects@view	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	objects@view	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	objects@view	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	objects@view	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	objects@view	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	objects@view	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	objects@view	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	objects@view	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	objects@view	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	objects@view	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	objects@view	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	objects@view	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	objects@view	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@view	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@view	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@view	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@view	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@view	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@view	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@view	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@view	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@view	suite:select-into	SELECT 1 INTO c
+1038	objects@view	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	objects@view	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	objects@view	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@view	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@view	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@view	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@view	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@view	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@view	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@view	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@view	suite:select-into	SELECT 1 AS b INTO .c
+ok	objects@view	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	objects@view	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@view	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@view	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@sequence	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@sequence	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@sequence	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -6293,6 +6749,82 @@ ok	objects@sequence	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b A
 4909	objects@sequence	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@sequence	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@sequence	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@sequence	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@sequence	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@sequence	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@sequence	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@sequence	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@sequence	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@sequence	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@sequence	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@sequence	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@sequence	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@sequence	suite:select-into	SELECT 1 INTO c
+208	objects@sequence	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@sequence	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@sequence	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@sequence	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@sequence	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@sequence	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@sequence	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@sequence	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@sequence	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@sequence	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@sequence	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@sequence	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@sequence	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@sequence	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@sequence	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@procedure	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@procedure	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@procedure	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -7192,6 +7724,82 @@ ok	objects@procedure	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b 
 4909	objects@procedure	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@procedure	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@procedure	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@procedure	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@procedure	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@procedure	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@procedure	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@procedure	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@procedure	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@procedure	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@procedure	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@procedure	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@procedure	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@procedure	suite:select-into	SELECT 1 INTO c
+208	objects@procedure	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@procedure	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@procedure	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@procedure	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@procedure	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@procedure	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@procedure	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@procedure	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@procedure	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@procedure	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@procedure	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@procedure	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@procedure	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@procedure	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@procedure	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@function	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@function	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@function	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -8091,6 +8699,82 @@ ok	objects@function	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b A
 4909	objects@function	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@function	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@function	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@function	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@function	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@function	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@function	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@function	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@function	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@function	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@function	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@function	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@function	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@function	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@function	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@function	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@function	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@function	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@function	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@function	suite:select-into	SELECT 1 INTO c
+208	objects@function	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@function	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@function	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@function	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@function	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@function	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@function	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@function	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@function	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@function	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@function	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@function	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@function	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@function	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@function	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@synonym	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@synonym	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@synonym	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -8990,6 +9674,82 @@ ok	objects@synonym	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS
 4909	objects@synonym	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@synonym	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@synonym	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+ok	objects@synonym	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	objects@synonym	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	objects@synonym	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	objects@synonym	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	objects@synonym	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	objects@synonym	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	objects@synonym	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	objects@synonym	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	objects@synonym	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	objects@synonym	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	objects@synonym	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	objects@synonym	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	objects@synonym	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	objects@synonym	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	objects@synonym	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	objects@synonym	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@synonym	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@synonym	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@synonym	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@synonym	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@synonym	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@synonym	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@synonym	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@synonym	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@synonym	suite:select-into	SELECT 1 INTO c
+1038	objects@synonym	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	objects@synonym	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	objects@synonym	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@synonym	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@synonym	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@synonym	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@synonym	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@synonym	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@synonym	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@synonym	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@synonym	suite:select-into	SELECT 1 AS b INTO .c
+ok	objects@synonym	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	objects@synonym	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@synonym	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@synonym	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 2714	objects@schema	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@schema	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@schema	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -9889,6 +10649,82 @@ ok	objects@schema	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS 
 4902	objects@schema	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4902	objects@schema	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4902	objects@schema	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@schema	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@schema	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@schema	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@schema	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@schema	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@schema	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@schema	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@schema	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@schema	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@schema	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@schema	suite:select-into	SELECT 1 INTO c
+208	objects@schema	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@schema	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@schema	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@schema	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@schema	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@schema	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@schema	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@schema	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@schema	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@schema	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@schema	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@schema	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@schema	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@schema	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@schema	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 2714	objects@schema_nonempty	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@schema_nonempty	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@schema_nonempty	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -10788,6 +11624,82 @@ ok	objects@schema_nonempty	suite:computed-column-key	CREATE TYPE b AS TABLE (a I
 4902	objects@schema_nonempty	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4902	objects@schema_nonempty	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4902	objects@schema_nonempty	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@schema_nonempty	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@schema_nonempty	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@schema_nonempty	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@schema_nonempty	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@schema_nonempty	suite:select-into	SELECT 1 INTO c
+208	objects@schema_nonempty	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@schema_nonempty	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@schema_nonempty	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@schema_nonempty	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@constraint	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@constraint	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@constraint	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -11687,6 +12599,82 @@ ok	objects@constraint	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b
 4909	objects@constraint	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@constraint	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@constraint	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@constraint	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@constraint	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@constraint	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@constraint	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@constraint	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@constraint	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@constraint	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@constraint	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@constraint	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@constraint	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@constraint	suite:select-into	SELECT 1 INTO c
+208	objects@constraint	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@constraint	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@constraint	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@constraint	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@constraint	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@constraint	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@constraint	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@constraint	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@constraint	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@constraint	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@constraint	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@constraint	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@constraint	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@constraint	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@constraint	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@trigger	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@trigger	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@trigger	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -12586,6 +13574,82 @@ ok	objects@trigger	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b AS
 4909	objects@trigger	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 4909	objects@trigger	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 4909	objects@trigger	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+208	objects@trigger	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+208	objects@trigger	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@trigger	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@trigger	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@trigger	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@trigger	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@trigger	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@trigger	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@trigger	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@trigger	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@trigger	suite:select-into	SELECT 1 INTO c
+208	objects@trigger	suite:select-into	SELECT a + 1 INTO c FROM a
+208	objects@trigger	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+208	objects@trigger	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@trigger	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@trigger	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@trigger	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@trigger	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@trigger	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@trigger	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@trigger	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@trigger	suite:select-into	SELECT 1 AS b INTO .c
+208	objects@trigger	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+208	objects@trigger	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@trigger	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@trigger	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@xml_table	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@xml_table	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@xml_table	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -13485,6 +14549,82 @@ ok	objects@xml_table	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT, b 
 2705	objects@xml_table	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 2705	objects@xml_table	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 2705	objects@xml_table	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+ok	objects@xml_table	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	objects@xml_table	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	objects@xml_table	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	objects@xml_table	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	objects@xml_table	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	objects@xml_table	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	objects@xml_table	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	objects@xml_table	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+206	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	objects@xml_table	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	objects@xml_table	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	objects@xml_table	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	objects@xml_table	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	objects@xml_table	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	objects@xml_table	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	objects@xml_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@xml_table	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@xml_table	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@xml_table	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@xml_table	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@xml_table	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@xml_table	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@xml_table	suite:select-into	SELECT 1 INTO c
+206	objects@xml_table	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	objects@xml_table	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	objects@xml_table	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@xml_table	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@xml_table	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@xml_table	suite:select-into	SELECT 1 AS b INTO .c
+ok	objects@xml_table	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	objects@xml_table	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@xml_table	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@xml_table	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 ok	objects@spatial_table	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@spatial_table	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@spatial_table	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -14384,3 +15524,79 @@ ok	objects@spatial_table	suite:computed-column-key	CREATE TYPE b AS TABLE (a INT
 2705	objects@spatial_table	suite:computed-column-key	ALTER TABLE a ADD b INT CONSTRAINT e NOT NULL
 2705	objects@spatial_table	suite:default-with-values	ALTER TABLE a WITH CHECK ADD b INT DEFAULT 0 WITH VALUES
 2705	objects@spatial_table	suite:default-with-values	ALTER TABLE a WITH NOCHECK ADD b INT CONSTRAINT c DEFAULT 0 WITH VALUES
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, -1, -1) AS b INTO c FROM a
+2753	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, +1, 1.5) AS b INTO c FROM a
+2752	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 99999999999999999999, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(DECIMAL(38, 0), -1, -1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT b = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) 'b' INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT identity(int, 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c
+ok	objects@spatial_table	suite:select-identity	SELECT a, IDENTITY(INT, 1, 1) AS b INTO c FROM a
+8109	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b, IDENTITY(INT, 1, 1) AS d INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT DISTINCT IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT TOP 1 IDENTITY(INT, 1, 1) AS b INTO c FROM a
+243	objects@spatial_table	suite:select-identity	SELECT IDENTITY(b, 1, 1) AS b INTO c FROM a
+2749	objects@spatial_table	suite:select-identity	SELECT IDENTITY(VARCHAR(10), 1, 1) AS b INTO c FROM a
+2752	objects@spatial_table	suite:select-identity	SELECT IDENTITY(NUMERIC(10), .5, -.5) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO #c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS 'b' INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS N'b' INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) N'b' INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS [b] INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) [b] INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS "b" INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT 'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT N'b' = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT [b] = IDENTITY(INT, 1, 1) INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT b = IDENTITY(INT) INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY (INT, 1, 1) AS b INTO c FROM a
+2749	objects@spatial_table	suite:select-identity	SELECT IDENTITY(XML, 1, 1) AS b INTO c FROM a
+2716	objects@spatial_table	suite:select-identity	SELECT IDENTITY(XML(1), 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY([INT], 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY("INT", 1, 1) AS b INTO c FROM a
+243	objects@spatial_table	suite:select-identity	SELECT IDENTITY([dbo.b], 1, 1) AS b INTO c FROM a
+2716	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT(10), 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(DECIMAL(10, 0), 1, 1) AS b INTO c FROM a
+2749	objects@spatial_table	suite:select-identity	SELECT IDENTITY(TIMESTAMP, 1, 1) AS b INTO c FROM a
+2753	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1., .5) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT ALL IDENTITY(INT, 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a ORDER BY b OPTION (MAXDOP 1)
+403	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM a WHERE a IN (SELECT 1 UNION SELECT 2)
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c FROM (SELECT 1 AS a UNION ALL SELECT 2) d
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO dbo.c FROM a; SELECT 1
+2702	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO d.dbo.c FROM a
+243	objects@spatial_table	suite:select-identity	SELECT IDENTITY(b(2, 1), 1, 1) AS b INTO c FROM a
+243	objects@spatial_table	suite:select-identity	SELECT IDENTITY(b(1, 1), 1, 1) AS b INTO c FROM a
+2731	objects@spatial_table	suite:select-identity	SELECT IDENTITY(DECIMAL(0, 0), 1, 1) AS b INTO c FROM a
+2750	objects@spatial_table	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 0), 1, 1) AS b INTO c FROM a
+2750	objects@spatial_table	suite:select-identity	SELECT IDENTITY(DECIMAL(39, 39), 1, 1) AS b INTO c FROM a
+2731	objects@spatial_table	suite:select-identity	SELECT IDENTITY(DECIMAL(0), 1, 1) AS b INTO c FROM a
+ok	objects@spatial_table	suite:select-identity	SELECT IDENTITY(INT, 1, 1) AS b INTO c ON [PRIMARY] FROM a
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b UNION SELECT 2 INTO c
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b UNION ALL SELECT 2 AS b INTO c FROM a
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c UNION SELECT 2 AS b INTO d
+ok	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c UNION ALL SELECT 2
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b UNION ALL (SELECT 2 AS b INTO c)
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b EXCEPT SELECT 2 AS b INTO c
+ok	objects@spatial_table	suite:select-into	SELECT (SELECT 1 AS b FOR XML PATH) AS d INTO c
+ok	objects@spatial_table	suite:select-into	SELECT * INTO c FROM (SELECT 1 AS b FOR XML PATH) d(e)
+1038	objects@spatial_table	suite:select-into	SELECT 1 INTO c
+403	objects@spatial_table	suite:select-into	SELECT a + 1 INTO c FROM a
+ok	objects@spatial_table	suite:select-into	SELECT * INTO c ON [PRIMARY] FROM a
+1921	objects@spatial_table	suite:select-into	SELECT * INTO c ON d FROM a
+1921	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c ON d
+ok	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c ON "default"
+1921	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c ON d(b)
+1921	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c ON 'd'
+ok	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO #c ON [PRIMARY]
+1921	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c ON d UNION ALL SELECT 2
+2702	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO d..c
+ok	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO .c
+ok	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO [c] FROM a
+ok	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO "c" FROM a
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b, (SELECT 1) AS d UNION SELECT 2, 3 INTO c
+196	objects@spatial_table	suite:select-into	SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)

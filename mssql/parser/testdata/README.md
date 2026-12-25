@@ -21,7 +21,7 @@ on a fresh server confirmed every row.
 | `suite:search-condition` | 168 | 168 | 0 | 0 |
 | `suite:table-definition` | 36 | 36 | 0 | 0 |
 | `suite:constant-values` | 31 | 31 | 0 | 0 |
-| `suite:names` | 14 | 14 | 0 | 0 |
+| `suite:names` | 17 | 17 | 0 | 0 |
 | `suite:default-with-values` | 41 | 41 | 0 | 0 |
 | `suite:identity-seed` | 67 | 67 | 0 | 0 |
 | `suite:xml-schema-collection` | 127 | 127 | 0 | 0 |
@@ -29,6 +29,8 @@ on a fresh server confirmed every row.
 | `suite:computed-column-key` | 96 | 96 | 0 | 0 |
 | `suite:key-filestream-on` | 163 | 163 | 0 | 0 |
 | `suite:compression-partitions` | 32 | 32 | 0 | 0 |
+| `suite:select-identity` | 168 | 168 | 0 | 0 |
+| `suite:select-into` | 98 | 98 | 0 | 0 |
 
 6,348 alternatives include the rows `tokens.tsv` adds with an optional clause
 written out at each site a rule names it (`(every site)`), such as
@@ -46,11 +48,14 @@ forms beside the `(every alternative)` gaps below that no grammar row
 reaches: a table of computed columns, constraints or indexes alone, `AS NODE`
 or `AS EDGE` before a list, an identifier or an expression where a constant
 goes, and `GLOBAL` or an empty schema as a name.
-The last seven suites hold the clauses of a column and of a key that the DDL
-corpus found omni to refuse and the forms beside them: `WITH VALUES` after a
-`DEFAULT`, `IDENTITY`'s two values, a typed `XML`, `DROP CONSTRAINT ... WITH`,
-a computed column's constraints, a key's `FILESTREAM_ON`, and the partition
-numbers of `ON PARTITIONS`. No grammar row had reached the forms omni refused.
+The suites from `suite:default-with-values` on hold the clauses that the DDL
+corpus found omni to refuse and the forms beside them. Those of a column and of
+a key are `WITH VALUES` after a `DEFAULT`, `IDENTITY`'s two values, a typed
+`XML`, `DROP CONSTRAINT ... WITH`, a computed column's constraints, a key's
+`FILESTREAM_ON`, and the partition numbers of `ON PARTITIONS`. Those of
+`SELECT ... INTO` are `IDENTITY(...)` in its select list and `ON` after its
+table, with each place SQL Server takes neither `INTO` nor `IDENTITY(...)`. No
+grammar row had reached the forms omni refused.
 
 The rev 3 judge accepts 3,208 of the 5,592 alternatives. Five more alternatives get
 no row: they name a token neither keyword table gives a text
