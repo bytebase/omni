@@ -74,6 +74,7 @@ type Catalog struct {
 	globalDefaultTmpEngine           string
 	globalDefaultWeekFormat          int
 	currentDB                        string
+	currentUser                      string // `user`@`host` (SetCurrentUser), or "" for none
 	defaultCharset                   string
 	defaultCollation                 string
 	charsetClient                    string
