@@ -155,6 +155,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 			return errUnsupportedRowOption(rowOption)
 		}
 		applyAlteredAutoextendSize(tbl, origEngine, hasAutoextendOpt, autoextendBytes)
+		dropMergeOptions(tbl)
 		return nil
 	}
 	// The foreign keys that reference the table follow its new name and the
@@ -1729,10 +1730,11 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 			Columns:   idxCols,
 			Unique:    true,
 			Primary:   true,
-			IndexType: "",
+			IndexType: resolveConstraintIndexType(con),
 			Visible:   true,
 		}
 		applyIndexOptions(pkIdx, con.IndexOptions)
+		coerceInnoDBHashIndex(tbl, pkIdx)
 		// Refused before the columns change: MySQL 8.0 leaves them nullable.
 		if !pkIdx.Visible {
 			return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
@@ -2523,6 +2525,7 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		tbl.AvgRowLength = opt.Value
 	case "tablespace":
 		tbl.Tablespace = opt.Value
+		c.applyKeptTableOption(tbl, opt)
 	case "pack_keys":
 		tbl.PackKeys = opt.Value
 	case "checksum", "table_checksum":
@@ -2535,6 +2538,8 @@ func (c *Catalog) alterTableOption(tbl *Table, cmd *nodes.AlterTableCmd) error {
 		} else {
 			tbl.SecondaryEngine = opt.Value
 		}
+	default:
+		c.applyKeptTableOption(tbl, opt)
 	}
 	return nil
 }

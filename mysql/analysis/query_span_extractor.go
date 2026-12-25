@@ -10,7 +10,6 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mysql/ast"
-	"github.com/bytebase/omni/mysql/parser"
 )
 
 type querySpanExtractor struct {
@@ -453,137 +452,39 @@ func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	q.source = statement
 
-	stmts, err := parser.Parse(statement)
+	root, access, err := q.getAccess(statement)
 	if err != nil {
 		return nil, err
 	}
-	if stmts == nil || len(stmts.Items) == 0 {
-		return &analysis.ResolvedSpan{
-			Type:             analysis.Select,
-			SourceColumns:    analysis.ColumnSet{},
-			Results:          []analysis.QuerySpanResult{},
-			PredicateColumns: analysis.ColumnSet{},
-		}, nil
+	span := &analysis.ResolvedSpan{
+		Type:             access.Type,
+		ExplainAnalyze:   access.ExplainAnalyze,
+		SourceColumns:    access.Tables,
+		PredicateColumns: analysis.ColumnSet{},
 	}
-	if len(stmts.Items) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts.Items))
+	if root == nil {
+		span.Results = []analysis.QuerySpanResult{}
+		return span, nil
 	}
-
-	root := stmts.Items[0]
-	if use, ok := root.(*ast.UseStmt); ok {
-		q.use = use.Database
-	}
-	accessTables := collectAccessTables(root, q.defaultDatabase)
-	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
-	if mixed {
-		return nil, ErrMixUserSystemTables
+	if access.Type != analysis.Select {
+		return span, nil
 	}
 
-	queryType := classifyQueryType(root, allSystems, q.source)
-	if allSystems {
-		accessTables = analysis.ColumnSet{}
-	}
-	explain, isExplain := root.(*ast.ExplainStmt)
-	explainAnalyze := isExplain && explain.Analyze
-
-	var results []analysis.QuerySpanResult
-	predicateColumns := analysis.ColumnSet{}
-	var behindViews analysis.ColumnSet
-	if queryType == analysis.Select {
-		q.accessTables = accessTables
-		behindViews = q.tablesBehindViews(accessTables)
-		tableSource, err := q.extractSelectRoot(root)
-		if err != nil {
-			var resourceNotFound *analysis.ResourceNotFoundError
-			if errors.As(err, &resourceNotFound) {
-				return &analysis.ResolvedSpan{
-					Type:              analysis.Select,
-					SourceColumns:     accessTables,
-					TablesBehindViews: behindViews,
-					Results:           []analysis.QuerySpanResult{},
-					PredicateColumns:  q.predicateColumns,
-					NotFoundError:     resourceNotFound,
-				}, nil
-			}
+	q.accessTables = access.Tables
+	span.TablesBehindViews = access.TablesBehindViews
+	tableSource, err := q.extractSelectRoot(root)
+	if err != nil {
+		var resourceNotFound *analysis.ResourceNotFoundError
+		if !errors.As(err, &resourceNotFound) {
 			return nil, err
 		}
-		results = tableSource.GetQuerySpanResult()
-		predicateColumns = q.predicateColumns
+		span.NotFoundError = resourceNotFound
+		span.Results = []analysis.QuerySpanResult{}
+	} else {
+		span.Results = tableSource.GetQuerySpanResult()
 	}
-	return &analysis.ResolvedSpan{
-		Type:              queryType,
-		ExplainAnalyze:    explainAnalyze,
-		SourceColumns:     accessTables,
-		TablesBehindViews: behindViews,
-		Results:           results,
-		PredicateColumns:  predicateColumns,
-	}, nil
-}
-
-// tablesBehindViews returns the tables and views that the views among tables
-// read, through views over views, as MySQL's plan reads them, leaving out
-// tables itself.
-func (q *querySpanExtractor) tablesBehindViews(tables analysis.ColumnSet) analysis.ColumnSet {
-	seen := make(analysis.ColumnSet, len(tables))
-	behind := analysis.ColumnSet{}
-	var queue []analysis.ColumnResource
-	for t := range tables {
-		seen[t] = true
-		queue = append(queue, t)
-	}
-	for len(queue) > 0 {
-		t := queue[0]
-		queue = queue[1:]
-		database, view := q.lookupView(t.Database, t.Table)
-		if view == nil {
-			continue
-		}
-		list, err := parser.Parse(view.Definition)
-		if err != nil || list == nil || len(list.Items) != 1 {
-			// The definition MySQL stored always parses; a synced one that
-			// does not names no further tables.
-			continue
-		}
-		for read := range collectAccessTables(list.Items[0], database) {
-			if !seen[read] {
-				seen[read] = true
-				behind[read] = true
-				queue = append(queue, read)
-			}
-		}
-	}
-	return behind
-}
-
-// lookupView returns the view databaseName.name names, and its database as
-// the catalog spells it, or nil when it is no view.
-func (q *querySpanExtractor) lookupView(databaseName, name string) (string, *metadata.ViewMetadata) {
-	if q.catalog.ListDatabaseNames == nil || q.catalog.GetDatabase == nil {
-		return "", nil
-	}
-	names, err := q.catalog.ListDatabaseNames()
-	if err != nil {
-		return "", nil
-	}
-	for _, db := range names {
-		if db != databaseName && !(q.ignoreCaseSensitive && strings.EqualFold(db, databaseName)) {
-			continue
-		}
-		database, err := q.catalog.GetDatabase(db)
-		if err != nil || database == nil || !database.HasSchema() {
-			return "", nil
-		}
-		if q.ignoreCaseSensitive {
-			for _, view := range database.ListViewNames() {
-				if strings.EqualFold(view, name) {
-					return database.Name(), database.GetView(view)
-				}
-			}
-			return "", nil
-		}
-		return database.Name(), database.GetView(name)
-	}
-	return "", nil
+	span.PredicateColumns = q.predicateColumns
+	return span, nil
 }
 
 func (q *querySpanExtractor) extractSelectRoot(root ast.Node) (*pseudoTable, error) {
@@ -2004,6 +1905,9 @@ func collectAccessTablesFromExpr(result analysis.ColumnSet, expr ast.ExprNode, s
 		collectAccessTablesFromExpr(result, e.Expr, scope)
 	case *ast.ExtractExpr:
 		collectAccessTablesFromExpr(result, e.Expr, scope)
+	case *ast.PositionExpr:
+		collectAccessTablesFromExpr(result, e.Substr, scope)
+		collectAccessTablesFromExpr(result, e.Str, scope)
 	case *ast.IntervalExpr:
 		collectAccessTablesFromExpr(result, e.Value, scope)
 	case *ast.CollateExpr:

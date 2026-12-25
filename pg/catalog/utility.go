@@ -417,7 +417,7 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 	case *nodes.CreateRoleStmt:
 		return c.DefineRole(s)
 	case *nodes.AlterRoleStmt:
-		// ALTER ROLE: no-op for pgddl
+		c.alterRole(s)
 		return nil
 	case *nodes.AlterRoleSetStmt:
 		// ALTER ROLE ... SET: no-op for pgddl

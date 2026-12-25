@@ -32,7 +32,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 	span.Check(t, span.Suite[testcontainer.SpanFixture]{
 		Pins:    testcontainer.Pins,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(stored testcontainer.SpanFixture, session, statement string) span.Answer {
+			return omniSpan(t, stored, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[testcontainer.SpanFixture] {
 			s := testcontainer.OpenSpans(t)
 			return span.Engine[testcontainer.SpanFixture]{
@@ -53,8 +55,8 @@ func TestQuerySpanFidelity(t *testing.T) {
 // for OceanBase: the session's database is the default database, against the
 // metadata a sync stores, ignoring case, as on a server with
 // lower_case_table_names 1, the pinned server's.
-func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
+func omniSpan(t testing.TB, fx testcontainer.SpanFixture, session, statement string) span.Answer {
+	resolved, err := checkedSpan(t, statement, resolveOptions{
 		DefaultDatabase:     session,
 		IgnoreCaseSensitive: true,
 		Catalog:             spanCatalog(fx),

@@ -72,7 +72,8 @@ func LoadSDLWithVersion(sql string, v Version) (*Catalog, error) {
 	// bundle provides wrappers it cannot see, and an SDL may leave out the
 	// servers its foreign tables use, so permit references to either.
 	c.allowImplicitForeignServer = true
-	defer func() { c.allowImplicitForeignServer = false }()
+	c.sdlKeepsNotValid = true
+	defer func() { c.allowImplicitForeignServer, c.sdlKeepsNotValid = false, false }()
 	// Roles are cluster objects SDL cannot declare, so a policy's roles,
 	// the role a comment is on and a schema's AUTHORIZATION role are taken
 	// as given.

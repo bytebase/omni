@@ -59,3 +59,28 @@ CREATE FUNCTION public.g(cstring) RETURNS newu LANGUAGE internal AS 'int4in';`)
 		}
 	}
 }
+
+// TestShellTypeRow holds a shell type's pg_type row as TypeShellMake writes
+// it: a pseudo-type of category P, four bytes passed by value, aligned on
+// int, plain storage. CREATE TYPE name and CREATE FUNCTION's return type
+// make the same row; the DDL corpus's btype.shell and
+// func.create.shell_return record it on every release from 12.
+func TestShellTypeRow(t *testing.T) {
+	for _, v := range []Version{PG12, PG18} {
+		c := NewWithVersion(v)
+		execStatements(t, c, `CREATE SCHEMA ty;
+CREATE TYPE ty.sh;
+CREATE FUNCTION f(cstring) RETURNS ty.newt LANGUAGE internal AS 'int4in';`)
+		ns := c.schemaByName["ty"].OID
+		for _, name := range []string{"sh", "newt"} {
+			bt := c.typeByName[typeKey{ns: ns, name: name}]
+			if bt == nil {
+				t.Fatalf("PostgreSQL %d: no shell %s", v, name)
+			}
+			if bt.Type != 'p' || bt.Category != 'P' || bt.Len != 4 || !bt.ByVal || bt.Align != 'i' || bt.Storage != 'p' || bt.IsDefined {
+				t.Errorf("PostgreSQL %d: shell %s is typtype %q, typcategory %q, typlen %d, typbyval %t, typalign %q, typstorage %q, typisdefined %t",
+					v, name, bt.Type, bt.Category, bt.Len, bt.ByVal, bt.Align, bt.Storage, bt.IsDefined)
+			}
+		}
+	}
+}
