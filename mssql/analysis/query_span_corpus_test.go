@@ -158,7 +158,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 					require.NoError(t, unmarshaler.Unmarshal([]byte(raw), m))
 					metas = append(metas, m)
 				}
-				span, err := ResolveQuerySpan(tc.Statement, ResolveOptions{
+				span, err := checkedSpan(t, tc.Statement, ResolveOptions{
 					DefaultDatabase:     tc.DefaultDatabase,
 					DefaultSchema:       "dbo",
 					IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
@@ -208,7 +208,7 @@ func TestResolveQuerySpanUnsyncedDatabase(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, ResolveOptions{
+			span, err := checkedSpan(t, tc.statement, ResolveOptions{
 				DefaultDatabase:     tc.defaultDatabase,
 				DefaultSchema:       "dbo",
 				IgnoreCaseSensitive: true,

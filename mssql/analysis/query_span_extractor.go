@@ -167,13 +167,7 @@ func (q *querySpanExtractor) tsqlFindTableSchemaByParts(linkedServer, rawDatabas
 		// The server resolves the relation itself, through sys.servers. No
 		// object of the connected instance describes the table, so neither its
 		// columns nor a masking policy for them exist here.
-		parts := make([]string, 0, 3)
-		for _, part := range []string{rawDatabase, rawSchema, rawTable} {
-			if part != "" {
-				parts = append(parts, part)
-			}
-		}
-		return nil, &linkedServerError{Server: linkedServer, Table: strings.Join(parts, ".")}
+		return nil, linkedTableError(linkedServer, rawDatabase, rawSchema, rawTable)
 	}
 	if strings.HasPrefix(rawTable, "#") {
 		// A temp table's rows come from the batch's own statements, which are
@@ -323,20 +317,23 @@ func (q *querySpanExtractor) findRelation(database, schema, name string) (*catal
 // have, or that cannot be looked up, stays as written; resolving the
 // statement's columns reports the failure. It also returns the tables and
 // views the views among them read that the statement does not name, as SQL
-// Server's plan and references do.
-func (q *querySpanExtractor) resolveAccessTables(tables analysis.ColumnSet) (analysis.ColumnSet, analysis.ColumnSet) {
-	named := make(analysis.ColumnSet, len(tables))
-	behind := make(analysis.ColumnSet)
+// Server's plan and references do, and the names whose own reads it cannot
+// tell.
+func (q *querySpanExtractor) resolveAccessTables(tables analysis.ColumnSet) (named, behind, unexpanded analysis.ColumnSet) {
+	named, behind, unexpanded = make(analysis.ColumnSet, len(tables)), analysis.ColumnSet{}, analysis.ColumnSet{}
 	seen := map[string]bool{}
 	for r := range tables {
 		r, rel := q.resolveAccessTable(r)
 		named[r] = true
-		q.addViewReads(rel, behind, seen)
+		if rel == nil {
+			unexpanded[r] = true
+		}
+		q.addViewReads(rel, behind, unexpanded, seen)
 	}
 	for r := range named {
 		delete(behind, r)
 	}
-	return named, behind
+	return named, behind, unexpanded
 }
 
 // resolveAccessTable names r as the catalog does and returns the catalog's
@@ -353,10 +350,11 @@ func (q *querySpanExtractor) resolveAccessTable(r analysis.ColumnResource) (anal
 }
 
 // addViewReads adds to out the user tables and views the view rel reads,
-// through any view in between. A view in seen was expanded already, so a
-// cycle ends; resolving the view's columns reports it, and a definition that
-// does not parse.
-func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out analysis.ColumnSet, seen map[string]bool) {
+// through any view in between, and to unexpanded the names among them whose
+// own reads it cannot tell. A view in seen was expanded already, so a cycle
+// ends; resolving the view's columns reports it, and a definition that does
+// not parse.
+func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out, unexpanded analysis.ColumnSet, seen map[string]bool) {
 	if rel == nil || rel.view == nil {
 		return
 	}
@@ -365,22 +363,34 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out analysis.Col
 		return
 	}
 	seen[key] = true
-	list, err := parser.Parse(rel.view.Definition)
-	if err != nil {
+	var body ast.Node
+	if list, err := parser.Parse(rel.view.Definition); err == nil {
+		for _, stmt := range list.Items {
+			if cv, ok := stmt.(*ast.CreateViewStmt); ok {
+				body = cv.Query
+			}
+		}
+	}
+	if body == nil {
+		// WITH ENCRYPTION hides a view's definition, for which the metadata
+		// holds a comment.
+		unexpanded[analysis.ColumnResource{Database: rel.database, Schema: rel.schema, Table: rel.name}] = true
 		return
 	}
-	for _, stmt := range list.Items {
-		cv, ok := stmt.(*ast.CreateViewStmt)
-		if !ok {
-			continue
-		}
-		viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, rel.ignoreCase, q.caseRules)
-		for t := range viewQ.collectAccessTables(cv.Query) {
-			t, tRel := viewQ.resolveAccessTable(t)
-			if !isSystemResource(t, q.ignoreServerCase) {
-				out[t] = true
+	viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, rel.ignoreCase, q.caseRules)
+	for t := range viewQ.collectAccessTables(body) {
+		t, tRel := viewQ.resolveAccessTable(t)
+		if !isSystemResource(t, q.ignoreServerCase) {
+			out[t] = true
+			if tRel == nil {
+				unexpanded[t] = true
 			}
-			viewQ.addViewReads(tRel, out, seen)
+		}
+		viewQ.addViewReads(tRel, out, unexpanded, seen)
+	}
+	for t := range viewQ.userTableFunctions(body) {
+		if !isSystemResource(t, q.ignoreServerCase) {
+			unexpanded[t] = true
 		}
 	}
 }
@@ -714,33 +724,11 @@ func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, *untracedError, error) {
 	q.source = statement
 
-	list, err := parser.Parse(statement)
+	root, err := q.parse(statement)
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(list.Items) == 0 {
-		return &analysis.ResolvedSpan{
-			Type:          analysis.Select,
-			SourceColumns: make(analysis.ColumnSet),
-			Results:       []analysis.QuerySpanResult{},
-		}, nil, nil
-	}
-	if len(list.Items) != 1 {
-		return nil, nil, fmt.Errorf("expected exactly 1 statement, got %d", len(list.Items))
-	}
-
-	root := list.Items[0]
-	if _, isGo := root.(*ast.GoStmt); isGo {
-		// A bare "GO" batch separator.
-		return &analysis.ResolvedSpan{
-			Type:          analysis.Select,
-			SourceColumns: make(analysis.ColumnSet),
-			Results:       []analysis.QuerySpanResult{},
-		}, nil, nil
-	}
-	if use, ok := root.(*ast.UseStmt); ok {
-		// QuerySpans follows USE to the statements after it.
-		q.use = use.Database
+	if root == nil {
 		return &analysis.ResolvedSpan{
 			Type:          analysis.Select,
 			SourceColumns: make(analysis.ColumnSet),
@@ -753,59 +741,40 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	if d, ok := root.(*ast.DeclareStmt); ok {
 		populateTempTables(d, q.tempTables)
 	}
-	if set, ok := root.(*ast.SetOptionStmt); ok {
-		q.setOption = set
-	}
 	if c, ok := root.(*ast.CreateTableStmt); ok {
 		populateCreateTempTable(c, q.tempTables)
 	}
 
-	accessTables := q.collectAccessTables(root)
-	allSystems, mixed := isMixedQuery(accessTables, q.ignoreServerCase)
-	if mixed {
-		return nil, nil, errMixUserSystemTables
+	access, err := q.getAccess(root, q.collectAccessTables(root))
+	if err != nil {
+		return nil, nil, err
 	}
-	var behindViews analysis.ColumnSet
-	if !allSystems {
-		accessTables, behindViews = q.resolveAccessTables(accessTables)
+	span := &analysis.ResolvedSpan{
+		Type:              access.Type,
+		SourceColumns:     access.Tables,
+		TablesBehindViews: access.TablesBehindViews,
+		Results:           []analysis.QuerySpanResult{},
 	}
-
-	queryType := classifyQueryType(root, allSystems)
 	sel, isSelect := root.(*ast.SelectStmt)
 	// classifyQueryType also types session and flow statements, such as SET,
 	// DECLARE and PRINT, as Select; those have no result columns. Return early
 	// if the root isn't a real SELECT.
-	if queryType != analysis.Select || !isSelect {
-		return &analysis.ResolvedSpan{
-			Type:              queryType,
-			SourceColumns:     accessTables,
-			TablesBehindViews: behindViews,
-			Results:           []analysis.QuerySpanResult{},
-		}, q.untracedError(root), nil
+	if access.Type != analysis.Select || !isSelect {
+		return span, q.untracedError(root), nil
 	}
 
 	pseudo, err := q.extractFromSelectStmt(sel)
 	if err != nil {
 		var resourceNotFound *analysis.ResourceNotFoundError
 		if errors.As(err, &resourceNotFound) {
-			return &analysis.ResolvedSpan{
-				Type:              analysis.Select,
-				SourceColumns:     accessTables,
-				TablesBehindViews: behindViews,
-				Results:           []analysis.QuerySpanResult{},
-				NotFoundError:     resourceNotFound,
-			}, nil, nil
+			span.NotFoundError = resourceNotFound
+			return span, nil, nil
 		}
 		return nil, nil, err
 	}
-
-	return &analysis.ResolvedSpan{
-		Type:              analysis.Select,
-		SourceColumns:     accessTables,
-		TablesBehindViews: behindViews,
-		Results:           pseudo.GetQuerySpanResult(),
-		PredicateColumns:  q.predicateColumns,
-	}, q.untracedError(root), nil
+	span.Results = pseudo.GetQuerySpanResult()
+	span.PredicateColumns = q.predicateColumns
+	return span, q.untracedError(root), nil
 }
 
 // returnsRows reports whether the statement answers with a result set: a
@@ -1625,15 +1594,11 @@ func (q *querySpanExtractor) resolveTableValuedFunction(fn *ast.FuncCallExpr, al
 	if fn == nil || fn.Name == nil {
 		return nil, unsupportedTableSourceError(fn)
 	}
+	if err := linkedFunctionError(fn); err != nil {
+		return nil, err
+	}
 	var columnNames []string
 	switch strings.ToUpper(fn.Name.Object) {
-	case "OPENQUERY":
-		// A pass-through query: the columns are the remote server's, and the
-		// statement spells none of them.
-		return nil, &linkedServerError{Server: rowsetServerArgument(fn), PassThrough: true}
-	case "OPENROWSET":
-		// An ad-hoc provider read, with no linked server to name.
-		return nil, &linkedServerError{}
 	case "STRING_SPLIT":
 		columnNames = []string{"value"}
 		hasOrdinal, err := stringSplitHasOrdinalColumn(fn.Args)
@@ -1671,8 +1636,6 @@ func (q *querySpanExtractor) resolveTableValuedFunction(fn *ast.FuncCallExpr, al
 	return &pseudoTable{Name: alias, Columns: columns}, nil
 }
 
-// rowsetServerArgument returns the linked server an OPENQUERY call names: its
-// first argument, which the parser reads as a table reference.
 // collectGraphMatchColumns adds the tables a graph pattern names to the
 // search condition's predicate columns.
 func (q *querySpanExtractor) collectGraphMatchColumns(expr ast.ExprNode) error {
@@ -1776,6 +1739,8 @@ func (q *querySpanExtractor) resolveGraphMatchRef(name string) (analysis.QuerySp
 	return r, nil
 }
 
+// rowsetServerArgument returns the linked server an OPENQUERY call names: its
+// first argument, which the parser reads as a table reference.
 func rowsetServerArgument(fn *ast.FuncCallExpr) string {
 	if fn.Args == nil || fn.Args.Len() == 0 {
 		return ""
@@ -2609,6 +2574,9 @@ func (w *accessTableWalker) walk(n ast.Node) {
 		}
 	case *ast.AliasedTableRef:
 		w.walk(v.Table)
+		if v.WithTable != nil {
+			w.walk(v.WithTable)
+		}
 	case *ast.JoinClause:
 		w.walk(v.Left)
 		w.walk(v.Right)
@@ -2617,6 +2585,13 @@ func (w *accessTableWalker) walk(n ast.Node) {
 		w.walk(v.Source)
 	case *ast.UnpivotExpr:
 		w.walk(v.Source)
+	case *ast.FullTextTableRef:
+		w.walk(v.Table)
+	case *ast.SemanticTableRef:
+		w.walk(v.Table)
+	case *ast.PredictTableRef:
+		w.walk(v.Data)
+		w.subqueries(v.Model)
 	case *ast.ValuesClause:
 		w.subqueries(v)
 	case *ast.TableVarRef, *ast.TableVarMethodCallRef:
