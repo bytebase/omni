@@ -832,16 +832,10 @@ func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, 
 	if err != nil {
 		return nil, nil, false, err
 	}
-	// The sequence is created with its table's persistence, or the one
-	// LOGGED or UNLOGGED gives a table that is not temporary. Before unlogged
-	// sequences it is created permanent, temporary only in the temporary
-	// schema. (The callers then record the table's persistence on it, as
-	// the catalog does for a serial's sequence.)
-	persistence := byte('p')
+	// The sequence is created with a serial's persistence, or the one
+	// LOGGED or UNLOGGED gives a table that is not temporary.
+	persistence := c.serialSequencePersistence(tablePersistence)
 	if c.release.unloggedSequences {
-		if tablePersistence != 0 {
-			persistence = tablePersistence
-		}
 		if spec.logged != "" {
 			if persistence == 't' {
 				return nil, nil, false, &Error{Code: CodeInvalidTableDefinition,
@@ -893,6 +887,21 @@ func (c *Catalog) createIdentitySequence(tableSchema *Schema, relName, colName, 
 
 	seq.Identity = true
 	return seq, stmt.Sequence, spec.explicitName, nil
+}
+
+// serialSequencePersistence is the persistence the CREATE SEQUENCE of a
+// serial or identity column of a table of persistence p names, before any
+// LOGGED or UNLOGGED option: from 15 the table's; before, permanent, as
+// makeRangeVar makes it, and temporary only when the sequence is created in
+// the temporary schema.
+//
+// pg: src/backend/parser/parse_utilcmd.c:469 (REL_15_20) — generateSerialExtraStmts (seqpersistence)
+// pg: src/backend/parser/parse_utilcmd.c:454 (REL_14_25) — generateSerialExtraStmts (makeRangeVar)
+func (c *Catalog) serialSequencePersistence(p byte) byte {
+	if c.release.unloggedSequences && p != 0 {
+		return p
+	}
+	return 'p'
 }
 
 // linkIdentitySequence links seq, which createIdentitySequence made for
@@ -1008,6 +1017,24 @@ func identitySequenceTypeOID(colTypeOID uint32) (uint32, error) {
 	default:
 		return 0, errInvalidParameterValue("identity column type must be smallint, integer, or bigint")
 	}
+}
+
+// likeSequenceOptions are the options that make a sequence of seq's parameters
+// but its type: CACHE, CYCLE, INCREMENT, MAXVALUE, MINVALUE and START.
+//
+// pg: src/backend/commands/sequence.c — sequence_options
+func likeSequenceOptions(seq *Sequence) *nodes.List {
+	num := func(name string, v int64) nodes.Node {
+		return &nodes.DefElem{Defname: name, Arg: &nodes.Float{Fval: strconv.FormatInt(v, 10)}, Loc: nodes.NoLoc()}
+	}
+	return &nodes.List{Items: []nodes.Node{
+		num("cache", seq.CacheValue),
+		&nodes.DefElem{Defname: "cycle", Arg: &nodes.Boolean{Boolval: seq.Cycle}, Loc: nodes.NoLoc()},
+		num("increment", seq.Increment),
+		num("maxvalue", seq.MaxValue),
+		num("minvalue", seq.MinValue),
+		num("start", seq.Start),
+	}}
 }
 
 // prependSequenceTypeOption puts AS the integer type typeOID ahead of a

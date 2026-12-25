@@ -306,7 +306,7 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		if v == nil {
 			t.Fatal("view vf not found")
 		}
-		wantDef := "select `tf`.`a` AS `a` from `tf`"
+		wantDef := "select `db1`.`tf`.`a` AS `a` from `db1`.`tf`"
 		if v.Definition != wantDef {
 			t.Errorf("definition = %q, want %q", v.Definition, wantDef)
 		}
@@ -345,7 +345,7 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		if v == nil {
 			t.Fatal("view vi not found")
 		}
-		wantDef := "select `ti`.`a` AS `a` from `ti`"
+		wantDef := "select `db1`.`ti`.`a` AS `a` from `db1`.`ti`"
 		if v.Definition != wantDef {
 			t.Errorf("TABLE ti definition = %q, want %q", v.Definition, wantDef)
 		}
@@ -355,7 +355,7 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 
 		mustExec(t, c, "CREATE VIEW vi_named AS SELECT secret FROM ti")
 		vNamed := c.GetDatabase("db1").Views["vi_named"]
-		wantNamed := "select `ti`.`secret` AS `secret` from `ti`"
+		wantNamed := "select `db1`.`ti`.`secret` AS `secret` from `db1`.`ti`"
 		if vNamed.Definition != wantNamed {
 			t.Errorf("SELECT secret definition = %q, want %q", vNamed.Definition, wantNamed)
 		}
@@ -363,7 +363,7 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		mustExec(t, c, "CREATE TABLE ti2 (b INT, secret INT INVISIBLE);")
 		mustExec(t, c, "CREATE VIEW vi_right_using AS SELECT secret AS x FROM ti RIGHT JOIN ti2 USING (secret)")
 		vRightUsing := c.GetDatabase("db1").Views["vi_right_using"]
-		wantRightUsing := "select `ti2`.`secret` AS `x` from (`ti2` left join `ti` on((`ti2`.`secret` = `ti`.`secret`)))"
+		wantRightUsing := "select `db1`.`ti2`.`secret` AS `x` from (`db1`.`ti2` left join `db1`.`ti` on((`db1`.`ti2`.`secret` = `db1`.`ti`.`secret`)))"
 		if vRightUsing.Definition != wantRightUsing {
 			t.Errorf("RIGHT JOIN USING invisible definition = %q, want %q", vRightUsing.Definition, wantRightUsing)
 		}

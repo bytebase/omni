@@ -92,10 +92,9 @@ func listNodes(l *ast.List) []ast.Node {
 }
 
 // viewForms fails a view's or an inline function's query on a form SQL
-// Server refuses before it binds a name: SELECT INTO (156) or an OPTION
-// clause (156) in a view; TABLESAMPLE (478) or NEXT VALUE FOR (11719) in
-// either; TOP beside OFFSET (10741); and a WITH that names a CTE twice
-// (239).
+// Server refuses before it binds a name: an OPTION clause (156) in a view;
+// TABLESAMPLE (478) or NEXT VALUE FOR (11719) in either; TOP beside OFFSET
+// (10741); and a WITH that names a CTE twice (239).
 func (b *builder) viewForms(query ast.Node, kind string) bool {
 	var rng review.Range
 	msg := ""
@@ -110,9 +109,6 @@ func (b *builder) viewForms(query ast.Node, kind string) bool {
 		}
 		switch v := m.(type) {
 		case *ast.SelectStmt:
-			if kind == "view" && v.IntoTable != nil {
-				set(v.IntoTable.Loc, "SQL Server doesn't accept `SELECT INTO` in a view.")
-			}
 			if kind == "view" && v.OptionClause != nil && len(v.OptionClause.Items) > 0 {
 				set(v.Loc, "SQL Server doesn't accept an `OPTION` clause in a view.")
 			}

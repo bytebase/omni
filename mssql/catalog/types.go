@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -78,8 +79,24 @@ func (c *Catalog) validDataType(dt *ast.DataType, allowCursor bool) bool {
 	return isValidDataType(dt, allowCursor) || c.resolveUserDefinedType(dt) != nil
 }
 
-// tableTypeColumnError is Msg 350 for a column of a table type, or nil.
-func (c *Catalog) tableTypeColumnError(column *ast.ColumnDef) error {
+// validIdentityType reports whether an IDENTITY column may be of type dt: an
+// integer type or a decimal of scale 0, or an alias of one (measured).
+func (c *Catalog) validIdentityType(dt *ast.DataType) bool {
+	userType := c.resolveUserDefinedType(dt)
+	if userType == nil {
+		return isValidIdentityDataType(dt)
+	}
+	name, parameters, _ := strings.Cut(userType.BaseType, "(")
+	_, scale, scaled := strings.Cut(strings.TrimSuffix(strings.TrimSpace(parameters), ")"), ",")
+	return isSequenceTypeName(name) && (!scaled || strings.Trim(scale, " 0") == "")
+}
+
+// columnTypeError is Msg 350 for a column of a table type, Msg 2716 for an
+// XML(1), or nil.
+func (c *Catalog) columnTypeError(column *ast.ColumnDef) error {
+	if dt := column.DataType; dt != nil && dt.Length != nil && strings.EqualFold(dt.Name, "xml") {
+		return mssqlErr(ErrTypeWidth, "Column, parameter, or variable '%s': Cannot specify a column width on data type xml.", column.Name)
+	}
 	if userType := c.resolveUserDefinedType(column.DataType); userType != nil && isTableType(userType) {
 		return mssqlErr(ErrTableTypeColumn, "The column \"%s\" does not have a valid data type. A column cannot be of a user-defined table type.", column.Name)
 	}
@@ -98,12 +115,28 @@ func (c *Catalog) sequenceBoundsType(dataType string) string {
 }
 
 // columnTypeText is a column's type as written, or, for a user-defined type
-// the catalog holds, its schema-qualified name as a sync reports it.
+// the catalog holds, its schema-qualified name as a sync reports it. A typed
+// xml names its schema collection in full, so that XML(xs) and
+// XML(CONTENT dbo.xs) are one type.
 func (c *Catalog) columnTypeText(dt *ast.DataType, source string) string {
 	if schema, userType := c.resolveUserDefinedTypeSchema(dt); userType != nil {
 		return quote(schema.Name) + "." + quote(userType.Name)
 	}
+	if dt.XMLCollection != "" {
+		option := ""
+		if dt.XMLDocument {
+			option = "DOCUMENT "
+		}
+		return "xml(" + option + quote(cmp.Or(dt.XMLCollectionSchema, c.defaultSchema)) + "." + quote(dt.XMLCollection) + ")"
+	}
 	return nodeText(dt, source)
+}
+
+// isXMLType reports whether a column type is xml, typed by a schema collection
+// or not.
+func isXMLType(columnType string) bool {
+	base, _, _ := strings.Cut(normalizeType(columnType), "(")
+	return base == "xml"
 }
 
 // aliasTypeNullable reports the nullability a column of type dt takes when it
@@ -143,7 +176,7 @@ func (c *Catalog) execCreateType(n *ast.CreateTypeStmt, source string) error {
 				continue
 			}
 			position++
-			if err := c.tableTypeColumnError(column); err != nil {
+			if err := c.columnTypeError(column); err != nil {
 				return err
 			}
 			if column.Computed == nil && !c.validDataType(column.DataType, false) {
@@ -155,6 +188,9 @@ func (c *Catalog) execCreateType(n *ast.CreateTypeStmt, source string) error {
 		table := c.tableTypeMetadata(n, schemaName, source)
 		userType.Columns, userType.Indexes, userType.CheckConstraints = table.Columns, table.Indexes, table.CheckConstraints
 	} else if n.BaseType != nil {
+		if strings.EqualFold(n.BaseType.Name, "xml") && !c.lenientMetadataLoad {
+			return mssqlErr(ErrAliasTypeFromXML, "Cannot create alias types from an XML datatype.")
+		}
 		if !c.lenientMetadataLoad && (!isValidDataType(n.BaseType, false) || strings.EqualFold(n.BaseType.Name, "sysname")) {
 			name := n.BaseType.Name
 			if n.BaseType.Schema != "" {

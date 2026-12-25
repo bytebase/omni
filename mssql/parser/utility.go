@@ -770,23 +770,14 @@ func (p *Parser) parseCreateRuleStmt() (*nodes.SecurityStmt, error) {
 }
 
 // exprNamesVariable reports whether the expression names a variable, which a
-// rule's condition must. The walk keeps its own stack: a rule's condition is
-// a left-deep chain the parser reads by a loop, so a recursive walk would
-// overflow the stack before treeTooHigh sees the tree (depth.go).
+// rule's condition must.
 func exprNamesVariable(expr nodes.ExprNode) bool {
-	stack := []nodes.Node{expr}
-	var kids childLister
-	for len(stack) > 0 {
-		n := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if _, ok := n.(*nodes.VariableRef); ok {
-			return true
-		}
-		kids.entered, kids.children = false, kids.children[:0]
-		nodes.Walk(&kids, n)
-		stack = append(stack, kids.children...)
-	}
-	return false
+	found := false
+	inspectTree(expr, func(n nodes.Node) bool {
+		_, found = n.(*nodes.VariableRef)
+		return !found
+	})
+	return found
 }
 
 // parseEnableDisableTriggerStmt parses ENABLE TRIGGER or DISABLE TRIGGER.
@@ -1120,7 +1111,7 @@ func (p *Parser) parseCreateRemoteTableAsSelectStmt() (*nodes.CreateRemoteTableA
 	if p.cur.Type == kwAS {
 		p.advance() // consume AS
 		if p.cur.Type == kwSELECT || p.cur.Type == kwWITH {
-			stmt.Query, _ = p.parseSelectStmtWithCTE()
+			stmt.Query, _ = p.parseOwnSelect(p.parseSelectStmtWithCTE)
 		}
 	}
 

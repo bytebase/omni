@@ -1,0 +1,324 @@
+# ALTER TABLE on partitions: PARTITION BY, REMOVE PARTITIONING, ADD, DROP, TRUNCATE, COALESCE, REORGANIZE and EXCHANGE PARTITION, FIRST and LAST PARTITION, and one partition's attributes and placement.
+# columns: id, op (the ast.AlterTableType of the statement's first item), intent, releases, setup, statement
+part.by.range	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE {rel.t_pk} PARTITION BY RANGE ({rel.t_pk.a}) (PARTITION p0 VALUES LESS THAN (2), PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.by.range.expr	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a * 2) (PARTITION p0 VALUES LESS THAN (3), PARTITION p1 VALUES LESS THAN (100))
+part.by.range.timestamp	AlterTablePartition	-7.1 error 1105 | error 1486			ALTER TABLE rel.t_types PARTITION BY RANGE (TO_DAYS(ts)) (PARTITION p0 VALUES LESS THAN (10000), PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.by.range.unixtimestamp	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_types PARTITION BY RANGE (UNIX_TIMESTAMP(ts)) (PARTITION p0 VALUES LESS THAN (UNIX_TIMESTAMP('2024-01-01 00:00:00')), PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.by.range.columns	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE {rel.t_pk} PARTITION BY RANGE COLUMNS ({rel.t_pk.a}) (PARTITION p0 VALUES LESS THAN (2), PARTITION p1 VALUES LESS THAN (MAXVALUE))
+part.by.range.columns.two	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_plain PARTITION BY RANGE COLUMNS (c, a) (PARTITION p0 VALUES LESS THAN ('m', 0), PARTITION p1 VALUES LESS THAN (MAXVALUE, MAXVALUE))
+part.by.range.columns.type	AlterTablePartition	-7.1 error 1105 | error 1659			ALTER TABLE rel.t_types PARTITION BY RANGE COLUMNS (de) (PARTITION p0 VALUES LESS THAN (1.5))
+part.by.range.columns.same	AlterTablePartition	-7.1 error 1105 | error 1652			ALTER TABLE rel.t_plain PARTITION BY RANGE COLUMNS (a, a) (PARTITION p0 VALUES LESS THAN (10, 10))
+part.by.range.columns.missing	AlterTablePartition	-7.1 error 1105 | error 1488			ALTER TABLE rel.t_plain PARTITION BY RANGE COLUMNS (zz) (PARTITION p0 VALUES LESS THAN (10))
+part.by.range.norows	AlterTablePartition	-7.1 error 1105 | error 1526			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2))
+part.by.range.order	AlterTablePartition	-7.1 error 1105 | error 1493			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (5))
+part.by.range.nodefs	AlterTablePartition	error 1492			ALTER TABLE rel.t_pk PARTITION BY RANGE (a)
+part.by.range.maxvaluefirst	AlterTablePartition	-7.1 error 1105 | error 1481			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN MAXVALUE, PARTITION p1 VALUES LESS THAN (10))
+part.by.range.samename	AlterTablePartition	-7.1 error 1105 | error 1517			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2), PARTITION P0 VALUES LESS THAN MAXVALUE)
+part.by.range.values.in	AlterTablePartition	error 1480			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES IN (1, 2))
+part.by.range.novalues	AlterTablePartition	error 1479			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0)
+part.by.range.twovalues	AlterTablePartition	error 1657			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (1, 2))
+part.by.range.history	AlterTablePartition	error 4113			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 HISTORY)
+part.by.range.interval	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE {rel.t_pk} PARTITION BY RANGE ({rel.t_pk.a}) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30)
+part.by.range.interval.nullmax	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30) NULL PARTITION MAXVALUE PARTITION
+part.by.range.interval.named	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (10), PARTITION y VALUES LESS THAN (20))
+part.by.range.interval.named.count	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30) (PARTITION x VALUES LESS THAN (10), PARTITION y VALUES LESS THAN (30))
+part.by.range.interval.named.value	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (15), PARTITION y VALUES LESS THAN (20))
+part.by.range.interval.named.max	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (10), PARTITION y VALUES LESS THAN MAXVALUE)
+part.by.range.interval.named.option	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (20) (PARTITION x VALUES LESS THAN (10) COMMENT 'first', PARTITION y VALUES LESS THAN (20))
+part.by.range.interval.nofirst	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10)
+part.by.range.interval.zero	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (0) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30)
+part.by.range.interval.uneven	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (35)
+part.by.range.interval.toomany	AlterTablePartition	error 1499	8.5+		ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (1) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (10000)
+part.by.range.interval.twocolumns	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_plain PARTITION BY RANGE COLUMNS (a, b) INTERVAL (10) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30)
+part.by.range.interval.type	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_plain PARTITION BY RANGE COLUMNS (c) INTERVAL (10) FIRST PARTITION LESS THAN ('a') LAST PARTITION LESS THAN ('z')
+part.by.range.interval.month	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_types PARTITION BY RANGE COLUMNS (dt) INTERVAL (1 MONTH) FIRST PARTITION LESS THAN ('2024-01-01') LAST PARTITION LESS THAN ('2024-03-01')
+part.by.range.interval.minute	AlterTablePartition	-7.1 error 1105 | 7.5-8.1 error 8200 | success			ALTER TABLE rel.t_types PARTITION BY RANGE COLUMNS (dt) INTERVAL (30 MINUTE) FIRST PARTITION LESS THAN ('2024-01-01 00:00:00') LAST PARTITION LESS THAN ('2024-01-01 01:00:00')
+part.by.range.interval.unit	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_types PARTITION BY RANGE COLUMNS (dt) INTERVAL (1 DAY_HOUR) FIRST PARTITION LESS THAN ('2024-01-01') LAST PARTITION LESS THAN ('2024-03-01')
+part.by.range.interval.gbk	AlterTablePartition	-7.1 error 1105 | 7.5-8.1 success | error 1105		SET NAMES gbk	ALTER TABLE rel.t_pk PARTITION BY RANGE (a) INTERVAL (10 /* é */) FIRST PARTITION LESS THAN (10) LAST PARTITION LESS THAN (30)
+part.by.list	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE {rel.t_pk} PARTITION BY LIST ({rel.t_pk.a}) (PARTITION p0 VALUES IN (1), PARTITION p1 VALUES IN (2, 3))
+part.by.list.default	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1), PARTITION pd DEFAULT)
+part.by.list.missing	AlterTablePartition	-7.1 error 1105 | error 1526			ALTER TABLE rel.t_pk PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1))
+part.by.list.duplicate	AlterTablePartition	-7.1 error 1105 | error 1495			ALTER TABLE rel.t_pk PARTITION BY LIST (a) (PARTITION p0 VALUES IN (1, 2), PARTITION p1 VALUES IN (2))
+part.by.list.row	AlterTablePartition	error 1658			ALTER TABLE rel.t_pk PARTITION BY LIST (a) (PARTITION p0 VALUES IN ((1, 2)))
+part.by.list.columns	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_plain PARTITION BY LIST COLUMNS (c) (PARTITION p0 VALUES IN ('x', 'y'), PARTITION p1 VALUES IN (NULL))
+part.by.list.columns.multi	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_empty PARTITION BY LIST COLUMNS (b, c) (PARTITION p0 VALUES IN ((10, 'x'), (20, 'y')), PARTITION p1 VALUES IN ((NULL, NULL)))
+part.by.list.columns.default	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_plain PARTITION BY LIST COLUMNS (c, a) (PARTITION p0 VALUES IN (('x', 1)), PARTITION pd DEFAULT)
+part.by.list.null	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_plain PARTITION BY LIST (b) (PARTITION p0 VALUES IN (10, 20), PARTITION p1 VALUES IN (NULL))
+part.by.list.off	AlterTablePartition	success warning 8200	7.5-8.1	SET tidb_enable_list_partition = OFF	ALTER TABLE rel.t_plain PARTITION BY LIST (b) (PARTITION p0 VALUES IN (10, 20), PARTITION p1 VALUES IN (NULL))
+part.by.off	AlterTablePartition	success warning 8200	7.5-8.1	SET tidb_enable_table_partition = OFF	ALTER TABLE rel.t_plain PARTITION BY HASH (a) PARTITIONS 2
+part.by.systemtime	AlterTablePartition	-7.1 error 1105 | success warning 8200			ALTER TABLE rel.t_plain PARTITION BY SYSTEM_TIME (PARTITION p0 HISTORY, PARTITION p1 CURRENT)
+part.by.systemtime.nodefs	AlterTablePartition	error 4128			ALTER TABLE rel.t_plain PARTITION BY SYSTEM_TIME
+part.by.systemtime.novalues	AlterTablePartition	error 4128			ALTER TABLE rel.t_plain PARTITION BY SYSTEM_TIME (PARTITION p0, PARTITION p1 CURRENT)
+part.by.hash	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE {rel.t_pk} PARTITION BY HASH ({rel.t_pk.a}) PARTITIONS 3
+part.by.hash.nocount	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY HASH (a)
+part.by.hash.linear	AlterTablePartition	-7.1 error 1105 | success warning 8200			ALTER TABLE rel.t_pk PARTITION BY LINEAR HASH (a) PARTITIONS 3
+part.by.hash.named	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY HASH (a) (PARTITION h0, PARTITION h1 COMMENT 'second')
+part.by.hash.qualified	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY HASH (rel.t_pk.a) PARTITIONS 3
+part.by.hash.stored	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_gen PARTITION BY HASH (s) PARTITIONS 2
+part.by.hash.virtual	AlterTablePartition	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_gen PARTITION BY HASH (g) PARTITIONS 2
+part.by.hash.countmismatch	AlterTablePartition	error 1484			ALTER TABLE rel.t_pk PARTITION BY HASH (a) PARTITIONS 3 (PARTITION h0, PARTITION h1)
+part.by.hash.zero	AlterTablePartition	error 1504			ALTER TABLE rel.t_pk PARTITION BY HASH (a) PARTITIONS 0
+part.by.hash.toomany	AlterTablePartition	-7.1 error 1105 | error 1499			ALTER TABLE rel.t_pk PARTITION BY HASH (a) PARTITIONS 8193
+part.by.hash.varchar	AlterTablePartition	-7.1 error 1105 | 7.5-8.1 error 1292 | error 1659			ALTER TABLE rel.t_plain PARTITION BY HASH (c)
+part.by.hash.varchar.norows	AlterTablePartition	-7.1 error 1105 | 7.5-8.1 success | error 1659			ALTER TABLE rel.t_empty PARTITION BY HASH (c)
+part.by.hash.decimal	AlterTablePartition	-7.1 error 1105 | 7.5-8.1 success | error 1491			ALTER TABLE rel.t_types PARTITION BY HASH (de + 1)
+part.by.hash.rand	AlterTablePartition	-7.1 error 1105 | error 1564			ALTER TABLE rel.t_plain PARTITION BY HASH (a + RAND())
+part.by.hash.constant	AlterTablePartition	-7.1 error 1105 | error 1486			ALTER TABLE rel.t_plain PARTITION BY HASH (1)
+part.by.hash.year.int	AlterTablePartition	-7.1 error 1105 | error 1486			ALTER TABLE rel.t_plain PARTITION BY HASH (YEAR(a))
+part.by.hash.timestamp.plus	AlterTablePartition	-7.1 error 1105 | error 1486			ALTER TABLE rel.t_types PARTITION BY HASH (ts + 1)
+part.by.hash.timestamp.abs	AlterTablePartition	-7.1 error 1105 | error 1486			ALTER TABLE rel.t_types PARTITION BY HASH (ABS(ts))
+part.by.hash.extract.week	AlterTablePartition	-7.1 error 1105 | error 1486			ALTER TABLE rel.t_types PARTITION BY HASH (EXTRACT(WEEK FROM dt))
+part.by.hash.missing	AlterTablePartition	-7.1 error 1105 | error 1054			ALTER TABLE rel.t_plain PARTITION BY HASH (zz)
+part.by.hash.missing.argument	AlterTablePartition	-7.1 error 1105 | error 1054			ALTER TABLE rel.t_plain PARTITION BY HASH (ABS(zz))
+part.by.hash.values	AlterTablePartition	error 1480			ALTER TABLE rel.t_pk PARTITION BY HASH (a) (PARTITION h0 VALUES LESS THAN (10))
+part.by.key	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE {rel.t_pk} PARTITION BY KEY ({rel.t_pk.a}) PARTITIONS 2
+part.by.key.empty	AlterTablePartition	-7.1 error 1105 | 7.5 success warning 8200 | success			ALTER TABLE rel.t_pk PARTITION BY KEY () PARTITIONS 2
+part.by.key.empty.nokey	AlterTablePartition	-7.1 error 1105 | 7.5 success warning 8200 | error 1105			ALTER TABLE rel.t_plain PARTITION BY KEY () PARTITIONS 2
+part.by.key.empty.twocolumns	AlterTablePartition	-7.1 error 1105 | 7.5 success warning 8200 | success			ALTER TABLE rel.t_clustered2 PARTITION BY KEY () PARTITIONS 2
+part.by.key.varchar	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_plain PARTITION BY KEY (c) PARTITIONS 2
+part.by.key.algorithm	AlterTablePartition	-7.1 error 1105 | success warning 8200			ALTER TABLE rel.t_pk PARTITION BY LINEAR KEY ALGORITHM = 1 (a) PARTITIONS 2
+part.by.key.text	AlterTablePartition	-7.1 error 1105 | error 1659			ALTER TABLE rel.t_plain PARTITION BY KEY (d) PARTITIONS 2
+part.by.key.vector	AlterTablePartition	error 1659	8.5+		ALTER TABLE rel.t_vec PARTITION BY KEY (v) PARTITIONS 2
+part.by.sub	AlterTablePartition	-7.1 error 1105 | success warning 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) SUBPARTITION BY HASH (a) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (2), PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.by.sub.zero	AlterTablePartition	error 1504			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) SUBPARTITION BY HASH (a) SUBPARTITIONS 0 (PARTITION p0 VALUES LESS THAN MAXVALUE)
+part.by.sub.key	AlterTablePartition	-7.1 error 1105 | success warning 8200			ALTER TABLE rel.t_pk PARTITION BY LIST (a) SUBPARTITION BY KEY (a) SUBPARTITIONS 2 (PARTITION p0 VALUES IN (1), PARTITION p1 VALUES IN (2))
+part.by.sub.named	AlterTablePartition	-7.1 error 1105 | success warning 8200			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) SUBPARTITION BY HASH (a) (PARTITION p0 VALUES LESS THAN (2) (SUBPARTITION s0, SUBPARTITION s1), PARTITION p1 VALUES LESS THAN MAXVALUE (SUBPARTITION s2, SUBPARTITION s3))
+part.by.sub.uneven	AlterTablePartition	error 1485			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) SUBPARTITION BY HASH (a) (PARTITION p0 VALUES LESS THAN (2) (SUBPARTITION s0, SUBPARTITION s1), PARTITION p1 VALUES LESS THAN MAXVALUE (SUBPARTITION s2))
+part.by.sub.nomethod	AlterTablePartition	error 1500			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN MAXVALUE (SUBPARTITION s0, SUBPARTITION s1))
+part.by.sub.hash	AlterTablePartition	-7.1 error 1105 | error 1500			ALTER TABLE rel.t_pk PARTITION BY HASH (a) SUBPARTITION BY HASH (a) SUBPARTITIONS 2
+part.by.notinkey	AlterTablePartition	-7.1 error 1105 | error 1503			ALTER TABLE rel.t_pk PARTITION BY HASH (b)
+part.by.notinkey.twocolumns	AlterTablePartition	-7.1 error 1105 | error 1503			ALTER TABLE rel.t_clustered2 PARTITION BY HASH (b)
+part.by.notinunique	AlterTablePartition	-7.1 error 1105 | 7.5-8.1 error 1503 | error 8264			ALTER TABLE rel.t_idx PARTITION BY HASH (a)
+part.by.notinunique.on	AlterTablePartition	error 8214	8.1	SET tidb_enable_global_index = ON	ALTER TABLE rel.t_idx PARTITION BY HASH (a)
+part.by.updateindexes	AlterTablePartition	success	8.5+		ALTER TABLE {rel.t_idx} PARTITION BY HASH ({rel.t_idx.a}) PARTITIONS 2 UPDATE INDEXES ({rel.t_idx.u_c} GLOBAL)
+part.by.updateindexes.nonunique	AlterTablePartition	success	8.5+		ALTER TABLE rel.t_idx PARTITION BY KEY (c) PARTITIONS 2 UPDATE INDEXES (k_b GLOBAL, u_c LOCAL)
+part.by.updateindexes.primary	AlterTablePartition	success	8.5+		ALTER TABLE rel.t_nonclustered PARTITION BY HASH (b) PARTITIONS 2 UPDATE INDEXES (`PRIMARY` GLOBAL)
+part.by.updateindexes.clustered	AlterTablePartition	error 1503	8.5+		ALTER TABLE rel.t_pk PARTITION BY HASH (b) PARTITIONS 2 UPDATE INDEXES (`PRIMARY` GLOBAL)
+part.by.updateindexes.local	AlterTablePartition	error 8264	8.5+		ALTER TABLE rel.t_idx PARTITION BY HASH (a) PARTITIONS 2 UPDATE INDEXES (u_c LOCAL)
+part.by.updateindexes.missing	AlterTablePartition	error 1280	8.5+		ALTER TABLE rel.t_pk PARTITION BY HASH (a) PARTITIONS 2 UPDATE INDEXES (zz GLOBAL)
+part.by.updateindexes.twice	AlterTablePartition	error 1280	8.5+		ALTER TABLE rel.t_idx PARTITION BY HASH (a) PARTITIONS 2 UPDATE INDEXES (u_c GLOBAL, U_C GLOBAL)
+part.by.globalindex	AlterTablePartition	success	8.5+		ALTER TABLE rel.t_global PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2), PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.by.partialindex	AlterTablePartition	error 8200	8.5+		ALTER TABLE rel.t_partial PARTITION BY HASH (a) PARTITIONS 2
+part.by.fulltext	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_ft PARTITION BY HASH (a)
+part.by.fkchild	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_child PARTITION BY HASH (a)
+part.by.fkparent	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_parent PARTITION BY HASH (a)
+part.by.again	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_part PARTITION BY HASH (a) PARTITIONS 2
+part.by.temporary	AlterTablePartition	error 8200		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp PARTITION BY HASH (a) PARTITIONS 2
+part.by.globaltemporary	AlterTablePartition	-7.1 error 1105 | error 1562			ALTER TABLE rel.t_gtemp PARTITION BY HASH (a) PARTITIONS 2
+part.by.affinity	AlterTablePartition	error 8200	8.5.5+	ALTER TABLE rel.t_swap AFFINITY = 'table'	ALTER TABLE rel.t_swap PARTITION BY HASH (a) PARTITIONS 2
+part.by.withcolumn	AlterTableAddColumns	-7.1 error 1105 | error 8200			ALTER TABLE rel.t_pk ADD COLUMN x INT PARTITION BY HASH (a) PARTITIONS 2
+part.by.placement	AlterTablePartition	-7.1 error 1105 | 7.5 error 8239 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2) PLACEMENT POLICY = p_two, PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.by.options	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY HASH (a) (PARTITION h0 ENGINE = InnoDB COMMENT = 'first' MAX_ROWS = 10 MIN_ROWS = 1, PARTITION h1 STORAGE ENGINE InnoDB)
+part.by.engine.other	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY HASH (a) (PARTITION h0 ENGINE = InnoDB, PARTITION h1 ENGINE = MyISAM)
+part.by.tablespace	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY HASH (a) (PARTITION h0 TABLESPACE = innodb_file_per_table, PARTITION h1)
+part.option.nodegroup	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2) NODEGROUP = 0, PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.option.datadirectory	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2) DATA DIRECTORY = '/nonexistent', PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.option.indexdirectory	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2) INDEX DIRECTORY = '/nonexistent', PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.option.insertmethod	AlterTablePartition	-7.1 error 1105 | success			ALTER TABLE rel.t_pk PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (2) INSERT_METHOD = LAST, PARTITION p1 VALUES LESS THAN MAXVALUE)
+part.remove	AlterTableRemovePartitioning	-7.1 error 8200 | success			ALTER TABLE {rel.t_part} REMOVE PARTITIONING
+part.remove.hash	AlterTableRemovePartitioning	-7.1 error 8200 | success			ALTER TABLE rel.t_part_hash REMOVE PARTITIONING
+part.remove.placement	AlterTableRemovePartitioning	-7.1 error 8200 | success			ALTER TABLE rel.t_part_policy REMOVE PARTITIONING
+part.remove.globalindex	AlterTableRemovePartitioning	success	8.5+		ALTER TABLE rel.t_global REMOVE PARTITIONING
+part.remove.withcolumn	AlterTableAddColumns	error 8200			ALTER TABLE rel.t_part ADD COLUMN x INT REMOVE PARTITIONING
+part.remove.none	AlterTableRemovePartitioning	-7.1 error 8200 | error 1505			ALTER TABLE rel.t_plain REMOVE PARTITIONING
+part.remove.affinity	AlterTableRemovePartitioning	error 8200	8.5.5+	ALTER TABLE rel.t_part AFFINITY = 'partition'	ALTER TABLE rel.t_part REMOVE PARTITIONING
+part.add.list	AlterTableAddPartitions	success			ALTER TABLE {rel.t_part_list} ADD PARTITION [IF NOT EXISTS] (PARTITION {new.partition:p2} VALUES IN (7, 8))
+part.add.list.two	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES IN (7), PARTITION p3 VALUES IN (8, NULL))
+part.add.list.default	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION pd DEFAULT)
+part.add.list.default.values	AlterTableAddPartitions	-7.1 error 1064 | success			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION pd VALUES IN (7, DEFAULT))
+part.add.list.default.twice	AlterTableAddPartitions	-7.1 success | error 1495			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION pd DEFAULT, PARTITION pe DEFAULT)
+part.add.list.default.column	AlterTableAddPartitions	error 1563	7.5+		ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES IN (DEFAULT(a)))
+part.add.list.afterdefault	AlterTableAddPartitions	error 8200	7.5+		ALTER TABLE rel.t_part_default ADD PARTITION (PARTITION p2 VALUES IN (7))
+part.add.list.overlap	AlterTableAddPartitions	error 1495			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES IN (6))
+part.add.list.values.lessthan	AlterTableAddPartitions	error 1480			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES LESS THAN (7))
+part.add.list.values.none	AlterTableAddPartitions	error 1479			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2)
+part.add.list.values.history	AlterTableAddPartitions	-7.1 error 4113 | error 8200			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 HISTORY)
+part.add.list.values.row	AlterTableAddPartitions	error 1658			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES IN ((7, 8)))
+part.add.list.values.string	AlterTableAddPartitions	error 1697			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES IN ('a'))
+part.add.list.count	AlterTableAddPartitions	error 1492			ALTER TABLE rel.t_part_list ADD PARTITION PARTITIONS 1
+part.add.list.nowrite	AlterTableAddPartitions	success warning 1064			ALTER TABLE rel.t_part_list ADD PARTITION NO_WRITE_TO_BINLOG (PARTITION p2 VALUES IN (7))
+part.add.list.comment.toolong	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_list ADD PARTITION (PARTITION p2 VALUES IN (7) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+part.add.list.columns	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_lcols ADD PARTITION (PARTITION p2 VALUES IN ('w', NULL))
+part.add.list.columns.int	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_lcols ADD PARTITION (PARTITION p2 VALUES IN (5))
+part.add.list.columns.count	AlterTableAddPartitions	error 1653			ALTER TABLE rel.t_part_lcols ADD PARTITION (PARTITION p2 VALUES IN (('v', 'w')))
+part.add.list.columns.collation	AlterTableAddPartitions	error 1495		CREATE TABLE rel.t_lci (c VARCHAR(20) COLLATE utf8mb4_general_ci) PARTITION BY LIST COLUMNS (c) (PARTITION p0 VALUES IN ('x'))	ALTER TABLE rel.t_lci ADD PARTITION (PARTITION p1 VALUES IN ('X'))
+part.add.range	AlterTableAddPartitions	success			ALTER TABLE {rel.t_part_int} ADD PARTITION [IF NOT EXISTS] (PARTITION {new.partition:p5} VALUES LESS THAN (50))
+part.add.range.two	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (50) COMMENT 'fifth', PARTITION pm VALUES LESS THAN MAXVALUE)
+part.add.range.expr	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (25 * 2))
+part.add.range.todays	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (TO_DAYS('2024-01-01')))
+part.add.range.function	AlterTableAddPartitions	error 1564			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (CHAR_LENGTH('abc') * 100))
+part.add.range.dup	AlterTableAddPartitions	error 1517			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p_lt_10 VALUES LESS THAN (50))
+part.add.range.lower	AlterTableAddPartitions	error 1493			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (5))
+part.add.range.null	AlterTableAddPartitions	error 1659			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (NULL))
+part.add.range.nodefs	AlterTableAddPartitions	error 1492			ALTER TABLE rel.t_part_int ADD PARTITION
+part.add.range.values.none	AlterTableAddPartitions	error 1479			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5)
+part.add.range.values.two	AlterTableAddPartitions	error 1657			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (50, 60))
+part.add.range.values.history	AlterTableAddPartitions	error 4113			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 HISTORY)
+part.add.range.aftermax	AlterTableAddPartitions	error 1481			ALTER TABLE rel.t_part ADD PARTITION (PARTITION p3 VALUES LESS THAN (1000))
+part.add.range.unsigned.negative	AlterTableAddPartitions	error 1563		CREATE TABLE rel.t_unsigned (a BIGINT UNSIGNED NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10))	ALTER TABLE rel.t_unsigned ADD PARTITION (PARTITION p1 VALUES LESS THAN (-1))
+part.add.range.unsigned.big	AlterTableAddPartitions	error 1105		CREATE TABLE rel.t_unsigned (a BIGINT UNSIGNED NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10))	ALTER TABLE rel.t_unsigned ADD PARTITION (PARTITION p1 VALUES LESS THAN (18446744073709551614))
+part.add.range.unsigned.lower	AlterTableAddPartitions	error 1493		CREATE TABLE rel.t_unsigned (a BIGINT UNSIGNED NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10))	ALTER TABLE rel.t_unsigned ADD PARTITION (PARTITION p1 VALUES LESS THAN (5))
+part.add.range.name.space	AlterTableAddPartitions	error 1567			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION `p5 ` VALUES LESS THAN (50))
+part.add.range.comment.toolong	AlterTableAddPartitions	error 1793			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (50) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
+part.add.range.columns	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN ('z'))
+part.add.range.columns.count	AlterTableAddPartitions	error 1653			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN ('x', 'y'))
+part.add.range.columns.valuetoolong	AlterTableAddPartitions	error 1654			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN ('zzzzzzzzzzzzzzzzzzzzzzzzz'))
+part.add.range.columns.maxvalue	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN (MAXVALUE))
+part.add.range.columns.lower	AlterTableAddPartitions	error 1493			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN ('c'))
+part.add.range.columns.null	AlterTableAddPartitions	-7.5 error 1493 | error 1566			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN (NULL))
+part.add.range.values.in	AlterTableAddPartitions	error 1480			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES IN ('z'))
+part.add.sub	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_cols ADD PARTITION (PARTITION p2 VALUES LESS THAN ('z') (SUBPARTITION s0, SUBPARTITION s1))
+part.add.placement	AlterTableAddPartitions	success			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (50) PLACEMENT POLICY = p_two)
+part.add.placement.missing	AlterTableAddPartitions	error 8239			ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (50) PLACEMENT POLICY = pol_missing)
+part.add.hash.count	AlterTableAddPartitions	6.5 error 8200 | success			ALTER TABLE {rel.t_part_hash} ADD PARTITION PARTITIONS 2
+part.add.hash.toomany	AlterTableAddPartitions	6.5 error 8200 | error 1499			ALTER TABLE rel.t_part_hash ADD PARTITION PARTITIONS 8189
+part.add.hash.named	AlterTableAddPartitions	6.5 error 8200 | success			ALTER TABLE {rel.t_part_hash} ADD PARTITION (PARTITION {new.partition:h4})
+part.add.hash.values	AlterTableAddPartitions	6.5 error 8200 | error 1480			ALTER TABLE rel.t_part_hash ADD PARTITION (PARTITION p4 VALUES IN (9))
+part.add.hash.globalindex	AlterTableAddPartitions	success	8.5+		ALTER TABLE rel.t_global ADD PARTITION PARTITIONS 1
+part.add.key.count	AlterTableAddPartitions	-7.5 error 1505 | success			ALTER TABLE rel.t_part_key ADD PARTITION PARTITIONS 1
+part.add.empty	AlterTableAddPartitions	6.5 error 8200 | success			ALTER TABLE rel.t_part_hash ADD PARTITION
+part.add.zero	AlterTableAddPartitions	6.5 error 8200 | success			ALTER TABLE rel.t_part_hash ADD PARTITION PARTITIONS 0
+part.add.notpartitioned	AlterTableAddPartitions	error 1505			ALTER TABLE rel.t_plain ADD PARTITION (PARTITION p0 VALUES IN (1))
+part.add.affinity	AlterTableAddPartitions	error 8200	8.5.5+	ALTER TABLE rel.t_part_int AFFINITY = 'partition'	ALTER TABLE rel.t_part_int ADD PARTITION (PARTITION p5 VALUES LESS THAN (50))
+part.last	AlterTableAddLastPartition	success			ALTER TABLE {rel.t_part_int} LAST PARTITION LESS THAN (60)
+part.last.nowrite	AlterTableAddLastPartition	success warning 1064			ALTER TABLE rel.t_part_int LAST PARTITION LESS THAN (60) NO_WRITE_TO_BINLOG
+part.last.uneven	AlterTableAddLastPartition	error 8200			ALTER TABLE rel.t_part_int LAST PARTITION LESS THAN (45)
+part.last.same	AlterTableAddLastPartition	error 8200			ALTER TABLE rel.t_part_int LAST PARTITION LESS THAN (40)
+part.last.toomany	AlterTableAddLastPartition	error 1499			ALTER TABLE rel.t_part_int LAST PARTITION LESS THAN (100000)
+part.last.maxvalue	AlterTableAddLastPartition	error 8200			ALTER TABLE rel.t_part LAST PARTITION LESS THAN (1000)
+part.last.notinterval	AlterTableAddLastPartition	error 8200			ALTER TABLE rel.t_part_cols LAST PARTITION LESS THAN ('z')
+part.last.list	AlterTableAddLastPartition	error 1492			ALTER TABLE rel.t_part_list LAST PARTITION LESS THAN (10)
+part.last.hash	AlterTableAddLastPartition	error 8200			ALTER TABLE rel.t_part_hash LAST PARTITION LESS THAN (10)
+part.last.notpartitioned	AlterTableAddLastPartition	error 1505			ALTER TABLE rel.t_plain LAST PARTITION LESS THAN (10)
+part.last.month	AlterTableAddLastPartition	success		CREATE TABLE rel.t_idate (d DATE NOT NULL) PARTITION BY RANGE COLUMNS (d) INTERVAL (1 MONTH) FIRST PARTITION LESS THAN ('2024-01-01') LAST PARTITION LESS THAN ('2024-04-01')	ALTER TABLE rel.t_idate LAST PARTITION LESS THAN ('2024-06-01')
+part.last.day	AlterTableAddLastPartition	6.5 error 8200 | success		CREATE TABLE rel.t_idate (d DATE NOT NULL) PARTITION BY RANGE COLUMNS (d) INTERVAL (1 DAY) FIRST PARTITION LESS THAN ('2024-01-01') LAST PARTITION LESS THAN ('2024-01-04')	ALTER TABLE rel.t_idate LAST PARTITION LESS THAN ('2024-01-06')
+part.last.gbk	AlterTableAddLastPartition	-8.1 success | error 1105		SET NAMES gbk	ALTER TABLE rel.t_part_int LAST PARTITION LESS THAN (60 /* é */)
+part.first	AlterTableDropFirstPartition	success			ALTER TABLE {rel.t_part_int} FIRST PARTITION LESS THAN (30)
+part.first.ifexists	AlterTableDropFirstPartition	success			ALTER TABLE rel.t_part_int FIRST PARTITION LESS THAN (30) IF EXISTS
+part.first.notwritten	AlterTableDropFirstPartition	success			ALTER TABLE rel.t_part FIRST PARTITION LESS THAN (100)
+part.first.uneven	AlterTableDropFirstPartition	error 8200			ALTER TABLE rel.t_part_int FIRST PARTITION LESS THAN (25)
+part.first.same	AlterTableDropFirstPartition	error 8200			ALTER TABLE rel.t_part_int FIRST PARTITION LESS THAN (10)
+part.first.last	AlterTableDropFirstPartition	error 8200			ALTER TABLE rel.t_part_int FIRST PARTITION LESS THAN (40)
+part.first.notinterval	AlterTableDropFirstPartition	error 8200			ALTER TABLE rel.t_part_list FIRST PARTITION LESS THAN (4)
+part.first.notpartitioned	AlterTableDropFirstPartition	error 1505			ALTER TABLE rel.t_plain FIRST PARTITION LESS THAN (10)
+part.first.gbk	AlterTableDropFirstPartition	-8.1 success | error 1105		SET NAMES gbk	ALTER TABLE rel.t_part_int FIRST PARTITION LESS THAN (30 /* é */)
+part.mergefirst	AlterTableReorganizeFirstPartition	error 8200			ALTER TABLE rel.t_part_int MERGE FIRST PARTITION LESS THAN (30)
+part.splitlast	AlterTableReorganizeLastPartition	error 8200			ALTER TABLE rel.t_part SPLIT MAXVALUE PARTITION LESS THAN (1000)
+part.drop	AlterTableDropPartition	success			ALTER TABLE {rel.t_part} DROP PARTITION [IF EXISTS] {rel.t_part.p0}
+part.drop.last	AlterTableDropPartition	success			ALTER TABLE rel.t_part DROP PARTITION p2
+part.drop.list	AlterTableDropPartition	success			ALTER TABLE rel.t_part_list DROP PARTITION p1
+part.drop.default	AlterTableDropPartition	success	7.5+		ALTER TABLE rel.t_part_default DROP PARTITION pd
+part.drop.two	AlterTableDropPartition	success			ALTER TABLE rel.t_part DROP PARTITION p0, p1
+part.drop.all	AlterTableDropPartition	error 1508			ALTER TABLE rel.t_part DROP PARTITION p0, p1, p2
+part.drop.hash	AlterTableDropPartition	error 1512			ALTER TABLE rel.t_part_hash DROP PARTITION p0
+part.drop.sub	AlterTableDropPartition	6.5 success | 7.1 error 1505 | success			ALTER TABLE rel.t_part_sub DROP PARTITION p0
+part.drop.placement	AlterTableDropPartition	success			ALTER TABLE rel.t_part_policy DROP PARTITION p0
+part.drop.missing	AlterTableDropPartition	error 1507			ALTER TABLE rel.t_part DROP PARTITION zz
+part.drop.twice	AlterTableDropPartition	error 1507			ALTER TABLE rel.t_part DROP PARTITION p0, p0
+part.drop.ifexists.one	AlterTableDropPartition	success			ALTER TABLE rel.t_part DROP PARTITION IF EXISTS p0, zz
+part.drop.notpartitioned	AlterTableDropPartition	error 1505			ALTER TABLE rel.t_plain DROP PARTITION p0
+part.drop.withcolumn	AlterTableAddColumns	error 8200			ALTER TABLE rel.t_part ADD COLUMN x INT, DROP PARTITION p0
+part.drop.globalindex	AlterTableDropPartition	success	8.5+	CREATE TABLE rel.t_rg (a INT NOT NULL, b INT, UNIQUE KEY u_b (b) GLOBAL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20)); INSERT INTO rel.t_rg VALUES (1, 1), (11, 2)	ALTER TABLE rel.t_rg DROP PARTITION p0
+part.drop.affinity	AlterTableDropPartition	error 8200	8.5.5+	ALTER TABLE rel.t_part AFFINITY = 'partition'	ALTER TABLE rel.t_part DROP PARTITION p0
+part.coalesce	AlterTableCoalescePartitions	6.5 error 8200 | success			ALTER TABLE {rel.t_part_hash} COALESCE PARTITION 2
+part.coalesce.local	AlterTableCoalescePartitions	6.5 error 8200 | success warning 1064			ALTER TABLE rel.t_part_hash COALESCE PARTITION LOCAL 1
+part.coalesce.key	AlterTableCoalescePartitions	-7.5 error 1505 | success			ALTER TABLE rel.t_part_key COALESCE PARTITION 1
+part.coalesce.named	AlterTableCoalescePartitions	6.5 error 8200 | success		CREATE TABLE rel.t_named (a INT NOT NULL) PARTITION BY HASH (a) (PARTITION h0 COMMENT 'first', PARTITION h1, PARTITION h2)	ALTER TABLE rel.t_named COALESCE PARTITION 1
+part.coalesce.all	AlterTableCoalescePartitions	6.5 error 8200 | error 1508			ALTER TABLE rel.t_part_hash COALESCE PARTITION 4
+part.coalesce.zero	AlterTableCoalescePartitions	6.5 error 8200 | error 1515			ALTER TABLE rel.t_part_hash COALESCE PARTITION 0
+part.coalesce.range	AlterTableCoalescePartitions	error 1509			ALTER TABLE rel.t_part COALESCE PARTITION 1
+part.coalesce.notpartitioned	AlterTableCoalescePartitions	error 1505			ALTER TABLE rel.t_plain COALESCE PARTITION 1
+part.coalesce.globalindex	AlterTableCoalescePartitions	success	8.5+		ALTER TABLE rel.t_global COALESCE PARTITION 1
+part.coalesce.globalindex.on	AlterTableCoalescePartitions	error 8214	8.1	SET tidb_enable_global_index = ON; CREATE TABLE rel.t_gi (a INT NOT NULL, b INT, UNIQUE KEY u_b (b)) PARTITION BY HASH (a) PARTITIONS 2	ALTER TABLE rel.t_gi COALESCE PARTITION 1
+part.coalesce.affinity	AlterTableCoalescePartitions	error 8200	8.5.5+	ALTER TABLE rel.t_part_hash AFFINITY = 'partition'	ALTER TABLE rel.t_part_hash COALESCE PARTITION 1
+part.reorganize.split	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part REORGANIZE PARTITION p1 INTO (PARTITION p1a VALUES LESS THAN (50), PARTITION p1b VALUES LESS THAN (100))
+part.reorganize.merge	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part REORGANIZE PARTITION p0, p1 INTO (PARTITION p01 VALUES LESS THAN (100))
+part.reorganize.rename	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE {rel.t_part} REORGANIZE PARTITION {rel.t_part.p0} INTO (PARTITION {new.partition:p_new} VALUES LESS THAN (10))
+part.reorganize.algorithm	AlterTableAlgorithm	6.5 error 8200 | success			ALTER TABLE rel.t_part ALGORITHM = INPLACE REORGANIZE PARTITION p0 INTO (PARTITION p_new VALUES LESS THAN (10))
+part.reorganize.last.extend	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part_cols REORGANIZE PARTITION p1 INTO (PARTITION p1 VALUES LESS THAN ('z'))
+part.reorganize.last.max	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part REORGANIZE PARTITION p2 INTO (PARTITION p2 VALUES LESS THAN (1000))
+part.reorganize.shrink	AlterTableReorganizePartition	6.5 error 8200 | error 1493			ALTER TABLE rel.t_part REORGANIZE PARTITION p1 INTO (PARTITION p1 VALUES LESS THAN (60))
+part.reorganize.columns.shrink	AlterTableReorganizePartition	6.5 error 8200 | error 1493			ALTER TABLE rel.t_part_cols REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES LESS THAN ('k'))
+part.reorganize.columns.grow	AlterTableReorganizePartition	6.5 error 8200 | error 1493			ALTER TABLE rel.t_part_cols REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES LESS THAN ('p'))
+part.reorganize.range.lose	AlterTableReorganizePartition	6.5 error 8200 | error 1526			ALTER TABLE rel.t_part_int REORGANIZE PARTITION P_LT_20, P_LT_30, P_LT_40 INTO (PARTITION p1 VALUES LESS THAN (15))
+part.reorganize.columns.lose	AlterTableReorganizePartition	6.5 error 8200 | error 1526			ALTER TABLE rel.t_part_cols REORGANIZE PARTITION p1 INTO (PARTITION p1 VALUES LESS THAN ('n'))
+part.reorganize.notadjacent	AlterTableReorganizePartition	error 8200			ALTER TABLE rel.t_part REORGANIZE PARTITION p0, p2 INTO (PARTITION p02 VALUES LESS THAN MAXVALUE)
+part.reorganize.toomany	AlterTableReorganizePartition	6.5 error 8200 | error 1567			ALTER TABLE rel.t_part REORGANIZE PARTITION p0, p1, p2, p3 INTO (PARTITION p0 VALUES LESS THAN MAXVALUE)
+part.reorganize.twice	AlterTableReorganizePartition	6.5 error 8200 | error 1517			ALTER TABLE rel.t_part REORGANIZE PARTITION p0, p0 INTO (PARTITION p0 VALUES LESS THAN (10))
+part.reorganize.dup	AlterTableReorganizePartition	6.5 error 8200 | error 1517			ALTER TABLE rel.t_part REORGANIZE PARTITION p0 INTO (PARTITION p1 VALUES LESS THAN (10))
+part.reorganize.name.space	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part REORGANIZE PARTITION p0 INTO (PARTITION `p_new ` VALUES LESS THAN (10))
+part.reorganize.list	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part_list REORGANIZE PARTITION p0 INTO (PARTITION p0a VALUES IN (1), PARTITION p0b VALUES IN (2, 3))
+part.reorganize.list.narrow	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part_list REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES IN (1))
+part.reorganize.list.lose	AlterTableReorganizePartition	6.5 error 8200 | error 1526			ALTER TABLE rel.t_part_list REORGANIZE PARTITION p1 INTO (PARTITION p1 VALUES IN (5, 6))
+part.reorganize.list.overlap	AlterTableReorganizePartition	6.5 error 8200 | error 1495			ALTER TABLE rel.t_part_list REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES IN (1, 2, 3, 4))
+part.reorganize.list.todefault	AlterTableReorganizePartition	6.5 error 8200 | 7.1 error 1526 | success			ALTER TABLE rel.t_part_list REORGANIZE PARTITION p1 INTO (PARTITION p1 DEFAULT)
+part.reorganize.list.default	AlterTableReorganizePartition	success	7.5+		ALTER TABLE rel.t_part_default REORGANIZE PARTITION pd INTO (PARTITION p1 VALUES IN (9), PARTITION pd DEFAULT)
+part.reorganize.listcolumns.lose	AlterTableReorganizePartition	6.5 error 8200 | error 1526			ALTER TABLE rel.t_part_lcols REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES IN ('y'))
+part.reorganize.hash	AlterTableReorganizePartition	error 8200			ALTER TABLE rel.t_part_hash REORGANIZE PARTITION
+part.reorganize.hash.into	AlterTableReorganizePartition	error 8200			ALTER TABLE rel.t_part_hash REORGANIZE PARTITION p0, p1 INTO (PARTITION q0)
+part.reorganize.range.nolist	AlterTableReorganizePartition	error 8200			ALTER TABLE rel.t_part REORGANIZE PARTITION
+part.reorganize.sub	AlterTableReorganizePartition	6.5 error 8200 | 7.1 error 1505 | success			ALTER TABLE rel.t_part_sub REORGANIZE PARTITION p1 INTO (PARTITION p1 VALUES LESS THAN (100), PARTITION p2 VALUES LESS THAN MAXVALUE)
+part.reorganize.placement	AlterTableReorganizePartition	6.5 error 8200 | success			ALTER TABLE rel.t_part_policy REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES LESS THAN (10))
+part.reorganize.globalindex	AlterTableReorganizePartition	success	8.5+	CREATE TABLE rel.t_rg (a INT NOT NULL, b INT, UNIQUE KEY u_b (b) GLOBAL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20)); INSERT INTO rel.t_rg VALUES (1, 1), (11, 2)	ALTER TABLE rel.t_rg REORGANIZE PARTITION p0 INTO (PARTITION p0a VALUES LESS THAN (5), PARTITION p0b VALUES LESS THAN (10))
+part.reorganize.notpartitioned	AlterTableReorganizePartition	6.5 error 8200 | error 1505			ALTER TABLE rel.t_plain REORGANIZE PARTITION p0 INTO (PARTITION p0 VALUES LESS THAN (10))
+part.reorganize.affinity	AlterTableReorganizePartition	error 8200	8.5.5+	ALTER TABLE rel.t_part AFFINITY = 'partition'	ALTER TABLE rel.t_part REORGANIZE PARTITION p0 INTO (PARTITION p_new VALUES LESS THAN (10))
+part.reorganize.samerowid	AlterTableReorganizePartition	6.5 error 8200 | 7.1-8.1 success | error 8200		CREATE TABLE rel.t_new (a INT, b INT, v INT AS (b + 1) VIRTUAL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (20)); CREATE TABLE rel.t_new2 (a INT, b INT, v INT AS (b + 1) VIRTUAL); INSERT INTO rel.t_new (a, b) VALUES (1, 1); INSERT INTO rel.t_new2 (a, b) VALUES (11, 2); ALTER TABLE rel.t_new EXCHANGE PARTITION p1 WITH TABLE rel.t_new2	ALTER TABLE rel.t_new REORGANIZE PARTITION p0, p1 INTO (PARTITION p01 VALUES LESS THAN (20))
+part.exchange	AlterTableExchangePartition	success			ALTER TABLE {rel.t_part} EXCHANGE PARTITION {rel.t_part.p0} WITH TABLE {rel.t_swap}
+part.exchange.emptyname	AlterTableExchangePartition	error 1103			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.``
+part.exchange.validation	AlterTableExchangePartition	success			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_swap WITH VALIDATION
+part.exchange.misfit	AlterTableExchangePartition	error 1737			ALTER TABLE rel.t_part EXCHANGE PARTITION p1 WITH TABLE rel.t_swap
+part.exchange.misfit.without	AlterTableExchangePartition	success			ALTER TABLE rel.t_part EXCHANGE PARTITION p1 WITH TABLE rel.t_swap WITHOUT VALIDATION
+part.exchange.definition	AlterTableExchangePartition	error 1736			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_plain
+part.exchange.virtualcolumn	AlterTableExchangePartition	error 3106		CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20) AS ('x') VIRTUAL, PRIMARY KEY (a))	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_new
+part.exchange.rowformat	AlterTableExchangePartition	success	8.1+	ALTER TABLE rel.t_swap ROW_FORMAT = REDUNDANT	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.exchange.columnid	AlterTableExchangePartition	error 1731		ALTER TABLE rel.t_swap DROP COLUMN c; ALTER TABLE rel.t_swap ADD COLUMN c VARCHAR(20)	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.exchange.clustered	AlterTableExchangePartition	-7.1 success | 7.5 error 1736 | 8.1 success | error 1736		CREATE TABLE rel.t_new (c VARCHAR(20) NOT NULL, PRIMARY KEY (c) CLUSTERED) PARTITION BY RANGE COLUMNS (c) (PARTITION p0 VALUES LESS THAN ('m')); CREATE TABLE rel.t_new2 (c VARCHAR(20) NOT NULL, PRIMARY KEY (c) NONCLUSTERED)	ALTER TABLE rel.t_new EXCHANGE PARTITION p0 WITH TABLE rel.t_new2
+part.exchange.globalindex	AlterTableExchangePartition	error 1731	8.5+	CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a), UNIQUE KEY u_b (b))	ALTER TABLE rel.t_global EXCHANGE PARTITION p0 WITH TABLE rel.t_new
+part.exchange.partitioned	AlterTableExchangePartition	error 1732			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_part_hash
+part.exchange.view	AlterTableExchangePartition	error 1177			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.v_plain
+part.exchange.fk	AlterTableExchangePartition	error 1740			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_child
+part.exchange.temporary	AlterTableExchangePartition	error 1733		CREATE TEMPORARY TABLE rel.t_tmp (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a))	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_tmp
+part.exchange.globaltemporary	AlterTableExchangePartition	error 1733			ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_gtemp
+part.exchange.missing	AlterTableExchangePartition	error 1735			ALTER TABLE rel.t_part EXCHANGE PARTITION zz WITH TABLE rel.t_swap
+part.exchange.otherdb	AlterTableExchangePartition	success		CREATE TABLE other.t_swap LIKE rel.t_swap	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE other.t_swap
+part.exchange.notpartitioned	AlterTableExchangePartition	error 1505			ALTER TABLE rel.t_swap EXCHANGE PARTITION p0 WITH TABLE rel.t_pk
+part.exchange.hash	AlterTableExchangePartition	success			ALTER TABLE rel.t_part_hash EXCHANGE PARTITION p1 WITH TABLE rel.t_swap
+part.exchange.hash.misfit	AlterTableExchangePartition	error 1737			ALTER TABLE rel.t_part_hash EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.exchange.key	AlterTableExchangePartition	6.5 error 1505 | error 8200		CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	ALTER TABLE rel.t_keyed EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.exchange.key.without	AlterTableExchangePartition	6.5 error 1505 | success		CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	ALTER TABLE rel.t_keyed EXCHANGE PARTITION p0 WITH TABLE rel.t_swap WITHOUT VALIDATION
+part.exchange.list	AlterTableExchangePartition	success		CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20)); INSERT INTO rel.t_new VALUES (2, 20, 'y')	ALTER TABLE rel.t_part_list EXCHANGE PARTITION p0 WITH TABLE rel.t_new
+part.exchange.list.default	AlterTableExchangePartition	error 1064	7.5+	CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20))	ALTER TABLE rel.t_part_default EXCHANGE PARTITION pd WITH TABLE rel.t_new
+part.exchange.listcolumns	AlterTableExchangePartition	success		CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20) NOT NULL); INSERT INTO rel.t_new VALUES (2, 20, 'y')	ALTER TABLE rel.t_part_lcols EXCHANGE PARTITION p0 WITH TABLE rel.t_new
+part.exchange.rangecolumns	AlterTableExchangePartition	success		CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20) NOT NULL); INSERT INTO rel.t_new VALUES (2, 20, 'n')	ALTER TABLE rel.t_part_cols EXCHANGE PARTITION p1 WITH TABLE rel.t_new
+part.exchange.check	AlterTableExchangePartition	error 1737	7.5+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a), CONSTRAINT chk_new CHECK (b > 100))	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_new
+part.exchange.placement	AlterTableExchangePartition	success		ALTER TABLE rel.t_swap PLACEMENT POLICY = p_two	ALTER TABLE rel.t_part_policy EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.exchange.placement.differs	AlterTableExchangePartition	error 1736			ALTER TABLE rel.t_part_policy EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.exchange.affinity	AlterTableExchangePartition	error 8200	8.5.5+	ALTER TABLE rel.t_swap AFFINITY = 'table'	ALTER TABLE rel.t_part EXCHANGE PARTITION p0 WITH TABLE rel.t_swap
+part.truncate	AlterTableTruncatePartition	success			ALTER TABLE {rel.t_part} TRUNCATE PARTITION {rel.t_part.p0}
+part.truncate.all	AlterTableTruncatePartition	success			ALTER TABLE rel.t_part TRUNCATE PARTITION ALL
+part.truncate.twice	AlterTableTruncatePartition	success			ALTER TABLE rel.t_part TRUNCATE PARTITION p0, p0
+part.truncate.modifier	AlterTableAlgorithm	success			ALTER TABLE rel.t_part ALGORITHM = DEFAULT, TRUNCATE PARTITION p0
+part.truncate.hash	AlterTableTruncatePartition	success			ALTER TABLE rel.t_part_hash TRUNCATE PARTITION p1
+part.truncate.missing	AlterTableTruncatePartition	error 1735			ALTER TABLE rel.t_part TRUNCATE PARTITION zz
+part.truncate.notpartitioned	AlterTableTruncatePartition	error 1505			ALTER TABLE rel.t_plain TRUNCATE PARTITION p0
+part.truncate.globalindex	AlterTableTruncatePartition	success	8.5+		ALTER TABLE rel.t_global TRUNCATE PARTITION p0
+part.truncate.affinity	AlterTableTruncatePartition	success	8.5.5+	ALTER TABLE rel.t_part AFFINITY = 'partition'	ALTER TABLE rel.t_part TRUNCATE PARTITION p0
+part.attributes	AlterTablePartitionAttributes	success		CREATE TABLE rel.t_pattr_set (a INT NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (100))	ALTER TABLE rel.t_pattr_set PARTITION p0 ATTRIBUTES = 'merge_option=deny'
+part.attributes.default	AlterTablePartitionAttributes	success		CREATE TABLE rel.t_pattr_default (a INT NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (100)); ALTER TABLE rel.t_pattr_default PARTITION p0 ATTRIBUTES = 'merge_option=deny'	ALTER TABLE rel.t_pattr_default PARTITION p0 ATTRIBUTES DEFAULT
+part.attributes.badformat	AlterTablePartitionAttributes	error 8237		CREATE TABLE rel.t_pattr_format (a INT NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (100))	ALTER TABLE rel.t_pattr_format PARTITION p0 ATTRIBUTES = 'merge_option'
+part.attributes.missing	AlterTablePartitionAttributes	error 1735		CREATE TABLE rel.t_pattr_missing (a INT NOT NULL) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10), PARTITION p1 VALUES LESS THAN (100))	ALTER TABLE rel.t_pattr_missing PARTITION zz ATTRIBUTES = 'merge_option=deny'
+part.attributes.notpartitioned	AlterTablePartitionAttributes	error 1505		CREATE TABLE rel.t_pattr_plain (a INT NOT NULL)	ALTER TABLE rel.t_pattr_plain PARTITION p0 ATTRIBUTES = 'merge_option=deny'
+part.placement	AlterTablePartitionOptions	success			ALTER TABLE {rel.t_part} PARTITION {rel.t_part.p0} PLACEMENT POLICY = {p_two}
+part.placement.default	AlterTablePartitionOptions	success			ALTER TABLE rel.t_part_policy PARTITION p0 PLACEMENT POLICY = DEFAULT
+part.placement.missing	AlterTablePartitionOptions	error 1735			ALTER TABLE rel.t_part PARTITION zz PLACEMENT POLICY = p_two
+part.placement.nopolicy	AlterTablePartitionOptions	error 8239			ALTER TABLE rel.t_part PARTITION p0 PLACEMENT POLICY = pol_missing
+part.placement.notpartitioned	AlterTablePartitionOptions	error 1505			ALTER TABLE rel.t_plain PARTITION p0 PLACEMENT POLICY = p_two
+part.options.none	AlterTablePartitionOptions	success			ALTER TABLE rel.t_plain PARTITION zz
+part.options.comment	AlterTablePartitionOptions	error 1105			ALTER TABLE rel.t_part PARTITION p0 COMMENT = 'x'
+part.options.engine.unknown	AlterTablePartitionOptions	error 1286			ALTER TABLE rel.t_part PARTITION p0 ENGINE = nosuch
+part.rebuild	AlterTableRebuildPartition	error 8200			ALTER TABLE rel.t_part REBUILD PARTITION p0
+part.optimize	AlterTableOptimizePartition	error 8200			ALTER TABLE rel.t_part OPTIMIZE PARTITION p0
+part.check	AlterTableCheckPartitions	error 8200			ALTER TABLE rel.t_part CHECK PARTITION ALL
+part.repair	AlterTableRepairPartition	error 8200			ALTER TABLE rel.t_part REPAIR PARTITION p0
+part.discard	AlterTableDiscardPartitionTablespace	error 8200			ALTER TABLE rel.t_part DISCARD PARTITION p0 TABLESPACE
+part.import	AlterTableImportPartitionTablespace	error 8200			ALTER TABLE rel.t_part IMPORT PARTITION p0 TABLESPACE

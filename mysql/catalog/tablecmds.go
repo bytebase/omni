@@ -249,6 +249,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			tbl.AvgRowLength = opt.Value
 		case "tablespace":
 			tbl.Tablespace = opt.Value
+			c.applyKeptTableOption(tbl, opt)
 		case "pack_keys":
 			tbl.PackKeys = opt.Value
 		case "checksum", "table_checksum":
@@ -261,8 +262,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			} else {
 				tbl.SecondaryEngine = opt.Value
 			}
+		default:
+			c.applyKeptTableOption(tbl, opt)
 		}
 	}
+	dropMergeOptions(tbl)
 	hasAutoExtend := false
 	rawAutoExtend := ""
 	for _, opt := range stmt.Options {
@@ -388,6 +392,8 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 					col.Charset = normalizeCharsetName(charsetForCollation(col.Collation))
 				}
 			}
+
+			sizeDeclaredText(col, colDef, tbl.Charset)
 
 			// MySQL converts string types with CHARACTER SET binary to binary types.
 			// ENUM and SET are not converted — they keep CHARACTER SET binary annotation.
@@ -515,13 +521,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				col.NotSecondary = true
 			case nodes.ColConstrCollate:
 				// Collation specified via constraint.
-				collName := cc.Name
-				if collName == "" && cc.Expr != nil {
-					if s, ok := cc.Expr.(*nodes.StringLit); ok {
-						collName = s.Value
-					}
-				}
-				if collName != "" {
+				if collName := collateConstraintName(cc); collName != "" {
 					col.Collation = collName
 					col.CollationExplicit = true
 					if !col.CharsetExplicit {
@@ -657,7 +657,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		return validateKeyColumnsExist(tbl, nil, con)
 	}
 	for _, con := range stmt.Constraints {
-		cols := extractColumnNames(con)
+		cols := tbl.storedColumnNames(extractColumnNames(con))
 
 		switch con.Type {
 		case nodes.ConstrPrimaryKey:
@@ -673,7 +673,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := validatePrimaryKeyColumns(tbl, cols); err != nil {
 				return err
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			if declared {
 				if err := validateUniqueOrPrimaryNotSpatial(tbl, idxCols, resolveConstraintIndexType(con)); err != nil {
 					return err
@@ -699,10 +699,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				Columns:   idxCols,
 				Unique:    true,
 				Primary:   true,
-				IndexType: "",
+				IndexType: resolveConstraintIndexType(con),
 				Visible:   true,
 			}
 			applyIndexOptions(pkIdx, con.IndexOptions)
+			coerceInnoDBHashIndex(tbl, pkIdx)
 			if !pkIdx.Visible {
 				return &Error{Code: 3522, SQLState: "HY000", Message: "A primary key index cannot be invisible"}
 			}
@@ -721,7 +722,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 					return err
 				}
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			idxName := con.Name
 			if idxName == "" {
 				idxName = defaultIndexName(tbl, cols, idxCols)
@@ -781,7 +782,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := checkKeyColumns(con); err != nil {
 				return err
 			}
-			fkIdxCols := buildIndexColumns(con)
+			fkIdxCols := buildIndexColumns(tbl, con)
 			if declared {
 				if err := c.validateIndexColumns(tbl, fkIdxCols, false, false, false); err != nil {
 					return err
@@ -814,7 +815,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				Columns:     cols,
 				RefDatabase: refDB,
 				RefTable:    refTable,
-				RefColumns:  con.RefColumns,
+				RefColumns:  c.fkParentColumnNames(db, tbl, refDB, refTable, con.RefColumns),
 				OnDelete:    refActionToString(con.OnDelete),
 				OnUpdate:    refActionToString(con.OnUpdate),
 			})
@@ -847,7 +848,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 					return err
 				}
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			idxName := con.Name
 			if idxName == "" {
 				idxName = defaultIndexName(tbl, cols, idxCols)
@@ -911,7 +912,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := checkKeyColumns(con); err != nil {
 				return err
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			if err := c.validateIndexColumns(tbl, idxCols, true, false, false); err != nil {
 				return err
 			}
@@ -949,7 +950,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if err := checkKeyColumns(con); err != nil {
 				return err
 			}
-			idxCols := buildIndexColumns(con)
+			idxCols := buildIndexColumns(tbl, con)
 			if err := c.validateIndexColumns(tbl, idxCols, false, true, false); err != nil {
 				return err
 			}
@@ -1220,6 +1221,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		} else {
 			pi.Type = "RANGE"
 			pi.Expr = nodeToSQL(pc.Expr)
+			pi.exprNode = pc.Expr
 		}
 	case nodes.PartitionList:
 		if len(pc.Columns) > 0 {
@@ -1228,10 +1230,12 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		} else {
 			pi.Type = "LIST"
 			pi.Expr = nodeToSQL(pc.Expr)
+			pi.exprNode = pc.Expr
 		}
 	case nodes.PartitionHash:
 		pi.Type = "HASH"
 		pi.Expr = nodeToSQL(pc.Expr)
+		pi.exprNode = pc.Expr
 	case nodes.PartitionKey:
 		pi.Type = "KEY"
 		pi.Columns = pc.Columns
@@ -1249,6 +1253,7 @@ func buildPartitionInfo(tbl *Table, pc *nodes.PartitionClause, declared bool) *P
 		case nodes.PartitionHash:
 			pi.SubType = "HASH"
 			pi.SubExpr = nodeToSQL(pc.SubPartExpr)
+			pi.subExprNode = pc.SubPartExpr
 		case nodes.PartitionKey:
 			pi.SubType = "KEY"
 			pi.SubColumns = pc.SubPartColumns
@@ -2195,27 +2200,39 @@ func (c *Catalog) validateForeignKeys(db *Database, tbl *Table) error {
 	return nil
 }
 
+// fkParentTable is the table a foreign key of tbl, in db, references, or nil
+// where there is none yet. tbl itself is the parent of a key that references
+// its own table, which a CREATE TABLE has not added to db yet.
+func (c *Catalog) fkParentTable(db *Database, tbl *Table, refDatabase, refTable string) *Table {
+	refDB := db
+	if refDatabase != "" {
+		refDB = c.GetDatabase(refDatabase)
+	}
+	if refDB == nil {
+		return nil
+	}
+	if db.relationKey(refTable) == db.relationKey(tbl.Name) && refDB == db {
+		return tbl
+	}
+	return refDB.GetTable(refTable)
+}
+
+// fkParentColumnNames is the referenced columns of a foreign key as its
+// parent spells them, where the parent exists: REFERENCES p (A) and
+// REFERENCES p (bC) to `a INT` and `Bc INT` store a and Bc as
+// REFERENCED_COLUMN_NAME and show REFERENCES `p` (`a`) and (`Bc`), on
+// mysql:5.7.44 and mysql:8.0.46 alike. A parent that does not exist yet keeps
+// the statement's names.
+func (c *Catalog) fkParentColumnNames(db *Database, tbl *Table, refDatabase, refTable string, names []string) []string {
+	if parent := c.fkParentTable(db, tbl, refDatabase, refTable); parent != nil {
+		return parent.storedColumnNames(names)
+	}
+	return append([]string(nil), names...)
+}
+
 // validateSingleFK validates a single FK constraint against its referenced table.
 func (c *Catalog) validateSingleFK(db *Database, tbl *Table, con *Constraint) error {
-	// Resolve the referenced table.
-	refDBName := con.RefDatabase
-	var refDB *Database
-	if refDBName != "" {
-		refDB = c.GetDatabase(refDBName)
-	} else {
-		refDB = db
-	}
-
-	var refTbl *Table
-	if refDB != nil {
-		// Self-referencing FK: the table being created references itself.
-		if db.relationKey(con.RefTable) == db.relationKey(tbl.Name) && refDB == db {
-			refTbl = tbl
-		} else {
-			refTbl = refDB.GetTable(con.RefTable)
-		}
-	}
-
+	refTbl := c.fkParentTable(db, tbl, con.RefDatabase, con.RefTable)
 	if refTbl == nil {
 		return errFKNoRefTable(con.RefTable)
 	}
@@ -2362,8 +2379,11 @@ func extractColumnNames(con *nodes.Constraint) []string {
 	return con.Columns
 }
 
-// buildIndexColumns converts AST IndexColumn list to catalog IndexColumn list.
-func buildIndexColumns(con *nodes.Constraint) []*IndexColumn {
+// buildIndexColumns converts a key's AST parts to the catalog's, each column
+// named as tbl names it (storedColumnName). A functional key part keeps the
+// statement's names, which information_schema.STATISTICS shows as EXPRESSION;
+// SHOW CREATE TABLE resolves them (showIndexColumn).
+func buildIndexColumns(tbl *Table, con *nodes.Constraint) []*IndexColumn {
 	if len(con.IndexColumns) > 0 {
 		result := make([]*IndexColumn, 0, len(con.IndexColumns))
 		for _, ic := range con.IndexColumns {
@@ -2372,7 +2392,7 @@ func buildIndexColumns(con *nodes.Constraint) []*IndexColumn {
 				Descending: ic.Desc,
 			}
 			if cr, ok := ic.Expr.(*nodes.ColumnRef); ok && !ic.Functional {
-				idxCol.Name = cr.Column
+				idxCol.Name = tbl.storedColumnName(cr.Column)
 			} else {
 				expr := stripColumnQualifiers(ic.Expr)
 				idxCol.Expr = nodeToSQL(expr)
@@ -2385,9 +2405,70 @@ func buildIndexColumns(con *nodes.Constraint) []*IndexColumn {
 	// Fallback to simple column names.
 	result := make([]*IndexColumn, 0, len(con.Columns))
 	for _, name := range con.Columns {
-		result = append(result, &IndexColumn{Name: name})
+		result = append(result, &IndexColumn{Name: tbl.storedColumnName(name)})
 	}
 	return result
+}
+
+// storedColumnName is the name of t's column that name refers to, as the
+// table's definition spells it, or name itself where t has no such column.
+// A key part is the column it names, whatever the statement's case: for
+// `b INT` and `KEY (B)`, mysql:8.0.46 shows KEY `b` (`b`) and stores b as
+// STATISTICS.COLUMN_NAME, and so it does for a primary, unique, fulltext,
+// spatial or foreign key and the index a foreign key makes.
+func (t *Table) storedColumnName(name string) string {
+	if col := t.GetColumn(name); col != nil {
+		return col.Name
+	}
+	return name
+}
+
+// storedColumnNames is storedColumnName of each name, in a new slice.
+func (t *Table) storedColumnNames(names []string) []string {
+	if names == nil {
+		return nil
+	}
+	out := make([]string, len(names))
+	for i, name := range names {
+		out[i] = t.storedColumnName(name)
+	}
+	return out
+}
+
+// resolveColumnRefs is expr with each column it names spelled as tbl now
+// spells it, as SHOW CREATE TABLE prints an expression MySQL has resolved
+// against the table: the functional key part ((A + B)) shows as
+// ((`a` + `b`)), and PARTITION BY HASH (A + B) as HASH ((`a` + `b`)), where
+// information_schema keeps the statement's (`A` + `B`) for both; after
+// MODIFY A INT they show `A` (mysql:8.0.46). expr is not changed: where a
+// name differs, a copy is returned and changed is true.
+func resolveColumnRefs(tbl *Table, expr nodes.ExprNode) (resolved nodes.ExprNode, changed bool) {
+	if expr == nil || tbl == nil {
+		return expr, false
+	}
+	differs := func(n nodes.Node) bool {
+		cr, ok := n.(*nodes.ColumnRef)
+		return ok && cr.Table == "" && cr.Column != "" && tbl.storedColumnName(cr.Column) != cr.Column
+	}
+	found := false
+	nodes.Inspect(expr, func(n nodes.Node) bool {
+		if differs(n) {
+			found = true
+		}
+		return !found
+	})
+	if !found {
+		return expr, false
+	}
+	cloned := cloneExpr(expr)
+	nodes.Inspect(cloned, func(n nodes.Node) bool {
+		if differs(n) {
+			cr := n.(*nodes.ColumnRef)
+			cr.Column = tbl.storedColumnName(cr.Column)
+		}
+		return true
+	})
+	return cloned, true
 }
 
 // allocIndexName generates a unique index name based on the first column,
@@ -2677,18 +2758,7 @@ func (c *Catalog) validateForeignKeysNonStandardOnly(db *Database, tbl *Table) e
 }
 
 func (c *Catalog) validateSingleFKNonStandardOnly(db *Database, tbl *Table, con *Constraint) error {
-	refDB := db
-	if con.RefDatabase != "" {
-		refDB = c.GetDatabase(con.RefDatabase)
-	}
-	var refTbl *Table
-	if refDB != nil {
-		if db.relationKey(con.RefTable) == db.relationKey(tbl.Name) && refDB == db {
-			refTbl = tbl
-		} else {
-			refTbl = refDB.GetTable(con.RefTable)
-		}
-	}
+	refTbl := c.fkParentTable(db, tbl, con.RefDatabase, con.RefTable)
 	if refTbl == nil {
 		return nil
 	}
@@ -3930,16 +4000,13 @@ func binaryOpToString(op nodes.BinaryOp) string {
 }
 
 func formatColumnType(dt *nodes.DataType) string {
-	name := normalizedTypeName(dt.Name)
-	if name == "float" && dt.Length > 24 && dt.Scale == 0 {
-		name = "double"
+	name := normalizedColumnDataType(dt)
+	if name == "mediumtext" && normalizedTypeName(dt.Name) == "varchar" {
+		return name
 	}
-	if name == "varchar" && dt.Length > 65535 {
-		return "mediumtext"
-	}
-	if name == "text" && dt.Length > 0 {
-		name = promoteTextType(dt.Length)
-	}
+	// FLOAT(p) keeps no precision: it is a float up to 24 and a double above
+	// (normalizedColumnDataType). FLOAT(M,D) keeps both numbers.
+	floatPrecision := normalizedTypeName(dt.Name) == "float" && !dt.HasScale
 
 	// MySQL type aliases: BOOLEAN/BOOL → tinyint(1), NUMERIC → decimal, SERIAL → bigint unsigned
 	// GEOMETRYCOLLECTION → geomcollection (MySQL 8.0 normalized form)
@@ -3981,10 +4048,10 @@ func formatColumnType(dt *nodes.DataType) string {
 		} else {
 			fmt.Fprintf(&buf, "(%d,%d)", dt.Length, dt.Scale)
 		}
-	} else if isTextBlobLengthStripped(name) {
-		// TEXT(n) and BLOB(n) — MySQL stores the length internally but
-		// SHOW CREATE TABLE displays just TEXT / BLOB without the length.
-		// Do not emit length.
+	} else if isTextBlobLengthStripped(name) || floatPrecision {
+		// TEXT(n) and BLOB(n) become the text or blob type that holds n,
+		// which SHOW CREATE TABLE writes without a length, and FLOAT(p) a
+		// float or a double without one.
 	} else if name == "year" {
 		// YEAR(4) is deprecated in MySQL 8.0 — SHOW CREATE TABLE shows just `year`.
 	} else if name == "bit" && dt.Length == 0 {
@@ -3992,7 +4059,9 @@ func formatColumnType(dt *nodes.DataType) string {
 	} else if (name == "char" || name == "binary") && dt.Length == 0 {
 		// CHAR/BINARY with no length → MySQL shows char(1)/binary(1)
 		buf.WriteString("(1)")
-	} else if dt.Length > 0 && dt.Scale > 0 {
+	} else if dt.Length > 0 && (dt.Scale > 0 || dt.HasScale) {
+		// FLOAT(30,0) and DOUBLE(10,0) keep their zero scale: mysql:8.0.46
+		// writes float(30,0) and double(10,0).
 		fmt.Fprintf(&buf, "(%d,%d)", dt.Length, dt.Scale)
 	} else if dt.Length > 0 {
 		fmt.Fprintf(&buf, "(%d)", dt.Length)
@@ -4022,18 +4091,109 @@ func formatColumnType(dt *nodes.DataType) string {
 	return buf.String()
 }
 
+// normalizedColumnDataType is the data type MySQL stores a declared type as.
+// A length or precision can choose it, as the server's Create_field::init
+// and prepare_blob_field do (mysql:8.0.46 measured):
+//
+//   - FLOAT(p) is a float for p up to 24 and a double above it, and keeps
+//     no precision: FLOAT(10) is float, FLOAT(30) double. FLOAT(M,D) stays
+//     a float.
+//   - BLOB(n) is the smallest blob type that holds n bytes: BLOB(255) is
+//     tinyblob, BLOB(256) blob, BLOB(65536) mediumblob, BLOB(3000000000)
+//     longblob, and BLOB(0) tinyblob.
+//   - TEXT(n) is the smallest text type that holds n characters of its
+//     character set (sizeDeclaredText); this is the type for utf8mb4.
+//   - VARCHAR(n) past 65535 is mediumtext.
+//
+// mysql: sql/create_field.cc — Create_field::init (FLOAT); sql/sql_table.cc —
+// prepare_blob_field (BLOB and TEXT)
 func normalizedColumnDataType(dt *nodes.DataType) string {
 	name := normalizedTypeName(dt.Name)
-	if name == "float" && dt.Length > 24 && dt.Scale == 0 {
+	switch {
+	case name == "float" && !dt.HasScale && dt.Length > 24:
 		return "double"
-	}
-	if name == "varchar" && dt.Length > 65535 {
+	case name == "varchar" && dt.Length > 65535:
 		return "mediumtext"
-	}
-	if name == "text" && dt.Length > 0 {
-		return promoteTextType(dt.Length)
+	case name == "text" && dt.HasLength:
+		return lobTypeForBytes("text", int64(dt.Length)*4)
+	case name == "blob" && dt.HasLength:
+		return lobTypeForBytes("blob", int64(dt.Length))
 	}
 	return name
+}
+
+// sizeDeclaredText gives a TEXT(n) column the smallest text type that holds
+// n characters of its character set at their widest, which is the table's
+// where the column names none: on mysql:8.0.46 TEXT(100) is text under
+// utf8mb4 and tinytext under latin1, TEXT(85) CHARACTER SET utf8mb3 tinytext
+// and TEXT(86) text, and TEXT(100) CHARACTER SET binary, which becomes a
+// blob, tinyblob.
+//
+// The character set is the one the column ends with, so a COLLATE among the
+// column's attributes counts even after another attribute:
+// `TEXT(64) NOT NULL COLLATE utf8mb4_bin` under latin1 is text on
+// mysql:8.0.46, as TEXT(64) CHARACTER SET utf8mb4 is.
+//
+// mysql: sql/sql_table.cc — prepare_blob_field, get_blob_type_from_length of
+// max_display_width_in_bytes
+func sizeDeclaredText(col *Column, colDef *nodes.ColumnDef, tableCharset string) {
+	dt := colDef.TypeName
+	if dt == nil || !dt.HasLength || normalizedTypeName(dt.Name) != "text" {
+		return
+	}
+	cs := col.Charset
+	if !col.CharsetExplicit {
+		if coll := attributeCollation(colDef); coll != "" {
+			if c := charsetForCollation(coll); c != "" {
+				cs = normalizeCharsetName(c)
+			}
+		}
+	}
+	if cs == "" {
+		cs = tableCharset
+	}
+	t := lobTypeForBytes("text", int64(dt.Length)*int64(charsetMaxBytes(cs)))
+	col.DataType, col.ColumnType = t, t
+}
+
+// attributeCollation is the collation the last COLLATE among a column's
+// attributes names, or "" where none does; it is the one the column keeps.
+func attributeCollation(colDef *nodes.ColumnDef) string {
+	name := ""
+	for _, cc := range colDef.Constraints {
+		if cc.Type == nodes.ColConstrCollate {
+			if n := collateConstraintName(cc); n != "" {
+				name = n
+			}
+		}
+	}
+	return name
+}
+
+// collateConstraintName is the collation a COLLATE column attribute names.
+func collateConstraintName(cc *nodes.ColumnConstraint) string {
+	if cc.Name != "" {
+		return cc.Name
+	}
+	if s, ok := cc.Expr.(*nodes.StringLit); ok {
+		return s.Value
+	}
+	return ""
+}
+
+// lobTypeForBytes is the smallest of the text or blob types that holds n
+// bytes: tiny up to 255, plain up to 65535, medium up to 16777215, else long.
+func lobTypeForBytes(kind string, n int64) string {
+	switch {
+	case n <= 255:
+		return "tiny" + kind
+	case n <= 65535:
+		return kind
+	case n <= 16777215:
+		return "medium" + kind
+	default:
+		return "long" + kind
+	}
 }
 
 func normalizedTypeName(name string) string {
@@ -4092,20 +4252,6 @@ func charsetMatchesCollation(charset, collation string) bool {
 	return derived == "" || strings.EqualFold(normalizeCharsetName(charset), derived)
 }
 
-func promoteTextType(chars int) string {
-	bytes := chars * 4
-	switch {
-	case bytes <= 255:
-		return "tinytext"
-	case bytes <= 65535:
-		return "text"
-	case bytes <= 16777215:
-		return "mediumtext"
-	default:
-		return "longtext"
-	}
-}
-
 // isIntegerType returns true for MySQL integer types.
 func isIntegerType(dt string) bool {
 	switch dt {
@@ -4148,11 +4294,11 @@ func defaultIntDisplayWidth(typeName string, unsigned bool) int {
 	return 11
 }
 
-// isTextBlobLengthStripped returns true for types where MySQL strips the length
-// in SHOW CREATE TABLE output (TEXT(n) → text, BLOB(n) → blob).
+// isTextBlobLengthStripped returns true for the types a TEXT(n) or BLOB(n)
+// becomes, which SHOW CREATE TABLE writes without a length.
 func isTextBlobLengthStripped(dt string) bool {
 	switch dt {
-	case "text", "blob":
+	case "tinytext", "text", "mediumtext", "longtext", "tinyblob", "blob", "mediumblob", "longblob":
 		return true
 	}
 	return false
@@ -4221,6 +4367,13 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 		Checksum:         srcTbl.Checksum,
 		DelayKeyWrite:    srcTbl.DelayKeyWrite,
 		Temporary:        stmt.Temporary,
+
+		// A MERGE table's INSERT_METHOD and UNION are not copied: on
+		// mysql:8.0.46, CREATE TABLE l LIKE m of a MERGE table m with
+		// INSERT_METHOD=LAST UNION=(t1) makes a MERGE table with neither.
+		StorageMedia:             srcTbl.StorageMedia,
+		Connection:               srcTbl.Connection,
+		SecondaryEngineAttribute: srcTbl.SecondaryEngineAttribute,
 	}
 
 	// Copy columns.

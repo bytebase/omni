@@ -161,10 +161,10 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 		return chkConstraints[i].Name < chkConstraints[j].Name
 	})
 	for _, con := range fkConstraints {
-		parts = append(parts, showConstraint(con))
+		parts = append(parts, c.showConstraint(con, db.Name))
 	}
 	for _, con := range chkConstraints {
-		parts = append(parts, showConstraint(con))
+		parts = append(parts, c.showConstraint(con, db.Name))
 	}
 
 	b.WriteString("  ")
@@ -181,7 +181,7 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 	// Partition clause.
 	if tbl.Partitioning != nil {
 		b.WriteString("\n")
-		b.WriteString(showPartitioning(tbl.Partitioning))
+		b.WriteString(showPartitioning(shownPartitioning(tbl)))
 	}
 
 	return b.String()
@@ -452,13 +452,15 @@ func showIndex(idx *Index) string {
 
 	cols := make([]string, 0, len(idx.Columns))
 	for _, ic := range idx.Columns {
-		cols = append(cols, showIndexColumn(ic))
+		cols = append(cols, showIndexColumn(idx.Table, ic))
 	}
 	b.WriteString(strings.Join(cols, ","))
 	b.WriteString(")")
 
-	// USING clause: shown when explicitly specified, not for PRIMARY/FULLTEXT/SPATIAL.
-	if !idx.Primary && !idx.Fulltext && !idx.Spatial && idx.IndexType != "" {
+	// USING clause: shown when the statement named one, a primary key's too
+	// (store_key_options writes it where the key's algorithm is explicit);
+	// a FULLTEXT or SPATIAL key's IndexType names its kind.
+	if !idx.Fulltext && !idx.Spatial && idx.IndexType != "" {
 		b.WriteString(fmt.Sprintf(" USING %s", strings.ToUpper(idx.IndexType)))
 	}
 
@@ -485,10 +487,10 @@ func showIndex(idx *Index) string {
 	return b.String()
 }
 
-func showIndexColumn(ic *IndexColumn) string {
+func showIndexColumn(tbl *Table, ic *IndexColumn) string {
 	var b strings.Builder
 	if ic.Expr != "" {
-		b.WriteString(fmt.Sprintf("(%s)", ic.Expr))
+		b.WriteString(fmt.Sprintf("(%s)", shownKeyPartExpr(tbl, ic)))
 	} else {
 		b.WriteString(fmt.Sprintf("`%s`", ic.Name))
 		if ic.Length > 0 {
@@ -501,7 +503,9 @@ func showIndexColumn(ic *IndexColumn) string {
 	return b.String()
 }
 
-func showConstraint(con *Constraint) string {
+// showConstraint writes a foreign key or check constraint of a table of the
+// database dbName.
+func (c *Catalog) showConstraint(con *Constraint, dbName string) string {
 	var b strings.Builder
 
 	switch con.Type {
@@ -512,7 +516,15 @@ func showConstraint(con *Constraint) string {
 			cols = append(cols, fmt.Sprintf("`%s`", c))
 		}
 		b.WriteString(strings.Join(cols, ", "))
-		if con.RefDatabase != "" {
+		// MySQL writes the parent's database only where it is not the
+		// table's own, comparing the two names as the server compares
+		// database names: under lower_case_table_names 2, a table of rel
+		// whose key REFERENCES REL.t_parent keeps REL as the parent's
+		// schema and writes `t_parent` alone (the DDL corpus's
+		// ct.fk/case-db:rel.t_parent, on 5.7.44 and 8.0.46).
+		//
+		// mysql: sql/sql_show.cc — print_foreign_key_info, my_strcasecmp(table_alias_charset, ...)
+		if con.RefDatabase != "" && !c.sameDatabase(con.RefDatabase, dbName) {
 			b.WriteString(fmt.Sprintf(") REFERENCES `%s`.`%s` (", con.RefDatabase, con.RefTable))
 		} else {
 			b.WriteString(fmt.Sprintf(") REFERENCES `%s` (", con.RefTable))
@@ -543,6 +555,13 @@ func showConstraint(con *Constraint) string {
 	return b.String()
 }
 
+// showTableOptions writes a table's options as SHOW CREATE TABLE does, in
+// the order MySQL writes them: the recorded answers of the DDL corpus
+// (testdata/exec) list them so on every release from 5.7.16 to 9.7.4.
+//
+// mysql: sql/sql_show.cc — store_create_info (8.0.46), the table options after
+// the closing parenthesis; storage/myisammrg/ha_myisammrg.cc —
+// append_create_info, a MERGE table's INSERT_METHOD and UNION
 func showTableOptions(tbl *Table) string {
 	var parts []string
 
@@ -550,12 +569,23 @@ func showTableOptions(tbl *Table) string {
 	if engine == "" {
 		engine = "InnoDB"
 	}
+	// TABLESPACE, which MySQL writes only where the statement named it, and
+	// STORAGE share one versioned comment.
+	if tbl.Tablespace != "" || tbl.StorageMedia != "" {
+		ts := "/*!50100"
+		if tbl.Tablespace != "" {
+			ts += " TABLESPACE " + showTablespaceIdent(tbl.Tablespace)
+		}
+		switch tbl.StorageMedia {
+		case "DISK", "MEMORY":
+			ts += " STORAGE " + tbl.StorageMedia
+		}
+		parts = append(parts, ts+" */")
+	}
 	if tbl.AutoExtendSize > 0 && isInnoDBEngine(engine) {
 		parts = append(parts, fmt.Sprintf("/*!80023 AUTOEXTEND_SIZE=%d */", tbl.AutoExtendSize))
 	}
-	if engine != "" {
-		parts = append(parts, fmt.Sprintf("ENGINE=%s", engine))
-	}
+	parts = append(parts, fmt.Sprintf("ENGINE=%s", engine))
 
 	// AUTO_INCREMENT — shown only when > 1.
 	if tbl.AutoIncrement > 1 {
@@ -585,27 +615,17 @@ func showTableOptions(tbl *Table) string {
 		}
 	}
 
-	// KEY_BLOCK_SIZE — shown when non-zero.
-	if tbl.KeyBlockSize > 0 {
-		parts = append(parts, fmt.Sprintf("KEY_BLOCK_SIZE=%d", tbl.KeyBlockSize))
+	if tbl.MinRows != "" && tbl.MinRows != "0" {
+		parts = append(parts, fmt.Sprintf("MIN_ROWS=%s", tbl.MinRows))
 	}
-
-	// ROW_FORMAT — shown when explicitly set.
-	if tbl.RowFormat != "" {
-		parts = append(parts, fmt.Sprintf("ROW_FORMAT=%s", strings.ToUpper(tbl.RowFormat)))
+	if tbl.MaxRows != "" && tbl.MaxRows != "0" {
+		parts = append(parts, fmt.Sprintf("MAX_ROWS=%s", tbl.MaxRows))
 	}
-
-	if tbl.Comment != "" {
-		parts = append(parts, fmt.Sprintf("COMMENT='%s'", escapeComment(tbl.Comment)))
+	if tbl.AvgRowLength != "" && tbl.AvgRowLength != "0" {
+		parts = append(parts, fmt.Sprintf("AVG_ROW_LENGTH=%s", tbl.AvgRowLength))
 	}
-
-	if tbl.Compression != "" {
-		parts = append(parts, fmt.Sprintf("COMPRESSION='%s'", escapeComment(unquoteTableOption(tbl.Compression))))
-	}
-	// mysql:8.0.46 echoes ENCRYPTION='Y' and leaves out an explicit
-	// ENCRYPTION='N', the default.
-	if canonicalTableEncryption(tbl) == "Y" {
-		parts = append(parts, "ENCRYPTION='Y'")
+	if tbl.PackKeys != "" && !eqFoldStr(tbl.PackKeys, "DEFAULT") {
+		parts = append(parts, fmt.Sprintf("PACK_KEYS=%s", tbl.PackKeys))
 	}
 	if tbl.StatsPersistent != "" && !eqFoldStr(tbl.StatsPersistent, "DEFAULT") {
 		parts = append(parts, fmt.Sprintf("STATS_PERSISTENT=%s", tbl.StatsPersistent))
@@ -616,32 +636,72 @@ func showTableOptions(tbl *Table) string {
 	if tbl.StatsSamplePages != "" && !eqFoldStr(tbl.StatsSamplePages, "DEFAULT") {
 		parts = append(parts, fmt.Sprintf("STATS_SAMPLE_PAGES=%s", tbl.StatsSamplePages))
 	}
-	if tbl.MinRows != "" && tbl.MinRows != "0" {
-		parts = append(parts, fmt.Sprintf("MIN_ROWS=%s", tbl.MinRows))
-	}
-	if tbl.MaxRows != "" && tbl.MaxRows != "0" {
-		parts = append(parts, fmt.Sprintf("MAX_ROWS=%s", tbl.MaxRows))
-	}
-	if tbl.AvgRowLength != "" && tbl.AvgRowLength != "0" {
-		parts = append(parts, fmt.Sprintf("AVG_ROW_LENGTH=%s", tbl.AvgRowLength))
-	}
-	if tbl.Tablespace != "" {
-		parts = append(parts, fmt.Sprintf("/*!50100 TABLESPACE %s */", showTablespaceIdent(tbl.Tablespace)))
-	}
-	if tbl.PackKeys != "" && !eqFoldStr(tbl.PackKeys, "DEFAULT") {
-		parts = append(parts, fmt.Sprintf("PACK_KEYS=%s", tbl.PackKeys))
-	}
 	if tbl.Checksum != "" && tbl.Checksum != "0" {
 		parts = append(parts, fmt.Sprintf("CHECKSUM=%s", tbl.Checksum))
 	}
 	if tbl.DelayKeyWrite != "" && tbl.DelayKeyWrite != "0" {
 		parts = append(parts, fmt.Sprintf("DELAY_KEY_WRITE=%s", tbl.DelayKeyWrite))
 	}
+
+	// ROW_FORMAT — shown when the statement named one other than DEFAULT:
+	// MySQL writes it where the row type is not ROW_TYPE_DEFAULT.
+	if tbl.RowFormat != "" && !eqFoldStr(tbl.RowFormat, "DEFAULT") {
+		parts = append(parts, fmt.Sprintf("ROW_FORMAT=%s", strings.ToUpper(tbl.RowFormat)))
+	}
+	// KEY_BLOCK_SIZE — shown when non-zero.
+	if tbl.KeyBlockSize > 0 {
+		parts = append(parts, fmt.Sprintf("KEY_BLOCK_SIZE=%d", tbl.KeyBlockSize))
+	}
+	if tbl.Compression != "" {
+		parts = append(parts, fmt.Sprintf("COMPRESSION='%s'", escapeComment(unquoteTableOption(tbl.Compression))))
+	}
+	// mysql:8.0.46 echoes ENCRYPTION='Y' and leaves out an explicit
+	// ENCRYPTION='N', the default.
+	if canonicalTableEncryption(tbl) == "Y" {
+		parts = append(parts, "ENCRYPTION='Y'")
+	}
+	if isMergeEngine(engine) {
+		switch tbl.InsertMethod {
+		case "FIRST", "LAST":
+			parts = append(parts, "INSERT_METHOD="+tbl.InsertMethod)
+		}
+		if len(tbl.MergeTables) > 0 {
+			parts = append(parts, "UNION=("+showMergeTables(tbl)+")")
+		}
+	}
+	if tbl.Comment != "" {
+		parts = append(parts, fmt.Sprintf("COMMENT='%s'", escapeComment(tbl.Comment)))
+	}
+	if tbl.Connection != "" {
+		parts = append(parts, fmt.Sprintf("CONNECTION='%s'", escapeComment(tbl.Connection)))
+	}
 	if tbl.SecondaryEngine != "" {
 		parts = append(parts, fmt.Sprintf("SECONDARY_ENGINE=%s", tbl.SecondaryEngine))
 	}
+	if tbl.SecondaryEngineAttribute != "" {
+		parts = append(parts, fmt.Sprintf("/*!80021 SECONDARY_ENGINE_ATTRIBUTE='%s' */", escapeComment(tbl.SecondaryEngineAttribute)))
+	}
 
 	return strings.Join(parts, " ")
+}
+
+// showMergeTables writes the tables of a MERGE table's UNION, each with its
+// database where that is not the MERGE table's own, compared byte for byte
+// (ha_myisammrg::append_create_info uses strncmp).
+func showMergeTables(tbl *Table) string {
+	own := ""
+	if tbl.Database != nil {
+		own = tbl.Database.Name
+	}
+	names := make([]string, 0, len(tbl.MergeTables))
+	for _, t := range tbl.MergeTables {
+		name := quoteIdent(t.Name)
+		if t.Database != "" && t.Database != own {
+			name = quoteIdent(t.Database) + "." + name
+		}
+		names = append(names, name)
+	}
+	return strings.Join(names, ",")
 }
 
 func unquoteTableOption(s string) string {
@@ -661,6 +721,37 @@ func isEnumSetType(dt string) bool {
 		return true
 	}
 	return false
+}
+
+// shownKeyPartExpr is a functional key part as SHOW CREATE TABLE writes it,
+// each column named as tbl now spells it (resolveColumnRefs), its JSON paths
+// as ic.Expr writes them; ic.Expr keeps the statement's names, as
+// information_schema.STATISTICS does.
+func shownKeyPartExpr(tbl *Table, ic *IndexColumn) string {
+	if resolved, changed := resolveColumnRefs(tbl, ic.ExprNode); changed {
+		return normalizeFunctionalIndexExprSQL(nodeToSQL(resolved), tbl.Charset)
+	}
+	return ic.Expr
+}
+
+// shownPartitioning is tbl's partitioning as SHOW CREATE TABLE writes it: its
+// expressions name each column as tbl now spells it (resolveColumnRefs).
+// Comparison and migration read tbl.Partitioning as it is.
+func shownPartitioning(tbl *Table) *PartitionInfo {
+	pi := tbl.Partitioning
+	expr, exprChanged := resolveColumnRefs(tbl, pi.exprNode)
+	sub, subChanged := resolveColumnRefs(tbl, pi.subExprNode)
+	if !exprChanged && !subChanged {
+		return pi
+	}
+	shown := *pi
+	if exprChanged {
+		shown.Expr = nodeToSQL(expr)
+	}
+	if subChanged {
+		shown.SubExpr = nodeToSQL(sub)
+	}
+	return &shown
 }
 
 // isExpressionIndex returns true if any column in the index is an expression.

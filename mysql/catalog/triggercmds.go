@@ -183,6 +183,36 @@ func assignTriggerActionOrder(db *Database, trigger *Trigger) {
 	}
 }
 
+// tableHasTriggers reports whether a table of the database has a trigger.
+func tableHasTriggers(db *Database, tableName string) bool {
+	for _, tr := range db.Triggers {
+		if tr != nil && db.relationKey(tr.Table) == db.relationKey(tableName) {
+			return true
+		}
+	}
+	return false
+}
+
+// retargetTriggers puts the triggers of the database's table oldName on the
+// name the table has now, as MySQL keeps a renamed table's triggers
+// (EVENT_OBJECT_TABLE, and the ON of SHOW CREATE TRIGGER, name the new
+// table). A table with triggers does not leave its database (1435), so the
+// triggers stay in theirs. undo puts them back.
+func retargetTriggers(db *Database, oldName, newName string) (undo func()) {
+	var moved []*Trigger
+	for _, tr := range db.Triggers {
+		if tr != nil && db.relationKey(tr.Table) == db.relationKey(oldName) {
+			tr.Table = newName
+			moved = append(moved, tr)
+		}
+	}
+	return func() {
+		for _, tr := range moved {
+			tr.Table = oldName
+		}
+	}
+}
+
 func renumberTriggerGroup(db *Database, tableName, timing, event string) {
 	for i, peer := range triggerGroupPeers(db, tableName, timing, event) {
 		peer.ActionOrder = i + 1

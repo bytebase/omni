@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 )
 
 // onLine is the range of characters [start, end) on one line.
@@ -112,8 +113,9 @@ func statementRangeScript(count int) string {
 
 func timeStatementRanges(t *testing.T, statement string) time.Duration {
 	t.Helper()
-	start := time.Now()
+	start := cputime.Now()
 	ranges := Engine.StatementRanges(statement)
+	elapsed := cputime.Now() - start
 	require.NotEmpty(t, ranges)
-	return time.Since(start)
+	return elapsed
 }

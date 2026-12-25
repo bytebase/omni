@@ -806,9 +806,12 @@ func (c *Catalog) DefineDomain(stmt *nodes.CreateDomainStmt) error {
 		Array:     arrayOID,
 		BaseType:  baseOID,
 		TypeMod:   baseMod,
-		Align:     'i',
-		Storage:   'x',
-		NotNull:   notNull,
+		// typndims is the array bounds the base type's name writes.
+		// pg: src/backend/commands/typecmds.c — DefineDomain (typNDims = list_length(stmt->typeName->arrayBounds))
+		NDims:   int32(typeNameNdims(stmt.Typname)),
+		Align:   'i',
+		Storage: 'x',
+		NotNull: notNull,
 	}
 
 	// Copy properties from base type, overriding typcollation when COLLATE is given.

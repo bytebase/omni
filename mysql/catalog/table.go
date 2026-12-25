@@ -40,6 +40,21 @@ type Table struct {
 	Partitioning        *PartitionInfo
 	SkipDump            bool
 
+	// StorageMedia is the table's STORAGE option, DISK or MEMORY, or "" when
+	// the statement names none.
+	StorageMedia string
+	// Connection is the table's CONNECTION string.
+	Connection string
+	// SecondaryEngineAttribute is the table's SECONDARY_ENGINE_ATTRIBUTE
+	// string.
+	SecondaryEngineAttribute string
+	// InsertMethod and MergeTables are a MERGE table's INSERT_METHOD (NO,
+	// FIRST or LAST, "" for none) and the tables of its UNION, which only a
+	// table of the MERGE engine keeps. A slice is replaced whole, never
+	// changed in place.
+	InsertMethod string
+	MergeTables  []MergeTable
+
 	// droppedByCleanup tracks indexes auto-removed by DROP COLUMN cleanup
 	// during multi-command ALTER TABLE. This allows a subsequent explicit
 	// DROP INDEX in the same ALTER to succeed (matching MySQL 8.0 behavior).
@@ -60,6 +75,13 @@ type Table struct {
 	// ignore them while keeping them in tbl.Indexes for column rewrites, drops,
 	// and foreign-key validation.
 	ignoredGeneratedIndexes map[*Index]bool
+}
+
+// A MergeTable is a table of a MERGE table's UNION, with the database it is
+// in.
+type MergeTable struct {
+	Database string
+	Name     string
 }
 
 // PartitionInfo holds partition metadata for a table.
@@ -89,6 +111,13 @@ type PartitionInfo struct {
 	// which every unique key must include (partition_key_coverage.go). Empty when the
 	// catalog cannot tell them, which skips the check.
 	keyColumns []string
+	// exprNode and subExprNode are the partitioning and subpartitioning
+	// expressions of the statement that made the partitioning, which SHOW
+	// CREATE TABLE writes with each column named as the table spells it
+	// (shownPartitioning); Expr and SubExpr keep the statement's names, as
+	// information_schema.PARTITIONS does. Nil where the partitioning was not
+	// built from a statement.
+	exprNode, subExprNode nodes.ExprNode
 }
 
 // PartitionDefInfo holds a single partition definition.
@@ -180,9 +209,14 @@ type GeneratedColumnInfo struct {
 }
 
 type View struct {
-	Name            string
-	Database        *Database
-	Definition      string
+	Name     string
+	Database *Database
+	// Definition is the body as MySQL stores it, every table and column
+	// qualified by its database (INFORMATION_SCHEMA.VIEWS.VIEW_DEFINITION).
+	Definition string
+	// ownBody is the body as SHOW CREATE VIEW prints it in a session in the
+	// view's database, which sync stores (bodyInSession).
+	ownBody         string
 	Algorithm       string
 	Definer         string
 	SqlSecurity     string

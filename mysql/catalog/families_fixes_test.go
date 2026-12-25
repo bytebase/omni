@@ -52,7 +52,7 @@ func TestViewQualifiesOtherSchemaColumns(t *testing.T) {
 	} {
 		mustExec(t, c, tc.view)
 		name := strings.Fields(tc.view)[2]
-		if got := c.GetDatabase("a").Views[name].Definition; got != tc.body {
+		if got := c.GetDatabase("a").Views[name].bodyInSession("a"); got != tc.body {
 			t.Errorf("%s:\n got %s\nwant %s", tc.view, got, tc.body)
 		}
 	}
@@ -370,7 +370,7 @@ func TestViewKeepsSchemaAfterDerivedTable(t *testing.T) {
 	c := familiesCatalog(t, "CREATE TABLE t (id INT);")
 	mustExec(t, c, "CREATE VIEW v AS WITH t AS (SELECT 2 AS id) SELECT a.t.id FROM (SELECT 1 AS x) d, a.t")
 	const want = "with `t` as (select 2 AS `id`) select `a`.`t`.`id` AS `id` from ((select 1 AS `x`) `d` join `a`.`t`)"
-	if got := c.GetDatabase("a").Views["v"].Definition; got != want {
+	if got := c.GetDatabase("a").Views["v"].bodyInSession("a"); got != want {
 		t.Errorf("v:\n got %s\nwant %s", got, want)
 	}
 }
@@ -397,7 +397,7 @@ func TestViewKeepsSchemasOfSameNamedTables(t *testing.T) {
 	c := familiesCatalog(t, "CREATE TABLE t (id INT); CREATE TABLE o.t (id INT);")
 	mustExec(t, c, "CREATE VIEW v AS SELECT a.t.id AS aid, o.t.id AS oid FROM a.t JOIN o.t ON a.t.id = o.t.id")
 	const want = "select `t`.`id` AS `aid`,`o`.`t`.`id` AS `oid` from (`t` join `o`.`t` on((`t`.`id` = `o`.`t`.`id`)))"
-	if got := c.GetDatabase("a").Views["v"].Definition; got != want {
+	if got := c.GetDatabase("a").Views["v"].bodyInSession("a"); got != want {
 		t.Errorf("v:\n got %s\nwant %s", got, want)
 	}
 }
@@ -462,7 +462,7 @@ func TestRoundFourReviewCases(t *testing.T) {
 	// holds it, so a.t keeps its schema inside it.
 	c := familiesCatalog(t, "CREATE TABLE t (id INT);")
 	mustExec(t, c, "CREATE VIEW v AS WITH t AS (SELECT 2 AS id) SELECT d.id FROM (SELECT a.t.id FROM a.t) d")
-	if got := c.GetDatabase("a").Views["v"].Definition; !strings.Contains(got, "from `a`.`t`") {
+	if got := c.GetDatabase("a").Views["v"].bodyInSession("a"); !strings.Contains(got, "from `a`.`t`") {
 		t.Errorf("v reads the CTE inside the derived table:\n%s", got)
 	}
 	// IF NOT EXISTS on a system the server ships changes nothing of it.
@@ -478,7 +478,7 @@ func TestViewKeepsSchemaOfCorrelatedReference(t *testing.T) {
 	c := familiesCatalog(t, "CREATE TABLE t (id INT); CREATE TABLE o.t (id INT);")
 	mustExec(t, c, "CREATE VIEW v AS SELECT (SELECT a.t.id FROM o.t WHERE o.t.id = a.t.id) AS x FROM a.t")
 	const want = "select (select `a`.`t`.`id` from `o`.`t` where (`o`.`t`.`id` = `a`.`t`.`id`)) AS `x` from `t`"
-	if got := c.GetDatabase("a").Views["v"].Definition; got != want {
+	if got := c.GetDatabase("a").Views["v"].bodyInSession("a"); got != want {
 		t.Errorf("v:\n got %s\nwant %s", got, want)
 	}
 }
@@ -491,7 +491,7 @@ func TestRoundSixReviewCases(t *testing.T) {
 	} {
 		c := familiesCatalog(t, "CREATE TABLE t (id INT); CREATE TABLE o.x (id INT);")
 		mustExec(t, c, tc.view)
-		if got := c.GetDatabase("a").Views["v"].Definition; !strings.Contains(got, tc.want) {
+		if got := c.GetDatabase("a").Views["v"].bodyInSession("a"); !strings.Contains(got, tc.want) {
 			t.Errorf("%s:\n got %s\nwant it to hold %s", tc.view, got, tc.want)
 		}
 	}
@@ -550,7 +550,7 @@ func TestNestedCTEKeepsOuterShadowing(t *testing.T) {
 	// The outer CTE t shadows a.t inside x's body too.
 	c := familiesCatalog(t, "CREATE TABLE t (id INT);")
 	mustExec(t, c, "CREATE VIEW v AS WITH t AS (SELECT 2 AS id) SELECT d.id FROM (WITH x AS (SELECT a.t.id FROM a.t) SELECT * FROM x) d")
-	if got := c.GetDatabase("a").Views["v"].Definition; !strings.Contains(got, "from `a`.`t`") {
+	if got := c.GetDatabase("a").Views["v"].bodyInSession("a"); !strings.Contains(got, "from `a`.`t`") {
 		t.Errorf("x reads the outer CTE:\n%s", got)
 	}
 }

@@ -489,6 +489,7 @@ func (c *Catalog) Clone() *Catalog {
 	for name, exists := range c.roles {
 		clone.roles[name] = exists
 	}
+	clone.nonSuperusers = maps.Clone(c.nonSuperusers)
 	clone.typeOwners = make(map[uint32]string, len(c.typeOwners))
 	for oid, owner := range c.typeOwners {
 		clone.typeOwners[oid] = owner

@@ -833,13 +833,16 @@ func (c *Catalog) cloneForeignKeyToPartition(parent *Relation, pcon *Constraint,
 		Deferrable:  pcon.Deferrable,
 		Deferred:    pcon.Deferred,
 		// CloneFkReferencing copies conenforced and convalidated.
-		Validated:    pcon.Validated,
-		NotEnforced:  pcon.NotEnforced,
-		Period:       pcon.Period,
-		PFEqOp:       slices.Clone(pcon.PFEqOp),
-		PPEqOp:       slices.Clone(pcon.PPEqOp),
-		FFEqOp:       slices.Clone(pcon.FFEqOp),
-		FKDelSetCols: c.mapColumnAttnums(parent, part, pcon.FKDelSetCols),
+		Validated:   pcon.Validated,
+		NotEnforced: pcon.NotEnforced,
+		Period:      pcon.Period,
+		PFEqOp:      slices.Clone(pcon.PFEqOp),
+		PPEqOp:      slices.Clone(pcon.PPEqOp),
+		FFEqOp:      slices.Clone(pcon.FFEqOp),
+		// The ON DELETE SET column list is the parent's numbers, which
+		// addFkRecurseReferencing passes on unmapped.
+		// pg: src/backend/commands/tablecmds.c:11624 (REL_18_7) — addFkRecurseReferencing (fkdelsetcols)
+		FKDelSetCols: slices.Clone(pcon.FKDelSetCols),
 	}
 	setParentConstraint(partCon, pcon)
 
@@ -1379,13 +1382,14 @@ func (c *Catalog) detachConstraintExpr(parent, part *Relation) (nodes.Node, *Col
 	default:
 		return nil, nil
 	}
-	// The terms are joined as the parser joins a chain of ANDs written
-	// out, so that the constraint is found equal to one written so.
-	expr := quals[0]
-	for _, q := range quals[1:] {
-		expr = &nodes.BoolExpr{Boolop: nodes.AND_EXPR, Args: &nodes.List{Items: []nodes.Node{expr, q}}, Loc: nodes.NoLoc()}
+	// The terms are one AND, as make_ands_explicit joins them, which is
+	// what the parser makes of a chain of ANDs written out, so that the
+	// constraint is found equal to one written so.
+	// pg: src/backend/optimizer/util/clauses.c — make_ands_explicit
+	if len(quals) == 1 {
+		return quals[0], col
 	}
-	return expr, col
+	return &nodes.BoolExpr{Boolop: nodes.AND_EXPR, Args: &nodes.List{Items: quals}, Loc: nodes.NoLoc()}, col
 }
 
 // chooseCheckConstraintName picks the name a CHECK constraint on rel that
@@ -1493,14 +1497,14 @@ func (c *Catalog) truncateReferencedBy(targets map[uint32]bool) (referencing, re
 }
 
 // mergePartitionColumnOptions merges the options a partition's column list
-// gives its parent's column pcol into cd, which names no type. The column
+// gives column pcol of its parent into cd, which names no type. The column
 // keeps pcol's type and collation, whatever COLLATE it is given, and a
 // default or generation expression of its own replaces pcol's. A generated
 // column takes no default or identity, and a generation expression only of
 // its own kind; another column takes none.
 //
 // pg: src/backend/commands/tablecmds.c:3051 (REL_18_7) — MergeAttributes
-func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error {
+func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, parent *Relation, pcol *Column) error {
 	cd.Type = c.typeNameForOID(pcol.TypeOID, pcol.TypeMod)
 	cd.CollClause = nil
 	cd.CollationSchema = columnCollationSchema(c, pcol)
@@ -1517,7 +1521,7 @@ func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error
 		cd.RawDefault, cd.Default = nil, ""
 		return nil
 	}
-	return c.mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, ownDefault)
+	return c.mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, generationSource(parent, pcol), ownDefault)
 }
 
 // attachesPartition reports whether an ALTER TABLE attaches a partition,

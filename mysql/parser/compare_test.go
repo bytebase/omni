@@ -558,16 +558,16 @@ func TestParseDataTypes(t *testing.T) {
 		// Float types
 		{"FLOAT", `{DataType 0-5 :Name "FLOAT"}`},
 		{"FLOAT(10)", `{DataType 0-9 :Name "FLOAT" :Length 10}`},
-		{"FLOAT(10,2)", `{DataType 0-11 :Name "FLOAT" :Length 10 :Scale 2}`},
+		{"FLOAT(10,2)", `{DataType 0-11 :Name "FLOAT" :Length 10 :Scale 2 :HasScale true}`},
 		{"DOUBLE", `{DataType 0-6 :Name "DOUBLE"}`},
-		{"DOUBLE(10,2)", `{DataType 0-12 :Name "DOUBLE" :Length 10 :Scale 2}`},
+		{"DOUBLE(10,2)", `{DataType 0-12 :Name "DOUBLE" :Length 10 :Scale 2 :HasScale true}`},
 		{"DOUBLE UNSIGNED", `{DataType 0-15 :Name "DOUBLE" :Unsigned true}`},
 
 		// Decimal types
 		{"DECIMAL", `{DataType 0-7 :Name "DECIMAL"}`},
 		{"DECIMAL(10)", `{DataType 0-11 :Name "DECIMAL" :Length 10}`},
-		{"DECIMAL(10,2)", `{DataType 0-13 :Name "DECIMAL" :Length 10 :Scale 2}`},
-		{"NUMERIC(10,2)", `{DataType 0-13 :Name "NUMERIC" :Length 10 :Scale 2}`},
+		{"DECIMAL(10,2)", `{DataType 0-13 :Name "DECIMAL" :Length 10 :Scale 2 :HasScale true}`},
+		{"NUMERIC(10,2)", `{DataType 0-13 :Name "NUMERIC" :Length 10 :Scale 2 :HasScale true}`},
 
 		// Boolean
 		{"BOOL", `{DataType 0-4 :Name "BOOLEAN"}`},
@@ -620,15 +620,15 @@ func TestParseDataTypes(t *testing.T) {
 		// Type synonyms — Numeric (section 1.1)
 		// REAL → DOUBLE
 		{"REAL", `{DataType 0-4 :Name "DOUBLE"}`},
-		{"REAL(10,2)", `{DataType 0-10 :Name "DOUBLE" :Length 10 :Scale 2}`},
+		{"REAL(10,2)", `{DataType 0-10 :Name "DOUBLE" :Length 10 :Scale 2 :HasScale true}`},
 		{"REAL UNSIGNED", `{DataType 0-13 :Name "DOUBLE" :Unsigned true}`},
 		// DEC → DECIMAL
 		{"DEC", `{DataType 0-3 :Name "DECIMAL"}`},
-		{"DEC(10,2)", `{DataType 0-9 :Name "DECIMAL" :Length 10 :Scale 2}`},
+		{"DEC(10,2)", `{DataType 0-9 :Name "DECIMAL" :Length 10 :Scale 2 :HasScale true}`},
 		{"DEC UNSIGNED", `{DataType 0-12 :Name "DECIMAL" :Unsigned true}`},
 		// FIXED → DECIMAL
 		{"FIXED", `{DataType 0-5 :Name "DECIMAL"}`},
-		{"FIXED(10,2)", `{DataType 0-11 :Name "DECIMAL" :Length 10 :Scale 2}`},
+		{"FIXED(10,2)", `{DataType 0-11 :Name "DECIMAL" :Length 10 :Scale 2 :HasScale true}`},
 		{"FIXED UNSIGNED ZEROFILL", `{DataType 0-23 :Name "DECIMAL" :Unsigned true :Zerofill true}`},
 		// INT1..INT8, MIDDLEINT, FLOAT4, FLOAT8
 		{"INT1", `{DataType 0-4 :Name "TINYINT"}`},

@@ -481,7 +481,7 @@ var walkCodes = []struct {
 	{regexp.MustCompile("^Column `.*` of type `.*` cannot be used as an index or statistics key column\\.$"), []string{"1977", "1978", "1919", "35343", "1778"}},
 	{regexp.MustCompile("^Cannot update `\\$IDENTITY` column\\.$"), []string{"8102", "207"}},
 	{regexp.MustCompile("^Cannot insert `DEFAULT VALUES` into `\\$IDENTITY`\\.$"), []string{"339", "207"}},
-	{regexp.MustCompile("^SQL Server doesn't accept (`SELECT INTO`|an `OPTION` clause) in a view\\.$"), []string{"156"}},
+	{regexp.MustCompile("^SQL Server doesn't accept an `OPTION` clause in a view\\.$"), []string{"156"}},
 	{regexp.MustCompile("^SQL Server doesn't accept `TOP` beside `OFFSET`\\.$"), []string{"10741"}},
 	{regexp.MustCompile("^This statement names CTE `.*` twice\\.$"), []string{"239"}},
 	{regexp.MustCompile("^SQL Server doesn't accept `TABLESAMPLE` in a (view|function)\\.$"), []string{"478"}},

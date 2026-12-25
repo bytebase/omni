@@ -1,0 +1,96 @@
+# DROP TABLE, RENAME TABLE and TRUNCATE TABLE.
+# columns: id, op (the statement's node), intent, releases, setup, statement
+# DROP TABLE.
+dt.drop	DropTableStmt	success			DROP TABLE [IF EXISTS] {rel.t_plain}
+dt.drop.tables	DropTableStmt	success			DROP TABLES rel.t_plain, rel.t_idx
+dt.drop.restrict	DropTableStmt	success			DROP TABLE rel.t_plain RESTRICT
+dt.drop.cascade	DropTableStmt	success			DROP TABLE rel.t_plain CASCADE
+dt.drop.viewed	DropTableStmt	success			DROP TABLE rel.t_pk
+dt.drop.otherdb	DropTableStmt	success			DROP TABLE rel.t_idx, other.t_plain
+dt.drop.onemissing	DropTableStmt	error 1051			DROP TABLE rel.t_plain, rel.t_missing
+dt.drop.onemissing.ifexists	DropTableStmt	success			DROP TABLE IF EXISTS rel.t_plain, rel.t_missing
+dt.drop.twice	DropTableStmt	error 1051			DROP TABLE rel.t_plain, rel.t_plain
+dt.drop.view	DropTableStmt	error 1051			DROP TABLE rel.v_plain
+dt.drop.unqualified	DropTableStmt	error 1046			DROP TABLE t_plain
+dt.drop.unqualified.use	DropTableStmt	success		USE rel	DROP TABLE t_plain, other.t_plain
+dt.drop.emptyname	DropTableStmt	error 1103			DROP TABLE rel.``
+dt.drop.information_schema	DropTableStmt	error 1142			DROP TABLE information_schema.engines
+dt.drop.system	DropTableStmt	error 1105			DROP TABLE mysql.gc_delete_range
+dt.drop.locktables.read	DropTableStmt	success		LOCK TABLES rel.t_plain READ	DROP TABLE rel.t_plain
+dt.drop.cached	DropTableStmt	error 8242			DROP TABLE rel.t_cached
+dt.drop.cached.second	DropTableStmt	error 8242			DROP TABLE rel.t_plain, rel.t_cached
+dt.drop.attributes	DropTableStmt	success		CREATE TABLE rel.t_attr_drop (a INT); ALTER TABLE rel.t_attr_drop ATTRIBUTES = 'merge_option=allow'	DROP TABLE rel.t_attr_drop
+# DROP TABLE of a parent or a child of a foreign key. 6.5 enforces none unless tidb_enable_foreign_key is on.
+dt.drop.parent	DropTableStmt	6.5 success | error 3730			DROP TABLE rel.t_parent
+dt.drop.parent.second	DropTableStmt	6.5 success | error 3730			DROP TABLE rel.t_plain, rel.t_parent
+dt.drop.parent.children	DropTableStmt	success			DROP TABLE rel.t_parent, rel.t_child, other.t_ref
+dt.drop.parent.checksoff	DropTableStmt	success		SET SESSION foreign_key_checks = 0	DROP TABLE rel.t_parent
+dt.drop.parent.enabled	DropTableStmt	error 3730	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON; CREATE TABLE rel.t_newparent (a INT NOT NULL PRIMARY KEY); CREATE TABLE rel.t_newchild (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_newparent (a))	DROP TABLE rel.t_newparent
+dt.drop.child	DropTableStmt	success			DROP TABLE rel.t_child
+dt.drop.self	DropTableStmt	success			DROP TABLE rel.t_self
+# DROP TABLE of a temporary table.
+dt.drop.global	DropTableStmt	success			DROP GLOBAL TEMPORARY TABLE [IF EXISTS] {rel.t_gtemp}
+dt.drop.global.nottemporary	DropTableStmt	error 8007			DROP GLOBAL TEMPORARY TABLE rel.t_plain
+dt.drop.global.missing	DropTableStmt	error 1051			DROP GLOBAL TEMPORARY TABLE rel.t_missing
+dt.drop.global.local	DropTableStmt	error 8007		CREATE TEMPORARY TABLE rel.t_plain (x INT)	DROP GLOBAL TEMPORARY TABLE rel.t_plain
+dt.drop.temporary	DropTableStmt	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	DROP TEMPORARY TABLE rel.t_plain
+dt.drop.temporary.none	DropTableStmt	error 1051			DROP TEMPORARY TABLE rel.t_plain
+dt.drop.temporary.none.ifexists	DropTableStmt	success			DROP TEMPORARY TABLE IF EXISTS rel.t_plain
+dt.drop.temporary.global	DropTableStmt	error 1051			DROP TEMPORARY TABLE rel.t_gtemp
+dt.drop.temporary.emptyname	DropTableStmt	error 1103			DROP TEMPORARY TABLE rel.``
+dt.drop.shadowed	DropTableStmt	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	DROP TABLE rel.t_plain
+dt.drop.shadowed.twice	DropTableStmt	error 1146		CREATE TEMPORARY TABLE rel.t_tmp (x INT)	DROP TABLE rel.t_tmp, rel.t_tmp
+dt.drop.mixed.temporary	DropTableStmt	success		CREATE TEMPORARY TABLE rel.t_tmp (x INT)	DROP TABLE rel.t_tmp, rel.t_plain
+# RENAME TABLE.
+rt.rename	RenameTableStmt	success			RENAME TABLE {rel.t_plain} TO {rel}.{new.table:t_new}
+rt.rename.two	RenameTableStmt	success			RENAME TABLE {rel.t_plain} TO rel.{new.table:t_new}, rel.t_idx TO rel.t_new2
+rt.rename.swap	RenameTableStmt	success			RENAME TABLE rel.t_plain TO rel.t_tmp, rel.t_pk TO rel.t_plain, rel.t_tmp TO rel.t_pk
+rt.rename.chain	RenameTableStmt	success			RENAME TABLE rel.t_plain TO rel.t_a, rel.t_a TO rel.t_b
+rt.rename.chain.missing	RenameTableStmt	error 1146			RENAME TABLE rel.t_plain TO rel.t_new, rel.t_missing TO rel.t_other
+rt.rename.two.sametarget	RenameTableStmt	error 1050			RENAME TABLE rel.t_plain TO rel.t_new, rel.t_idx TO rel.t_new
+rt.rename.taken	RenameTableStmt	error 1050			RENAME TABLE rel.t_plain TO rel.t_pk
+rt.rename.self	RenameTableStmt	error 1050			RENAME TABLE rel.t_plain TO rel.t_plain
+rt.rename.case	RenameTableStmt	error 1050			RENAME TABLE rel.t_plain TO rel.T_PLAIN
+rt.rename.otherdb	RenameTableStmt	success			RENAME TABLE {rel.t_idx} TO {other}.{new.table:t_new}
+rt.rename.missingdb	RenameTableStmt	error 1025			RENAME TABLE rel.t_plain TO db_missing.t_new
+rt.rename.view	RenameTableStmt	success			RENAME TABLE rel.v_plain TO rel.v_new
+rt.rename.view.otherdb	RenameTableStmt	error 1450			RENAME TABLE rel.v_plain TO other.v_new
+rt.rename.viewed	RenameTableStmt	success			RENAME TABLE rel.t_pk TO rel.t_new
+rt.rename.unqualified	RenameTableStmt	error 1046			RENAME TABLE t_plain TO t_new
+rt.rename.unqualified.use	RenameTableStmt	success		USE rel	RENAME TABLE t_plain TO t_new
+rt.rename.unqualified.target	RenameTableStmt	error 1046			RENAME TABLE rel.t_plain TO t_new
+rt.rename.emptyname	RenameTableStmt	error 1103			RENAME TABLE rel.t_plain TO rel.``
+rt.rename.performance_schema	RenameTableStmt	error 1142			RENAME TABLE performance_schema.error_log TO performance_schema.error_log_new
+rt.rename.cached	RenameTableStmt	error 8242			RENAME TABLE rel.t_cached TO rel.t_new
+rt.rename.two.cached	RenameTableStmt	error 8242			RENAME TABLE rel.t_plain TO rel.t_new, rel.t_cached TO rel.t_new2
+rt.rename.temporary	RenameTableStmt	error 8200		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	RENAME TABLE rel.t_tmp TO rel.t_tmp2
+rt.rename.shadowed	RenameTableStmt	error 8200		CREATE TEMPORARY TABLE rel.t_plain (x INT)	RENAME TABLE rel.t_plain TO rel.t_new
+rt.rename.check.on	RenameTableStmt	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_tmp (a INT CHECK (a > 0))	RENAME TABLE rel.t_tmp TO rel.t_new
+rt.rename.attributes	RenameTableStmt	success		CREATE TABLE rel.t_attr_old (a INT); ALTER TABLE rel.t_attr_old ATTRIBUTES = 'merge_option=allow'	RENAME TABLE rel.t_attr_old TO rel.t_attr_new
+# RENAME TABLE of a parent or a child of a foreign key: from 6.6 the child names the new parent.
+rt.rename.parent	RenameTableStmt	success			RENAME TABLE rel.t_parent TO rel.t_new
+rt.rename.parent.otherdb	RenameTableStmt	success			RENAME TABLE rel.t_parent TO other.t_new
+rt.rename.parent.checksoff	RenameTableStmt	success		SET SESSION foreign_key_checks = 0	RENAME TABLE rel.t_parent TO rel.t_new
+rt.rename.parent.child	RenameTableStmt	success			RENAME TABLE rel.t_parent TO rel.t_newparent, rel.t_child TO rel.t_newchild
+rt.rename.parent.enabled	RenameTableStmt	success	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON; CREATE TABLE rel.t_newparent (a INT NOT NULL PRIMARY KEY); CREATE TABLE rel.t_newchild (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_newparent (a))	RENAME TABLE rel.t_newparent TO rel.t_new
+rt.rename.otherdb.fk	RenameTableStmt	success			RENAME TABLE rel.t_child TO other.t_new
+rt.rename.orphan.noindex	RenameTableStmt	success		SET SESSION foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (a)); SET SESSION foreign_key_checks = 1; CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY, a INT)	RENAME TABLE rel.t_p0 TO rel.t_newparent
+# TRUNCATE TABLE.
+tt.truncate	TruncateTableStmt	success			TRUNCATE TABLE {rel.t_plain}
+tt.truncate.notable	TruncateTableStmt	success			TRUNCATE rel.t_plain
+tt.truncate.autoinc	TruncateTableStmt	success			TRUNCATE TABLE rel.t_ai
+tt.truncate.opts	TruncateTableStmt	success			TRUNCATE TABLE rel.t_opts
+tt.truncate.autorandom	TruncateTableStmt	success		ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 100	TRUNCATE TABLE rel.t_random
+tt.truncate.partitioned	TruncateTableStmt	success			TRUNCATE TABLE rel.t_part_hash
+tt.truncate.parent	TruncateTableStmt	6.5 success | error 1701			TRUNCATE TABLE rel.t_parent
+tt.truncate.parent.empty	TruncateTableStmt	6.5 success | error 1701		DELETE FROM rel.t_child; DELETE FROM other.t_ref	TRUNCATE TABLE rel.t_parent
+tt.truncate.parent.checksoff	TruncateTableStmt	success		SET SESSION foreign_key_checks = 0	TRUNCATE TABLE rel.t_parent
+tt.truncate.self	TruncateTableStmt	success			TRUNCATE TABLE rel.t_self
+tt.truncate.child	TruncateTableStmt	success			TRUNCATE TABLE rel.t_child
+tt.truncate.view	TruncateTableStmt	error 1146			TRUNCATE TABLE rel.v_plain
+tt.truncate.unqualified	TruncateTableStmt	error 1046			TRUNCATE TABLE t_plain
+tt.truncate.information_schema	TruncateTableStmt	error 1142			TRUNCATE TABLE information_schema.engines
+tt.truncate.cached	TruncateTableStmt	error 8242			TRUNCATE TABLE rel.t_cached
+tt.truncate.temporary	TruncateTableStmt	success		CREATE TEMPORARY TABLE rel.t_plain (x INT)	TRUNCATE TABLE rel.t_plain
+tt.truncate.attributes	TruncateTableStmt	success		CREATE TABLE rel.t_attr_trunc (a INT); ALTER TABLE rel.t_attr_trunc ATTRIBUTES = 'merge_option=allow'	TRUNCATE TABLE rel.t_attr_trunc
+tt.truncate.affinity	TruncateTableStmt	success	8.5.5+	ALTER TABLE rel.t_plain AFFINITY = 'table'	TRUNCATE TABLE rel.t_plain

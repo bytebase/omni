@@ -125,8 +125,6 @@ var chainShapes = []struct {
 }{
 	{"sum", func(n int) string { return "SELECT " + strings.Repeat("1+", n) + "1" }},
 	{"concatenation", func(n int) string { return "SELECT " + strings.Repeat("'a'||", n) + "'a'" }},
-	{"OR", func(n int) string { return "SELECT 1 WHERE " + strings.Repeat("a OR ", n) + "a" }},
-	{"AND", func(n int) string { return "SELECT 1 WHERE " + strings.Repeat("a AND ", n) + "a" }},
 	{"casts", func(n int) string { return "SELECT 1" + strings.Repeat("::int", n) }},
 	{"IS NULL", func(n int) string { return "SELECT a" + strings.Repeat(" IS NULL", n) }},
 	{"UNION ALL", func(n int) string { return strings.Repeat("SELECT 1 UNION ALL ", n) + "SELECT 1" }},
@@ -171,6 +169,65 @@ func TestSubscriptsAreOneList(t *testing.T) {
 	if h := treeHeight(list.Items[0]); h > 16 {
 		t.Errorf("tree %d deep, want the subscripts side by side", h)
 	}
+}
+
+// TestBoolChainsAreOneNode: a chain of ANDs or of ORs is one BoolExpr
+// (gram.y makeAndExpr, makeOrExpr), a parenthesized link of it included, so
+// a chain longer than maxTreeHeight parses, as PostgreSQL parses it, into a
+// node whose height does not grow with the chain. A chain inside a right
+// operand stays a node of its own.
+func TestBoolChainsAreOneNode(t *testing.T) {
+	n := maxTreeHeight + 1
+	for _, op := range []string{"AND", "OR"} {
+		list, err := Parse("SELECT 1 WHERE " + strings.Repeat("a "+op+" ", n) + "a")
+		if err != nil {
+			t.Fatalf("%s: %d terms: %v", op, n+1, err)
+		}
+		where, ok := list.Items[0].(*nodes.RawStmt).Stmt.(*nodes.SelectStmt).WhereClause.(*nodes.BoolExpr)
+		if !ok {
+			t.Fatalf("%s: WHERE is not a BoolExpr", op)
+		}
+		if got := len(where.Args.Items); got != n+1 {
+			t.Errorf("%s: BoolExpr holds %d arguments, want %d", op, got, n+1)
+		}
+		if h := treeHeight(list.Items[0]); h > 16 {
+			t.Errorf("%s: tree %d deep, want the terms side by side", op, h)
+		}
+	}
+	for sql, want := range map[string]string{
+		"SELECT 1 WHERE (a AND b) AND c": "AND(a, b, c)",
+		"SELECT 1 WHERE a AND (b AND c)": "AND(a, AND(b, c))",
+		"SELECT 1 WHERE a OR b AND c":    "OR(a, AND(b, c))",
+		"SELECT 1 WHERE a AND b OR c":    "OR(AND(a, b), c)",
+	} {
+		list, err := Parse(sql)
+		if err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		if got := boolShape(list.Items[0].(*nodes.RawStmt).Stmt.(*nodes.SelectStmt).WhereClause); got != want {
+			t.Errorf("%s: %s, want %s", sql, got, want)
+		}
+		where := list.Items[0].(*nodes.RawStmt).Stmt.(*nodes.SelectStmt).WhereClause.(*nodes.BoolExpr)
+		if loc := where.GetLoc(); loc.Start != len("SELECT 1 WHERE ") || loc.End != len(sql) {
+			t.Errorf("%s: BoolExpr at %d-%d, want %d-%d", sql, loc.Start, loc.End, len("SELECT 1 WHERE "), len(sql))
+		}
+	}
+}
+
+// boolShape writes the AND and OR nodes of an expression of column names.
+func boolShape(n nodes.Node) string {
+	switch v := n.(type) {
+	case *nodes.BoolExpr:
+		op := map[nodes.BoolExprType]string{nodes.AND_EXPR: "AND", nodes.OR_EXPR: "OR", nodes.NOT_EXPR: "NOT"}[v.Boolop]
+		args := make([]string, len(v.Args.Items))
+		for i, a := range v.Args.Items {
+			args[i] = boolShape(a)
+		}
+		return op + "(" + strings.Join(args, ", ") + ")"
+	case *nodes.ColumnRef:
+		return v.Fields.Items[0].(*nodes.String).Str
+	}
+	return "?"
 }
 
 // TestTreeHeightPerByte: treeTooHigh skips statements shorter than

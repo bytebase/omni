@@ -1,0 +1,68 @@
+# CREATE INDEX and DROP INDEX. The checks they share with ALTER TABLE are raised in alter_index, and here once a kind.
+# columns: id, op (the statement's node in ast), intent, releases, setup, statement
+ci.create	CreateIndexStmt	success			CREATE INDEX [IF NOT EXISTS] {new.index:k_new} ON {rel.t_plain} ({rel.t_plain.b})
+ci.create.columns	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain (b DESC, c(4))
+ci.create.unique	CreateIndexStmt	success			CREATE UNIQUE INDEX {new.index:u_new} ON rel.t_plain ({rel.t_plain.a})
+ci.create.unique.dups	CreateIndexStmt	error 1062			CREATE UNIQUE INDEX u_new ON rel.t_idx (b)
+ci.create.unique.partkey.missing	CreateIndexStmt	-8.1 error 1503 | error 8264			CREATE UNIQUE INDEX u_new ON rel.t_part (b)
+ci.create.unique.global	CreateIndexStmt	success	8.5+		CREATE UNIQUE INDEX u_new ON rel.t_part (b) GLOBAL
+ci.create.global.notpartitioned	CreateIndexStmt	error 8200	8.5+		CREATE INDEX k_new ON rel.t_plain (b) GLOBAL
+ci.create.using	CreateIndexStmt	success			CREATE INDEX k_new USING BTREE ON rel.t_plain (b)
+ci.create.using.after	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain (b) USING HASH
+ci.create.rtree	CreateIndexStmt	success			CREATE INDEX k_new USING RTREE ON rel.t_plain (b)
+ci.create.type	CreateIndexStmt	success			CREATE INDEX k_new TYPE BTREE ON rel.t_plain (b)
+ci.create.hypo	CreateIndexStmt	success	7.5+		CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)
+ci.create.options	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain (b) INVISIBLE COMMENT 'note' KEY_BLOCK_SIZE = 4
+ci.create.options.using	CreateIndexStmt	success			CREATE INDEX k_new USING BTREE ON rel.t_plain (b) COMMENT 'note' KEY_BLOCK_SIZE = 8
+ci.create.lock	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain (b) LOCK = NONE
+ci.create.lockalgorithm	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain (b) LOCK = NONE ALGORITHM = INPLACE
+ci.create.algorithmlock	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM = COPY LOCK = SHARED
+ci.create.algorithm.unknown	CreateIndexStmt	error 1800			CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM = FAST
+ci.create.expr	CreateIndexStmt	success			CREATE INDEX k_new ON rel.t_plain ((a + b))
+ci.create.expr.escape	CreateIndexStmt	error 1210			CREATE INDEX k_new ON rel.t_plain ((c LIKE 'x' ESCAPE 'ab'))
+ci.create.expr.autoinc	CreateIndexStmt	error 3754			CREATE INDEX k_new ON rel.t_ai ((a + 1))
+ci.create.expr.multivalued	CreateIndexStmt	6.5 error 1064 | success			CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+ci.create.expr.multivalued.twoparts	CreateIndexStmt	error 1235	7.1+		CREATE INDEX k_new ON rel.t_types ((CAST(j->'$.a' AS UNSIGNED ARRAY)), (CAST(j->'$.b' AS UNSIGNED ARRAY)))
+ci.create.virtual.divzero	CreateIndexStmt	-7.5 success | error 1365		ALTER TABLE rel.t_plain ADD COLUMN x INT AS (a / (b - 10)) VIRTUAL	CREATE INDEX k_new ON rel.t_plain (x)
+ci.create.partial	CreateIndexStmt	error 8200	8.5+		CREATE INDEX k_new ON rel.t_plain (a) WHERE b > 10
+ci.create.partial.partitioned	CreateIndexStmt	error 8200	8.5+		CREATE INDEX k_new ON rel.t_part (b) WHERE b > 10
+ci.create.fulltext	CreateIndexStmt	error 8200			CREATE FULLTEXT INDEX ft_new ON rel.t_plain (c)
+ci.create.spatial	CreateIndexStmt	error 8200			CREATE SPATIAL INDEX sp_new ON rel.t_plain (b)
+ci.create.vector	CreateIndexStmt	-8.1 error 1064 | error 8200			CREATE VECTOR INDEX v_new ON rel.t_vec ((VEC_COSINE_DISTANCE(v))) USING HNSW
+ci.create.vector.cached	CreateIndexStmt	error 8242	8.5+		CREATE VECTOR INDEX v_new ON rel.t_cached ((VEC_COSINE_DISTANCE(a)))
+ci.create.cached	CreateIndexStmt	error 8242			CREATE INDEX k_new ON rel.t_cached (b)
+ci.create.temporary	CreateIndexStmt	error 8200		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	CREATE INDEX k_new ON rel.t_tmp (a)
+ci.create.shadowed	CreateIndexStmt	error 8200		CREATE TEMPORARY TABLE rel.t_plain (x INT)	CREATE INDEX k_new ON rel.t_plain (x)
+ci.create.infoschema	CreateIndexStmt	error 1142			CREATE INDEX k_new ON information_schema.engines (engine)
+ci.create.unqualified	CreateIndexStmt	error 1046			CREATE INDEX k_new ON t_plain (b)
+ci.create.unqualified.use	CreateIndexStmt	success		USE rel	CREATE INDEX k_new ON t_plain (b)
+ci.create.emptytable	CreateIndexStmt	error 1103			CREATE INDEX k_new ON rel.`` (c1)
+ci.create.name.empty	CreateIndexStmt	error 1280			CREATE INDEX `` ON rel.t_plain (b)
+ci.create.name.toolong	CreateIndexStmt	error 1059			CREATE INDEX xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+ci.create.pkname	CreateIndexStmt	error 1280			CREATE INDEX `PRIMARY` ON rel.t_plain (a)
+ci.create.dupname	CreateIndexStmt	error 1061			CREATE INDEX k_b ON rel.t_idx (c)
+ci.create.missingcolumn	CreateIndexStmt	error 1072			CREATE INDEX k_new ON rel.t_plain (zz)
+ci.create.samecolumn	CreateIndexStmt	error 1060			CREATE INDEX k_new ON rel.t_plain (b, b)
+ci.create.toomany	CreateIndexStmt	error 1069		CREATE TABLE rel.t_keys (a INT, b INT, KEY k1 (a), KEY k2 (a), KEY k3 (a), KEY k4 (a), KEY k5 (a), KEY k6 (a), KEY k7 (a), KEY k8 (a), KEY k9 (a), KEY k10 (a), KEY k11 (a), KEY k12 (a), KEY k13 (a), KEY k14 (a), KEY k15 (a), KEY k16 (a), KEY k17 (a), KEY k18 (a), KEY k19 (a), KEY k20 (a), KEY k21 (a), KEY k22 (a), KEY k23 (a), KEY k24 (a), KEY k25 (a), KEY k26 (a), KEY k27 (a), KEY k28 (a), KEY k29 (a), KEY k30 (a), KEY k31 (a), KEY k32 (a), KEY k33 (a), KEY k34 (a), KEY k35 (a), KEY k36 (a), KEY k37 (a), KEY k38 (a), KEY k39 (a), KEY k40 (a), KEY k41 (a), KEY k42 (a), KEY k43 (a), KEY k44 (a), KEY k45 (a), KEY k46 (a), KEY k47 (a), KEY k48 (a), KEY k49 (a), KEY k50 (a), KEY k51 (a), KEY k52 (a), KEY k53 (a), KEY k54 (a), KEY k55 (a), KEY k56 (a), KEY k57 (a), KEY k58 (a), KEY k59 (a), KEY k60 (a), KEY k61 (a), KEY k62 (a), KEY k63 (a), KEY k64 (a))	CREATE INDEX k65 ON rel.t_keys (a)
+ci.create.prefix.int	CreateIndexStmt	error 1089			CREATE INDEX k_new ON rel.t_plain (b(2))
+ci.create.text	CreateIndexStmt	error 1170			CREATE INDEX k_new ON rel.t_plain (d)
+ci.create.char0	CreateIndexStmt	error 1167		ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL	CREATE INDEX k_new ON rel.t_plain (x)
+ci.create.toolong	CreateIndexStmt	error 1071			CREATE INDEX k_new ON rel.t_plain (d(800))
+ci.create.comment.toolong	CreateIndexStmt	error 1688			CREATE INDEX k_new ON rel.t_plain (b) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+ci.drop	DropIndexStmt	success			DROP INDEX [IF EXISTS] {rel.t_idx.k_b} ON {rel.t_idx}
+ci.drop.unique	DropIndexStmt	success			DROP INDEX u_c ON rel.t_idx
+ci.drop.functional	DropIndexStmt	success			DROP INDEX k_expr ON rel.t_fidx
+ci.drop.hypo	DropIndexStmt	success	7.5+	CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)	DROP HYPO INDEX k_new ON rel.t_plain
+ci.drop.pk	DropIndexStmt	error 8200			DROP INDEX `PRIMARY` ON rel.t_pk
+ci.drop.pk.nonclustered	DropIndexStmt	success			DROP INDEX `PRIMARY` ON rel.t_nonclustered
+ci.drop.pk.none	DropIndexStmt	error 1091			DROP INDEX `PRIMARY` ON rel.t_plain
+ci.drop.missing	DropIndexStmt	error 1091			DROP INDEX zz ON rel.t_idx
+ci.drop.fkindex	DropIndexStmt	6.5 success | error 1553			DROP INDEX k_b ON rel.t_child
+ci.drop.fkautoindex	DropIndexStmt	6.5 error 1091 | error 1553			DROP INDEX fk_self ON rel.t_self
+ci.drop.lockalgorithm	DropIndexStmt	success			DROP INDEX k_b ON rel.t_idx LOCK = DEFAULT ALGORITHM = DEFAULT
+ci.drop.cached	DropIndexStmt	error 8242			DROP INDEX k_b ON rel.t_cached
+ci.drop.temporary	DropIndexStmt	error 8200		CREATE TEMPORARY TABLE rel.t_tmp (a INT, KEY k_a (a))	DROP INDEX k_a ON rel.t_tmp
+ci.drop.ifexists.missingtable	DropIndexStmt	error 1146			DROP INDEX IF EXISTS k_b ON rel.t_missing
+ci.drop.emptytable	DropIndexStmt	error 1146			DROP INDEX k_b ON rel.``
+ci.drop.infoschema	DropIndexStmt	error 1142			DROP INDEX k_new ON information_schema.engines
+ci.drop.unqualified	DropIndexStmt	error 1046			DROP INDEX k_b ON t_idx

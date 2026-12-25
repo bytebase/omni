@@ -10,7 +10,6 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/oceanbase/ast"
-	"github.com/bytebase/omni/oceanbase/parser"
 )
 
 type querySpanExtractor struct {
@@ -584,71 +583,39 @@ func isSystemResource(resource analysis.ColumnResource, ignoreCaseSensitive bool
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	q.source = statement
 
-	stmts, err := parser.Parse(statement)
+	root, access, err := q.getAccess(statement)
 	if err != nil {
 		return nil, err
 	}
-	if stmts == nil || len(stmts.Items) == 0 {
-		return &analysis.ResolvedSpan{
-			Type:             analysis.Select,
-			SourceColumns:    analysis.ColumnSet{},
-			Results:          []analysis.QuerySpanResult{},
-			PredicateColumns: analysis.ColumnSet{},
-		}, nil
+	span := &analysis.ResolvedSpan{
+		Type:             access.Type,
+		ExplainAnalyze:   access.ExplainAnalyze,
+		SourceColumns:    access.Tables,
+		PredicateColumns: analysis.ColumnSet{},
 	}
-	if len(stmts.Items) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(stmts.Items))
+	if root == nil {
+		span.Results = []analysis.QuerySpanResult{}
+		return span, nil
 	}
-
-	root := stmts.Items[0]
-	if use, ok := root.(*ast.UseStmt); ok && use.Catalog == "" {
-		q.use = use.Database
-	}
-	accessTables := q.storedNames(collectAccessTables(root, q.defaultDatabase))
-	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
-	if mixed {
-		return nil, ErrMixUserSystemTables
+	if access.Type != analysis.Select {
+		return span, nil
 	}
 
-	queryType := classifyQueryType(root, allSystems, q.source)
-	if allSystems {
-		accessTables = analysis.ColumnSet{}
-	}
-	explain, isExplain := root.(*ast.ExplainStmt)
-	explainAnalyze := isExplain && explain.Analyze
-
-	var results []analysis.QuerySpanResult
-	predicateColumns := analysis.ColumnSet{}
-	var behindViews analysis.ColumnSet
-	if queryType == analysis.Select {
-		q.accessTables = accessTables
-		behindViews = q.tablesBehindViews(accessTables)
-		tableSource, err := q.extractSelectRoot(root)
-		if err != nil {
-			var resourceNotFound *analysis.ResourceNotFoundError
-			if errors.As(err, &resourceNotFound) {
-				return &analysis.ResolvedSpan{
-					Type:              analysis.Select,
-					SourceColumns:     accessTables,
-					TablesBehindViews: behindViews,
-					Results:           []analysis.QuerySpanResult{},
-					PredicateColumns:  q.predicateColumns,
-					NotFoundError:     resourceNotFound,
-				}, nil
-			}
+	q.accessTables = access.Tables
+	span.TablesBehindViews = access.TablesBehindViews
+	tableSource, err := q.extractSelectRoot(root)
+	if err != nil {
+		var resourceNotFound *analysis.ResourceNotFoundError
+		if !errors.As(err, &resourceNotFound) {
 			return nil, err
 		}
-		results = tableSource.GetQuerySpanResult()
-		predicateColumns = q.predicateColumns
+		span.NotFoundError = resourceNotFound
+		span.Results = []analysis.QuerySpanResult{}
+	} else {
+		span.Results = tableSource.GetQuerySpanResult()
 	}
-	return &analysis.ResolvedSpan{
-		Type:              queryType,
-		ExplainAnalyze:    explainAnalyze,
-		SourceColumns:     accessTables,
-		TablesBehindViews: behindViews,
-		Results:           results,
-		PredicateColumns:  predicateColumns,
-	}, nil
+	span.PredicateColumns = q.predicateColumns
+	return span, nil
 }
 
 // storedNames spells each table of tables as the catalog stores it, when
@@ -693,72 +660,6 @@ func (q *querySpanExtractor) storedNames(tables analysis.ColumnSet) analysis.Col
 		out[t] = true
 	}
 	return out
-}
-
-// tablesBehindViews returns the tables and views that the views among tables
-// read, through views over views, as OceanBase's plan reads them, leaving out
-// tables itself.
-func (q *querySpanExtractor) tablesBehindViews(tables analysis.ColumnSet) analysis.ColumnSet {
-	seen := make(analysis.ColumnSet, len(tables))
-	behind := analysis.ColumnSet{}
-	var queue []analysis.ColumnResource
-	for t := range tables {
-		seen[t] = true
-		queue = append(queue, t)
-	}
-	for len(queue) > 0 {
-		t := queue[0]
-		queue = queue[1:]
-		database, view := q.lookupView(t.Database, t.Table)
-		if view == nil {
-			continue
-		}
-		list, err := parser.Parse(view.Definition)
-		if err != nil || list == nil || len(list.Items) != 1 {
-			// The definition OceanBase stored always parses; a synced one that
-			// does not names no further tables.
-			continue
-		}
-		for read := range collectAccessTables(list.Items[0], database) {
-			if !seen[read] {
-				seen[read] = true
-				behind[read] = true
-				queue = append(queue, read)
-			}
-		}
-	}
-	return behind
-}
-
-// lookupView returns the view databaseName.name names, and its database as
-// the catalog spells it, or nil when it is no view.
-func (q *querySpanExtractor) lookupView(databaseName, name string) (string, *metadata.ViewMetadata) {
-	if q.catalog.ListDatabaseNames == nil || q.catalog.GetDatabase == nil {
-		return "", nil
-	}
-	names, err := q.catalog.ListDatabaseNames()
-	if err != nil {
-		return "", nil
-	}
-	for _, db := range names {
-		if db != databaseName && !(q.ignoreCaseSensitive && strings.EqualFold(db, databaseName)) {
-			continue
-		}
-		database, err := q.catalog.GetDatabase(db)
-		if err != nil || database == nil || !database.HasSchema() {
-			return "", nil
-		}
-		if q.ignoreCaseSensitive {
-			for _, view := range database.ListViewNames() {
-				if strings.EqualFold(view, name) {
-					return database.Name(), database.GetView(view)
-				}
-			}
-			return "", nil
-		}
-		return database.Name(), database.GetView(name)
-	}
-	return "", nil
 }
 
 func (q *querySpanExtractor) extractSelectRoot(root ast.Node) (*pseudoTable, error) {
@@ -2104,73 +2005,28 @@ func (s *accessScope) isCTE(name string) bool {
 	return false
 }
 
+// collectAccessTablesFromNode adds the tables node names to result. A query,
+// and a statement that changes rows or runs expressions, is walked whole. Of a
+// statement that defines or maintains an object it takes the tables the
+// statement works on, and not the ones a definition only refers to, as a
+// foreign key does.
 func collectAccessTablesFromNode(result analysis.ColumnSet, node ast.Node, scope *accessScope) {
 	switch n := node.(type) {
 	case nil:
 	case *ast.SelectStmt:
-		if n == nil {
-			return
+		if n != nil {
+			ast.Walk(accessTableWalker{result: result, scope: scope}, n)
 		}
-		// A CTE's body sees the CTEs before it, and in a WITH RECURSIVE
-		// itself too; the query after the WITH sees them all.
-		var names []string
-		recursive := false
-		for _, cte := range n.CTEs {
-			if cte != nil {
-				names = append(names, cte.Name)
-				recursive = recursive || cte.Recursive
-			}
+	case *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.LoadDataStmt, *ast.ValuesStmt,
+		*ast.SetStmt, *ast.DoStmt, *ast.LockTablesStmt,
+		*ast.HandlerOpenStmt, *ast.HandlerReadStmt, *ast.HandlerCloseStmt:
+		ast.Walk(accessTableWalker{result: result, scope: scope}, n)
+	case *ast.CallStmt:
+		for _, arg := range n.Args {
+			collectAccessTablesFromExpr(result, arg, scope)
 		}
-		for i, cte := range n.CTEs {
-			if cte == nil {
-				continue
-			}
-			visible := names[:i]
-			if recursive {
-				visible = names[:i+1]
-			}
-			collectAccessTablesFromNode(result, cte.Select, scope.with(visible))
-		}
-		scope = scope.with(names)
-		if n.Left != nil {
-			collectAccessTablesFromNode(result, n.Left, scope)
-		}
-		if n.Right != nil {
-			collectAccessTablesFromNode(result, n.Right, scope)
-		}
-		if inner := n.ParenSource; inner != nil {
-			collectAccessTablesFromNode(result, inner, scope)
-		}
-		if valuesStmt := n.ValuesSource; valuesStmt != nil {
-			collectAccessTablesFromNode(result, valuesStmt, scope)
-		}
-		for _, target := range n.TargetList {
-			collectAccessTablesFromExpr(result, target, scope)
-		}
-		for _, tableExpr := range n.From {
-			collectAccessTablesFromTableExpr(result, tableExpr, scope)
-		}
-		collectAccessTablesFromExpr(result, n.Where, scope)
-		for _, groupBy := range n.GroupBy {
-			if groupBy != nil {
-				collectAccessTablesFromExpr(result, groupBy.Expr, scope)
-			}
-		}
-		collectAccessTablesFromExpr(result, n.Having, scope)
-		for _, orderBy := range n.OrderBy {
-			if orderBy != nil {
-				collectAccessTablesFromExpr(result, orderBy.Expr, scope)
-			}
-		}
-		// INTO OUTFILE's partition key and its FORMAT list may hold a subquery.
-		if n.Into != nil {
-			collectAccessTablesFromExpr(result, n.Into.PartitionBy, scope)
-			for _, prop := range n.Into.ExternalFormat {
-				if prop != nil {
-					collectAccessTablesFromExpr(result, prop.Value, scope)
-				}
-			}
-		}
+	case *ast.ExplainStmt:
+		collectAccessTablesFromNode(result, n.Stmt, scope)
 	case *ast.PurgeStmt:
 		// PURGE TABLE names the table it empties out of the recycle bin.
 		if n.Kind == "TABLE" {
@@ -2182,68 +2038,6 @@ func collectAccessTablesFromNode(result analysis.ColumnSet, node ast.Node, scope
 		if n.Kind == "TABLE" {
 			collectAccessTablesFromTableRef(result, n.Name, scope)
 			collectAccessTablesFromTableRef(result, n.RenameTo, scope)
-		}
-	case *ast.ExplainStmt:
-		collectAccessTablesFromNode(result, n.Stmt, scope)
-	case *ast.InsertStmt:
-		collectAccessTablesFromTableRef(result, n.Table, scope)
-		for _, row := range n.Values {
-			for _, expr := range row {
-				collectAccessTablesFromExpr(result, expr, scope)
-			}
-		}
-		collectAccessTablesFromNode(result, n.Select, scope)
-		for _, assignment := range n.SetList {
-			if assignment != nil {
-				collectAccessTablesFromExpr(result, assignment.Value, scope)
-			}
-		}
-		for _, assignment := range n.OnDuplicateKey {
-			if assignment != nil {
-				collectAccessTablesFromExpr(result, assignment.Value, scope)
-			}
-		}
-	case *ast.LoadDataStmt:
-		collectAccessTablesFromTableRef(result, n.Table, scope)
-		if n.Source != nil {
-			collectAccessTablesFromTableExpr(result, n.Source, scope)
-		}
-		collectAccessTablesFromNode(result, n.SourceQuery, scope)
-		for _, column := range n.Columns {
-			collectAccessTablesFromExpr(result, column, scope)
-		}
-		for _, assignment := range n.SetList {
-			if assignment != nil {
-				collectAccessTablesFromExpr(result, assignment.Value, scope)
-			}
-		}
-	case *ast.UpdateStmt:
-		for _, tableExpr := range n.Tables {
-			collectAccessTablesFromTableExpr(result, tableExpr, scope)
-		}
-		for _, assignment := range n.SetList {
-			if assignment != nil {
-				collectAccessTablesFromExpr(result, assignment.Value, scope)
-			}
-		}
-		collectAccessTablesFromExpr(result, n.Where, scope)
-		for _, orderBy := range n.OrderBy {
-			if orderBy != nil {
-				collectAccessTablesFromExpr(result, orderBy.Expr, scope)
-			}
-		}
-	case *ast.DeleteStmt:
-		for _, tableExpr := range n.Tables {
-			collectAccessTablesFromTableExpr(result, tableExpr, scope)
-		}
-		for _, tableExpr := range n.Using {
-			collectAccessTablesFromTableExpr(result, tableExpr, scope)
-		}
-		collectAccessTablesFromExpr(result, n.Where, scope)
-		for _, orderBy := range n.OrderBy {
-			if orderBy != nil {
-				collectAccessTablesFromExpr(result, orderBy.Expr, scope)
-			}
 		}
 	case *ast.CreateTableStmt:
 		collectAccessTablesFromTableRef(result, n.Table, scope)
@@ -2325,47 +2119,47 @@ func collectAccessTablesFromNode(result analysis.ColumnSet, node ast.Node, scope
 		collectAccessTablesFromTableRefs(result, n.Tables, scope)
 	case *ast.RepairTableStmt:
 		collectAccessTablesFromTableRefs(result, n.Tables, scope)
-	case *ast.ValuesStmt:
-		for _, row := range n.Rows {
-			for _, expr := range row {
-				collectAccessTablesFromExpr(result, expr, scope)
-			}
-		}
-		collectAccessTablesFromOrderBy(result, n.OrderBy, scope)
-		collectAccessTablesFromLimit(result, n.Limit, scope)
-	case *ast.CallStmt:
-		for _, arg := range n.Args {
-			collectAccessTablesFromExpr(result, arg, scope)
-		}
-	case *ast.SetStmt:
-		for _, assignment := range n.Assignments {
-			if assignment != nil {
-				collectAccessTablesFromExpr(result, assignment.Value, scope)
-			}
-		}
-	case *ast.DoStmt:
-		for _, expr := range n.Exprs {
-			collectAccessTablesFromExpr(result, expr, scope)
-		}
-	case *ast.HandlerOpenStmt:
-		collectAccessTablesFromTableRef(result, n.Table, scope)
-	case *ast.HandlerReadStmt:
-		collectAccessTablesFromTableRef(result, n.Table, scope)
-		// The key's values are read as well: one may hold a subquery.
-		for _, value := range n.Values {
-			collectAccessTablesFromExpr(result, value, scope)
-		}
-		collectAccessTablesFromExpr(result, n.Where, scope)
-	case *ast.HandlerCloseStmt:
-		collectAccessTablesFromTableRef(result, n.Table, scope)
-	case *ast.LockTablesStmt:
-		for _, table := range n.Tables {
-			if table != nil {
-				collectAccessTablesFromTableRef(result, table.Table, scope)
-			}
-		}
 	default:
 	}
+}
+
+// accessTableWalker adds to result every table named anywhere in what it
+// walks. It reads the whole tree rather than the clauses it knows of, so a
+// clause that holds a subquery needs no case here.
+type accessTableWalker struct {
+	result analysis.ColumnSet
+	scope  *accessScope
+}
+
+func (w accessTableWalker) Visit(node ast.Node) ast.Visitor {
+	switch n := node.(type) {
+	case nil:
+		return nil
+	case *ast.SelectStmt:
+		// A CTE's body sees the CTEs before it, and in a WITH RECURSIVE
+		// itself too; the query after the WITH sees them all.
+		var names []string
+		recursive := false
+		for _, cte := range n.CTEs {
+			names = append(names, cte.Name)
+			recursive = recursive || cte.Recursive
+		}
+		for i, cte := range n.CTEs {
+			visible := names[:i]
+			if recursive {
+				visible = names[:i+1]
+			}
+			collectAccessTablesFromNode(w.result, cte.Select, w.scope.with(visible))
+		}
+		return accessTableWalker{result: w.result, scope: w.scope.with(names)}
+	case *ast.CommonTableExpr:
+		// Its query was read in its own scope.
+		return nil
+	case *ast.TableRef:
+		collectAccessTablesFromTableRef(w.result, n, w.scope)
+	default:
+	}
+	return w
 }
 
 func collectAccessTablesFromOrderBy(result analysis.ColumnSet, orderByItems []*ast.OrderByItem, scope *accessScope) {
@@ -2374,14 +2168,6 @@ func collectAccessTablesFromOrderBy(result analysis.ColumnSet, orderByItems []*a
 			collectAccessTablesFromExpr(result, orderBy.Expr, scope)
 		}
 	}
-}
-
-func collectAccessTablesFromLimit(result analysis.ColumnSet, limit *ast.Limit, scope *accessScope) {
-	if limit == nil {
-		return
-	}
-	collectAccessTablesFromExpr(result, limit.Count, scope)
-	collectAccessTablesFromExpr(result, limit.Offset, scope)
 }
 
 func collectAccessTablesFromTableRefs(result analysis.ColumnSet, tableRefs []*ast.TableRef, scope *accessScope) {
@@ -2420,152 +2206,13 @@ func isDualTable(tableRef *ast.TableRef) bool {
 }
 
 func collectAccessTablesFromTableExpr(result analysis.ColumnSet, tableExpr ast.TableExpr, scope *accessScope) {
-	switch n := tableExpr.(type) {
-	case *ast.TableRef:
-		collectAccessTablesFromTableRef(result, n, scope)
-		if n.Flashback != nil {
-			collectAccessTablesFromExpr(result, n.Flashback.Snapshot, scope)
-		}
-	case *ast.JoinClause:
-		collectAccessTablesFromTableExpr(result, n.Left, scope)
-		collectAccessTablesFromTableExpr(result, n.Right, scope)
-		switch condition := n.Condition.(type) {
-		case *ast.OnCondition:
-			collectAccessTablesFromExpr(result, condition.Expr, scope)
-		default:
-		}
-	case *ast.SubqueryExpr:
-		collectAccessTablesFromNode(result, n.Select, scope)
-		if n.Flashback != nil {
-			collectAccessTablesFromExpr(result, n.Flashback.Snapshot, scope)
-		}
-	case *ast.JsonTableExpr:
-		collectAccessTablesFromExpr(result, n.Expr, scope)
-		collectAccessTablesFromExpr(result, n.Path, scope)
-	case *ast.UnnestExpr:
-		for _, arg := range n.Args {
-			collectAccessTablesFromExpr(result, arg, scope)
-		}
-	case *ast.RbIterateExpr:
-		collectAccessTablesFromExpr(result, n.Arg, scope)
-	case *ast.TableCollectionExpr:
-		collectAccessTablesFromExpr(result, n.Expr, scope)
-	case *ast.ExternalTableRef:
-		// A format or property value may hold an expression, as FIELD_DELIMITER
-		// = (SELECT a FROM t1) does.
-		for _, prop := range n.Source {
-			if prop != nil {
-				collectAccessTablesFromExpr(result, prop.Value, scope)
-			}
-		}
-		for _, prop := range n.Format {
-			if prop != nil {
-				collectAccessTablesFromExpr(result, prop.Value, scope)
-			}
-		}
-	default:
+	if tableExpr != nil {
+		ast.Walk(accessTableWalker{result: result, scope: scope}, tableExpr)
 	}
 }
 
 func collectAccessTablesFromExpr(result analysis.ColumnSet, expr ast.ExprNode, scope *accessScope) {
-	switch e := expr.(type) {
-	case nil:
-	case *ast.ResTarget:
-		collectAccessTablesFromExpr(result, e.Val, scope)
-	case *ast.BinaryExpr:
-		collectAccessTablesFromExpr(result, e.Left, scope)
-		collectAccessTablesFromExpr(result, e.Right, scope)
-	case *ast.UnaryExpr:
-		collectAccessTablesFromExpr(result, e.Operand, scope)
-	case *ast.QuantifiedExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.OdbcEscapeExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.LambdaExpr:
-		collectAccessTablesFromExpr(result, e.Body, scope)
-	case *ast.GroupingSet:
-		for _, item := range e.Items {
-			collectAccessTablesFromExpr(result, item, scope)
-		}
-	case *ast.FuncCallExpr:
-		for _, arg := range e.Args {
-			collectAccessTablesFromExpr(result, arg, scope)
-		}
-		collectAccessTablesFromExpr(result, e.Separator, scope)
-		for _, orderBy := range e.OrderBy {
-			if orderBy != nil {
-				collectAccessTablesFromExpr(result, orderBy.Expr, scope)
-			}
-		}
-		if e.Over != nil {
-			for _, partitionBy := range e.Over.PartitionBy {
-				collectAccessTablesFromExpr(result, partitionBy, scope)
-			}
-			for _, orderBy := range e.Over.OrderBy {
-				if orderBy != nil {
-					collectAccessTablesFromExpr(result, orderBy.Expr, scope)
-				}
-			}
-		}
-	case *ast.SubqueryExpr:
-		collectAccessTablesFromNode(result, e.Select, scope)
-	case *ast.CaseExpr:
-		collectAccessTablesFromExpr(result, e.Operand, scope)
-		for _, when := range e.Whens {
-			if when == nil {
-				continue
-			}
-			collectAccessTablesFromExpr(result, when.Cond, scope)
-			collectAccessTablesFromExpr(result, when.Result, scope)
-		}
-		collectAccessTablesFromExpr(result, e.Default, scope)
-	case *ast.BetweenExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-		collectAccessTablesFromExpr(result, e.Low, scope)
-		collectAccessTablesFromExpr(result, e.High, scope)
-	case *ast.InExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-		for _, item := range e.List {
-			collectAccessTablesFromExpr(result, item, scope)
-		}
-		collectAccessTablesFromNode(result, e.Select, scope)
-	case *ast.LikeExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-		collectAccessTablesFromExpr(result, e.Pattern, scope)
-		collectAccessTablesFromExpr(result, e.Escape, scope)
-	case *ast.IsExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.ExistsExpr:
-		collectAccessTablesFromNode(result, e.Select, scope)
-	case *ast.CastExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.ExtractExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.IntervalExpr:
-		collectAccessTablesFromExpr(result, e.Value, scope)
-	case *ast.CollateExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.MatchExpr:
-		for _, column := range e.Columns {
-			collectAccessTablesFromExpr(result, column, scope)
-		}
-		collectAccessTablesFromExpr(result, e.Against, scope)
-	case *ast.ConvertExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.RowExpr:
-		for _, item := range e.Items {
-			collectAccessTablesFromExpr(result, item, scope)
-		}
-	case *ast.MemberOfExpr:
-		collectAccessTablesFromExpr(result, e.Value, scope)
-		collectAccessTablesFromExpr(result, e.Array, scope)
-	case *ast.ParenExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.WeightStringExpr:
-		collectAccessTablesFromExpr(result, e.Expr, scope)
-	case *ast.PositionExpr:
-		collectAccessTablesFromExpr(result, e.Substr, scope)
-		collectAccessTablesFromExpr(result, e.Str, scope)
-	default:
+	if expr != nil {
+		ast.Walk(accessTableWalker{result: result, scope: scope}, expr)
 	}
 }

@@ -45,7 +45,15 @@ type Parser struct {
 	// or a function's returned table is parsed, which take no FOREIGN KEY or
 	// REFERENCES (ThrowSyntaxErrorIfNotCreateAlterTable, TSql160.g:29933).
 	tableTypeBody bool
-	depth         int // nesting depth of the productions being parsed (see enterNesting)
+	// createTypeBody is set while the body of CREATE TYPE ... AS TABLE is
+	// parsed, whose keys name no filegroup (Msg 156, measured), though a
+	// table variable's and a function's returned table's do.
+	createTypeBody bool
+	// alterTableAddColumn is set while a column of ALTER TABLE's ADD list is
+	// parsed, the one place a column's DEFAULT takes WITH VALUES
+	// (defaultColumnConstraint, TSql160.g:29639).
+	alterTableAddColumn bool
+	depth               int // nesting depth of the productions being parsed (see enterNesting)
 
 	// procWhileDepth, procCatchDepth and procRoutineDepth count the WHILE
 	// bodies, CATCH blocks and procedure or function bodies being parsed:
@@ -69,6 +77,10 @@ type Parser struct {
 	// procedure's or trigger's body: only there may one that must begin its
 	// batch stand (batchStatement).
 	topLevel bool
+	// ownSelect is set while the query specifications of a SELECT that is a
+	// statement of its own are parsed, and cleared inside each: only they take
+	// INTO (parseOwnSelect).
+	ownSelect bool
 	// placement holds each batch to where SQL Server lets such a statement
 	// stand in it (ParseScript).
 	placement bool
@@ -409,7 +421,9 @@ func (p *Parser) parseWithStmt() (nodes.StmtNode, error) {
 
 	switch p.cur.Type {
 	case kwSELECT:
-		return p.parseSelectStmtAfterWith(loc, withClause)
+		return p.parseOwnSelect(func() (*nodes.SelectStmt, error) {
+			return p.parseSelectStmtAfterWith(loc, withClause)
+		})
 	case kwINSERT:
 		stmt, err := p.parseInsertStmt()
 		if err != nil {
@@ -491,10 +505,10 @@ func (p *Parser) parseStmt() (stmt nodes.StmtNode, err error) {
 
 	switch p.cur.Type {
 	case kwSELECT:
-		return p.parseSelectStmt()
+		return p.parseOwnSelect(p.parseSelectStmt)
 	case '(':
 		// A parenthesized query expression is a statement of its own.
-		return p.parseQueryParenthesisStmt()
+		return p.parseOwnSelect(p.parseQueryParenthesisStmt)
 	case kwWITH:
 		return p.parseWithStmt()
 	case kwINSERT:

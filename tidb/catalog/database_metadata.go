@@ -142,6 +142,28 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	return dbMeta
 }
 
+// A followedView is a view whose columns are being resolved, and the views
+// that led there.
+type followedView struct {
+	view *View
+	from *followedView
+}
+
+// followView returns the catalog to resolve v's columns with, which holds v as
+// being resolved, and false when it is already: a view may come to read
+// itself, as RENAME TABLE gives it the name of the table it reads, and
+// resolving its columns would then never end.
+func (c *Catalog) followView(v *View) (*Catalog, bool) {
+	for f := c.following; f != nil; f = f.from {
+		if f.view == v {
+			return nil, false
+		}
+	}
+	next := *c
+	next.following = &followedView{view: v, from: c.following}
+	return &next, true
+}
+
 func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMetadata {
 	var nonJunkTargets []*TargetEntryQ
 	if leftQ := leftmostAnalyzedQuery(v.AnalyzedQuery); leftQ != nil {
@@ -572,8 +594,10 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 				}
 			}
 			if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
-				if colType := resolveSetOpColumnType(c, origDB, sv.AnalyzedQuery, e.AttNum-1); colType != "" {
-					return colType
+				if c, ok := c.followView(sv); ok {
+					if colType := resolveSetOpColumnType(c, origDB, sv.AnalyzedQuery, e.AttNum-1); colType != "" {
+						return colType
+					}
 				}
 			}
 		}
@@ -740,13 +764,15 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 						}
 					}
 					if sv := origDB.Views[strings.ToLower(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
-						if sv.AnalyzedQuery.SetOp == SetOpUnion {
-							if rt := parseColumnResolvedType(resolveSetOpColumnType(c, origDB, sv.AnalyzedQuery, e.AttNum-1)); rt != nil {
-								return rt
+						if c, ok := c.followView(sv); ok {
+							if sv.AnalyzedQuery.SetOp == SetOpUnion {
+								if rt := parseColumnResolvedType(resolveSetOpColumnType(c, origDB, sv.AnalyzedQuery, e.AttNum-1)); rt != nil {
+									return rt
+								}
 							}
-						}
-						if subTE := nthNonJunkTarget(sv.AnalyzedQuery, e.AttNum-1); subTE != nil {
-							return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+							if subTE := nthNonJunkTarget(sv.AnalyzedQuery, e.AttNum-1); subTE != nil {
+								return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+							}
 						}
 					}
 				}

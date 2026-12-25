@@ -1,0 +1,252 @@
+# TiDB 7.5.8: the fixture's tables and columns, which the cases are written from.
+database	db_latin1	latin1
+database	other	utf8mb4
+database	rel	utf8mb4
+policy	p_opts	
+policy	p_two	
+table	other.t_plain	BASE TABLE
+table	other.t_ref	BASE TABLE
+table	other.v_cross	VIEW
+table	rel.T_Mixed	BASE TABLE
+table	rel.t_ai	BASE TABLE
+table	rel.t_cached	BASE TABLE cached=on
+table	rel.t_check	BASE TABLE
+table	rel.t_child	BASE TABLE
+table	rel.t_clustered2	BASE TABLE
+table	rel.t_empty	BASE TABLE
+table	rel.t_fidx	BASE TABLE
+table	rel.t_ft	BASE TABLE
+table	rel.t_gen	BASE TABLE
+table	rel.t_gtemp	BASE TABLE
+table	rel.t_idx	BASE TABLE
+table	rel.t_memory	BASE TABLE
+table	rel.t_mv	BASE TABLE
+table	rel.t_myisam	BASE TABLE
+table	rel.t_nonclustered	BASE TABLE
+table	rel.t_opts	BASE TABLE
+table	rel.t_parent	BASE TABLE
+table	rel.t_part	BASE TABLE partitioned
+table	rel.t_part_cols	BASE TABLE partitioned
+table	rel.t_part_default	BASE TABLE partitioned
+table	rel.t_part_hash	BASE TABLE partitioned
+table	rel.t_part_int	BASE TABLE partitioned
+table	rel.t_part_key	BASE TABLE
+table	rel.t_part_lcols	BASE TABLE partitioned
+table	rel.t_part_list	BASE TABLE partitioned
+table	rel.t_part_policy	BASE TABLE partitioned
+table	rel.t_part_sub	BASE TABLE partitioned
+table	rel.t_pk	BASE TABLE
+table	rel.t_plain	BASE TABLE
+table	rel.t_policy	BASE TABLE
+table	rel.t_random	BASE TABLE
+table	rel.t_self	BASE TABLE
+table	rel.t_seq	BASE TABLE
+table	rel.t_shard	BASE TABLE
+table	rel.t_swap	BASE TABLE
+table	rel.t_ttl	BASE TABLE
+table	rel.t_types	BASE TABLE
+table	rel.v_check	VIEW
+table	rel.v_nested	VIEW
+table	rel.v_plain	VIEW
+table	rel.v_star	VIEW
+sequence	rel.s_opts	
+sequence	rel.s_plain	
+column	other.t_plain.a	int(11)
+column	other.t_plain.b	int(11)
+column	other.t_plain.c	varchar(20)
+column	other.t_ref.a	int(11)
+column	other.t_ref.b	int(11)
+column	other.t_ref.c	varchar(20)
+column	other.v_cross.a	int(11)
+column	other.v_cross.b	int(11)
+column	rel.T_Mixed.a	int(11)
+column	rel.T_Mixed.b	int(11)
+column	rel.T_Mixed.c	varchar(20)
+column	rel.t_ai.a	int(11)
+column	rel.t_ai.b	int(11)
+column	rel.t_ai.c	varchar(20)
+column	rel.t_cached.a	int(11)
+column	rel.t_cached.b	int(11)
+column	rel.t_cached.c	varchar(20)
+column	rel.t_check.a	int(11)
+column	rel.t_check.b	int(11)
+column	rel.t_check.c	varchar(20)
+column	rel.t_check.d	int(11)
+column	rel.t_child.a	int(11)
+column	rel.t_child.b	int(11)
+column	rel.t_child.c	varchar(20)
+column	rel.t_clustered2.a	int(11)
+column	rel.t_clustered2.b	int(11)
+column	rel.t_clustered2.c	varchar(20)
+column	rel.t_empty.a	int(11)
+column	rel.t_empty.b	int(11)
+column	rel.t_empty.c	varchar(20)
+column	rel.t_empty.d	text
+column	rel.t_fidx.a	int(11)
+column	rel.t_fidx.b	int(11)
+column	rel.t_fidx.c	varchar(20)
+column	rel.t_ft.a	int(11)
+column	rel.t_ft.b	int(11)
+column	rel.t_ft.c	varchar(200)
+column	rel.t_gen.a	int(11)
+column	rel.t_gen.b	int(11)
+column	rel.t_gen.c	varchar(20)
+column	rel.t_gen.g	int(11)
+column	rel.t_gen.s	int(11)
+column	rel.t_gtemp.a	int(11)
+column	rel.t_gtemp.b	int(11)
+column	rel.t_gtemp.c	varchar(20)
+column	rel.t_idx.a	int(11)
+column	rel.t_idx.b	int(11)
+column	rel.t_idx.c	varchar(20)
+column	rel.t_memory.a	int(11)
+column	rel.t_memory.b	int(11)
+column	rel.t_memory.c	varchar(20)
+column	rel.t_mv.a	int(11)
+column	rel.t_mv.b	int(11)
+column	rel.t_mv.c	varchar(20)
+column	rel.t_mv.j	json
+column	rel.t_myisam.a	int(11)
+column	rel.t_myisam.b	int(11)
+column	rel.t_myisam.c	varchar(20)
+column	rel.t_nonclustered.a	int(11)
+column	rel.t_nonclustered.b	int(11)
+column	rel.t_nonclustered.c	varchar(20)
+column	rel.t_opts.a	int(11)
+column	rel.t_opts.b	int(11)
+column	rel.t_opts.c	varchar(20)
+column	rel.t_parent.a	int(11)
+column	rel.t_parent.b	int(11)
+column	rel.t_parent.c	varchar(20)
+column	rel.t_part.a	int(11)
+column	rel.t_part.b	int(11)
+column	rel.t_part.c	varchar(20)
+column	rel.t_part_cols.a	int(11)
+column	rel.t_part_cols.b	int(11)
+column	rel.t_part_cols.c	varchar(20)
+column	rel.t_part_default.a	int(11)
+column	rel.t_part_default.b	int(11)
+column	rel.t_part_default.c	varchar(20)
+column	rel.t_part_hash.a	int(11)
+column	rel.t_part_hash.b	int(11)
+column	rel.t_part_hash.c	varchar(20)
+column	rel.t_part_int.a	int(11)
+column	rel.t_part_int.b	int(11)
+column	rel.t_part_int.c	varchar(20)
+column	rel.t_part_key.a	int(11)
+column	rel.t_part_key.b	int(11)
+column	rel.t_part_key.c	varchar(20)
+column	rel.t_part_lcols.a	int(11)
+column	rel.t_part_lcols.b	int(11)
+column	rel.t_part_lcols.c	varchar(20)
+column	rel.t_part_list.a	int(11)
+column	rel.t_part_list.b	int(11)
+column	rel.t_part_list.c	varchar(20)
+column	rel.t_part_policy.a	int(11)
+column	rel.t_part_policy.b	int(11)
+column	rel.t_part_policy.c	varchar(20)
+column	rel.t_part_sub.a	int(11)
+column	rel.t_part_sub.b	int(11)
+column	rel.t_part_sub.c	varchar(20)
+column	rel.t_pk.a	int(11)
+column	rel.t_pk.b	int(11)
+column	rel.t_pk.c	varchar(20)
+column	rel.t_plain.a	int(11)
+column	rel.t_plain.b	int(11)
+column	rel.t_plain.c	varchar(20)
+column	rel.t_plain.d	text
+column	rel.t_policy.a	int(11)
+column	rel.t_policy.b	int(11)
+column	rel.t_policy.c	varchar(20)
+column	rel.t_random.a	bigint(20)
+column	rel.t_random.b	int(11)
+column	rel.t_random.c	varchar(20)
+column	rel.t_self.a	int(11)
+column	rel.t_self.b	int(11)
+column	rel.t_self.c	varchar(20)
+column	rel.t_seq.a	int(11)
+column	rel.t_seq.b	int(11)
+column	rel.t_seq.c	varchar(20)
+column	rel.t_shard.a	int(11)
+column	rel.t_shard.b	int(11)
+column	rel.t_shard.c	varchar(20)
+column	rel.t_swap.a	int(11)
+column	rel.t_swap.b	int(11)
+column	rel.t_swap.c	varchar(20)
+column	rel.t_ttl.a	int(11)
+column	rel.t_ttl.b	int(11)
+column	rel.t_ttl.c	varchar(20)
+column	rel.t_ttl.created	datetime
+column	rel.t_types.a	int(11)
+column	rel.t_types.b	int(11)
+column	rel.t_types.bl	blob
+column	rel.t_types.c	varchar(20)
+column	rel.t_types.ch	char(5)
+column	rel.t_types.de	decimal(10,2)
+column	rel.t_types.dt	datetime
+column	rel.t_types.e	enum('x','y')
+column	rel.t_types.j	json
+column	rel.t_types.ts	timestamp
+column	rel.v_check.a	int(11)
+column	rel.v_check.b	int(11)
+column	rel.v_check.c	varchar(20)
+column	rel.v_nested.a	int(11)
+column	rel.v_nested.b	int(11)
+column	rel.v_plain.a	int(11)
+column	rel.v_plain.b	int(11)
+column	rel.v_plain.c	varchar(20)
+column	rel.v_star.a	int(11)
+column	rel.v_star.b	int(11)
+column	rel.v_star.c	varchar(20)
+index	other.t_ref.fk_other	INDEX
+index	rel.t_ai.PRIMARY	UNIQUE
+index	rel.t_child.k_b	INDEX
+index	rel.t_clustered2.PRIMARY	UNIQUE
+index	rel.t_fidx.k_desc	INDEX
+index	rel.t_fidx.k_expr	INDEX
+index	rel.t_fidx.k_inv	INDEX
+index	rel.t_ft.PRIMARY	UNIQUE
+index	rel.t_gen.k_g	INDEX
+index	rel.t_idx.k_b	INDEX
+index	rel.t_idx.k_bc	INDEX
+index	rel.t_idx.k_prefix	INDEX
+index	rel.t_idx.u_c	UNIQUE
+index	rel.t_mv.k_mv	INDEX
+index	rel.t_nonclustered.PRIMARY	UNIQUE
+index	rel.t_opts.PRIMARY	UNIQUE
+index	rel.t_parent.PRIMARY	UNIQUE
+index	rel.t_part.PRIMARY	UNIQUE
+index	rel.t_part_hash.PRIMARY	UNIQUE
+index	rel.t_part_int.PRIMARY	UNIQUE
+index	rel.t_part_key.PRIMARY	UNIQUE
+index	rel.t_part_policy.PRIMARY	UNIQUE
+index	rel.t_pk.PRIMARY	UNIQUE
+index	rel.t_random.PRIMARY	UNIQUE
+index	rel.t_self.PRIMARY	UNIQUE
+index	rel.t_self.fk_self	INDEX
+index	rel.t_swap.PRIMARY	UNIQUE
+index	rel.t_ttl.PRIMARY	UNIQUE
+constraint	rel.t_child.fk_child	FOREIGN KEY
+partition	rel.t_part.p0	RANGE
+partition	rel.t_part.p1	RANGE
+partition	rel.t_part.p2	RANGE
+partition	rel.t_part_cols.p0	RANGE COLUMNS
+partition	rel.t_part_cols.p1	RANGE COLUMNS
+partition	rel.t_part_default.p0	LIST
+partition	rel.t_part_default.pd	LIST
+partition	rel.t_part_hash.p0	HASH
+partition	rel.t_part_hash.p1	HASH
+partition	rel.t_part_hash.p2	HASH
+partition	rel.t_part_hash.p3	HASH
+partition	rel.t_part_int.P_LT_10	RANGE
+partition	rel.t_part_int.P_LT_20	RANGE
+partition	rel.t_part_int.P_LT_30	RANGE
+partition	rel.t_part_int.P_LT_40	RANGE
+partition	rel.t_part_lcols.p0	LIST COLUMNS
+partition	rel.t_part_lcols.p1	LIST COLUMNS
+partition	rel.t_part_list.p0	LIST
+partition	rel.t_part_list.p1	LIST
+partition	rel.t_part_policy.p0	RANGE
+partition	rel.t_part_policy.p1	RANGE
+partition	rel.t_part_sub.p0	RANGE
+partition	rel.t_part_sub.p1	RANGE

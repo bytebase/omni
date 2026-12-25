@@ -30,23 +30,13 @@ afunc.set/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_cat
 afunc.support/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  prosupport = function pg_catalog.textlike_support(pg_catalog.internal)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.seq_plain → table rel.t_plain (a)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.seq_plain → table column rel.t_plain.ctid (a)
-at.add_attribute/type:array	12-18	omni	+ pg_attribute  composite type ty.ty_comp column c  attndims = 0
-at.add_attribute/type:array	12-18	omni	+ pg_attribute  table rel.t_typed column c  attndims = 0
-at.add_attribute/type:array	12-18	pg	+ pg_attribute  composite type ty.ty_comp column c  attndims = 1
-at.add_attribute/type:array	12-18	pg	+ pg_attribute  table rel.t_typed column c  attndims = 1
-at.add_column.array_dimensions	12-18	omni	+ pg_attribute  table rel.t_plain column c  attndims = 0
-at.add_column.array_dimensions	12-18	pg	+ pg_attribute  table rel.t_plain column c  attndims = 7
 at.add_column.deferrable_unique	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint t_plain_c_key on rel.t_plain (i)
-at.add_column.foreign/type:array	12-18	omni	+ pg_attribute  foreign table rel.ft_plain column c  attndims = 0
-at.add_column.foreign/type:array	12-18	pg	+ pg_attribute  foreign table rel.ft_plain column c  attndims = 1
 at.add_column.foreign_identity	12-13	pg	+ pg_depend  type rel.ft_plain_c_seq → sequence rel.ft_plain_c_seq (i)
 at.add_column.foreign_identity	12-13	pg	+ pg_type  type rel.ft_plain_c_seq
 at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_c_seq → sequence rel.ft_plain_c_seq (i)
 at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_type  type rel.ft_plain_c_seq
 at.add_column.foreign_identity_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ft_identity_name → sequence rel.seq_ft_identity_name (i)
 at.add_column.foreign_identity_sequence_name	12-13	pg	+ pg_type  type rel.seq_ft_identity_name
-at.add_column.foreign_identity_unlogged	15-18	omni	+ pg_class  sequence rel.ft_plain_c_seq  relpersistence = p
-at.add_column.foreign_identity_unlogged	15-18	pg	+ pg_class  sequence rel.ft_plain_c_seq  relpersistence = u
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_constraint  table constraint dep_child_q_fkey on rel.dep_child
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → index rel.t_fk_target_a_key (n)
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.dep_child.q (a)
@@ -65,8 +55,6 @@ at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depen
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table constraint t_partitioned_q_fkey on rel.t_partitioned (P)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table rel.t_partition (S)
-at.add_column.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint t_plain_c_fkey on rel.t_plain  confdelsetcols = ∅
-at.add_column.foreign_key_set_null_columns	15-18	pg	+ pg_constraint  table constraint t_plain_c_fkey on rel.t_plain  confdelsetcols = {3}
 at.add_column.identity	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.identity	12-13	pg	+ pg_type  type rel.t_plain_c_seq
 at.add_column.identity_owned_by	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
@@ -77,20 +65,12 @@ at.add_column.identity_sequence_no_schema	12-13	pg	+ pg_depend  type rel.s → s
 at.add_column.identity_sequence_no_schema	12-13	pg	+ pg_type  type rel.s
 at.add_column.identity_sequence_options	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.identity_sequence_options	12-13	pg	+ pg_type  type rel.t_plain_c_seq
-at.add_column.identity_unlogged	15-18	omni	+ pg_class  sequence rel.t_plain_c_seq  relpersistence = p
-at.add_column.identity_unlogged	15-18	pg	+ pg_class  sequence rel.t_plain_c_seq  relpersistence = u
 at.add_column.serial	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
 at.add_column.serial	12-13	pg	+ pg_type  type rel.t_plain_c_seq
 at.add_column.serial_type_taken	12-13	pg	+ pg_depend  type rel.t_plain_c_seq1 → sequence rel.t_plain_c_seq1 (i)
 at.add_column.serial_type_taken	12-13	pg	+ pg_type  type rel.t_plain_c_seq1
 at.add_column.temp_serial	12-13	pg	+ pg_depend  type pg_temp.t_temp_c_seq → sequence pg_temp.t_temp_c_seq (i)
 at.add_column.temp_serial	12-13	pg	+ pg_type  type pg_temp.t_temp_c_seq
-at.add_column/type:array	12-18	omni	+ pg_attribute  table rel.t_plain column c  attndims = 0
-at.add_column/type:array	12-18	pg	+ pg_attribute  table rel.t_plain column c  attndims = 1
-at.add_constraint.exclude_element_options	12-18	omni	+ pg_attribute  index rel.ex_new column b  attcollation = collation pg_catalog."default"
-at.add_constraint.exclude_element_options	12-18	omni	+ pg_index  index rel.ex_new  indoption = 0 0
-at.add_constraint.exclude_element_options	12-18	pg	+ pg_attribute  index rel.ex_new column b  attcollation = collation pg_catalog."C"
-at.add_constraint.exclude_element_options	12-18	pg	+ pg_index  index rel.ex_new  indoption = 3 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_class  index rel.ex_new  relnatts = 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_constraint  table constraint ex_new on rel.t_plain  conkey = ∅
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indkey = 
@@ -108,10 +88,6 @@ at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indn
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indoption = 0
 at.add_constraint.exclude_options	12-18	pg	+ pg_depend  index rel.ex_new → table column rel.t_plain.a (a)
 at.add_constraint.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint ex_new on rel.t_plain (i)
-at.add_constraint.foreign_key_set_default_columns	15-18	omni	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = ∅
-at.add_constraint.foreign_key_set_default_columns	15-18	pg	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = {1}
-at.add_constraint.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = ∅
-at.add_constraint.foreign_key_set_null_columns	15-18	pg	+ pg_constraint  table constraint fk_new on rel.t_plain  confdelsetcols = {1}
 at.add_constraint.foreign_key_to_partitioned	18	pg	+ pg_constraint  table constraint fk_new_1 on rel.t_plain
 at.add_constraint.foreign_key_to_partitioned	12-17	pg	+ pg_constraint  table constraint t_plain_a_fkey on rel.t_plain
 at.add_constraint.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint fk_new_1 on rel.t_plain → index rel.t_partition_k_key (n)
@@ -157,8 +133,6 @@ at.add_identity.foreign_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq �
 at.add_identity.foreign_owned_by	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
 at.add_identity.foreign_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ft_add_identity_name → sequence rel.seq_ft_add_identity_name (i)
 at.add_identity.foreign_sequence_name	12-13	pg	+ pg_type  type rel.seq_ft_add_identity_name
-at.add_identity.foreign_unlogged	15-18	omni	+ pg_class  sequence rel.ft_plain_a_seq  relpersistence = p
-at.add_identity.foreign_unlogged	15-18	pg	+ pg_class  sequence rel.ft_plain_a_seq  relpersistence = u
 at.add_identity.inherited	12-13	pg	+ pg_depend  type rel.t_inh_parent_a_seq → sequence rel.t_inh_parent_a_seq (i)
 at.add_identity.inherited	12-13	pg	+ pg_type  type rel.t_inh_parent_a_seq
 at.add_identity.options	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
@@ -175,8 +149,6 @@ at.add_identity.sequence_no_schema	12-13	pg	+ pg_depend  type rel.s → sequence
 at.add_identity.sequence_no_schema	12-13	pg	+ pg_type  type rel.s
 at.add_identity.sequence_options	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.add_identity.sequence_options	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity.unlogged	15-18	omni	+ pg_class  sequence rel.t_plain_a_seq  relpersistence = p
-at.add_identity.unlogged	15-18	pg	+ pg_class  sequence rel.t_plain_a_seq  relpersistence = u
 at.add_identity/clauses_on	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.add_identity/clauses_on	12-13	pg	+ pg_type  type rel.t_plain_a_seq
 at.add_identity/dependent:rel.t_plain.a:check	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
@@ -209,13 +181,9 @@ at.add_identity/dependent:rel.t_plain:view	12-13	pg	+ pg_depend  type rel.t_plai
 at.add_identity/dependent:rel.t_plain:view	12-13	pg	+ pg_type  type rel.t_plain_a_seq
 at.add_identity/nameres:rel.t_plain=found	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.add_identity/nameres:rel.t_plain=found	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.alter_column_type.foreign/type:array	12-18	pg	~ pg_attribute  foreign table rel.ft_plain column a  attndims = 1
 at.alter_constraint.referenced_partitioned	18	pg	~ pg_constraint  table constraint fk_parted_1 on rel.t_plain  condeferrable = true
 at.alter_constraint.referenced_partitioned	12-17	pg	~ pg_constraint  table constraint t_plain_a_fkey on rel.t_plain  condeferrable = true
-at.attach_index_partition	12-18	pg	~ pg_index  index rel.pi_only  indisvalid = true
 at.attach_index_partition.constraint	12-18	pg	~ pg_index  index rel.u_ak  indisvalid = true
-at.attach_index_partition/nameres:rel.i_pidx_part=found	12-18	pg	~ pg_index  index rel.pi_only  indisvalid = true
-at.attach_index_partition/nameres:rel.pi_only=found	12-18	pg	~ pg_index  index rel.pi_only  indisvalid = true
 at.attach_partition.identity_parent	17-18	pg	~ pg_attribute  table rel.t_attach column a  attidentity = a
 at.attach_partition.referenced	12-17	pg	+ pg_constraint  table constraint t_referencing_a_k_fkey2 on rel.t_referencing
 at.attach_partition.referenced	18	pg	+ pg_constraint  table constraint t_referencing_a_k_fkey_2 on rel.t_referencing
@@ -329,21 +297,7 @@ at.column_default/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	~ pg_attribute  tab
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_attrdef  default value for rel.t_partition.a
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  default value for rel.t_partition.a → table column rel.t_partition.a (a)
 at.column_default/kind:rel.t_plain=rel.t_partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column a  atthasdef = true
-at.detach_partition.concurrently	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently/clauses_on	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently/clauses_on	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently/dependent:rel.t_partitioned:view	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently/dependent:rel.t_partitioned:view	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently/nameres:rel.t_partitioned=found	14-18	omni	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 0)) AND (k < 100)))
-at.detach_partition.concurrently/nameres:rel.t_partitioned=found	14-18	pg	+ pg_constraint  table constraint t_partition_k_check on rel.t_partition  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 0) AND (k < 100)))
-at.detach_partition.concurrently_constraint_merged	14-18	omni	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 100)) AND (k < 200)))
-at.detach_partition.concurrently_constraint_merged	14-18	pg	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 100) AND (k < 200)))
 at.detach_partition.identity	17-18	pg	~ pg_attribute  table rel.t_pident_1 column a  attidentity = 
-at.detach_partition.partitioned_concurrently	14-18	omni	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 100)) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	omni	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub_1  conbin_text = CHECK ((((k IS NOT NULL) AND (k >= 100)) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	pg	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 100) AND (k < 200)))
-at.detach_partition.partitioned_concurrently	14-18	pg	+ pg_constraint  table constraint t_sub_k_check on rel.t_sub_1  conbin_text = CHECK (((k IS NOT NULL) AND (k >= 100) AND (k < 200)))
 at.detach_partition.referenced	12-17	pg	- pg_constraint  table constraint t_referencing_a_k_fkey1 on rel.t_referencing
 at.detach_partition.referenced	18	pg	- pg_constraint  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing
 at.detach_partition.referenced	12-17	pg	- pg_depend  table constraint t_referencing_a_k_fkey1 on rel.t_referencing → index rel.t_partition_a_k_key (n)
@@ -479,56 +433,23 @@ at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table 
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
-at.set_logged.identity	12-14	omni	~ pg_class  sequence rel.t_unlogged_identity_a_seq  relpersistence = p
 at.set_storage.inherited	12-18	pg	~ pg_attribute  table rel.t_inh_child column b  attstorage = e
 at.set_storage/dependent:rel.t_plain:child	12-18	pg	~ pg_attribute  table rel.dep_child column b  attstorage = e
 at.set_storage/kind:rel.t_plain=rel.t_partitioned	12-18	pg	~ pg_attribute  table rel.t_partition column b  attstorage = e
-at.set_unlogged.identity	12-14	omni	~ pg_class  sequence rel.t_identity_a_seq  relpersistence = u
-at.set_unlogged.serial	12-14	omni	~ pg_class  sequence rel.t_serial_a_seq  relpersistence = u
 atype.set/system:ty.b_plain=pg_catalog.int4	13-18	pg	~ pg_type  type information_schema.cardinal_number  typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
 atype.set/system:ty.b_plain=pg_catalog.int4	13-18	pg	~ pg_type  type integer  typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
-btype.create	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.analyse_spelling	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.array_type_names_taken	16-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.element	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.element/type:array	12-13	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
 btype.create.element/type:domain	12-18	pg	+ pg_depend  type ty.b_tb_shell → type ty.d_int (n)
-btype.create.element/type:domain	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.element_variable	12-13	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.input_three_arguments	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.like_column_type	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.opaque	12	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.subscript	14-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.unknown_attribute	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.variable	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create.volatile_input	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create/type:array	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create/type:domain	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create/type:multirange	14-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.create/type:pseudo	12-18	pg	~ pg_type  type ty.b_tb_shell  typcategory = U
-btype.shell	12-18	omni	+ pg_type  type ty.sh_tb_new  typcategory = U
 btype.shell	12	omni	+ pg_type  type ty.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell	12-18	pg	+ pg_type  type ty.sh_tb_new  typcategory = P
 btype.shell	12	pg	+ pg_type  type ty.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell.array_name	12-18	omni	+ pg_type  type ty._e_plain  typcategory = U
 btype.shell.array_name	12	omni	+ pg_type  type ty._e_plain  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell.array_name	12-18	pg	+ pg_type  type ty._e_plain  typcategory = P
 btype.shell.array_name	12	pg	+ pg_type  type ty._e_plain  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell.temp	12-18	omni	+ pg_type  type pg_temp.sh_tb_new  typcategory = U
 btype.shell.temp	12	omni	+ pg_type  type pg_temp.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell.temp	12-18	pg	+ pg_type  type pg_temp.sh_tb_new  typcategory = P
 btype.shell.temp	12	pg	+ pg_type  type pg_temp.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell/long:sh_tb_new	12-18	omni	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typcategory = U
 btype.shell/long:sh_tb_new	12	omni	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell/long:sh_tb_new	12-18	pg	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typcategory = P
 btype.shell/long:sh_tb_new	12	pg	+ pg_type  type ty.sh_tb_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell/system:ty=pg_catalog	12-18	omni	+ pg_type  type pg_catalog.sh_tb_new  typcategory = U
 btype.shell/system:ty=pg_catalog	12	omni	+ pg_type  type pg_catalog.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell/system:ty=pg_catalog	12-18	pg	+ pg_type  type pg_catalog.sh_tb_new  typcategory = P
 btype.shell/system:ty=pg_catalog	12	pg	+ pg_type  type pg_catalog.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
-btype.shell/system:ty=public	12-18	omni	+ pg_type  type public.sh_tb_new  typcategory = U
 btype.shell/system:ty=public	12	omni	+ pg_type  type public.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-btype.shell/system:ty=public	12-18	pg	+ pg_type  type public.sh_tb_new  typcategory = P
 btype.shell/system:ty=public	12	pg	+ pg_type  type public.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
 cext.create	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
 cext.create	12-18	omni	+ pg_proc  function ext.set_limit(real)  proparallel = s
@@ -816,30 +737,16 @@ cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_si
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
-ci.create_index/kind:rel.t_plain=rel.t_partitioned+only	12-18	omni	+ pg_index  index rel.i_new  indisvalid = true
-ci.create_index/kind:rel.t_plain=rel.t_partitioned+only	12-18	pg	+ pg_index  index rel.i_new  indisvalid = false
 csch.create.elements	12-13	pg	+ pg_depend  type sch_pm_elements.seq_pm_element → sequence sch_pm_elements.seq_pm_element (i)
 csch.create.elements	12-13	pg	+ pg_type  type sch_pm_elements.seq_pm_element
 csch.create.elements_owned	12-13	pg	+ pg_depend  type sch_pm_elements_owned.seq_pm_owned → sequence sch_pm_elements_owned.seq_pm_owned (i)
 csch.create.elements_owned	12-13	pg	+ pg_type  type sch_pm_elements_owned.seq_pm_owned
-ct.create.check_not_valid	12-18	omni	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  conbin_text = CHECK ((a > 0)) NOT VALID
-ct.create.check_not_valid	12-18	omni	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  convalidated = false
-ct.create.check_not_valid	12-18	pg	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  conbin_text = CHECK ((a > 0))
-ct.create.check_not_valid	12-18	pg	+ pg_constraint  table constraint ck_ct on rel.t_ct_new  convalidated = true
 ct.create.check_whole_row	12-18	omni	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = ∅
 ct.create.check_whole_row	12-18	pg	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = {0}
 ct.create.column_default_null	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
 ct.create.column_default_null	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  atthasdef = true
 ct.create.column_default_null	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
 ct.create.column_default_null	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  atthasdef = false
-ct.create.column_types	12-18	omni	+ pg_attribute  table rel.t_ct_new column e  attndims = 0
-ct.create.column_types	12-18	omni	+ pg_attribute  table rel.t_ct_new column f  attndims = 0
-ct.create.column_types	12-18	pg	+ pg_attribute  table rel.t_ct_new column e  attndims = 1
-ct.create.column_types	12-18	pg	+ pg_attribute  table rel.t_ct_new column f  attndims = 2
-ct.create.exclude_element_options	12-18	omni	+ pg_attribute  index rel.t_ct_new_b_a_excl column b  attcollation = collation pg_catalog."default"
-ct.create.exclude_element_options	12-18	omni	+ pg_index  index rel.t_ct_new_b_a_excl  indoption = 0 0
-ct.create.exclude_element_options	12-18	pg	+ pg_attribute  index rel.t_ct_new_b_a_excl column b  attcollation = collation pg_catalog."C"
-ct.create.exclude_element_options	12-18	pg	+ pg_index  index rel.t_ct_new_b_a_excl  indoption = 3 0
 ct.create.exclude_expression	12-18	omni	+ pg_class  index rel.t_ct_new_excl
 ct.create.exclude_expression	12-18	omni	+ pg_constraint  table constraint t_ct_new_excl on rel.t_ct_new
 ct.create.exclude_expression	12-18	omni	+ pg_depend  index rel.t_ct_new_excl → table constraint t_ct_new_excl on rel.t_ct_new (i)
@@ -853,12 +760,6 @@ ct.create.exclude_expression	12-18	pg	+ pg_depend  table constraint t_ct_new_exp
 ct.create.exclude_expression	12-18	pg	+ pg_index  index rel.t_ct_new_expr_excl
 ct.create.exclude_options	12-18	pg	+ pg_depend  index rel.ex_ct → table column rel.t_ct_new.a (a)
 ct.create.exclude_options	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint ex_ct on rel.t_ct_new (i)
-ct.create.foreign_key_not_valid	12-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  convalidated = false
-ct.create.foreign_key_not_valid	12-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  convalidated = true
-ct.create.foreign_key_set_default_columns	15-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = ∅
-ct.create.foreign_key_set_default_columns	15-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = {1}
-ct.create.foreign_key_set_null_columns	15-18	omni	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = ∅
-ct.create.foreign_key_set_null_columns	15-18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey on rel.t_ct_new  confdelsetcols = {1}
 ct.create.foreign_key_to_partitioned	12-17	pg	+ pg_constraint  table constraint t_ct_new_a_fkey1 on rel.t_ct_new
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_constraint  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new
 ct.create.foreign_key_to_partitioned	12-17	pg	+ pg_depend  table constraint t_ct_new_a_fkey1 on rel.t_ct_new → index rel.t_partition_k_key (n)
@@ -873,8 +774,6 @@ ct.create.identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence re
 ct.create.identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.identity_by_default	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_by_default	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_logged	15-18	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.identity_logged	15-18	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.identity_no_options	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_no_options	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.identity_options	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
@@ -903,29 +802,17 @@ ct.create.identity_sequence_temp_schema	12-13	pg	+ pg_depend  type pg_temp.seq_c
 ct.create.identity_sequence_temp_schema	12-13	pg	+ pg_type  type pg_temp.seq_ct_new
 ct.create.identity_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → sequence pg_temp.t_ct_new_a_seq (i)
 ct.create.identity_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
-ct.create.identity_unlogged	15-18	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
-ct.create.identity_unlogged	15-18	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.identity_unlogged_table	12-14	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.identity_unlogged_table	12-14	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.identity_unlogged_table	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_unlogged_table	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-17	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13015
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	18	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13016
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_inherits  table rel.t_ct_new 1  inhparent = table pg_catalog.pg_class
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-17	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13015
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	18	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13016
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_inherits  table rel.t_ct_new 1  inhparent = table pg_catalog.pg_class
 ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
@@ -935,50 +822,22 @@ ct.create.inherits_check_not_valid	12-18	pg	+ pg_depend  table constraint ck_a o
 ct.create.inherits_check_not_valid	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_identity	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
-ct.create.inherits_identity	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  atthasdef = true
-ct.create.inherits_identity	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
-ct.create.inherits_identity	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  atthasdef = false
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."default"
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."default"
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions  attcollation = collation pg_catalog."C"
-ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound  attcollation = collation pg_catalog."C"
-ct.create.like_compression	14-18	omni	+ pg_attribute  table rel.t_ct_new column d  attcompression = 
-ct.create.like_compression	14-18	pg	+ pg_attribute  table rel.t_ct_new column d  attcompression = p
 ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
-ct.create.like_defaults	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
-ct.create.like_defaults	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  atthasdef = true
-ct.create.like_defaults	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
-ct.create.like_defaults	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  atthasdef = false
-ct.create.like_excluding	14-18	omni	+ pg_attribute  table rel.t_ct_new column d  attcompression = 
-ct.create.like_excluding	12-18	omni	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type integer
-ct.create.like_excluding	14-18	pg	+ pg_attribute  table rel.t_ct_new column d  attcompression = p
 ct.create.like_excluding	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_excluding	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_excluding	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type bigint
 ct.create.like_excluding	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_identity	12-18	omni	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type integer
 ct.create.like_identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_identity	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type bigint
 ct.create.like_identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_identity_serial	12-18	pg	+ pg_depend  default value for rel.t_ct_new.a → sequence rel.t_ct_serial_a_seq (n)
-ct.create.like_including_all	14-18	omni	+ pg_attribute  table rel.t_ct_new column d  attcompression = 
-ct.create.like_including_all	12-18	omni	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type integer
-ct.create.like_including_all	14-18	pg	+ pg_attribute  table rel.t_ct_new column d  attcompression = p
 ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_including_all	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_including_all	12-18	pg	+ pg_sequence  sequence rel.t_ct_new_a_seq  seqtypid = type bigint
 ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.primary_key_options	12-18	omni	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = Unique_ConstraintTrigger_#
@@ -1002,48 +861,14 @@ ct.create.serial_sequence_taken	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq1 �
 ct.create.serial_sequence_taken	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq1
 ct.create.serial_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → sequence pg_temp.t_ct_new_a_seq (i)
 ct.create.serial_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
-ct.create.serial_unlogged	12-14	omni	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = u
-ct.create.serial_unlogged	12-14	pg	+ pg_class  sequence rel.t_ct_new_a_seq  relpersistence = p
 ct.create.serial_unlogged	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.serial_unlogged	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.typed	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:column	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:column	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:column	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:column	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:domain	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/dependent:ty.ty_comp:function_argument	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed/nameres:ty.ty_comp=found	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed/nameres:ty.ty_comp=found	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed/nameres:ty.ty_comp=found	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed/nameres:ty.ty_comp=found	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
-ct.create.typed_temp	12-18	omni	+ pg_attribute  table pg_temp.t_ct_new column a  attislocal = false
-ct.create.typed_temp	12-18	omni	+ pg_attribute  table pg_temp.t_ct_new column b  attislocal = false
-ct.create.typed_temp	12-18	pg	+ pg_attribute  table pg_temp.t_ct_new column a  attislocal = true
-ct.create.typed_temp	12-18	pg	+ pg_attribute  table pg_temp.t_ct_new column b  attislocal = true
-ct.create.typed_with	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attislocal = false
-ct.create.typed_with	12-18	omni	+ pg_attribute  table rel.t_ct_new column b  attislocal = false
-ct.create.typed_with	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attislocal = true
-ct.create.typed_with	12-18	pg	+ pg_attribute  table rel.t_ct_new column b  attislocal = true
 ct.create.unique_table	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct on rel.t_ct_new (i)
 ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx on rel.t_ct_new (i)
-ct.create/type:array	12-18	omni	+ pg_attribute  table rel.t_ct_new column a  attndims = 0
-ct.create/type:array	12-18	pg	+ pg_attribute  table rel.t_ct_new column a  attndims = 1
 ct.create_foreign_table.identity	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
 ct.create_foreign_table.identity	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create_foreign_table.identity_unlogged	15-18	omni	+ pg_class  sequence rel.ft_ct_new_a_seq  relpersistence = p
-ct.create_foreign_table.identity_unlogged	15-18	pg	+ pg_class  sequence rel.ft_ct_new_a_seq  relpersistence = u
 ct.create_foreign_table.like	18	omni	+ pg_attribute  foreign table rel.ft_ct_new column a  attidentity = d
 ct.create_foreign_table.like	18	omni	+ pg_attribute  foreign table rel.ft_ct_new column d  attstorage = e
 ct.create_foreign_table.like	18	omni	+ pg_attribute  index rel.ft_ct_new_b_idx column b
@@ -1062,8 +887,6 @@ ct.create_foreign_table.like	18	pg	+ pg_attribute  foreign table rel.ft_ct_new c
 ct.create_foreign_table.like	18	pg	+ pg_depend  table constraint ck_ct_like on rel.ft_ct_new → foreign table column rel.ft_ct_new.a (n)
 ct.create_foreign_table.serial	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
 ct.create_foreign_table.serial	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
-ct.create_foreign_table/type:array	12-18	omni	+ pg_attribute  foreign table rel.ft_ct_new column a  attndims = 0
-ct.create_foreign_table/type:array	12-18	pg	+ pg_attribute  foreign table rel.ft_ct_new column a  attndims = 1
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column a
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column b
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_class  table pg_temp.t_ctas_temp
@@ -1074,8 +897,6 @@ ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp[]
 ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → foreign table rel.ft_cp_new (S)
 ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
-ctp.foreign_table.identity_unlogged	15-18	omni	+ pg_class  sequence rel.ft_cp_new_a_seq  relpersistence = p
-ctp.foreign_table.identity_unlogged	15-18	pg	+ pg_class  sequence rel.ft_cp_new_a_seq  relpersistence = u
 ctp.on_commit_drop	12-18	omni	+ pg_attribute  table pg_temp.t_cp_on_commit column a
 ctp.on_commit_drop	12-18	omni	+ pg_class  table pg_temp.t_cp_on_commit
 ctp.on_commit_drop	12-18	omni	+ pg_depend  table pg_temp.t_cp_on_commit → schema pg_temp (n)
@@ -1087,10 +908,6 @@ ctp.partition_by	12-18	pg	+ pg_depend  table column rel.t_cp_new.a → table rel
 ctp.partition_by	12-18	pg	+ pg_depend  table column rel.t_cp_new.k → table rel.t_cp_new (i)
 ctp.partition_by.function	12-18	pg	+ pg_depend  table column rel.t_cp_new.b → table rel.t_cp_new (i)
 ctp.partition_by.like	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
-ctp.partition_by.of_type	12-18	omni	+ pg_attribute  table rel.t_cp_new column a  attislocal = false
-ctp.partition_by.of_type	12-18	omni	+ pg_attribute  table rel.t_cp_new column b  attislocal = false
-ctp.partition_by.of_type	12-18	pg	+ pg_attribute  table rel.t_cp_new column a  attislocal = true
-ctp.partition_by.of_type	12-18	pg	+ pg_attribute  table rel.t_cp_new column b  attislocal = true
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table column rel.t_cp_new.a → table rel.t_cp_new (i)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table column rel.t_cp_new.b → table rel.t_cp_new (i)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table rel.t_cp_new → type ty.ty_comp_other (n)
@@ -1115,17 +932,13 @@ ctp.partition_of.constraint_trigger	12-14	pg	+ pg_trigger  internal trigger of t
 ctp.partition_of.constraint_trigger	15-18	pg	+ pg_trigger  trigger trg_cp_constraint on rel.t_cp_new
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.a (a)
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.k (a)
-ctp.partition_of.identity_parent	12-16	omni	+ pg_attrdef  default value for rel.t_cp_new.a
 ctp.partition_of.identity_parent	17-18	omni	+ pg_attribute  sequence rel.t_cp_new_a_seq column is_called
 ctp.partition_of.identity_parent	17-18	omni	+ pg_attribute  sequence rel.t_cp_new_a_seq column last_value
 ctp.partition_of.identity_parent	17-18	omni	+ pg_attribute  sequence rel.t_cp_new_a_seq column log_cnt
-ctp.partition_of.identity_parent	12-16	omni	+ pg_attribute  table rel.t_cp_new column a  atthasdef = true
 ctp.partition_of.identity_parent	17-18	omni	+ pg_class  sequence rel.t_cp_new_a_seq
-ctp.partition_of.identity_parent	12-16	omni	+ pg_depend  default value for rel.t_cp_new.a → table column rel.t_cp_new.a (a)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_depend  sequence rel.t_cp_new_a_seq → schema rel (n)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_depend  sequence rel.t_cp_new_a_seq → table column rel.t_cp_new.a (i)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_sequence  sequence rel.t_cp_new_a_seq
-ctp.partition_of.identity_parent	12-16	pg	+ pg_attribute  table rel.t_cp_new column a  atthasdef = false
 ctp.partition_of.inherits	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.inherits	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_of.inherits	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
@@ -1158,40 +971,6 @@ ctp.partition_of.referenced	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t
 ctp.partition_of.referenced	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
 ctp.partition_of.trigger_columns	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.trigger_columns	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.t_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
-ctype.create.rowtype_attribute	12-18	omni	+ pg_attribute  composite type ty.ty_tc_new column e  attndims = 0
-ctype.create.rowtype_attribute	12-18	pg	+ pg_attribute  composite type ty.ty_tc_new column e  attndims = 1
-ctype.create/type:array	12-18	omni	+ pg_attribute  composite type ty.ty_tc_new column a  attndims = 0
-ctype.create/type:array	12-18	pg	+ pg_attribute  composite type ty.ty_tc_new column a  attndims = 1
-cv.create.check_option	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:child	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:child	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:foreign_key	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:foreign_key	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:publication	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:publication	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:trigger	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:trigger	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/dependent:rel.t_plain:view	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/dependent:rel.t_plain:view	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/nameres:rel.t_plain=found	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/nameres:rel.t_plain=found	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
-cv.create.check_option/nameres:rel.t_plain=shadowed	12-18	omni	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=local}
-cv.create.check_option/nameres:rel.t_plain=shadowed	12-18	pg	+ pg_class  view rel.v_vs_checked  reloptions = {check_option=cascaded}
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column oid
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolbypassrls
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolcanlogin
@@ -1227,15 +1006,11 @@ cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_
 cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view column pg_catalog.pg_roles.rolsuper (n)
 cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view column pg_catalog.pg_roles.rolvaliduntil (n)
 cv.or_replace.system_view	12-15	pg	- pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view pg_catalog.pg_roles (n)
-dom.create.array_bounds	12-18	omni	+ pg_type  type ty.d_dm_new  typndims = 0
-dom.create.array_bounds	12-18	pg	+ pg_type  type ty.d_dm_new  typndims = 1
 dom.create.over_composite	12-18	omni	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → type ty.ty_comp (n)
 dom.create.over_composite	12-18	omni	+ pg_type  type ty.d_dm_new[]  typalign = i
 dom.create.over_composite	12-18	pg	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → composite type column ty.ty_comp.a (n)
 dom.create.over_composite	12-18	pg	+ pg_type  type ty.d_dm_new[]  typalign = d
 dom.create.over_domain	12-18	omni	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → type ty.d_dm_checked (n)
-dom.create/type:array	12-18	omni	+ pg_type  type ty.d_dm_new  typndims = 0
-dom.create/type:array	12-18	pg	+ pg_type  type ty.d_dm_new  typndims = 1
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -1319,13 +1094,7 @@ dr.drop_type/kind:ty.e_plain=ty.r_plain	12-18	pg	- pg_proc  function ty.r_plain(
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange()
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange(ty.r_plain)
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange(ty.r_plain[])
-func.create.shell_return	12-18	omni	+ pg_type  type ty.ty_fn_new  typbyval = false
-func.create.shell_return	12-18	omni	+ pg_type  type ty.ty_fn_new  typcategory = U
-func.create.shell_return	12-18	omni	+ pg_type  type ty.ty_fn_new  typlen = 0
 func.create.shell_return	12	omni	+ pg_type  type ty.ty_fn_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
-func.create.shell_return	12-18	pg	+ pg_type  type ty.ty_fn_new  typbyval = true
-func.create.shell_return	12-18	pg	+ pg_type  type ty.ty_fn_new  typcategory = P
-func.create.shell_return	12-18	pg	+ pg_type  type ty.ty_fn_new  typlen = 4
 func.create.shell_return	12	pg	+ pg_type  type ty.ty_fn_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
 ifs.import	12-18	pg	+ pg_attribute  foreign table fdw.t_fd_import_a column a
 ifs.import	12-18	pg	+ pg_attribute  foreign table fdw.t_fd_import_a column b
@@ -1397,13 +1166,11 @@ ix.create_index.expression	12-18	pg	+ pg_depend  index rel.ix_new → table rel.
 ix.create_index.function	12-18	pg	+ pg_depend  index rel.ix_new → table rel.t_ix_types (a)
 ix.create_index.gin	12-18	omni	+ pg_attribute  index rel.ix_new column arr  attbyval = false
 ix.create_index.gin	12-18	omni	+ pg_attribute  index rel.ix_new column arr  attlen = -1
-ix.create_index.gin	12-18	omni	+ pg_attribute  index rel.ix_new column arr  attndims = 0
 ix.create_index.gin	12-18	omni	+ pg_attribute  index rel.ix_new column arr  attstorage = x
 ix.create_index.gin	12-18	omni	+ pg_attribute  index rel.ix_new column arr  atttypid = type integer[]
 ix.create_index.gin	12-18	omni	+ pg_attribute  index rel.ix_new column v  atttypid = type pg_catalog.tsvector
 ix.create_index.gin	12-18	pg	+ pg_attribute  index rel.ix_new column arr  attbyval = true
 ix.create_index.gin	12-18	pg	+ pg_attribute  index rel.ix_new column arr  attlen = 4
-ix.create_index.gin	12-18	pg	+ pg_attribute  index rel.ix_new column arr  attndims = 1
 ix.create_index.gin	12-18	pg	+ pg_attribute  index rel.ix_new column arr  attstorage = p
 ix.create_index.gin	12-18	pg	+ pg_attribute  index rel.ix_new column arr  atttypid = type integer
 ix.create_index.gin	12-18	pg	+ pg_attribute  index rel.ix_new column v  atttypid = type pg_catalog.text
@@ -1415,8 +1182,6 @@ ix.create_index.opclass_options	13-18	omni	+ pg_attribute  index rel.ix_new colu
 ix.create_index.opclass_options	13-18	omni	+ pg_attribute  index rel.ix_new column v  atttypid = type pg_catalog.tsvector
 ix.create_index.opclass_options	13-18	pg	+ pg_attribute  index rel.ix_new column v  attstorage = p
 ix.create_index.opclass_options	13-18	pg	+ pg_attribute  index rel.ix_new column v  atttypid = type pg_catalog.gtsvector
-ix.create_index.partitioned_only	12-18	omni	+ pg_index  index rel.ix_new  indisvalid = true
-ix.create_index.partitioned_only	12-18	pg	+ pg_index  index rel.ix_new  indisvalid = false
 ix.create_index.whole_row	14-18	pg	+ pg_depend  index rel.ix_new → type rel.t_ix_types (n)
 odep.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
 odep.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)

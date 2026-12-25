@@ -77,7 +77,8 @@ type Server interface {
 	// signal it got or an assertion that failed. It is nil when it is up, and
 	// for one something killed, as the kernel does when memory runs out: that
 	// says nothing of the case, and stops the recording. It is asked after an
-	// error that is not the engine's.
+	// error that is not the engine's, and after a Setup that failed, for
+	// either.
 	Crashed() *Death
 	// Restart closes the server and starts another as Start did.
 	Restart(ctx context.Context) (Server, error)
@@ -285,24 +286,26 @@ func Record(ctx context.Context, c *Corpus, t Target, eng Engine, opts Options) 
 				if r == FirstRun {
 					took[i] = time.Since(start)
 				}
-				if _, ok := errors.AsType[SetupError](err); ok {
-					answers[r][i] = &Answer{Setup: g.Setup, Statement: g.Statement, Code: setupFailed, Message: err.Error()}
-					return fmt.Errorf("%s: %w", g.ID, err)
-				}
+				refused, setup := errors.AsType[SetupError](err)
 				if err != nil {
-					cr := (*w).srv.Crashed()
-					if cr == nil {
+					if cr := (*w).srv.Crashed(); cr != nil {
+						// Some releases die on a case: MySQL 8.0.28 to 8.0.32
+						// on a virtual column whose default names itself.
+						opts.Log("%s: %s: the server crashed: %s", t, g.ID, cr.What)
+						nw, err := (*w).restart(ctx)
+						if err != nil {
+							return fmt.Errorf("%s: start another server after a crash: %w", g.ID, err)
+						}
+						*w = nw
+						a = &Answer{Setup: g.Setup, Statement: g.Statement, Code: Crash, Message: cr.What}
+						refused.Err = fmt.Errorf("the server crashed: %s", cr.What)
+					} else if !setup {
 						return fmt.Errorf("%s: %w", g.ID, err)
 					}
-					// Some releases die on a case: MySQL 8.0.28 to 8.0.32
-					// on a virtual column whose default names itself.
-					opts.Log("%s: %s: the server crashed: %s", t, g.ID, cr.What)
-					a = &Answer{Setup: g.Setup, Statement: g.Statement, Code: Crash, Message: cr.What}
-					nw, err := (*w).restart(ctx)
-					if err != nil {
-						return fmt.Errorf("%s: start another server after a crash: %w", g.ID, err)
-					}
-					*w = nw
+				}
+				if setup {
+					answers[r][i] = &Answer{Setup: g.Setup, Statement: g.Statement, Code: setupFailed, Message: refused.Error()}
+					return fmt.Errorf("%s: %w", g.ID, refused)
 				}
 				answers[r][i] = a
 				return nil
@@ -525,9 +528,9 @@ func each(workers []*worker, order []int, fn func(w **worker, i int) error) (fai
 	return failed, errors.Join(errs...)
 }
 
-// A SetupError is a setup statement the server refused, which fails one case
-// and leaves its server fit for the next. A recording runs every case before
-// it fails on one.
+// A SetupError is a setup statement the server refused, or died on, which
+// fails one case and leaves its worker a server fit for the next. A recording
+// runs every case before it fails on one.
 type SetupError struct {
 	Stmt string
 	Err  error

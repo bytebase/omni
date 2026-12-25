@@ -2,6 +2,7 @@
 database	db_latin1	latin1
 database	other	utf8mb4
 database	rel	utf8mb4
+policy	p_opts	
 policy	p_two	
 table	other.t_plain	BASE TABLE
 table	other.t_ref	BASE TABLE
@@ -26,8 +27,11 @@ table	rel.t_parent	BASE TABLE
 table	rel.t_part	BASE TABLE partitioned
 table	rel.t_part_cols	BASE TABLE partitioned
 table	rel.t_part_hash	BASE TABLE partitioned
+table	rel.t_part_int	BASE TABLE partitioned
 table	rel.t_part_key	BASE TABLE
+table	rel.t_part_lcols	BASE TABLE partitioned
 table	rel.t_part_list	BASE TABLE partitioned
+table	rel.t_part_policy	BASE TABLE partitioned
 table	rel.t_part_sub	BASE TABLE partitioned
 table	rel.t_pk	BASE TABLE
 table	rel.t_plain	BASE TABLE
@@ -35,6 +39,7 @@ table	rel.t_policy	BASE TABLE
 table	rel.t_random	BASE TABLE
 table	rel.t_self	BASE TABLE
 table	rel.t_seq	BASE TABLE
+table	rel.t_shard	BASE TABLE
 table	rel.t_swap	BASE TABLE
 table	rel.t_ttl	BASE TABLE
 table	rel.t_types	BASE TABLE
@@ -42,6 +47,7 @@ table	rel.v_check	VIEW
 table	rel.v_nested	VIEW
 table	rel.v_plain	VIEW
 table	rel.v_star	VIEW
+sequence	rel.s_opts	
 sequence	rel.s_plain	
 column	other.t_plain.a	int(11)
 column	other.t_plain.b	int(11)
@@ -115,12 +121,21 @@ column	rel.t_part_cols.c	varchar(20)
 column	rel.t_part_hash.a	int(11)
 column	rel.t_part_hash.b	int(11)
 column	rel.t_part_hash.c	varchar(20)
+column	rel.t_part_int.a	int(11)
+column	rel.t_part_int.b	int(11)
+column	rel.t_part_int.c	varchar(20)
 column	rel.t_part_key.a	int(11)
 column	rel.t_part_key.b	int(11)
 column	rel.t_part_key.c	varchar(20)
+column	rel.t_part_lcols.a	int(11)
+column	rel.t_part_lcols.b	int(11)
+column	rel.t_part_lcols.c	varchar(20)
 column	rel.t_part_list.a	int(11)
 column	rel.t_part_list.b	int(11)
 column	rel.t_part_list.c	varchar(20)
+column	rel.t_part_policy.a	int(11)
+column	rel.t_part_policy.b	int(11)
+column	rel.t_part_policy.c	varchar(20)
 column	rel.t_part_sub.a	int(11)
 column	rel.t_part_sub.b	int(11)
 column	rel.t_part_sub.c	varchar(20)
@@ -143,6 +158,9 @@ column	rel.t_self.c	varchar(20)
 column	rel.t_seq.a	int(11)
 column	rel.t_seq.b	int(11)
 column	rel.t_seq.c	varchar(20)
+column	rel.t_shard.a	int(11)
+column	rel.t_shard.b	int(11)
+column	rel.t_shard.c	varchar(20)
 column	rel.t_swap.a	int(11)
 column	rel.t_swap.b	int(11)
 column	rel.t_swap.c	varchar(20)
@@ -188,7 +206,9 @@ index	rel.t_opts.PRIMARY	UNIQUE
 index	rel.t_parent.PRIMARY	UNIQUE
 index	rel.t_part.PRIMARY	UNIQUE
 index	rel.t_part_hash.PRIMARY	UNIQUE
+index	rel.t_part_int.PRIMARY	UNIQUE
 index	rel.t_part_key.PRIMARY	UNIQUE
+index	rel.t_part_policy.PRIMARY	UNIQUE
 index	rel.t_pk.PRIMARY	UNIQUE
 index	rel.t_random.PRIMARY	UNIQUE
 index	rel.t_self.PRIMARY	UNIQUE
@@ -206,7 +226,15 @@ partition	rel.t_part_hash.p0	HASH
 partition	rel.t_part_hash.p1	HASH
 partition	rel.t_part_hash.p2	HASH
 partition	rel.t_part_hash.p3	HASH
+partition	rel.t_part_int.P_LT_10	RANGE
+partition	rel.t_part_int.P_LT_20	RANGE
+partition	rel.t_part_int.P_LT_30	RANGE
+partition	rel.t_part_int.P_LT_40	RANGE
+partition	rel.t_part_lcols.p0	LIST COLUMNS
+partition	rel.t_part_lcols.p1	LIST COLUMNS
 partition	rel.t_part_list.p0	LIST
 partition	rel.t_part_list.p1	LIST
+partition	rel.t_part_policy.p0	RANGE
+partition	rel.t_part_policy.p1	RANGE
 partition	rel.t_part_sub.p0	RANGE
 partition	rel.t_part_sub.p1	RANGE

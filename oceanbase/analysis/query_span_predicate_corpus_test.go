@@ -267,11 +267,15 @@ var predicateCases = []predicateCase{
 // predicateCaseSpan returns the span of one fixture case, with the fixture
 // metadata as its catalog.
 func predicateCaseSpan(database, statement string) (*analysis.ResolvedSpan, error) {
-	span, _, err := resolveQuerySpan(statement, resolveOptions{
+	span, _, err := resolveQuerySpan(statement, predicateCaseOptions(database))
+	return span, err
+}
+
+func predicateCaseOptions(database string) resolveOptions {
+	return resolveOptions{
 		DefaultDatabase: database,
 		Catalog:         corpusCatalog(predicateFixtureMetadata(database)),
-	})
-	return span, err
+	}
 }
 
 func predicateFixtureMetadata(database string) *metadata.DatabaseSchemaMetadata {
@@ -291,7 +295,8 @@ func predicateFixtureMetadata(database string) *metadata.DatabaseSchemaMetadata 
 func TestQuerySpanPredicateColumns(t *testing.T) {
 	for _, tc := range predicateCases {
 		t.Run(tc.name, func(t *testing.T) {
-			span, err := predicateCaseSpan("db", strings.ReplaceAll(tc.statement, "{db}", "db"))
+			statement := strings.ReplaceAll(tc.statement, "{db}", "db")
+			span, err := predicateCaseSpan("db", statement)
 			// A rejected case is one the engines refuse at name resolution or
 			// parsing; neither this package nor the caller asserts on it here.
 			// Bytebase's live-server half is what pins the refusal.
@@ -300,6 +305,7 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 			}
 			require.NoError(t, err)
 			require.Nil(t, span.NotFoundError)
+			checkAccess(t, statement, predicateCaseOptions("db"), span)
 			require.Equal(t, sortedOrEmpty(tc.want), columnNames(span.PredicateColumns))
 			if tc.results != nil {
 				var results [][]string

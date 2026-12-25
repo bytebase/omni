@@ -127,7 +127,7 @@ func TestSection_7_1_ViewCreationPipeline(t *testing.T) {
 			t.Error("Definition should be deparsed, not raw input")
 		}
 
-		expected := "select `t`.`a` AS `a`,`t`.`b` AS `b` from `t`"
+		expected := "select `test`.`t`.`a` AS `a`,`test`.`t`.`b` AS `b` from `test`.`t`"
 		if v.Definition != expected {
 			t.Errorf("Definition mismatch:\n  got:  %q\n  want: %q", v.Definition, expected)
 		}
@@ -146,7 +146,7 @@ func TestSection_7_1_ViewCreationPipeline(t *testing.T) {
 		v := db.Views[toLower("v1")]
 
 		// * should be expanded to named columns
-		expected := "select `t`.`a` AS `a` from `t` where (`t`.`a` > 0)"
+		expected := "select `test`.`t`.`a` AS `a` from `test`.`t` where (`test`.`t`.`a` > 0)"
 		if v.Definition != expected {
 			t.Errorf("Definition mismatch:\n  got:  %q\n  want: %q", v.Definition, expected)
 		}

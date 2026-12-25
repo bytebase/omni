@@ -11,7 +11,8 @@ import (
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-types-transact-sql
 //
-//	data_type = [ schema_name '.' ] type_name [ '(' length ')' | '(' precision ',' scale ')' | '(' MAX ')' ]
+//	data_type = [ schema_name '.' ] type_name [ '(' length ')' | '(' precision ',' scale ')' | '(' MAX ')'
+//	            | '(' [ CONTENT | DOCUMENT ] xml_schema_collection ')' ]
 //	type_name = INT | BIGINT | SMALLINT | TINYINT | BIT
 //	          | FLOAT | REAL | DECIMAL | NUMERIC | MONEY | SMALLMONEY
 //	          | CHAR | VARCHAR | NCHAR | NVARCHAR | TEXT | NTEXT
@@ -85,6 +86,16 @@ func (p *Parser) parseDataType() (*nodes.DataType, error) {
 		dt.Name += " VARYING"
 	}
 
+	// SQL Server reads XML(1) as a type with a length, which it refuses once
+	// it runs, and dbo.XML(a) as it does XML(a) (measured, compat.tsv).
+	if next := p.peekNext().Type; p.cur.Type == '(' && base == "XML" && next != tokICONST {
+		if err := p.parseXMLSchemaCollection(dt); err != nil {
+			return nil, err
+		}
+		dt.Loc.End = p.prevEnd()
+		return dt, nil
+	}
+
 	// Check for (precision[, scale]) or (MAX) or (length). The parameters are
 	// dataTypeParametersOpt's MAX or integer [, integer]: SQL Server refuses
 	// DECLARE @a a(a), a(), a(MAXDOP) and a(1,) with Msg 102 (measured).
@@ -116,6 +127,33 @@ func (p *Parser) parseDataType() (*nodes.DataType, error) {
 
 	dt.Loc.End = p.prevEnd()
 	return dt, nil
+}
+
+// parseXMLSchemaCollection parses ( [ CONTENT | DOCUMENT ] [ schema. ] name )
+// after XML (xmlDataType, TSql160.g:30131), with ( the current token. CONTENT
+// and DOCUMENT are the option unless a period follows: SQL Server refuses
+// XML(DOCUMENT), and XML(DOCUMENT.a) names a schema (measured, compat.tsv).
+func (p *Parser) parseXMLSchemaCollection(dt *nodes.DataType) error {
+	p.advance() // (
+	if p.peekNext().Type != '.' {
+		if word := p.tableWordIn("CONTENT", "DOCUMENT"); word != "" {
+			dt.XMLDocument = word == "DOCUMENT"
+			p.advance()
+		}
+	}
+	name, ok := p.parseIdentifier()
+	if !ok {
+		return p.syntaxErrorAtCur()
+	}
+	dt.XMLCollection = name
+	if _, ok := p.match('.'); ok {
+		if name, ok = p.parseIdentifier(); !ok {
+			return p.syntaxErrorAtCur()
+		}
+		dt.XMLCollectionSchema, dt.XMLCollection = dt.XMLCollection, name
+	}
+	_, err := p.expect(')')
+	return err
 }
 
 // parseTypeParameter parses one integer parameter of a data type, the

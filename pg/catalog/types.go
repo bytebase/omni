@@ -61,8 +61,19 @@ type ColumnDef struct {
 	// likeExpr marks a default or generation expression LIKE copied, which
 	// PostgreSQL stores once the table exists.
 	likeExpr bool
+	// generationFrom is the generated column of a parent or a LIKE source
+	// whose generation expression GenerationExpr copies, if one is.
+	generationFrom columnRef
 	// defaultText is RawDefault as the statement writes it.
 	defaultText string
+	// likeIdentitySequence is the identity sequence of the column LIKE ...
+	// INCLUDING IDENTITY copies the column's identity from, whose options
+	// the new sequence takes.
+	likeIdentitySequence *Sequence
+	// Ndims is attndims: the array bounds the definition writes, none for
+	// a column made from a type's OID (a parent's, a LIKE source's, a
+	// typed table's type's, a query's).
+	Ndims int16
 }
 
 // ConstraintType identifies the kind of table constraint.
@@ -94,7 +105,7 @@ type ConstraintDef struct {
 	PKWithPeriod     bool       // FK only: last referenced column is PERIOD (PostgreSQL 18)
 	FKUpdAction      byte       // FK only: 'a', 'r', 'c', 'n', 'd'
 	FKDelAction      byte       // FK only: 'a', 'r', 'c', 'n', 'd'
-	DeleteSetColumns []string   // FK only: ON DELETE SET NULL or SET DEFAULT's column list, checked and not kept
+	DeleteSetColumns []string   // FK only: ON DELETE SET NULL or SET DEFAULT's column list
 	FKMatchType      byte       // FK only: 's', 'f', 'p'
 	Deferrable       bool       // DEFERRABLE
 	Deferred         bool       // INITIALLY DEFERRED

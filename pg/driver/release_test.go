@@ -116,7 +116,7 @@ const (
 	dropExpression  = newerSyntax + "the planner makes a generated column plain with ALTER COLUMN ... DROP EXPRESSION, which 13 added"
 	setAccessMethod = newerSyntax + "the planner changes a table's access method with ALTER TABLE ... SET ACCESS METHOD, which 15 added"
 	childGeneration = newerSyntax + "the SDL restates an inherited generated column's expression in the child, which 12 to 15 refuse and 16 takes"
-	setLogged       = newerSyntax + "the catalog, reading the release as 17, makes an UNLOGGED table's serial sequence unlogged, as 15 does, and the planner writes ALTER SEQUENCE ... SET LOGGED, which 15 added"
+	setLogged       = newerSyntax + "the catalog, reading an unknown release as 18, makes an UNLOGGED table's serial sequence unlogged, as 15 does, and the planner writes ALTER SEQUENCE ... SET LOGGED, which 15 added"
 
 	genericPlan    = everyRelease + "Explain drops the statement's GENERIC_PLAN option (16), so a query with a parameter no longer plans"
 	rowTypeDomain  = everyRelease + "a domain over a table's row type goes between that table and a table using the domain, which no order by kind writes: the SDL writes it before the table, the SDL migration after its user"
@@ -364,19 +364,41 @@ var releaseGaps = map[string][]releaseGap{
 		}},
 	},
 	"migration_from_empty/metadata": {
-		{releases: "12-13", failures: []gapFailure{
-			{setLogged, "[42809] \"scratch_id_seq\" is not a table: ALTER SEQUENCE \"audit\".\"scratch_id_seq\" SET LOGGED;"},
-			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
-		}},
 		{releases: "14-16", failures: []gapFailure{
 			{unloadable, "omni: cannot generate a migration for objects whose definitions could not be loaded: rel:r14.floats: ERROR: type \"floatmr\" does not exist (SQLSTATE 42704)"},
 		}},
 	},
-	"migration_from_empty/metadata_loadable": {
+	// Read as the release it runs on, the catalog keeps an UNLOGGED table's
+	// serial sequence permanent before 15, so the planner writes no ALTER
+	// SEQUENCE ... SET LOGGED there; read as 18 it still does.
+	"migration_from_empty/metadata/12.0.22": {
+		{releases: "12", failures: []gapFailure{
+			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
+		}},
+	},
+	"migration_from_empty/metadata/13.0.23": {
+		{releases: "13", failures: []gapFailure{
+			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
+		}},
+	},
+	"migration_from_empty/metadata/unknown": {
+		{releases: "12-13", failures: []gapFailure{
+			{setLogged, "[42809] \"scratch_id_seq\" is not a table: ALTER SEQUENCE \"audit\".\"scratch_id_seq\" SET LOGGED;"},
+			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
+		}},
+	},
+	"migration_from_empty/metadata_loadable/14.0.25": {
+		{releases: "14", failures: []gapFailure{
+			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
+		}},
+	},
+	"migration_from_empty/metadata_loadable/unknown": {
 		{releases: "14", failures: []gapFailure{
 			{setLogged, "[42809] \"scratch_id_seq\" is not a table: ALTER SEQUENCE \"audit\".\"scratch_id_seq\" SET LOGGED;"},
 			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
 		}},
+	},
+	"migration_from_empty/metadata_loadable": {
 		{releases: "15-16", failures: []gapFailure{
 			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
@@ -389,7 +411,7 @@ var releaseGaps = map[string][]releaseGap{
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer NOT NULL GENERATED ALWAYS AS ((x * 2)) STORED ) INHERITS (\"app\".\"gen_parent\");"},
 		}},
 		{releases: "14-16", failures: []gapFailure{
-			{atomicLoad, "omni: failed to load target schema: ERROR: function r14.twice(23) does not exist (SQLSTATE 42883)"},
+			{atomicLoad, "omni: failed to load target schema: ERROR: function r14.twice(integer) does not exist (SQLSTATE 42883)"},
 		}},
 	},
 	"migration_from_empty/sdl_loadable": {

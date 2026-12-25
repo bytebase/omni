@@ -661,26 +661,31 @@ func (c *Catalog) resolveForeignKeyColumns(rel *Relation, names []string) ([]int
 	return c.resolveColumnNames(rel, names, refuseForeignKeySystemColumn)
 }
 
-// checkForeignKeyDeleteSetColumns refuses an ON DELETE SET NULL or SET
-// DEFAULT column list naming a column rel lacks or one not in the foreign
-// key.
+// foreignKeyDeleteSetColumns returns the columns of an ON DELETE SET NULL
+// or SET DEFAULT column list, each once in the order first named, as
+// confdelsetcols keeps them, and refuses one rel lacks or one not in the
+// foreign key.
 //
 // pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, validateFkOnDeleteSetColumns
-func (c *Catalog) checkForeignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) error {
+func (c *Catalog) foreignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) ([]int16, error) {
 	if len(names) == 0 || c.installingSnapshot {
-		return nil
+		return nil, nil
 	}
 	attnums, err := c.resolveForeignKeyColumns(rel, names)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var out []int16
 	for i, attnum := range attnums {
 		if !slices.Contains(keys, attnum) {
-			return &Error{Code: CodeInvalidColumnReference,
+			return nil, &Error{Code: CodeInvalidColumnReference,
 				Message: fmt.Sprintf("column %q referenced in ON DELETE SET action must be part of foreign key", names[i])}
 		}
+		if !slices.Contains(out, attnum) {
+			out = append(out, attnum)
+		}
 	}
-	return nil
+	return out, nil
 }
 
 func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
@@ -728,7 +733,8 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	if err != nil {
 		return err
 	}
-	if err := c.checkForeignKeyDeleteSetColumns(rel, def.DeleteSetColumns, localAttnums); err != nil {
+	delSetCols, err := c.foreignKeyDeleteSetColumns(rel, def.DeleteSetColumns, localAttnums)
+	if err != nil {
 		return err
 	}
 
@@ -932,13 +938,14 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		Deferred:    def.Deferred,
 		// pg: src/backend/parser/gram.y — processCASbits: a NOT ENFORCED
 		// constraint is not valid either.
-		Validated:   !def.SkipValidation && !def.NotEnforced,
-		NotEnforced: def.NotEnforced,
-		ConIsLocal:  true,
-		Period:      withPeriod,
-		PFEqOp:      pfEqOp,
-		PPEqOp:      ppEqOp,
-		FFEqOp:      ffEqOp,
+		Validated:    !def.SkipValidation && !def.NotEnforced,
+		NotEnforced:  def.NotEnforced,
+		ConIsLocal:   true,
+		Period:       withPeriod,
+		PFEqOp:       pfEqOp,
+		PPEqOp:       ppEqOp,
+		FFEqOp:       ffEqOp,
+		FKDelSetCols: delSetCols,
 	}
 
 	c.registerConstraint(rel.OID, con)
@@ -1493,9 +1500,24 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 
 	conOID := c.oidGen.Next()
 
-	// Create backing index.
+	// Create backing index. Each column element's ordering and COLLATE
+	// are its index column's, as ComputeIndexAttrs gives an index's.
+	// pg: src/backend/commands/indexcmds.c — ComputeIndexAttrs (colOptionP, collationOidP)
 	idxName := name
-	indOption := make([]int16, len(attnums))
+	var indOption []int16
+	var collations [][]string
+	var userCollOIDs []uint32
+	for i, elem := range elems {
+		if exclusionElemColumn(elem) == "" {
+			continue
+		}
+		indOption = append(indOption, indexElemOption(elem))
+		collations = append(collations, keyCollParts[i])
+		userCollOIDs = append(userCollOIDs, keyUserCollOIDs[i])
+	}
+	if !slices.ContainsFunc(collations, func(parts []string) bool { return len(parts) > 0 }) {
+		collations = nil
+	}
 	var storedOpClasses []string
 	for _, oc := range def.ExclOpClasses {
 		if oc != "" {
@@ -1523,6 +1545,10 @@ func (c *Catalog) addExcludeConstraint(schema *Schema, rel *Relation, def Constr
 		IndOption:     indOption,
 		OpClasses:     storedOpClasses,
 		Options:       relOptionStrings(def.Options),
+		Collations:    collations,
+		// The user collation each element's COLLATE names; Collations
+		// names a built-in one.
+		UserCollationOIDs: userCollOIDs,
 	}
 	if analyzedWhere != nil {
 		idx.WhereClause = c.DeparseExpr(analyzedWhere, []*RangeTableEntry{c.buildRelationRTE(rel)}, true)
@@ -1673,8 +1699,24 @@ func (c *Catalog) checkExclusionOpFamilyMember(am *AccessMethod, ref opClassRef,
 		}
 		return nil
 	}
-	if am.OID >= FirstNormalObjectId || op.OID >= FirstNormalObjectId {
+	if am.OID >= FirstNormalObjectId {
 		return nil
+	}
+	if op.OID >= FirstNormalObjectId {
+		// An operator a statement made is a member of a family of
+		// pg_catalog's once ALTER OPERATOR FAMILY adds it, which the
+		// catalog records, or once a class a statement made in the family
+		// binds it, whose members the catalog does not keep.
+		key := builtinFamilyKey{am.OID, c.builtinOpClassFamily(am, ref)}
+		if slices.ContainsFunc(c.builtinFamilyMembers[key], func(m OpFamilyMember) bool { return !m.IsFunction && m.Object == op.OID }) {
+			return nil
+		}
+		for _, opc := range c.opClasses {
+			if opc.AMOID == am.OID && opc.FamilyOID == 0 {
+				return nil
+			}
+		}
+		return notMember(key.name)
 	}
 	if op.Result == BOOLOID && slices.Contains(builtinExclusionOperators[am.Name], op.Name) {
 		return nil
@@ -2530,7 +2572,11 @@ func hasDroppableColumns(rel *Relation) bool {
 // pg: src/backend/catalog/dependency.c — doDeletion (RemoveAttributeById)
 func (c *Catalog) cascadeDropColumns(cols []columnRef) {
 	// A parent's column goes first and takes its children's copies; the
-	// second pass takes the rest, such as a child's local copy.
+	// second pass takes the rest, such as a child's local copy. A column
+	// still inherited then has a parent column the drop leaves, as a child
+	// generates one under a plain parent's before 16: the column itself
+	// depends on the object, and RemoveAttributeById removes it all the
+	// same, inherited or not.
 	for _, rootsOnly := range []bool{true, false} {
 		for _, ref := range cols {
 			rel := c.relationByOID[ref.relOID]
@@ -2541,6 +2587,7 @@ func (c *Catalog) cascadeDropColumns(cols []columnRef) {
 			if !ok || rootsOnly && rel.Columns[idx].InhCount != 0 {
 				continue
 			}
+			rel.Columns[idx].InhCount = 0
 			if !c.dropPartitionedBy(rel, ref.name) {
 				_ = c.atDropColumn(rel.Schema, rel, ref.name, true, true, true)
 			}

@@ -564,49 +564,14 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 		if expr == nil {
 			return nil, p.syntaxErrorAtCur()
 		}
-		persisted := false
-		notNull := false
-		if p.cur.Type == kwPERSISTED {
-			persisted = true
-			p.advance()
-			// [ NOT NULL ]
-			if p.cur.Type == kwNOT && p.peekNext().Type == kwNULL {
-				p.advance() // NOT
-				p.advance() // NULL
-				notNull = true
-			}
-		}
+		_, persisted := p.match(kwPERSISTED)
 		col.Computed = &nodes.ComputedColumnDef{
 			Expr:      expr,
 			Persisted: persisted,
-			NotNull:   notNull,
 			Loc:       nodes.Loc{Start: compLoc, End: p.prevEnd()},
 		}
-		// Computed columns can also have column constraints (PK, UNIQUE,
-		// CHECK), but no foreign key: SQL Server refuses a AS 1 REFERENCES b
-		// and a AS 1 CONSTRAINT c FOREIGN KEY REFERENCES b, PERSISTED or not
-		// (measured, compat.tsv).
-		for p.cur.Type == kwCONSTRAINT || p.cur.Type == kwPRIMARY || p.cur.Type == kwUNIQUE ||
-			p.cur.Type == kwCHECK {
-			var constraint *nodes.ConstraintDef
-			var cErr error
-			if p.cur.Type == kwCONSTRAINT {
-				if kind := p.peekSecond(); kind.Type == kwFOREIGN || kind.Type == kwREFERENCES {
-					return nil, p.newParseError(kind.Loc, "a computed column takes no foreign key")
-				}
-				constraint, cErr = p.parseColumnConstraint()
-			} else {
-				constraint, cErr = p.parseInlineConstraint("")
-			}
-			if cErr != nil {
-				return nil, cErr
-			}
-			if constraint != nil {
-				if col.Constraints == nil {
-					col.Constraints = &nodes.List{}
-				}
-				col.Constraints.Items = append(col.Constraints.Items, constraint)
-			}
+		if err := p.parseComputedColumnConstraints(col); err != nil {
+			return nil, err
 		}
 		col.Loc.End = p.prevEnd()
 		return col, nil
@@ -639,7 +604,9 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 	// SQL Server checks neither the type name (it takes `a a COLUMN_SET FOR
 	// ALL_SPARSE_COLUMNS`) nor the words before FOR, but it requires FOR ALL_SPARSE_COLUMNS:
 	// `a a COLUMN_SET` is Msg 102, and SPARSE COLUMN_SET is too.
-	if p.cur.Type == kwCOLUMN_SET {
+	// A type with a length, a precision or a schema collection takes none
+	// (Msg 102, measured).
+	if p.cur.Type == kwCOLUMN_SET && p.prev.Type != ')' {
 		p.advance() // COLUMN_SET
 		if _, err := p.expect(kwFOR); err != nil {
 			return nil, err
@@ -753,6 +720,7 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 				return nil, p.unexpectedToken()
 			}
 			col.DefaultExpr = defExpr
+			col.WithValues = p.alterTableAddColumn && p.parseWithValues()
 			continue
 		case kwINDEX:
 			idx, err := p.parseInlineColumnIndex()
@@ -792,6 +760,55 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 
 	col.Loc.End = p.prevEnd()
 	return col, nil
+}
+
+// parseComputedColumnConstraints parses the constraints of a computed column,
+// in any order and any number of times: PRIMARY KEY and UNIQUE, and on a
+// PERSISTED one CHECK, NOT NULL and a foreign key too. SQL Server refuses any
+// other column option, and those three without PERSISTED, while it parses (Msg
+// 8183, measured, compat.tsv).
+func (p *Parser) parseComputedColumnConstraints(col *nodes.ColumnDef) error {
+	for {
+		start := p.pos()
+		var constraint *nodes.ConstraintDef
+		var err error
+		switch p.cur.Type {
+		case kwNOT:
+			if p.peekNext().Type != kwNULL {
+				return nil
+			}
+			p.advance() // NOT
+			p.advance() // NULL
+			col.Computed.NotNull = true
+			if col.Constraints == nil {
+				col.Computed.Loc.End = p.prevEnd()
+			}
+		case kwPRIMARY, kwUNIQUE, kwCHECK, kwFOREIGN, kwREFERENCES:
+			constraint, err = p.parseInlineConstraint("")
+		case kwCONSTRAINT:
+			if kind := p.peekSecond(); kind.Type == kwDEFAULT {
+				return p.newParseError(kind.Loc, "a computed column takes no DEFAULT")
+			}
+			constraint, err = p.parseColumnConstraint()
+			if err == nil && p.cur.Type == kwNULL && constraint == nil {
+				return p.syntaxErrorAtCur()
+			}
+		default:
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !col.Computed.Persisted && (constraint == nil || constraint.Type != nodes.ConstraintPrimaryKey && constraint.Type != nodes.ConstraintUnique) {
+			return p.newParseError(start, "a computed column takes CHECK, FOREIGN KEY and NOT NULL only when it is PERSISTED")
+		}
+		if constraint != nil {
+			if col.Constraints == nil {
+				col.Constraints = &nodes.List{}
+			}
+			col.Constraints.Items = append(col.Constraints.Items, constraint)
+		}
+	}
 }
 
 // parseTypedColumnDef parses a column definition that SQL Server requires
@@ -968,16 +985,14 @@ func (p *Parser) parseGeneratedAlways() (*nodes.GeneratedAlwaysSpec, error) {
 	return spec, nil
 }
 
-// parseIdentitySpec parses IDENTITY(seed, increment).
+// parseIdentitySpec parses IDENTITY [ ( seed , increment ) ]
+// (identityConstraint, TSql160.g:29491): both values or neither, each a
+// decimal number with an optional sign (seedIncrement, TSql160.g:33315).
 func (p *Parser) parseIdentitySpec() (*nodes.IdentitySpec, error) {
 	loc := p.pos()
 	p.advance() // consume IDENTITY
 
-	spec := &nodes.IdentitySpec{
-		Seed:      1,
-		Increment: 1,
-		Loc:       nodes.Loc{Start: loc, End: -1},
-	}
+	spec := &nodes.IdentitySpec{Loc: nodes.Loc{Start: loc, End: -1}}
 
 	if p.cur.Type == '(' {
 		p.advance()
@@ -986,15 +1001,15 @@ func (p *Parser) parseIdentitySpec() (*nodes.IdentitySpec, error) {
 			p.addRuleCandidate("numeric")
 			return nil, errCollecting
 		}
-		if p.cur.Type == tokICONST {
-			spec.Seed = p.cur.Ival
-			p.advance()
+		var err error
+		if spec.Seed, err = p.sequenceParseNumber(); err != nil {
+			return nil, err
 		}
-		if _, ok := p.match(','); ok {
-			if p.cur.Type == tokICONST {
-				spec.Increment = p.cur.Ival
-				p.advance()
-			}
+		if _, err := p.expect(','); err != nil {
+			return nil, err
+		}
+		if spec.Increment, err = p.sequenceParseNumber(); err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
@@ -1012,7 +1027,13 @@ func (p *Parser) parseColumnConstraint() (*nodes.ConstraintDef, error) {
 	if !ok {
 		return nil, p.unexpectedToken()
 	}
-	return p.parseInlineConstraint(name)
+	constraint, err := p.parseInlineConstraint(name)
+	if err == nil && constraint == nil && p.cur.Type != kwNOT && p.cur.Type != kwNULL {
+		// The name of a NOT NULL or a NULL, which the caller reads; before
+		// anything else it names nothing (measured, compat.tsv).
+		return nil, p.syntaxErrorAtCur()
+	}
+	return constraint, err
 }
 
 // parseInlineConstraint parses a constraint type (PRIMARY KEY, UNIQUE, CHECK, DEFAULT, REFERENCES).
@@ -1052,8 +1073,7 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 		if err := p.parseColumnConstraintColumnList(cd); err != nil {
 			return nil, err
 		}
-		p.parseConstraintWithOptions(cd)
-		if err := p.parseConstraintOnFilegroup(cd); err != nil {
+		if err := p.parseKeyStorage(cd); err != nil {
 			return nil, err
 		}
 	case kwUNIQUE:
@@ -1063,8 +1083,7 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 		if err := p.parseColumnConstraintColumnList(cd); err != nil {
 			return nil, err
 		}
-		p.parseConstraintWithOptions(cd)
-		if err := p.parseConstraintOnFilegroup(cd); err != nil {
+		if err := p.parseKeyStorage(cd); err != nil {
 			return nil, err
 		}
 	case kwCHECK:
@@ -1104,6 +1123,7 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 		if cd.Expr == nil {
 			return nil, p.unexpectedToken()
 		}
+		cd.WithValues = p.alterTableAddColumn && p.parseWithValues()
 	case kwFOREIGN, kwREFERENCES:
 		// foreignKeyColumnConstraint (TSql160.g:29998): [ FOREIGN KEY
 		// [ ( column [ ,...n ] ) ] ] REFERENCES ..., in CREATE and ALTER TABLE
@@ -1189,39 +1209,65 @@ func (p *Parser) parseConstraintWithOptions(cd *nodes.ConstraintDef) {
 	}
 }
 
-// parseConstraintOnFilegroup parses [ ON { partition_scheme(col) | filegroup | "default" } ].
-// uniqueConstraintTailOpt (TSql160.g:29806) writes it On
-// filegroupOrPartitionScheme, a stringOrIdentifier (TSql160.g:17224): SQL
-// Server takes UNIQUE (a) ON 'a' and refuses a bare ON (measured).
-func (p *Parser) parseConstraintOnFilegroup(cd *nodes.ConstraintDef) error {
-	if p.cur.Type != kwON {
+// parseKeyStorage parses what a PRIMARY KEY or UNIQUE constraint ends with
+// (uniqueConstraintTailOpt, TSql160.g:29806):
+//
+//	[ WITH FILLFACTOR = n | WITH ( index_option [ ,...n ] ) ]
+//	[ ON { partition_scheme ( column ) | filegroup | "default" } ]
+//	[ FILESTREAM_ON { filegroup | partition_scheme | "NULL" } ]
+//
+// Without the ON, SQL Server takes no FILESTREAM_ON after WITH FILLFACTOR = n
+// nor right after a column's CLUSTERED, and takes one after WITH ( ... ), a
+// column list and NONCLUSTERED (measured, compat.tsv).
+func (p *Parser) parseKeyStorage(cd *nodes.ConstraintDef) error {
+	filestream := cd.Columns != nil || cd.Clustered == nil || !*cd.Clustered
+	if p.cur.Type == kwWITH {
+		filestream = p.peekNext().Type == '('
+	}
+	p.parseConstraintWithOptions(cd)
+	var err error
+	if p.cur.Type == kwON && !p.createTypeBody {
+		if cd.OnFilegroup, err = p.parseOnFilegroup(); err != nil {
+			return err
+		}
+		filestream = true
+	}
+	if p.cur.Type != kwFILESTREAM_ON || !filestream {
 		return nil
 	}
 	p.advance()
+	cd.FilestreamOn, err = p.indexFilegroup(false)
+	return err
+}
+
+// parseOnFilegroup parses ON { partition_scheme(col) | filegroup | "default" }
+// after a key or SELECT ... INTO's table, the current token being the ON.
+// Both write it On filegroupOrPartitionScheme, a stringOrIdentifier
+// (TSql160.g:17224): SQL Server takes UNIQUE (a) ON 'a' and INTO a ON a(b), and
+// refuses a bare ON (measured, compat.tsv).
+func (p *Parser) parseOnFilegroup() (string, error) {
+	p.advance() // consume ON
+	name := p.cur.Str
 	switch {
 	case p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST:
-		cd.OnFilegroup = p.cur.Str
 		p.advance()
-	case p.isIdentLike() || p.cur.Type == kwPRIMARY:
-		name := p.cur.Str
-		p.advance()
-		if p.cur.Type == '(' {
-			p.advance()
-			col, ok := p.parseIdentifier()
-			if !ok {
-				return p.syntaxErrorAtCur()
-			}
-			if _, err := p.expect(')'); err != nil {
-				return err
-			}
-			cd.OnFilegroup = name + "(" + col + ")"
-		} else {
-			cd.OnFilegroup = name
-		}
-	default:
-		return p.syntaxErrorAtCur()
+		return name, nil
+	case !p.isIdentLike():
+		return "", p.syntaxErrorAtCur()
 	}
-	return nil
+	p.advance()
+	if p.cur.Type != '(' {
+		return name, nil
+	}
+	p.advance()
+	col, ok := p.parseIdentifier()
+	if !ok {
+		return "", p.syntaxErrorAtCur()
+	}
+	if _, err := p.expect(')'); err != nil {
+		return "", err
+	}
+	return name + "(" + col + ")", nil
 }
 
 // parseColumnConstraintColumnList parses the column list SQL Server also
@@ -1307,8 +1353,7 @@ func (p *Parser) parseTableConstraintFor(alterTableAdd bool) (*nodes.ConstraintD
 		if err != nil {
 			return nil, err
 		}
-		p.parseConstraintWithOptions(cd)
-		if err := p.parseConstraintOnFilegroup(cd); err != nil {
+		if err := p.parseKeyStorage(cd); err != nil {
 			return nil, err
 		}
 	case kwUNIQUE:
@@ -1323,8 +1368,7 @@ func (p *Parser) parseTableConstraintFor(alterTableAdd bool) (*nodes.ConstraintD
 		if err != nil {
 			return nil, err
 		}
-		p.parseConstraintWithOptions(cd)
-		if err := p.parseConstraintOnFilegroup(cd); err != nil {
+		if err := p.parseKeyStorage(cd); err != nil {
 			return nil, err
 		}
 	case kwCHECK:
@@ -1425,10 +1469,7 @@ func (p *Parser) parseTableConstraintFor(alterTableAdd bool) (*nodes.ConstraintD
 			return nil, p.syntaxErrorAtCur()
 		}
 		cd.Columns = &nodes.List{Items: []nodes.Node{&nodes.String{Str: colName}}}
-		if p.cur.Type == kwWITH && p.peekNext().Type == kwVALUES {
-			p.advance() // WITH
-			p.advance() // VALUES
-		}
+		cd.WithValues = p.parseWithValues()
 	default:
 		// Check for EDGE CONSTRAINT: CONSTRAINT name CONNECTION (...)
 		if p.cur.Type == kwCONNECTION {
@@ -1935,7 +1976,7 @@ func (p *Parser) parseCreateTableAsSelectStmt() (*nodes.CreateTableAsSelectStmt,
 	}
 
 	// Parse the SELECT statement
-	stmt.Query, err = p.parseSelectStmtWithCTE()
+	stmt.Query, err = p.parseOwnSelect(p.parseSelectStmtWithCTE)
 	if err != nil {
 		return nil, err
 	}
@@ -2202,6 +2243,17 @@ func (p *Parser) parseParenIdentList() (*nodes.List, error) {
 		return nil, err
 	}
 	return &nodes.List{Items: items}, nil
+}
+
+// parseWithValues parses the optional WITH VALUES after a DEFAULT and reports
+// whether it is there.
+func (p *Parser) parseWithValues() bool {
+	if p.cur.Type != kwWITH || p.peekNext().Type != kwVALUES {
+		return false
+	}
+	p.advance() // WITH
+	p.advance() // VALUES
+	return true
 }
 
 // parseNotForReplication consumes NOT FOR REPLICATION, the cursor on NOT.

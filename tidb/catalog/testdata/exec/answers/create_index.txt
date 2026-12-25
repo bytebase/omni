@@ -1,0 +1,4580 @@
+# create_index: what each release did with each case. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== ci.create
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.algorithm.unknown
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM = FAST
+result: ERROR 1800
+site: none
+message: Unknown ALGORITHM 'ALGORITHM'
+sqlstate: HY000
+changes: none
+
+== ci.create.algorithmlock
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM = COPY LOCK = SHARED
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM = COPY LOCK = SHARED
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.cached
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_cached (b)
+result: ERROR 8242
+site: ddl.(*ddl).createIndex (ddl/ddl_api.go)
+message: 'Create Index' is unsupported on cache tables.
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_cached (b)
+result: ERROR 8242
+site: ddl.(*executor).createIndex (ddl/executor.go)
+message: 'Create Index' is unsupported on cache tables.
+sqlstate: HY000
+changes: none
+
+== ci.create.char0
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL
+   CREATE INDEX k_new ON rel.t_plain (x)
+result: ERROR 1167
+site: ddl.checkIndexColumn (ddl/index.go)
+message: The used storage engine can't index column 'x'
+sqlstate: 42000
+changes: none
+
+== ci.create.columns
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b DESC, c(4))
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`,`c`(4))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_plain.k_new.2
+      COLLATION = A
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = 4
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.2
+      CLUSTERED = NO
+      COLUMN_NAME = c
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = 4
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b DESC, c(4))
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`,`c`(4))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_plain.k_new.2
+      COLLATION = A
+      COLUMN_NAME = c
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = 4
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.2
+      CLUSTERED = NO
+      COLUMN_NAME = c
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = 4
+
+== ci.create.comment.toolong
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+result: ERROR 1688
+site: ddl.validateCommentLength (ddl/ddl_api.go)
+message: Comment for index 'k_new' is too long (max = 1024)
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+result: ERROR 1688
+site: ddl.validateCommentLength (ddl/executor.go)
+message: Comment for index 'k_new' is too long (max = 1024)
+sqlstate: HY000
+changes: none
+
+== ci.create.dupname
+-- 6.5.12 7.1.6 7.5.8
+   CREATE INDEX k_b ON rel.t_idx (c)
+result: ERROR 1061
+site: ddl.(*ddl).createIndex (ddl/ddl_api.go)
+message: index already exist k_b
+sqlstate: 42000
+changes: none
+-- 8.1.2
+   CREATE INDEX k_b ON rel.t_idx (c)
+result: ERROR 1061
+site: ddl.(*ddl).createIndex (ddl/ddl_api.go)
+message: Duplicate key name 'k_b'
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE INDEX k_b ON rel.t_idx (c)
+result: ERROR 1061
+site: ddl.checkIndexNameAndColumns (ddl/executor.go)
+message: Duplicate key name 'k_b'
+sqlstate: 42000
+changes: none
+
+== ci.create.emptytable
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.`` (c1)
+result: ERROR 1103
+site: planner/core.(*preprocessor).checkCreateIndexGrammar (planner/core/preprocess.go)
+message: Incorrect table name ''
+sqlstate: 42000
+changes: none
+
+== ci.create.expr
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain ((a + b))
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` ((`a` + `b`))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = NULL
+      COMMENT = 
+      EXPRESSION = `a` + `b`
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = NULL
+      EXPRESSION = `a` + `b`
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain ((a + b))
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` ((`a` + `b`))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = NULL
+      COMMENT = 
+      EXPRESSION = `a` + `b`
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = NULL
+      EXPRESSION = `a` + `b`
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.expr.autoinc
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_ai ((a + 1))
+result: ERROR 3754
+site: ddl.checkExpressionIndexAutoIncrement (ddl/generated_column.go)
+message: Expression index 'k_new' cannot refer to an auto-increment column
+sqlstate: HY000
+changes: none
+
+== ci.create.expr.escape
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain ((c LIKE 'x' ESCAPE 'ab'))
+result: ERROR 1210
+site: none
+message: Incorrect arguments to ESCAPE
+sqlstate: HY000
+changes: none
+
+== ci.create.expr.multivalued
+-- 6.5.12
+   CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your TiDB version for the right syntax to use line 1 column 60 near "ARRAY)))" 
+sqlstate: 42000
+changes: none
+-- 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_types
+      text: CREATE TABLE `t_types` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `e` enum('x','y') DEFAULT NULL,
+          `j` json DEFAULT NULL,
+          `dt` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          `ts` timestamp NULL DEFAULT NULL,
+          `de` decimal(10,2) DEFAULT NULL,
+          `bl` blob DEFAULT NULL,
+          `ch` char(5) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_types` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `e` enum('x','y') DEFAULT NULL,
+          `j` json DEFAULT NULL,
+          `dt` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          `ts` timestamp NULL DEFAULT NULL,
+          `de` decimal(10,2) DEFAULT NULL,
+          `bl` blob DEFAULT NULL,
+          `ch` char(5) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL,
+          KEY `k_new` ((cast(`j` as unsigned array)))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_types.k_new.1
+      COLLATION = A
+      COLUMN_NAME = NULL
+      COMMENT = 
+      EXPRESSION = cast(`j` as unsigned array)
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_types.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = NULL
+      EXPRESSION = cast(`j` as unsigned array)
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_types
+      text: CREATE TABLE `t_types` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `e` enum('x','y') DEFAULT NULL,
+          `j` json DEFAULT NULL,
+          `dt` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          `ts` timestamp NULL DEFAULT NULL,
+          `de` decimal(10,2) DEFAULT NULL,
+          `bl` blob DEFAULT NULL,
+          `ch` char(5) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_types` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `e` enum('x','y') DEFAULT NULL,
+          `j` json DEFAULT NULL,
+          `dt` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          `ts` timestamp NULL DEFAULT NULL,
+          `de` decimal(10,2) DEFAULT NULL,
+          `bl` blob DEFAULT NULL,
+          `ch` char(5) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL,
+          KEY `k_new` ((cast(`j` as unsigned array)))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_types.k_new.1
+      COLLATION = A
+      COLUMN_NAME = NULL
+      COMMENT = 
+      EXPRESSION = cast(`j` as unsigned array)
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_types.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = NULL
+      EXPRESSION = cast(`j` as unsigned array)
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.expr.multivalued.twoparts
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_types ((CAST(j->'$.a' AS UNSIGNED ARRAY)), (CAST(j->'$.b' AS UNSIGNED ARRAY)))
+result: ERROR 1235
+site: ddl.buildIndexColumns (ddl/index.go)
+message: This version of TiDB doesn't yet support 'more than one multi-valued key part per index'
+sqlstate: 42000
+changes: none
+
+== ci.create.fulltext
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE FULLTEXT INDEX ft_new ON rel.t_plain (c)
+result: ERROR 8200
+site: ddl.(*ddl).createIndex (ddl/ddl_api.go)
+message: FULLTEXT and SPATIAL index is not supported
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE FULLTEXT INDEX ft_new ON rel.t_plain (c)
+result: ERROR 8200
+site: ddl.(*executor).createIndex (ddl/executor.go)
+message: FULLTEXT and SPATIAL index is not supported
+sqlstate: HY000
+changes: none
+
+== ci.create.global.notpartitioned
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) GLOBAL
+result: ERROR 8200
+site: ddl.checkCreateGlobalIndex (ddl/executor.go)
+message: Unsupported Global Index on non-partitioned table
+sqlstate: HY000
+changes: none
+
+== ci.create.hypo
+-- 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: none
+
+== ci.create.infoschema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON information_schema.engines (engine)
+result: ERROR 1142
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: INDEX command denied to user 'root'@'%' for table 'engines'
+sqlstate: 42000
+changes: none
+
+== ci.create.lock
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) LOCK = NONE
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) LOCK = NONE
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.lockalgorithm
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) LOCK = NONE ALGORITHM = INPLACE
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) LOCK = NONE ALGORITHM = INPLACE
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.missingcolumn
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (zz)
+result: ERROR 1072
+site: ddl.buildIndexColumns (ddl/index.go)
+message: column does not exist: zz
+sqlstate: 42000
+changes: none
+
+== ci.create.name.empty
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX `` ON rel.t_plain (b)
+result: ERROR 1280
+site: planner/core.(*preprocessor).checkCreateIndexGrammar (planner/core/preprocess.go)
+message: Incorrect index name ''
+sqlstate: 42000
+changes: none
+
+== ci.create.name.toolong
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+result: ERROR 1059
+site: ddl.checkTooLongIndex (ddl/ddl_api.go)
+message: Identifier name 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE INDEX xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+result: ERROR 1059
+site: ddl.checkTooLongIndex (ddl/executor.go)
+message: Identifier name 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+
+== ci.create.options
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) INVISIBLE COMMENT 'note' KEY_BLOCK_SIZE = 4
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`) /*!80000 INVISIBLE */ COMMENT 'note'
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = NO
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      IS_VISIBLE = NO
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) INVISIBLE COMMENT 'note' KEY_BLOCK_SIZE = 4
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`) /*!80000 INVISIBLE */ COMMENT 'note'
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = NO
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      IS_GLOBAL = 0
+      IS_VISIBLE = NO
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.options.using
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new USING BTREE ON rel.t_plain (b) COMMENT 'note' KEY_BLOCK_SIZE = 8
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`) COMMENT 'note'
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new USING BTREE ON rel.t_plain (b) COMMENT 'note' KEY_BLOCK_SIZE = 8
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`) COMMENT 'note'
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = note
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.partial
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (a) WHERE b > 10
+result: ERROR 8200
+site: ddl.initForReorgIndexes (ddl/index.go)
+message: Unsupported add partial index: add partial index without fast reorg is not supported
+sqlstate: HY000
+changes: none
+
+== ci.create.partial.partitioned
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_part (b) WHERE b > 10
+result: ERROR 8200
+site: ddl.CheckAndBuildIndexConditionString (ddl/index.go)
+message: Unsupported add partial index: partial index on partitioned table is not supported
+sqlstate: HY000
+changes: none
+
+== ci.create.pkname
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX `PRIMARY` ON rel.t_plain (a)
+result: ERROR 1280
+site: planner/core.checkIndexInfo (planner/core/preprocess.go)
+message: Incorrect index name 'PRIMARY'
+sqlstate: 42000
+changes: none
+
+== ci.create.prefix.int
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b(2))
+result: ERROR 1089
+site: ddl.checkIndexColumn (ddl/index.go)
+message: Incorrect prefix key; the used key part isn't a string, the used length is longer than the key part, or the storage engine doesn't support unique prefix keys
+sqlstate: HY000
+changes: none
+
+== ci.create.rtree
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new USING RTREE ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new USING RTREE ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.samecolumn
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b, b)
+result: ERROR 1060
+site: planner/core.checkDuplicateColumnName (planner/core/preprocess.go)
+message: Duplicate column name 'b'
+sqlstate: 42S21
+changes: none
+
+== ci.create.shadowed
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE TEMPORARY TABLE rel.t_plain (x INT)
+   CREATE INDEX k_new ON rel.t_plain (x)
+result: ERROR 8200
+site: executor.(*DDLExec).executeCreateIndex (executor/ddl.go)
+message: TiDB doesn't support CREATE INDEX for local temporary table
+sqlstate: HY000
+changes: none
+
+== ci.create.spatial
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE SPATIAL INDEX sp_new ON rel.t_plain (b)
+result: ERROR 8200
+site: ddl.(*ddl).createIndex (ddl/ddl_api.go)
+message: FULLTEXT and SPATIAL index is not supported
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE SPATIAL INDEX sp_new ON rel.t_plain (b)
+result: ERROR 8200
+site: ddl.(*executor).createIndex (ddl/executor.go)
+message: FULLTEXT and SPATIAL index is not supported
+sqlstate: HY000
+changes: none
+
+== ci.create.temporary
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+   CREATE INDEX k_new ON rel.t_tmp (a)
+result: ERROR 8200
+site: executor.(*DDLExec).executeCreateIndex (executor/ddl.go)
+message: TiDB doesn't support CREATE INDEX for local temporary table
+sqlstate: HY000
+changes: none
+
+== ci.create.text
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (d)
+result: ERROR 1170
+site: ddl.checkIndexColumn (ddl/index.go)
+message: BLOB/TEXT column 'd' used in key specification without a key length
+sqlstate: 42000
+changes: none
+
+== ci.create.toolong
+-- 6.5.12
+   CREATE INDEX k_new ON rel.t_plain (d(800))
+result: ERROR 1071
+site: ddl.checkIndexColumn (ddl/index.go)
+message: Specified key was too long; max key length is 3072 bytes
+sqlstate: 42000
+changes: none
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (d(800))
+result: ERROR 1071
+site: ddl.checkIndexColumn (ddl/index.go)
+message: Specified key was too long (3200 bytes); max key length is 3072 bytes
+sqlstate: 42000
+changes: none
+
+== ci.create.toomany
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   setup: CREATE TABLE rel.t_keys (a INT, b INT, KEY k1 (a), KEY k2 (a), KEY k3 (a), KEY k4 (a), KEY k5 (a), KEY k6 (a), KEY k7 (a), KEY k8 (a), KEY k9 (a), KEY k10 (a), KEY k11 (a), KEY k12 (a), KEY k13 (a), KEY k14 (a), KEY k15 (a), KEY k16 (a), KEY k17 (a), KEY k18 (a), KEY k19 (a), KEY k20 (a), KEY k21 (a), KEY k22 (a), KEY k23 (a), KEY k24 (a), KEY k25 (a), KEY k26 (a), KEY k27 (a), KEY k28 (a), KEY k29 (a), KEY k30 (a), KEY k31 (a), KEY k32 (a), KEY k33 (a), KEY k34 (a), KEY k35 (a), KEY k36 (a), KEY k37 (a), KEY k38 (a), KEY k39 (a), KEY k40 (a), KEY k41 (a), KEY k42 (a), KEY k43 (a), KEY k44 (a), KEY k45 (a), KEY k46 (a), KEY k47 (a), KEY k48 (a), KEY k49 (a), KEY k50 (a), KEY k51 (a), KEY k52 (a), KEY k53 (a), KEY k54 (a), KEY k55 (a), KEY k56 (a), KEY k57 (a), KEY k58 (a), KEY k59 (a), KEY k60 (a), KEY k61 (a), KEY k62 (a), KEY k63 (a), KEY k64 (a))
+   CREATE INDEX k65 ON rel.t_keys (a)
+result: ERROR 1069
+site: ddl.checkTooManyIndexes (ddl/ddl_api.go)
+message: Too many keys specified; max 64 keys allowed
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   setup: CREATE TABLE rel.t_keys (a INT, b INT, KEY k1 (a), KEY k2 (a), KEY k3 (a), KEY k4 (a), KEY k5 (a), KEY k6 (a), KEY k7 (a), KEY k8 (a), KEY k9 (a), KEY k10 (a), KEY k11 (a), KEY k12 (a), KEY k13 (a), KEY k14 (a), KEY k15 (a), KEY k16 (a), KEY k17 (a), KEY k18 (a), KEY k19 (a), KEY k20 (a), KEY k21 (a), KEY k22 (a), KEY k23 (a), KEY k24 (a), KEY k25 (a), KEY k26 (a), KEY k27 (a), KEY k28 (a), KEY k29 (a), KEY k30 (a), KEY k31 (a), KEY k32 (a), KEY k33 (a), KEY k34 (a), KEY k35 (a), KEY k36 (a), KEY k37 (a), KEY k38 (a), KEY k39 (a), KEY k40 (a), KEY k41 (a), KEY k42 (a), KEY k43 (a), KEY k44 (a), KEY k45 (a), KEY k46 (a), KEY k47 (a), KEY k48 (a), KEY k49 (a), KEY k50 (a), KEY k51 (a), KEY k52 (a), KEY k53 (a), KEY k54 (a), KEY k55 (a), KEY k56 (a), KEY k57 (a), KEY k58 (a), KEY k59 (a), KEY k60 (a), KEY k61 (a), KEY k62 (a), KEY k63 (a), KEY k64 (a))
+   CREATE INDEX k65 ON rel.t_keys (a)
+result: ERROR 1069
+site: ddl.checkTooManyIndexes (ddl/create_table.go)
+message: Too many keys specified; max 64 keys allowed
+sqlstate: 42000
+changes: none
+
+== ci.create.type
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new TYPE BTREE ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new TYPE BTREE ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a)
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a)
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique.dups
+-- 6.5.12 7.1.6
+   CREATE UNIQUE INDEX u_new ON rel.t_idx (b)
+result: ERROR 1062
+site: none
+message: Duplicate entry '10' for key 't_idx.u_new'
+sqlstate: 23000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_idx (b)
+result: ERROR 1062
+site: ddl.(*addIndexTxnWorker).batchCheckUniqueKey (ddl/index.go)
+message: Duplicate entry '10' for key 't_idx.u_new'
+sqlstate: 23000
+changes: none
+
+== ci.create.unique.global
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_part (b) GLOBAL
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_part.b
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_part.u_new.1
+      COLUMN_NAME = b
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE)) → CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+          UNIQUE KEY `u_new` (`b`) /*T![global_index] GLOBAL */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE))
++ statistics  rel.t_part.u_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_part.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_part.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 1
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique.partkey.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_new ON rel.t_part (b)
+result: ERROR 1503
+site: ddl.(*ddl).createIndex (ddl/ddl_api.go)
+message: A UNIQUE INDEX must include all columns in the table's partitioning function
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_part (b)
+result: ERROR 8264
+site: ddl.checkCreateGlobalIndex (ddl/executor.go)
+message: Global Index is needed for index 'u_new', since the unique index is not including all partitioning columns, and GLOBAL is not given as IndexOption
+sqlstate: HY000
+changes: none
+
+== ci.create.unique/algorithm=copy
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a) ALGORITHM=COPY
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a) ALGORITHM=COPY
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique/algorithm=inplace
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a) ALGORITHM=INPLACE
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a) ALGORITHM=INPLACE
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique/algorithm=instant
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a) ALGORITHM=INSTANT
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (a) ALGORITHM=INSTANT
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique/case:rel.t_plain.a
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (A)
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (A)
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_new.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_new` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_new.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_new
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique/long64:u_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (a)
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE UNIQUE INDEX u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (a)
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → UNI
++ key_column_usage  rel.t_plain.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          UNIQUE KEY `u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_plain.UNIQUE.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CONSTRAINT_SCHEMA = rel
++ tidb_indexes  rel.t_plain.u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      CLUSTERED = NO
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.unique/long65:u_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE UNIQUE INDEX u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (a)
+result: ERROR 1059
+site: ddl.checkTooLongIndex (ddl/ddl_api.go)
+message: Identifier name 'u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE UNIQUE INDEX u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (a)
+result: ERROR 1059
+site: ddl.checkTooLongIndex (ddl/executor.go)
+message: Identifier name 'u_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+
+== ci.create.unique/missing:rel.t_plain.a
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE UNIQUE INDEX u_new ON rel.t_plain (zz_missing)
+result: ERROR 1072
+site: ddl.buildIndexColumns (ddl/index.go)
+message: column does not exist: zz_missing
+sqlstate: 42000
+changes: none
+
+== ci.create.unqualified
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON t_plain (b)
+result: ERROR 1046
+site: planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+message: No database selected
+sqlstate: 3D000
+changes: none
+
+== ci.create.unqualified.use
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   setup: USE rel
+   CREATE INDEX k_new ON t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   setup: USE rel
+   CREATE INDEX k_new ON t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.using
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new USING BTREE ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new USING BTREE ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.using.after
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) USING HASH
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) USING HASH
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create.vector
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE VECTOR INDEX v_new ON rel.t_vec ((VEC_COSINE_DISTANCE(v))) USING HNSW
+result: ERROR 1064
+message: You have an error in your SQL syntax; check the manual that corresponds to your TiDB version for the right syntax to use line 1 column 13 near "VECTOR INDEX v_new ON rel.t_vec ((VEC_COSINE_DISTANCE(v))) USING HNSW" 
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE VECTOR INDEX v_new ON rel.t_vec ((VEC_COSINE_DISTANCE(v))) USING HNSW
+result: ERROR 8200
+site: ddl.(*executor).createVectorIndex (ddl/executor.go)
+message: Unsupported add vector index: unsupported empty TiFlash replica, the replica is nil
+sqlstate: HY000
+changes: none
+
+== ci.create.vector.cached
+-- 8.5.8
+   CREATE VECTOR INDEX v_new ON rel.t_cached ((VEC_COSINE_DISTANCE(a)))
+result: ERROR 8242
+site: ddl.checkTableTypeForVectorIndex (ddl/executor.go)
+message: 'Create Vector Index' is unsupported on cache tables.
+sqlstate: HY000
+changes: none
+
+== ci.create.virtual.divzero
+-- 6.5.12 7.1.6 7.5.8
+   setup: ALTER TABLE rel.t_plain ADD COLUMN x INT AS (a / (b - 10)) VIRTUAL
+   CREATE INDEX k_new ON rel.t_plain (x)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.x
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          `x` int(11) GENERATED ALWAYS AS (`a` / (`b` - 10)) VIRTUAL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          `x` int(11) GENERATED ALWAYS AS (`a` / (`b` - 10)) VIRTUAL,
+          KEY `k_new` (`x`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = x
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = x
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.1.2 8.5.8
+   setup: ALTER TABLE rel.t_plain ADD COLUMN x INT AS (a / (b - 10)) VIRTUAL
+   CREATE INDEX k_new ON rel.t_plain (x)
+result: ERROR 1365
+site: ddl.(*baseIndexWorker).updateRowDecoder (ddl/index.go)
+message: Division by 0
+sqlstate: 22012
+changes: none
+
+== ci.create/algorithm=copy
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM=COPY
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM=COPY
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/algorithm=inplace
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM=INPLACE
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM=INPLACE
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/algorithm=instant
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM=INSTANT
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (b) ALGORITHM=INSTANT
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/case-db:rel.t_plain
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON REL.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON REL.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/case:rel.t_plain
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.T_PLAIN (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.T_PLAIN (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/case:rel.t_plain.b
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_plain (B)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (B)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX IF NOT EXISTS k_new ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX IF NOT EXISTS k_new ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=fk-child
+-- 6.5.12
+   CREATE INDEX k_new ON rel.t_child (b)
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `k_new` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_child.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_child.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 7.1.6 7.5.8
+   CREATE INDEX k_new ON rel.t_child (b)
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `k_new` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_child.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_child.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.1.2
+   CREATE INDEX k_new ON rel.t_child (b)
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `k_new` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_child.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_child.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_child (b)
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `k_new` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_child.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_child.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=fk-parent
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_parent (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_parent.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_parent
+      text: CREATE TABLE `t_parent` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_parent` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_parent.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_parent.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_parent (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_parent.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_parent
+      text: CREATE TABLE `t_parent` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_parent` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_parent.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_parent.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=global-temporary
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_gtemp (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_gtemp.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_gtemp
+      text: CREATE GLOBAL TEMPORARY TABLE `t_gtemp` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS → CREATE GLOBAL TEMPORARY TABLE `t_gtemp` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS
++ statistics  rel.t_gtemp.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_gtemp.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_gtemp (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_gtemp.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_gtemp
+      text: CREATE GLOBAL TEMPORARY TABLE `t_gtemp` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS → CREATE GLOBAL TEMPORARY TABLE `t_gtemp` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS
++ statistics  rel.t_gtemp.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_gtemp.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=mixed-case
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.T_Mixed (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.T_Mixed.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.T_Mixed
+      text: CREATE TABLE `T_Mixed` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `T_Mixed` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.T_Mixed.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.T_Mixed.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.T_Mixed (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.T_Mixed.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.T_Mixed
+      text: CREATE TABLE `T_Mixed` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `T_Mixed` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.T_Mixed.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.T_Mixed.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=nonclustered
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_nonclustered (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_nonclustered.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_nonclustered
+      text: CREATE TABLE `t_nonclustered` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_nonclustered` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_nonclustered.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_nonclustered.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_nonclustered (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_nonclustered.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_nonclustered
+      text: CREATE TABLE `t_nonclustered` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_nonclustered` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_nonclustered.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_nonclustered.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=other-db
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON other.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  other.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  other.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  other.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  other.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON other.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  other.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  other.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  other.t_plain.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  other.t_plain.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=partitioned
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_new ON rel.t_part (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_part.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE)) → CREATE TABLE `t_part` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE))
++ statistics  rel.t_part.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_part.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_new ON rel.t_part (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_part.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE)) → CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */,
+          KEY `k_new` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE))
++ statistics  rel.t_part.k_new.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_part.k_new.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/kind:rel.t_plain=view
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.v_plain (b)
+result: ERROR 1105
+site: parser/charset.GetCharsetInfo (parser/charset/charset.go)
+message: Unknown charset 
+sqlstate: HY000
+changes: none
+
+== ci.create/long64:k_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.5.8
+   CREATE INDEX k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_plain.b
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` (`b`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_plain.k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      COLLATION = A
+      COLUMN_NAME = b
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_plain.k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.1
+      CLUSTERED = NO
+      COLUMN_NAME = b
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== ci.create/long65:k_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE INDEX k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+result: ERROR 1059
+site: ddl.checkTooLongIndex (ddl/ddl_api.go)
+message: Identifier name 'k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   CREATE INDEX k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ON rel.t_plain (b)
+result: ERROR 1059
+site: ddl.checkTooLongIndex (ddl/executor.go)
+message: Identifier name 'k_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long
+sqlstate: 42000
+changes: none
+
+== ci.create/missing-db:rel.t_plain
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON db_missing.t_plain (b)
+result: ERROR 1146
+site: none
+message: Table 'db_missing.t_plain' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.create/missing:rel.t_plain
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_missing (b)
+result: ERROR 1146
+site: none
+message: Table 'rel.t_missing' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.create/missing:rel.t_plain.b
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE INDEX k_new ON rel.t_plain (zz_missing)
+result: ERROR 1072
+site: ddl.buildIndexColumns (ddl/index.go)
+message: column does not exist: zz_missing
+sqlstate: 42000
+changes: none
+
+== ci.drop
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop.cached
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.t_cached
+result: ERROR 8242
+site: ddl.(*ddl).dropIndex (ddl/ddl_api.go)
+message: 'Drop Index' is unsupported on cache tables.
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   DROP INDEX k_b ON rel.t_cached
+result: ERROR 8242
+site: ddl.(*executor).dropIndex (ddl/executor.go)
+message: 'Drop Index' is unsupported on cache tables.
+sqlstate: HY000
+changes: none
+
+== ci.drop.emptytable
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX k_b ON rel.``
+result: ERROR 1146
+site: none
+message: Table 'rel.' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.drop.fkautoindex
+-- 6.5.12
+   DROP INDEX fk_self ON rel.t_self
+result: ERROR 1091
+site: ddl.(*ddl).dropIndex (ddl/ddl_api.go)
+message: index fk_self doesn't exist
+sqlstate: 42000
+changes: none
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX fk_self ON rel.t_self
+result: ERROR 1553
+site: ddl.checkIndexNeededInForeignKey.func1 (ddl/foreign_key.go)
+message: Cannot drop index 'fk_self': needed in a foreign key constraint
+sqlstate: HY000
+changes: none
+
+== ci.drop.fkindex
+-- 6.5.12
+   DROP INDEX k_b ON rel.t_child
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_child.b
+      COLUMN_KEY: MUL → 
+~ show create table  rel.t_child
+      text: CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_child` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_child.k_b.1
+- tidb_indexes  rel.t_child.k_b.1
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX k_b ON rel.t_child
+result: ERROR 1553
+site: ddl.checkIndexNeededInForeignKey.func1 (ddl/foreign_key.go)
+message: Cannot drop index 'k_b': needed in a foreign key constraint
+sqlstate: HY000
+changes: none
+
+== ci.drop.functional
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_expr ON rel.t_fidx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_fidx
+      text: CREATE TABLE `t_fidx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_expr` ((`a` + `b`)),
+          KEY `k_inv` (`b`) /*!80000 INVISIBLE */,
+          KEY `k_desc` (`a`,`c`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_fidx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_inv` (`b`) /*!80000 INVISIBLE */,
+          KEY `k_desc` (`a`,`c`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_fidx.k_expr.1
+- tidb_indexes  rel.t_fidx.k_expr.1
+-- 8.5.8
+   DROP INDEX k_expr ON rel.t_fidx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_fidx
+      text: CREATE TABLE `t_fidx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_expr` ((`a` + `b`)),
+          KEY `k_inv` (`b`) /*!80000 INVISIBLE */,
+          KEY `k_desc` (`a`,`c`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_fidx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_inv` (`b`) /*!80000 INVISIBLE */,
+          KEY `k_desc` (`a`,`c`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_fidx.k_expr.1
+- tidb_indexes  rel.t_fidx.k_expr.1
+
+== ci.drop.hypo
+-- 7.5.8 8.1.2 8.5.8
+   setup: CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)
+   DROP HYPO INDEX k_new ON rel.t_plain
+result: ok
+rows affected: 0
+changes: none
+
+== ci.drop.ifexists.missingtable
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX IF EXISTS k_b ON rel.t_missing
+result: ERROR 1146
+site: none
+message: Table 'rel.t_missing' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.drop.infoschema
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX k_new ON information_schema.engines
+result: ERROR 1142
+site: planner/core.(*PlanBuilder).buildDDL (planner/core/planbuilder.go)
+message: INDEX command denied to user 'root'@'%' for table 'engines'
+sqlstate: 42000
+changes: none
+
+== ci.drop.lockalgorithm
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.t_idx LOCK = DEFAULT ALGORITHM = DEFAULT
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON rel.t_idx LOCK = DEFAULT ALGORITHM = DEFAULT
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX zz ON rel.t_idx
+result: ERROR 1091
+site: ddl.(*ddl).dropIndex (ddl/ddl_api.go)
+message: index zz doesn't exist
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   DROP INDEX zz ON rel.t_idx
+result: ERROR 1091
+site: ddl.(*executor).dropIndex (ddl/executor.go)
+message: index zz doesn't exist
+sqlstate: 42000
+changes: none
+
+== ci.drop.pk
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX `PRIMARY` ON rel.t_pk
+result: ERROR 8200
+site: ddl.CheckIsDropPrimaryKey (ddl/ddl_api.go)
+message: Unsupported drop primary key when the table is using clustered index
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   DROP INDEX `PRIMARY` ON rel.t_pk
+result: ERROR 8200
+site: ddl.CheckIsDropPrimaryKey (ddl/executor.go)
+message: Unsupported drop primary key when the table is using clustered index
+sqlstate: HY000
+changes: none
+
+== ci.drop.pk.nonclustered
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX `PRIMARY` ON rel.t_nonclustered
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_nonclustered.a
+      COLUMN_KEY: PRI → 
+- key_column_usage  rel.t_nonclustered.PRIMARY.1
+~ show create table  rel.t_nonclustered
+      text: CREATE TABLE `t_nonclustered` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_nonclustered` (
+          `a` int(11) NOT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_nonclustered.PRIMARY.1
+- table_constraints  rel.t_nonclustered.PRIMARY KEY.PRIMARY
+- tidb_indexes  rel.t_nonclustered.PRIMARY.1
+-- 8.5.8
+   DROP INDEX `PRIMARY` ON rel.t_nonclustered
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_nonclustered.a
+      COLUMN_KEY: PRI → 
+- key_column_usage  rel.t_nonclustered.PRIMARY.1
+~ show create table  rel.t_nonclustered
+      text: CREATE TABLE `t_nonclustered` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] NONCLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_nonclustered` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_nonclustered.PRIMARY.1
+- table_constraints  rel.t_nonclustered.PRIMARY KEY.PRIMARY
+- tidb_indexes  rel.t_nonclustered.PRIMARY.1
+
+== ci.drop.pk.none
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX `PRIMARY` ON rel.t_plain
+result: ERROR 1091
+site: ddl.CheckIsDropPrimaryKey (ddl/ddl_api.go)
+message: Can't DROP 'PRIMARY'; check that column/key exists
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   DROP INDEX `PRIMARY` ON rel.t_plain
+result: ERROR 1091
+site: ddl.CheckIsDropPrimaryKey (ddl/executor.go)
+message: Can't DROP 'PRIMARY'; check that column/key exists
+sqlstate: 42000
+changes: none
+
+== ci.drop.temporary
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT, KEY k_a (a))
+   DROP INDEX k_a ON rel.t_tmp
+result: ERROR 8200
+site: executor.(*DDLExec).executeDropIndex (executor/ddl.go)
+message: TiDB doesn't support DROP INDEX for local temporary table
+sqlstate: HY000
+changes: none
+
+== ci.drop.unique
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX u_c ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_idx.c
+      COLUMN_KEY: UNI → MUL
+- key_column_usage  rel.t_idx.u_c.1
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.u_c.1
+- table_constraints  rel.t_idx.UNIQUE.u_c
+- tidb_indexes  rel.t_idx.u_c.1
+-- 8.5.8
+   DROP INDEX u_c ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 6 rows
+~ columns  rel.t_idx.c
+      COLUMN_KEY: UNI → MUL
+- key_column_usage  rel.t_idx.u_c.1
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.u_c.1
+- table_constraints  rel.t_idx.UNIQUE.u_c
+- tidb_indexes  rel.t_idx.u_c.1
+
+== ci.drop.unqualified
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX k_b ON t_idx
+result: ERROR 1046
+site: planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+message: No database selected
+sqlstate: 3D000
+changes: none
+
+== ci.drop/algorithm=copy
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.t_idx ALGORITHM=COPY
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON rel.t_idx ALGORITHM=COPY
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/algorithm=inplace
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.t_idx ALGORITHM=INPLACE
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON rel.t_idx ALGORITHM=INPLACE
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/algorithm=instant
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.t_idx ALGORITHM=INSTANT
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON rel.t_idx ALGORITHM=INSTANT
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/case-db:rel.t_idx
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON REL.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON REL.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/case:rel.t_idx
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX k_b ON rel.T_IDX
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX k_b ON rel.T_IDX
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/case:rel.t_idx.k_b
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX K_B ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX K_B ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX IF EXISTS k_b ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+-- 8.5.8
+   DROP INDEX IF EXISTS k_b ON rel.t_idx
+result: ok
+rows affected: 0
+changes: 3 rows
+~ show create table  rel.t_idx
+      text: CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          KEY `k_b` (`b`),
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_idx` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          UNIQUE KEY `u_c` (`c`),
+          KEY `k_bc` (`b`,`c`),
+          KEY `k_prefix` (`c`(5))
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+- statistics  rel.t_idx.k_b.1
+- tidb_indexes  rel.t_idx.k_b.1
+
+== ci.drop/missing-db:rel.t_idx
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX k_b ON db_missing.t_idx
+result: ERROR 1146
+site: none
+message: Table 'db_missing.t_idx' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.drop/missing-db:rel.t_idx+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX IF EXISTS k_b ON db_missing.t_idx
+result: ERROR 1146
+site: none
+message: Table 'db_missing.t_idx' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.drop/missing:rel.t_idx
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX k_b ON rel.t_missing
+result: ERROR 1146
+site: none
+message: Table 'rel.t_missing' doesn't exist
+sqlstate: 42S02
+changes: none
+
+== ci.drop/missing:rel.t_idx.k_b
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP INDEX zz_missing ON rel.t_idx
+result: ERROR 1091
+site: ddl.(*ddl).dropIndex (ddl/ddl_api.go)
+message: index zz_missing doesn't exist
+sqlstate: 42000
+changes: none
+-- 8.5.8
+   DROP INDEX zz_missing ON rel.t_idx
+result: ERROR 1091
+site: ddl.(*executor).dropIndex (ddl/executor.go)
+message: index zz_missing doesn't exist
+sqlstate: 42000
+changes: none
+
+== ci.drop/missing:rel.t_idx.k_b+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP INDEX IF EXISTS zz_missing ON rel.t_idx
+result: ok
+rows affected: 0
+note: 1091 index zz_missing doesn't exist
+changes: none

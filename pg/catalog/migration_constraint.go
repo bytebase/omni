@@ -519,12 +519,32 @@ func formatExcludeConstraintExpr(c *Catalog, con *Constraint) string {
 	var parts []string
 	for i, colName := range colNames {
 		elem := quoteIdentifier(colName)
+		if backing != nil && i < len(backing.Collations) && len(backing.Collations[i]) > 0 {
+			var coll []string
+			for _, part := range backing.Collations[i] {
+				coll = append(coll, quoteIdentifier(part))
+			}
+			elem += " COLLATE " + strings.Join(coll, ".")
+		}
 		if backing != nil && i < len(backing.OpClasses) && backing.OpClasses[i] != "" {
 			var opc []string
 			for _, part := range strings.Split(backing.OpClasses[i], ".") {
 				opc = append(opc, quoteIdentifier(part))
 			}
 			elem += " " + strings.Join(opc, ".")
+		}
+		// IndOption flags: bit 0 is DESC, bit 1 NULLS FIRST. DESC alone
+		// sorts nulls first, so DESC without the bit needs NULLS LAST.
+		if backing != nil && i < len(backing.IndOption) {
+			desc, nullsFirst := backing.IndOption[i]&1 != 0, backing.IndOption[i]&2 != 0
+			switch {
+			case desc && !nullsFirst:
+				elem += " DESC NULLS LAST"
+			case desc:
+				elem += " DESC"
+			case nullsFirst:
+				elem += " NULLS FIRST"
+			}
 		}
 		op := "="
 		if i < len(con.ExclOps) {

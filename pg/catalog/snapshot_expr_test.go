@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/enginetest/cputime"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -345,12 +346,10 @@ func TestSnapshotKeepsALongExpressionAsWrittenInLinearTime(t *testing.T) {
 		"ALTER TABLE t ALTER COLUMN a SET DEFAULT nosuchfn()" + strings.Repeat(" + 1", 40000),
 		"ALTER TABLE t ALTER COLUMN a SET DEFAULT " + strings.Repeat("abs(", 5000) + "nosuchfn()" + strings.Repeat(")", 5000),
 	} {
-		start := time.Now()
-		if err := execAll(c.Clone(), sql); err != nil {
+		var err error
+		cputime.Within(t, 5*time.Second, sql[:60]+"...", func() { err = execAll(c.Clone(), sql) })
+		if err != nil {
 			t.Fatal(err)
-		}
-		if d := time.Since(start); d > 5*time.Second {
-			t.Errorf("%.60s...: took %v", sql, d)
 		}
 	}
 	// A small call deep inside is still analyzed, and the default depends

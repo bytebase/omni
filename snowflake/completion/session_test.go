@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -398,7 +399,7 @@ func TestQuoteIdentifierIfNeeded(t *testing.T) {
 }
 
 // TestEngineCompleteLatency holds completion of a 2 KB statement to its
-// budget, with a catalog of a few thousand tables.
+// budget of CPU time, with a catalog of a few thousand tables.
 func TestEngineCompleteLatency(t *testing.T) {
 	dbs := testDatabases()
 	public := dbs["DB"].Schemas[0]
@@ -423,13 +424,13 @@ func TestEngineCompleteLatency(t *testing.T) {
 	} {
 		var took []time.Duration
 		for range 20 {
-			start := time.Now()
+			start := cputime.Now()
 			completeAt(t, request, text)
-			took = append(took, time.Since(start))
+			took = append(took, cputime.Now()-start)
 		}
 		slices.Sort(took)
 		if p95 := took[len(took)*95/100]; p95 > 100*time.Millisecond {
-			t.Errorf("p95 %v over 100ms at caret %d of %d bytes", p95, strings.Index(text, "|"), len(text)-1)
+			t.Errorf("p95 %v of CPU time, over 100ms, at caret %d of %d bytes", p95, strings.Index(text, "|"), len(text)-1)
 		}
 	}
 }

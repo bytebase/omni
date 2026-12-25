@@ -51,6 +51,9 @@ type Catalog struct {
 	// unconstrained for offline schema modeling; >= 0 enforces TiDB's check that
 	// replica count <= server count (1105).
 	tiflashServerCount int
+	// following is the views whose columns are being resolved, set on the
+	// copies of the catalog that followView makes and nil on the catalog itself.
+	following *followedView
 }
 
 func New() *Catalog {

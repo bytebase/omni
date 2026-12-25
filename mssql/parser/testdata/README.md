@@ -21,7 +21,16 @@ on a fresh server confirmed every row.
 | `suite:search-condition` | 168 | 168 | 0 | 0 |
 | `suite:table-definition` | 36 | 36 | 0 | 0 |
 | `suite:constant-values` | 31 | 31 | 0 | 0 |
-| `suite:names` | 14 | 14 | 0 | 0 |
+| `suite:names` | 17 | 17 | 0 | 0 |
+| `suite:default-with-values` | 41 | 41 | 0 | 0 |
+| `suite:identity-seed` | 67 | 67 | 0 | 0 |
+| `suite:xml-schema-collection` | 127 | 127 | 0 | 0 |
+| `suite:drop-constraint-options` | 117 | 117 | 0 | 0 |
+| `suite:computed-column-key` | 96 | 96 | 0 | 0 |
+| `suite:key-filestream-on` | 163 | 163 | 0 | 0 |
+| `suite:compression-partitions` | 32 | 32 | 0 | 0 |
+| `suite:select-identity` | 168 | 168 | 0 | 0 |
+| `suite:select-into` | 98 | 98 | 0 | 0 |
 
 6,348 alternatives include the rows `tokens.tsv` adds with an optional clause
 written out at each site a rule names it (`(every site)`), such as
@@ -39,6 +48,14 @@ forms beside the `(every alternative)` gaps below that no grammar row
 reaches: a table of computed columns, constraints or indexes alone, `AS NODE`
 or `AS EDGE` before a list, an identifier or an expression where a constant
 goes, and `GLOBAL` or an empty schema as a name.
+The suites from `suite:default-with-values` on hold the clauses that the DDL
+corpus found omni to refuse and the forms beside them. Those of a column and of
+a key are `WITH VALUES` after a `DEFAULT`, `IDENTITY`'s two values, a typed
+`XML`, `DROP CONSTRAINT ... WITH`, a computed column's constraints, a key's
+`FILESTREAM_ON`, and the partition numbers of `ON PARTITIONS`. Those of
+`SELECT ... INTO` are `IDENTITY(...)` in its select list and `ON` after its
+table, with each place SQL Server takes neither `INTO` nor `IDENTITY(...)`. No
+grammar row had reached the forms omni refused.
 
 The rev 3 judge accepts 3,208 of the 5,592 alternatives. Five more alternatives get
 no row: they name a token neither keyword table gives a text
@@ -152,7 +169,18 @@ go test ./mssql/parser/ -run '^TestCompatibility$' -update-compat
 
 ## The work list
 
-19,713 / 19,713 rows agree (**100.00%**). The second `(every alternative)`
+20,356 / 20,356 rows agree (**100.00%**). `suite:default-with-values` to
+`suite:compression-partitions` found six false refusals, closed: `WITH VALUES`
+on a column that `ALTER TABLE` adds; a signed or a decimal value in
+`IDENTITY`; `XML(collection)` with `CONTENT` or `DOCUMENT`; `DATA_COMPRESSION`,
+`XML_COMPRESSION` and `FILESTREAM_ON` in `DROP CONSTRAINT ... WITH`; a foreign
+key, and a `NOT NULL` after another constraint, on a `PERSISTED` computed
+column; and `FILESTREAM_ON` on a `PRIMARY KEY` or a `UNIQUE`. They found these false
+acceptances, closed too: `IDENTITY` with one value or none in its
+parentheses, a `CHECK` on a computed column that is not `PERSISTED`, a
+constraint name with no constraint, a filegroup on a table type's key,
+`COLUMN_SET` after a type with parameters, `ADD COLUMN`, and a column, a
+subquery or a variable as a partition number. The second `(every alternative)`
 pass (26 more rules, 18,312 → 18,942 generated rows) found 39 rows in 7
 gaps, closed: a table definition needs a typed column, or on an `AS EDGE`
 table a constraint or an index, which no grammar rule says (7 false

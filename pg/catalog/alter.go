@@ -1903,11 +1903,40 @@ func (c *Catalog) resolveAttachIndexPartition(parentIdx *Index, pc *nodes.Partit
 
 func (c *Catalog) atExecAttachIndexPartition(parentIdx *Index, pc *nodes.PartitionCmd) error {
 	childIdx, _, err := c.resolveAttachIndexPartition(parentIdx, pc)
-	if err != nil || childIdx == nil {
+	if err != nil {
 		return err
 	}
-	c.attachPartitionIndex(childIdx, parentIdx)
+	if childIdx != nil {
+		c.attachPartitionIndex(childIdx, parentIdx)
+	}
+	// An invalid parent becomes valid once each partition has a valid index
+	// attached, whether this one was attached now or already.
+	// pg: src/backend/commands/tablecmds.c — ATExecAttachPartitionIdx
+	if parentIdx.Invalid {
+		c.validatePartitionedIndex(parentIdx)
+	}
 	return nil
+}
+
+// validatePartitionedIndex makes the partitioned index idx valid when each
+// partition of its table has a valid index attached to it, and then looks
+// at the index idx is attached to in turn.
+//
+// pg: src/backend/commands/tablecmds.c — validatePartitionedIndex
+func (c *Catalog) validatePartitionedIndex(idx *Index) {
+	for idx != nil && idx.Invalid {
+		valid := 0
+		for _, child := range c.indexes {
+			if child != nil && child.ParentIndexOID == idx.OID && !child.Invalid {
+				valid++
+			}
+		}
+		if valid != len(c.findPartitionChildRelations(idx.RelOID)) {
+			return
+		}
+		idx.Invalid = false
+		idx = c.indexes[idx.ParentIndexOID]
+	}
 }
 
 // execAlterTableCmd executes a single ALTER TABLE subcommand. using is the
@@ -2784,9 +2813,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			c.noteHeapRewrite(rel)
 		}
 		rel.Persistence = 'p'
-		for _, seq := range c.sequenceByOID {
-			if seq != nil && seq.OwnerRelOID == rel.OID {
-				seq.Persistence = 'p'
+		// From 15 the table's sequences change with it; before, a
+		// sequence is always permanent.
+		// pg: src/backend/commands/tablecmds.c:5700 (REL_15_20) — ATRewriteTables (SequenceChangePersistence)
+		if c.release.unloggedSequences {
+			for _, seq := range c.sequenceByOID {
+				if seq != nil && seq.OwnerRelOID == rel.OID {
+					seq.Persistence = 'p'
+				}
 			}
 		}
 		return nil
@@ -2802,9 +2836,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 			c.noteHeapRewrite(rel)
 		}
 		rel.Persistence = 'u'
-		for _, seq := range c.sequenceByOID {
-			if seq != nil && seq.OwnerRelOID == rel.OID {
-				seq.Persistence = 'u'
+		// From 15 the table's sequences change with it; before, a
+		// sequence is always permanent.
+		// pg: src/backend/commands/tablecmds.c:5700 (REL_15_20) — ATRewriteTables (SequenceChangePersistence)
+		if c.release.unloggedSequences {
+			for _, seq := range c.sequenceByOID {
+				if seq != nil && seq.OwnerRelOID == rel.OID {
+					seq.Persistence = 'u'
+				}
 			}
 		}
 		return nil
@@ -3882,9 +3921,6 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 			if err != nil {
 				return err
 			}
-			if rel.Persistence != 0 {
-				seq.Persistence = rel.Persistence
-			}
 			colDef.IdentitySequence = seqRV
 			identitySeq = seq
 			identityDefault = identitySequenceDefault(schema, seq.Schema, seq.Name, explicitName)
@@ -3909,6 +3945,7 @@ func (c *Catalog) atAddColumn(schema *Schema, rel *Relation, relName string, col
 		UserCollationOID: userCollOID,
 		ForeignOptions:   slices.Clone(colDef.ForeignOptions),
 		IsLocal:          !recursing,
+		Ndims:            colDef.Ndims,
 	}
 	if recursing {
 		col.InhCount = 1
@@ -5175,6 +5212,8 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 	oldUserCollOID := col.UserCollationOID
 	col.TypeOID = newOID
 	col.TypeMod = newMod
+	// pg: src/backend/commands/tablecmds.c — ATExecAlterColumnType (attndims = list_length(typeName->arrayBounds))
+	col.Ndims = typeNameNdims(cd.TypeName)
 	// pg: ATExecAlterColumnType sets attcollation to the explicit COLLATE OID,
 	// or resets to the new type's default collation when COLLATE is omitted.
 	col.CollationSchema = collSchema
@@ -5318,9 +5357,6 @@ func (c *Catalog) atAddIdentity(schema *Schema, rel *Relation, relName, colName 
 		seq, seqRV, explicitName, err := c.createIdentitySequence(schema, relName, colName, rel.OwnerName, col.TypeOID, identityOptions, rel.Persistence)
 		if err != nil {
 			return err
-		}
-		if rel.Persistence != 0 {
-			seq.Persistence = rel.Persistence
 		}
 		cd.IdentitySequence = seqRV
 		c.linkIdentitySequence(seq, rel, col.AttNum)

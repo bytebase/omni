@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"sort"
 	"strings"
 )
@@ -162,8 +163,10 @@ func canonicalViewSQLSecurity(v *View) string {
 	return strings.ToUpper(v.SqlSecurity)
 }
 
-// canonicalViewBody returns the view's SELECT body in a database-qualifier-neutral canonical form:
-// the view's OWN database prefix (`db`.) is stripped from every table/column reference, so the
+// canonicalViewBody returns the view's SELECT body in a database-qualifier-neutral canonical form.
+// It starts from the body as SHOW CREATE VIEW writes it in the view's own database (View.ownBody,
+// where the resolver set it; View.Definition, the stored form, otherwise), and the view's OWN
+// database prefix (`db`.) is stripped from every table/column reference, so the
 // engine readback's 8.0-style `db`.`t`.`a` and the user form's `t`.`a` (both already produced by
 // deparseViewSelect) collapse onto the same string. Only the view's own database is stripped — a
 // reference into a different database keeps its qualifier, because that qualifier is semantically
@@ -186,10 +189,10 @@ func canonicalViewSQLSecurity(v *View) string {
 //     the prefix is stripped only when its `db` segment is the HEAD of a dotted chain (it is
 //     not itself immediately preceded by a '.', which would make it a table/column segment).
 func canonicalViewBody(v *View) string {
-	body := v.Definition
 	if v.Database == nil || v.Database.Name == "" {
-		return body
+		return v.Definition
 	}
+	body := cmp.Or(v.ownBody, v.Definition)
 	prefix := "`" + strings.ReplaceAll(v.Database.Name, "`", "``") + "`."
 	return stripOwnDatabaseQualifier(body, prefix)
 }

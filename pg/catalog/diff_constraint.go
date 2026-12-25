@@ -141,15 +141,17 @@ func constraintsEqual(from, to *Catalog, a, b *Constraint) bool {
 		if !stringSliceEqual(a.ExclOps, b.ExclOps) || !stringSliceEqual(exclOpSchemasOrNil(a.ExclOpSchemas), exclOpSchemasOrNil(b.ExclOpSchemas)) {
 			return false
 		}
-		// The backing index carries the operator classes the clause named.
-		var aOpc, bOpc []string
-		if ai := from.GetIndexByOID(a.IndexOID); ai != nil {
-			aOpc = ai.OpClasses
+		// The backing index carries the operator classes, the COLLATE
+		// clauses and the ordering the elements name.
+		ai, bi := from.GetIndexByOID(a.IndexOID), to.GetIndexByOID(b.IndexOID)
+		if ai == nil {
+			ai = &Index{}
 		}
-		if bi := to.GetIndexByOID(b.IndexOID); bi != nil {
-			bOpc = bi.OpClasses
+		if bi == nil {
+			bi = &Index{}
 		}
-		if !stringSliceEqual(aOpc, bOpc) {
+		if !stringSliceEqual(ai.OpClasses, bi.OpClasses) || !stringSlicesEqual(ai.Collations, bi.Collations) ||
+			!int16SliceEqual(ai.IndOption, bi.IndOption) {
 			return false
 		}
 	}

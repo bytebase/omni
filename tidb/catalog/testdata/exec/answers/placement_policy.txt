@@ -1,0 +1,1165 @@
+# placement_policy: what each release did with each case. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== pol.alter
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER PLACEMENT POLICY p_opts FOLLOWERS = 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_opts
+      FOLLOWERS: 4 → 3
+      PRIMARY_REGION: r1 → 
+      REGIONS: r1,r2 → 
+~ show create placement policy  p_opts
+      text: CREATE PLACEMENT POLICY `p_opts` PRIMARY_REGION="r1" REGIONS="r1,r2" FOLLOWERS=4 → CREATE PLACEMENT POLICY `p_opts` FOLLOWERS=3
+
+== pol.alter.ignore
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION tidb_placement_mode = 'IGNORE'
+   ALTER PLACEMENT POLICY p_opts FOLLOWERS = 3
+result: ok
+rows affected: 0
+note: 1105 Placement is ignored when TIDB_PLACEMENT_MODE is 'IGNORE'
+changes: none
+
+== pol.alter.inuse
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_plain PLACEMENT POLICY = p_new; ALTER TABLE rel.t_part PARTITION p0 PLACEMENT POLICY = p_new
+   ALTER PLACEMENT POLICY p_new FOLLOWERS = 4
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_new
+      FOLLOWERS: 2 → 4
+~ show create placement policy  p_new
+      text: CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2 → CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4
+
+== pol.alter.invalid
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER PLACEMENT POLICY p_opts FOLLOWERS = 9
+result: ERROR 1105
+site: none
+message: invalid placement option: followers should be less than or equal to 8: 9
+sqlstate: HY000
+changes: none
+
+== pol.alter.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER PLACEMENT POLICY pol_missing FOLLOWERS = 3
+result: ERROR 8239
+site: ddl.(*ddl).AlterPlacementPolicy (ddl/ddl_api.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER PLACEMENT POLICY pol_missing FOLLOWERS = 3
+result: ERROR 8239
+site: ddl.(*executor).AlterPlacementPolicy (ddl/executor.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+
+== pol.alter.missing.ifexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER PLACEMENT POLICY IF EXISTS pol_missing FOLLOWERS = 3
+result: ERROR 8239
+site: ddl.(*ddl).AlterPlacementPolicy (ddl/ddl_api.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER PLACEMENT POLICY IF EXISTS pol_missing FOLLOWERS = 3
+result: ERROR 8239
+site: ddl.(*executor).AlterPlacementPolicy (ddl/executor.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+
+== pol.alter.regions
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2
+   ALTER PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' SCHEDULE = 'EVEN'
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_new
+      PRIMARY_REGION:  → r1
+      REGIONS:  → r1,r2
+      SCHEDULE:  → EVEN
+~ show create placement policy  p_new
+      text: CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2 → CREATE PLACEMENT POLICY `p_new` PRIMARY_REGION="r1" REGIONS="r1,r2" SCHEDULE="EVEN"
+
+== pol.alter.same
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2
+   ALTER PLACEMENT POLICY p_new FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: none
+
+== pol.alter/case:p_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER PLACEMENT POLICY P_OPTS FOLLOWERS = 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_opts
+      FOLLOWERS: 4 → 3
+      PRIMARY_REGION: r1 → 
+      REGIONS: r1,r2 → 
+~ show create placement policy  p_opts
+      text: CREATE PLACEMENT POLICY `p_opts` PRIMARY_REGION="r1" REGIONS="r1,r2" FOLLOWERS=4 → CREATE PLACEMENT POLICY `p_opts` FOLLOWERS=3
+
+== pol.alter/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   ALTER PLACEMENT POLICY IF EXISTS p_opts FOLLOWERS = 3
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_opts
+      FOLLOWERS: 4 → 3
+      PRIMARY_REGION: r1 → 
+      REGIONS: r1,r2 → 
+~ show create placement policy  p_opts
+      text: CREATE PLACEMENT POLICY `p_opts` PRIMARY_REGION="r1" REGIONS="r1,r2" FOLLOWERS=4 → CREATE PLACEMENT POLICY `p_opts` FOLLOWERS=3
+
+== pol.create
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2
+
+== pol.create.constraints
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+disk=ssd]'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = [+disk=ssd]
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="[+disk=ssd]"
+
+== pol.create.constraints.badformat
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[disk=ssd]'
+result: ERROR 1105
+site: none
+message: label constraint should be in format '{+|-}key=value': disk=ssd: 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[disk=ssd]'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: should be [constraint1, ...] or {constraint1: cnt1, ...}, error yaml: unmarshal errors:
+           line 1: cannot unmarshal !!seq into map[string]int, or any yaml compatible representation
+sqlstate: HY000
+changes: none
+
+== pol.create.constraints.conflict
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+disk=ssd, -disk=ssd]'
+result: ERROR 1105
+site: none
+message: conflicting label constraints: '-disk=ssd' and '+disk=ssd': 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+disk=ssd, -disk=ssd]'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: should be [constraint1, ...] or {constraint1: cnt1, ...}, error yaml: unmarshal errors:
+           line 1: cannot unmarshal !!seq into map[string]int, or any yaml compatible representation
+sqlstate: HY000
+changes: none
+
+== pol.create.constraints.dict
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1": 2, "+region=r2": 1}'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1": 2, "+region=r2": 1}'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = {"+region=r1": 2, "+region=r2": 1}
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="{\"+region=r1\": 2, \"+region=r2\": 1}"
+
+== pol.create.constraints.dict.attribute
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1,#nope": 1}'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1,#nope": 1}'
+result: ERROR 1105
+site: none
+message: unsupported label constraint: unsupported attribute '#nope'
+sqlstate: HY000
+changes: none
+
+== pol.create.constraints.dict.evictleader
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1,#evict-leader": 1, "+region=r2": 2}'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1,#evict-leader": 1, "+region=r2": 2}'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = {"+region=r1,#evict-leader": 1, "+region=r2": 2}
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="{\"+region=r1,#evict-leader\": 1, \"+region=r2\": 2}"
+
+== pol.create.constraints.dict.followers
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1": 3}' FOLLOWERS = 2
+result: ERROR 1105
+site: none
+message: invalid label constraints format: 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '{"+region=r1": 3}' FOLLOWERS = 2
+result: ERROR 1105
+site: none
+message: invalid placement option: specify follower count without specify follower constraints when specify other constraints
+sqlstate: HY000
+changes: none
+
+== pol.create.constraints.regions
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1' CONSTRAINTS = '[+disk=ssd]'
+result: ERROR 1105
+site: none
+message: invalid placement option: should be [LEADER/VOTER/LEARNER/FOLLOWER]_CONSTRAINTS=.. [VOTERS/FOLLOWERS/LEARNERS]=.., mixed other sugar options PRIMARY_REGION="r1" REGIONS="r1" CONSTRAINTS="[+disk=ssd]"
+sqlstate: HY000
+changes: none
+
+== pol.create.constraints.tiflash
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+engine=tiflash]'
+result: ERROR 1105
+site: none
+message: unsupported label constraint: +engine=tiflash: 'Constraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+engine=tiflash]'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: should be [constraint1, ...] or {constraint1: cnt1, ...}, error yaml: unmarshal errors:
+           line 1: cannot unmarshal !!seq into map[string]int, or any yaml compatible representation
+sqlstate: HY000
+changes: none
+
+== pol.create.default
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE PLACEMENT POLICY `default` FOLLOWERS = 2
+result: ERROR 1382
+site: ddl.(*ddl).CreatePlacementPolicyWithInfo (ddl/ddl_api.go)
+message: The 'default' syntax is reserved for purposes internal to the MySQL server
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE PLACEMENT POLICY `default` FOLLOWERS = 2
+result: ERROR 1382
+site: ddl.(*executor).CreatePlacementPolicyWithInfo (ddl/executor.go)
+message: The 'default' syntax is reserved for purposes internal to the MySQL server
+sqlstate: HY000
+changes: none
+
+== pol.create.exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE PLACEMENT POLICY p_opts FOLLOWERS = 2
+result: ERROR 8238
+site: ddl.(*ddl).CreatePlacementPolicyWithInfo (ddl/ddl_api.go)
+message: Placement policy 'p_opts' already exists
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE PLACEMENT POLICY p_opts FOLLOWERS = 2
+result: ERROR 8238
+site: ddl.(*executor).CreatePlacementPolicyWithInfo (ddl/executor.go)
+message: Placement policy 'p_opts' already exists
+sqlstate: HY000
+changes: none
+
+== pol.create.exists.case
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE PLACEMENT POLICY P_OPTS FOLLOWERS = 2
+result: ERROR 8238
+site: ddl.(*ddl).CreatePlacementPolicyWithInfo (ddl/ddl_api.go)
+message: Placement policy 'P_OPTS' already exists
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE PLACEMENT POLICY P_OPTS FOLLOWERS = 2
+result: ERROR 8238
+site: ddl.(*executor).CreatePlacementPolicyWithInfo (ddl/executor.go)
+message: Placement policy 'P_OPTS' already exists
+sqlstate: HY000
+changes: none
+
+== pol.create.follower
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '[+region=r1]' FOLLOWERS = 3
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 3
+      FOLLOWER_CONSTRAINTS = [+region=r1]
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=3 FOLLOWER_CONSTRAINTS="[+region=r1]"
+
+== pol.create.follower.badformat
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = 'nope'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: should be [constraint1, ...] (error invalid label constraints format), {constraint1: cnt1, ...} (error yaml: unmarshal errors:
+           line 1: cannot unmarshal !!str `nope` into map[string]int), or any yaml compatible representation: invalid FollowerConstraints
+sqlstate: HY000
+changes: none
+
+== pol.create.follower.conflict
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+region=r1]' FOLLOWER_CONSTRAINTS = '[-region=r1]'
+result: ERROR 1105
+site: none
+message: conflicting label constraints: '+region=r1' and '-region=r1': FollowerConstraints conflicts with Constraints
+sqlstate: HY000
+changes: none
+
+== pol.create.follower.dict
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = {"+region=r1": 1, "+region=r2": 1}
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWER_CONSTRAINTS="{\"+region=r1\": 1, \"+region=r2\": 1}"
+
+== pol.create.follower.dict.followers
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}' FOLLOWERS = 2
+result: ERROR 1105
+site: none
+message: label constraints with invalid REPLICAS: should not specify replicas=2 when using dict syntax: invalid FollowerConstraints
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}' FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = {"+region=r1": 1, "+region=r2": 1}
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2 FOLLOWER_CONSTRAINTS="{\"+region=r1\": 1, \"+region=r2\": 1}"
+
+== pol.create.follower.dict.mismatch
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}' FOLLOWERS = 3
+result: ERROR 1105
+site: none
+message: label constraints with invalid REPLICAS: should not specify replicas=3 when using dict syntax: invalid FollowerConstraints
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 1, "+region=r2": 1}' FOLLOWERS = 3
+result: ERROR 1105
+site: none
+message: label constraints with invalid REPLICAS: count of replicas in dict constrains is 2, but got 3: invalid FollowerConstraints
+sqlstate: HY000
+changes: none
+
+== pol.create.follower.dict.nospace
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{+region=r1:1}'
+result: ERROR 1105
+site: none
+message: mappings use a colon and space (“: ”) to mark each key/value pair: invalid FollowerConstraints
+sqlstate: HY000
+changes: none
+
+== pol.create.follower.dict.zero
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWER_CONSTRAINTS = '{"+region=r1": 0}'
+result: ERROR 1105
+site: none
+message: label constraints in map syntax have invalid replicas: count of labels '+region=r1' should be positive, but got 0: invalid FollowerConstraints
+sqlstate: HY000
+changes: none
+
+== pol.create.followers.toomany
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWERS = 9
+result: ERROR 1105
+site: none
+message: invalid placement option: followers should be less than or equal to 8: 9
+sqlstate: HY000
+changes: none
+
+== pol.create.followers.twice
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWERS = 2 FOLLOWERS = 3
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 3
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=3
+
+== pol.create.ignore
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION tidb_placement_mode = 'IGNORE'
+   CREATE PLACEMENT POLICY p_new FOLLOWERS = 2
+result: ok
+rows affected: 0
+note: 1105 Placement is ignored when TIDB_PLACEMENT_MODE is 'IGNORE'
+changes: none
+
+== pol.create.leader
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new LEADER_CONSTRAINTS = '[+region=r1]'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = [+region=r1]
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` LEADER_CONSTRAINTS="[+region=r1]"
+
+== pol.create.leader.badformat
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new LEADER_CONSTRAINTS = '+region=r1'
+result: ERROR 1105
+site: none
+message: invalid label constraints format: 'LeaderConstraints' should be [constraint1, ...] or any yaml compatible array representation
+sqlstate: HY000
+changes: none
+
+== pol.create.leader.conflict
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+region=r1]' LEADER_CONSTRAINTS = '[-region=r1]'
+result: ERROR 1105
+site: none
+message: conflicting label constraints: '+region=r1' and '-region=r1': LeaderConstraints conflicts with Constraints
+sqlstate: HY000
+changes: none
+
+== pol.create.learner
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new LEARNERS = 1 LEARNER_CONSTRAINTS = '[+region=r3]'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 1
+      LEARNER_CONSTRAINTS = [+region=r3]
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` LEARNERS=1 LEARNER_CONSTRAINTS="[+region=r3]"
+
+== pol.create.learner.conflict
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new CONSTRAINTS = '[+region=r1]' LEARNERS = 1 LEARNER_CONSTRAINTS = '[-region=r1]'
+result: ERROR 1105
+site: none
+message: conflicting label constraints: '+region=r1' and '-region=r1': LearnerConstraints conflicts with Constraints
+sqlstate: HY000
+changes: none
+
+== pol.create.learner.dict
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new LEARNER_CONSTRAINTS = '{"+region=r3": 1}'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = {"+region=r3": 1}
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` LEARNER_CONSTRAINTS="{\"+region=r3\": 1}"
+
+== pol.create.learner.nocount
+-- 6.5.12 7.1.6
+   CREATE PLACEMENT POLICY p_new LEARNER_CONSTRAINTS = '[+region=r3]'
+result: ERROR 1105
+site: none
+message: invalid placement option: specify learner constraints without specify how many learners to be placed
+sqlstate: HY000
+changes: none
+-- 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new LEARNER_CONSTRAINTS = '[+region=r3]'
+result: ERROR 1105
+site: none
+message: label constraints with invalid REPLICAS: count of replicas should be positive, but got 0, constraint [+region=r3]: invalid LearnerConstraints
+sqlstate: HY000
+changes: none
+
+== pol.create.learners
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new LEARNERS = 1
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 1
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` LEARNERS=1
+
+== pol.create.name.trailingspace
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY `p_new ` FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new 
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new 
+      text = CREATE PLACEMENT POLICY `p_new ` FOLLOWERS=2
+
+== pol.create.noequals
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWERS 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2
+
+== pol.create.orreplace.ifnotexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   CREATE OR REPLACE PLACEMENT POLICY IF NOT EXISTS p_new FOLLOWERS = 2
+result: ERROR 1221
+site: ddl.(*ddl).CreatePlacementPolicy (ddl/ddl_api.go)
+message: Incorrect usage of OR REPLACE and IF NOT EXISTS
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   CREATE OR REPLACE PLACEMENT POLICY IF NOT EXISTS p_new FOLLOWERS = 2
+result: ERROR 1221
+site: ddl.(*executor).CreatePlacementPolicy (ddl/executor.go)
+message: Incorrect usage of OR REPLACE and IF NOT EXISTS
+sqlstate: HY000
+changes: none
+
+== pol.create.orreplace.inuse
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_plain PLACEMENT POLICY = p_new
+   CREATE OR REPLACE PLACEMENT POLICY p_new FOLLOWERS = 4
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_new
+      FOLLOWERS: 2 → 4
+~ show create placement policy  p_new
+      text: CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2 → CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4
+
+== pol.create.regions
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = r1
+      REGIONS = r1,r2
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` PRIMARY_REGION="r1" REGIONS="r1,r2"
+
+== pol.create.regions.commas
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1', REGIONS = 'r1,r2', FOLLOWERS = 4
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 4
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = r1
+      REGIONS = r1,r2
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` PRIMARY_REGION="r1" REGIONS="r1,r2" FOLLOWERS=4
+
+== pol.create.regions.noprimary
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new REGIONS = 'r1,r2'
+result: ERROR 1105
+site: none
+message: invalid placement option: primary region must be included in regions
+sqlstate: HY000
+changes: none
+
+== pol.create.regions.notprimary
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r3' REGIONS = 'r1,r2'
+result: ERROR 1105
+site: none
+message: invalid placement option: primary region must be included in regions
+sqlstate: HY000
+changes: none
+
+== pol.create.regions.primaryalone
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1'
+result: ERROR 1105
+site: none
+message: invalid placement option: primary region must be included in regions
+sqlstate: HY000
+changes: none
+
+== pol.create.schedule.even
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' SCHEDULE = 'EVEN'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = r1
+      REGIONS = r1,r2
+      SCHEDULE = EVEN
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` PRIMARY_REGION="r1" REGIONS="r1,r2" SCHEDULE="EVEN"
+
+== pol.create.schedule.majority
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' FOLLOWERS = 4 SCHEDULE = 'MAJORITY_IN_PRIMARY'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 4
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = r1
+      REGIONS = r1,r2
+      SCHEDULE = MAJORITY_IN_PRIMARY
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` PRIMARY_REGION="r1" REGIONS="r1,r2" SCHEDULE="MAJORITY_IN_PRIMARY" FOLLOWERS=4
+
+== pol.create.schedule.noregions
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new SCHEDULE = 'nope'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = nope
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` SCHEDULE="nope"
+
+== pol.create.schedule.unknown
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new PRIMARY_REGION = 'r1' REGIONS = 'r1,r2' SCHEDULE = 'nope'
+result: ERROR 1105
+site: none
+message: invalid placement option: unsupported schedule nope
+sqlstate: HY000
+changes: none
+
+== pol.create.survival
+-- 6.5.12
+   CREATE PLACEMENT POLICY p_new FOLLOWERS = 4 SURVIVAL_PREFERENCES = '[region, host]'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 4
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new FOLLOWERS = 4 SURVIVAL_PREFERENCES = '[region, host]'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 4
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4 SURVIVAL_PREFERENCES="[region, host]"
+
+== pol.create.survival.badformat
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new SURVIVAL_PREFERENCES = 'nope'
+result: ERROR 1105
+site: none
+message: survival preference format should be in format [xxx=yyy, ...]
+sqlstate: HY000
+changes: none
+
+== pol.create.voters
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new VOTERS = 3 VOTER_CONSTRAINTS = '[+region=r1]'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` VOTERS=3 VOTER_CONSTRAINTS="[+region=r1]"
+
+== pol.create.voters.badformat
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_new VOTER_CONSTRAINTS = 'nope'
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_new
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_new
+      text = CREATE PLACEMENT POLICY `p_new` VOTER_CONSTRAINTS="nope"
+
+== pol.create/case:p_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY P_NEW FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  P_NEW
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  P_NEW
+      text = CREATE PLACEMENT POLICY `P_NEW` FOLLOWERS=2
+
+== pol.create/collision:p_new=p_opts+if-not-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY IF NOT EXISTS p_opts FOLLOWERS = 2
+result: ok
+rows affected: 0
+note: 8238 Placement policy 'p_opts' already exists
+changes: none
+
+== pol.create/collision:p_new=p_opts+or-replace
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE OR REPLACE PLACEMENT POLICY p_opts FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
+~ placement_policies  p_opts
+      FOLLOWERS: 4 → 2
+      PRIMARY_REGION: r1 → 
+      REGIONS: r1,r2 → 
+~ show create placement policy  p_opts
+      text: CREATE PLACEMENT POLICY `p_opts` PRIMARY_REGION="r1" REGIONS="r1,r2" FOLLOWERS=4 → CREATE PLACEMENT POLICY `p_opts` FOLLOWERS=2
+
+== pol.create/long64:p_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      text = CREATE PLACEMENT POLICY `p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOLLOWERS=2
+
+== pol.create/long65:p_new
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE PLACEMENT POLICY p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FOLLOWERS = 2
+result: ok
+rows affected: 0
+changes: 2 rows
++ placement_policies  p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      CONSTRAINTS = 
+      FOLLOWERS = 2
+      FOLLOWER_CONSTRAINTS = 
+      LEADER_CONSTRAINTS = 
+      LEARNERS = 0
+      LEARNER_CONSTRAINTS = 
+      PRIMARY_REGION = 
+      REGIONS = 
+      SCHEDULE = 
++ show create placement policy  p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      text = CREATE PLACEMENT POLICY `p_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` FOLLOWERS=2
+
+== pol.drop
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP PLACEMENT POLICY p_opts
+result: ok
+rows affected: 0
+changes: 2 rows
+- placement_policies  p_opts
+- show create placement policy  p_opts
+
+== pol.drop.ignore
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: SET SESSION tidb_placement_mode = 'IGNORE'
+   DROP PLACEMENT POLICY p_opts
+result: ok
+rows affected: 0
+note: 1105 Placement is ignored when TIDB_PLACEMENT_MODE is 'IGNORE'
+changes: none
+
+== pol.drop.inuse
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP PLACEMENT POLICY p_two
+result: ERROR 8241
+site: ddl.checkPlacementPolicyNotUsedByTable (ddl/placement_policy.go)
+message: Placement policy 'p_two' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.inuse.database
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; CREATE DATABASE d_new PLACEMENT POLICY = p_new
+   DROP PLACEMENT POLICY p_new
+result: ERROR 8241
+site: ddl.CheckPlacementPolicyNotInUseFromInfoSchema (ddl/placement_policy.go)
+message: Placement policy 'p_new' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.inuse.ifexists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP PLACEMENT POLICY IF EXISTS p_two
+result: ERROR 8241
+site: ddl.checkPlacementPolicyNotUsedByTable (ddl/placement_policy.go)
+message: Placement policy 'p_two' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.inuse.inherited
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; CREATE DATABASE d_new PLACEMENT POLICY = p_new; CREATE TABLE d_new.t_new (a INT); ALTER DATABASE d_new PLACEMENT POLICY = DEFAULT
+   DROP PLACEMENT POLICY p_new
+result: ERROR 8241
+site: ddl.checkPlacementPolicyNotUsedByTable (ddl/placement_policy.go)
+message: Placement policy 'p_new' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.inuse.partition
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_part PARTITION p0 PLACEMENT POLICY = p_new
+   DROP PLACEMENT POLICY p_new
+result: ERROR 8241
+site: ddl.checkPlacementPolicyNotUsedByTable (ddl/placement_policy.go)
+message: Placement policy 'p_new' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.inuse.range
+-- 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER RANGE global PLACEMENT POLICY = p_new
+   DROP PLACEMENT POLICY p_new
+result: ERROR 8241
+site: ddl.checkPlacementPolicyNotInUseFromRange.func1 (ddl/placement_policy.go)
+message: Placement policy 'p_new' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.inuse.table
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; ALTER TABLE rel.t_plain PLACEMENT POLICY = p_new
+   DROP PLACEMENT POLICY p_new
+result: ERROR 8241
+site: ddl.checkPlacementPolicyNotUsedByTable (ddl/placement_policy.go)
+message: Placement policy 'p_new' is still in use
+sqlstate: HY000
+changes: none
+
+== pol.drop.missing
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   DROP PLACEMENT POLICY pol_missing
+result: ERROR 8239
+site: ddl.(*ddl).DropPlacementPolicy (ddl/ddl_api.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   DROP PLACEMENT POLICY pol_missing
+result: ERROR 8239
+site: ddl.(*executor).DropPlacementPolicy (ddl/executor.go)
+message: Unknown placement policy 'pol_missing'
+sqlstate: HY000
+changes: none
+
+== pol.drop.unused
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE PLACEMENT POLICY p_new FOLLOWERS = 2; CREATE TABLE rel.t_new (a INT) PLACEMENT POLICY = p_new; DROP TABLE rel.t_new
+   DROP PLACEMENT POLICY p_new
+result: ok
+rows affected: 0
+changes: 2 rows
+- placement_policies  p_new
+- show create placement policy  p_new
+
+== pol.drop/case:p_opts
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP PLACEMENT POLICY P_OPTS
+result: ok
+rows affected: 0
+changes: 2 rows
+- placement_policies  p_opts
+- show create placement policy  p_opts
+
+== pol.drop/clauses-on
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP PLACEMENT POLICY IF EXISTS p_opts
+result: ok
+rows affected: 0
+changes: 2 rows
+- placement_policies  p_opts
+- show create placement policy  p_opts
+
+== pol.drop/missing:p_opts+if-exists
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   DROP PLACEMENT POLICY IF EXISTS pol_missing
+result: ok
+rows affected: 0
+note: 8239 Unknown placement policy 'pol_missing'
+changes: none
+
+== pol.exchange.otherpolicy
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   setup: CREATE TABLE rel.t_new (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PLACEMENT POLICY = p_opts
+   ALTER TABLE rel.t_part_policy EXCHANGE PARTITION p0 WITH TABLE rel.t_new
+result: ERROR 1736
+site: ddl.(*worker).onExchangeTablePartition (ddl/partition.go)
+message: Tables have different definitions
+sqlstate: HY000
+changes: none
+
+== pol.partition.nonpartitioned
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER TABLE rel.t_pk PARTITION p0 PLACEMENT POLICY = p_opts
+result: ERROR 1505
+site: ddl.(*ddl).AlterTablePartitionPlacement (ddl/ddl_api.go)
+message: Partition management on a not partitioned table is not possible
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER TABLE rel.t_pk PARTITION p0 PLACEMENT POLICY = p_opts
+result: ERROR 1505
+site: ddl.(*executor).AlterTablePartitionPlacement (ddl/executor.go)
+message: Partition management on a not partitioned table is not possible
+sqlstate: HY000
+changes: none
+
+== pol.table.temporary
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+   ALTER TABLE rel.t_gtemp PLACEMENT POLICY = p_opts
+result: ERROR 8006
+site: ddl.(*ddl).AlterTablePlacement (ddl/ddl_api.go)
+message: `placement` is unsupported on temporary tables.
+sqlstate: HY000
+changes: none
+-- 8.5.8
+   ALTER TABLE rel.t_gtemp PLACEMENT POLICY = p_opts
+result: ERROR 8006
+site: ddl.(*executor).AlterTablePlacement (ddl/executor.go)
+message: `placement` is unsupported on temporary tables.
+sqlstate: HY000
+changes: none

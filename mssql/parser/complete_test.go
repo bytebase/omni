@@ -1305,12 +1305,7 @@ func TestCollect_AlterTable(t *testing.T) {
 		{
 			name:      "ALTER TABLE t ADD |",
 			sql:       "ALTER TABLE t ADD ",
-			wantToks:  []int{kwCOLUMN, kwCONSTRAINT, kwPRIMARY, kwUNIQUE, kwFOREIGN, kwCHECK, kwDEFAULT, kwINDEX},
-			wantRules: []string{"identifier"},
-		},
-		{
-			name:      "ALTER TABLE t ADD COLUMN |",
-			sql:       "ALTER TABLE t ADD COLUMN ",
+			wantToks:  []int{kwCONSTRAINT, kwPRIMARY, kwUNIQUE, kwFOREIGN, kwCHECK, kwDEFAULT, kwINDEX},
 			wantRules: []string{"identifier"},
 		},
 		{

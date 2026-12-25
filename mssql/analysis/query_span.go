@@ -61,18 +61,22 @@ func ResolveQuerySpan(statement string, opts ResolveOptions) (*analysis.Resolved
 // legal and its rows are right; a masking caller must withhold them, because it
 // cannot tell which column a policy applies to.
 func resolveQuerySpan(statement string, opts ResolveOptions) (span *analysis.ResolvedSpan, use string, untraced *untracedError, err error) {
-	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, caseRules{
-		ignoreDatabaseCase: opts.IgnoreCaseSensitive,
-		ignoreServerCase:   opts.IgnoreCaseSensitive && !opts.ServerCaseSensitive,
-	})
+	q := opts.extractor()
 	span, untraced, err = q.getQuerySpan(statement)
 	if err != nil {
 		return nil, "", nil, err
 	}
 	if opts.PlanOutput != nil {
-		markPlanOutput(span, q.setOption, opts.PlanOutput)
+		markPlanOutput(&span.Type, &span.ExplainAnalyze, q.setOption, opts.PlanOutput)
 	}
 	return span, q.use, untraced, nil
+}
+
+func (opts ResolveOptions) extractor() *querySpanExtractor {
+	return newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.Catalog, opts.TempTables, opts.IgnoreCaseSensitive && !opts.CaseSensitiveNames, caseRules{
+		ignoreDatabaseCase: opts.IgnoreCaseSensitive,
+		ignoreServerCase:   opts.IgnoreCaseSensitive && !opts.ServerCaseSensitive,
+	})
 }
 
 var (
@@ -89,7 +93,7 @@ var (
 // ExplainAnalyze. A SET that names one of these options is marked the same
 // way, and any other SET follows the batch's options like every other
 // statement.
-func markPlanOutput(span *analysis.ResolvedSpan, set *ast.SetOptionStmt, output map[string]bool) {
+func markPlanOutput(queryType *analysis.QueryType, explainAnalyze *bool, set *ast.SetOptionStmt, output map[string]bool) {
 	if set != nil {
 		// Anything but OFF counts as on, so an unexpected form costs a check
 		// rather than skipping one.
@@ -102,19 +106,19 @@ func markPlanOutput(span *analysis.ResolvedSpan, set *ast.SetOptionStmt, output 
 			switch {
 			case slices.Contains(showplanOptions, name):
 				output[name] = on
-				span.Type = analysis.Explain
+				*queryType = analysis.Explain
 			case slices.Contains(statisticsOptions, name):
 				output[name] = on
-				span.ExplainAnalyze = true
+				*explainAnalyze = true
 			default:
 			}
 		}
 	}
 	isOn := func(name string) bool { return output[name] }
-	if slices.ContainsFunc(showplanOptions, isOn) && span.Type == analysis.Select {
-		span.Type = analysis.Explain
+	if slices.ContainsFunc(showplanOptions, isOn) && *queryType == analysis.Select {
+		*queryType = analysis.Explain
 	}
 	if slices.ContainsFunc(statisticsOptions, isOn) {
-		span.ExplainAnalyze = true
+		*explainAnalyze = true
 	}
 }

@@ -22455,7 +22455,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -32269,7 +32278,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -33539,7 +33557,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -34816,7 +34843,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -36102,7 +36138,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -37397,7 +37442,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -38593,7 +38647,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -41557,7 +41620,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -45174,7 +45246,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -48097,7 +48178,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -51873,7 +51963,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -53635,7 +53734,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -55438,7 +55546,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -57223,7 +57340,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -59017,7 +59143,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -60815,7 +60950,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -62622,7 +62766,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -64470,7 +64623,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -66300,7 +66462,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -68139,7 +68310,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -69980,7 +70160,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -71666,7 +71855,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -73333,7 +73531,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -75056,7 +75263,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -76788,7 +77004,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -78510,7 +78735,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -80167,7 +80401,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -81952,7 +82195,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -83645,7 +83897,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -85347,7 +85608,16 @@
 | postgres
 < row
 : string
-| omni_release_from_empty_metadata_loadable
+| omni_release_from_empty_metadata_loadable_14_0_25
+: string
+| UTF8
+: string
+| en_US.utf8
+: string
+| postgres
+< row
+: string
+| omni_release_from_empty_metadata_loadable_unknown
 : string
 | UTF8
 : string
@@ -102697,7 +102967,1579 @@
 > commit
 < ok
 
-== TestOutputsOnPG14/migration_from_empty/metadata_loadable pg14#1
+== TestOutputsOnPG14/migration_from_empty/metadata_loadable/14.0.25 pg14#1
+> exec
+| CREATE SCHEMA app;
+| CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);
+| CREATE TYPE app.float_range AS RANGE (subtype = float8);
+| CREATE SCHEMA r14;
+| CREATE TYPE r14.floatr AS RANGE (subtype = float8, multirange_type_name = r14.floatmr);
+|
+< ok 0 -
+> exec
+| CREATE SCHEMA "Mixed Case";
+| CREATE SCHEMA audit;
+| CREATE SCHEMA r13;
+| CREATE SCHEMA trgm;
+| CREATE EXTENSION "btree_gist" WITH SCHEMA "public" VERSION '1.6';
+| CREATE EXTENSION "citext" WITH SCHEMA "public" VERSION '1.6';
+| CREATE EXTENSION "hstore" WITH SCHEMA "public" VERSION '1.8';
+| CREATE EXTENSION "pg_trgm" WITH SCHEMA "trgm" VERSION '1.6';
+| CREATE EXTENSION "postgres_fdw" WITH SCHEMA "public" VERSION '1.1';
+| CREATE TYPE "app"."mood" AS ENUM ('happy', 'sad', 'it''s complicated');
+| CREATE TYPE "public"."size" AS ENUM ();
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE "C" DEFAULT 'x'::character varying CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+| CREATE DOMAIN "app"."email" AS citext CONSTRAINT "email_check" CHECK (VALUE ~ '@'::citext);
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+| CREATE TYPE "app"."address" AS ("street" text COLLATE "C", "city" character varying(50), "zip" integer);
+| CREATE TYPE "app"."addresses" AS ("home" app.address, "others" app.address[]);
+| CREATE TYPE "app"."empty_type" AS ();
+| CREATE SEQUENCE "app"."counter"
+|     AS integer
+|     INCREMENT BY 5
+|     MINVALUE -100
+|     MAXVALUE 1000
+|     START WITH 10
+|     CACHE 3
+|     CYCLE;
+| CREATE SEQUENCE "app"."owned_seq"
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 9223372036854775807
+|     START WITH 1
+|     CACHE 1
+|     NO CYCLE;
+| CREATE SEQUENCE "app"."raffle_seq"
+|     INCREMENT BY 2
+|     MINVALUE 1
+|     MAXVALUE 9223372036854775807
+|     START WITH 1
+|     CACHE 1
+|     NO CYCLE;
+| CREATE SEQUENCE "audit"."big_seq"
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 9223372036854775807
+|     START WITH 1
+|     CACHE 1
+|     NO CYCLE;
+| CREATE FUNCTION app.add(a integer, b integer DEFAULT 1)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE STRICT
+| AS $function$ SELECT a + b $function$;
+| CREATE FUNCTION "app"."add"("a" numeric, "b" numeric)
+| RETURNS numeric
+| LANGUAGE sql
+| IMMUTABLE
+| AS $$ SELECT a + b $$;
+| CREATE FUNCTION "app"."is_even"("n" bigint)
+| RETURNS boolean
+| LANGUAGE sql
+| IMMUTABLE
+| AS $$ SELECT n % 2 = 0 $$;
+| CREATE DOMAIN "app"."raffle" AS bigint DEFAULT nextval('app.raffle_seq'::regclass) CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+| CREATE FUNCTION app.items_named(p text)
+|  RETURNS SETOF text
+|  LANGUAGE sql
+|  STABLE SECURITY DEFINER
+|  SET search_path TO 'app'
+| AS $function$ SELECT p $function$;
+| CREATE FUNCTION "app"."names_insert"()
+| RETURNS trigger
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     RETURN NEW;
+| END
+| $$;
+| CREATE PROCEDURE "app"."reset"("n" integer)
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     PERFORM setval('app.counter', n);
+| END
+| $$;
+| CREATE FUNCTION "app"."touch"()
+| RETURNS trigger
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     NEW.updated_at := now();
+|     RETURN NEW;
+| END
+| $$;
+| CREATE FUNCTION "audit"."on_ddl"()
+| RETURNS event_trigger
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     RAISE NOTICE 'ddl: %', tg_tag;
+| END
+| $$;
+| CREATE FUNCTION "r13"."stamp"()
+| RETURNS trigger
+| LANGUAGE plpgsql
+| AS $$ BEGIN NEW.note := coalesce(NEW.note, 'n'); RETURN NEW; END $$;
+| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer)
+| LANGUAGE plpgsql
+| AS $$ BEGIN a := i; END $$;
+| CREATE FUNCTION "r14"."twice"("i" integer)
+| RETURNS integer
+| LANGUAGE sql
+| IMMUTABLE
+| RETURN (i * 2);
+| CREATE TABLE "Mixed Case"."Table" (
+|     "Id" integer NOT NULL,
+|     "Value" text,
+|     CONSTRAINT "Table_pkey" PRIMARY KEY ("Id") WITH (fillfactor='90') DEFERRABLE INITIALLY DEFERRED
+| );
+| CREATE TABLE "app"."Own Measure" (
+|     "Id" integer NOT NULL,
+|     "On" date NOT NULL
+| ) PARTITION BY RANGE ("On");
+| CREATE TABLE "app"."animal" (
+|     "name" text,
+|     "legs" integer,
+|     CONSTRAINT "animal_legs_check" CHECK ((legs >= 0))
+| );
+| CREATE TABLE "app"."attached" (
+|     "id" integer NOT NULL,
+|     "v" text
+| ) PARTITION BY LIST ("v");
+| CREATE TABLE "app"."booking" (
+|     "room" integer,
+|     "during" tstzrange
+| );
+| CREATE TABLE "app"."cross_schema" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY LIST ("v");
+| CREATE TABLE "app"."customer" (
+|     "id" bigint NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 100 INCREMENT BY 2),
+|     "alt_id" integer NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+|     "email" app.email NOT NULL,
+|     "name" text COLLATE "C" NOT NULL DEFAULT 'anon'::text,
+|     "nick" text COLLATE "app"."ci",
+|     "mood" app.mood DEFAULT 'happy'::app.mood,
+|     "home" app.address,
+|     "tags" text[] DEFAULT '{}'::text[],
+|     "matrix" integer[],
+|     "attrs" hstore,
+|     "doc" jsonb DEFAULT '{"a": [1, 2]}'::jsonb,
+|     "balance" numeric(12,2) DEFAULT 0,
+|     "ratio" double precision,
+|     "score" real,
+|     "small" smallint,
+|     "flag" boolean DEFAULT true,
+|     "ts" timestamp(3) without time zone DEFAULT now(),
+|     "tstz" timestamp with time zone,
+|     "born" date,
+|     "alarm" time(2) with time zone,
+|     "span" interval(1),
+|     "bits" bit(3),
+|     "vbits" bit varying(8),
+|     "ip" inet,
+|     "mac" macaddr,
+|     "pt" point,
+|     "words" tsvector,
+|     "uid" uuid,
+|     "raw" bytea DEFAULT '\xdeadbeef'::bytea,
+|     "counter" integer DEFAULT nextval('app.counter'::regclass),
+|     "owned" bigint DEFAULT nextval('app.owned_seq'::regclass),
+|     "full_name" text GENERATED ALWAYS AS ((((name || ' <'::text) || (email)::text) || '>'::text)) STORED,
+|     "Quoted Col" text,
+|     "updated_at" timestamp with time zone,
+|     "moods" app.mood[],
+|     CONSTRAINT "customer_balance_check" CHECK ((balance >= (0)::numeric)),
+|     CONSTRAINT "customer_email_key" UNIQUE ("email") WITH (fillfactor='70') DEFERRABLE,
+|     CONSTRAINT "customer_name_check" CHECK ((length(name) > 0)),
+|     CONSTRAINT "customer_pkey" PRIMARY KEY ("id")
+| ) WITH (fillfactor='80', autovacuum_enabled='false', toast.autovacuum_enabled='false');
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
+| );
+| CREATE TABLE "app"."measurement" (
+|     "city_id" integer NOT NULL,
+|     "logdate" date NOT NULL,
+|     "region" text NOT NULL,
+|     "peak" integer,
+|     CONSTRAINT "measurement_peak_check" CHECK ((peak > '-100'::integer))
+| ) PARTITION BY RANGE ("logdate");
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+| CREATE TABLE "app"."multi_bound" (
+|     "a" integer NOT NULL,
+|     "b" integer NOT NULL
+| ) PARTITION BY RANGE ("a", "b");
+| CREATE TABLE "app"."orders" (
+|     "id" bigserial NOT NULL,
+|     "customer_id" bigint NOT NULL,
+|     "placed_on" date NOT NULL,
+|     "total" numeric,
+|     CONSTRAINT "orders_pkey" PRIMARY KEY ("id", "placed_on")
+| );
+| CREATE TABLE "app"."pet" (
+|     "owner" text NOT NULL DEFAULT 'nobody'::text,
+|     "code" app.code
+| );
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+| CREATE TABLE "app"."ref_source" (
+|     "x" integer,
+|     "y" integer
+| );
+| CREATE TABLE "app"."ref_target" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "ref_target_a_b_key" UNIQUE ("a", "b")
+| );
+| CREATE TABLE "app"."seq_owner" (
+|     "id" serial NOT NULL,
+|     "payload" text
+| );
+| CREATE TABLE "app"."sharded" (
+|     "id" integer,
+|     "v" text
+| ) PARTITION BY HASH ("id");
+| CREATE TABLE "app"."ticket" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     "waited" interval day to second(3),
+|     "note" text
+| );
+| CREATE UNLOGGED TABLE "audit"."scratch" (
+|     "note" text,
+|     "id" serial NOT NULL
+| );
+| CREATE TABLE "public"."plain" (
+|     "a" serial NOT NULL,
+|     "b" text
+| );
+| CREATE TABLE "public"."z_source" (
+|     "v" integer
+| );
+| CREATE TABLE "r13"."docs" (
+|     "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+|     "body" text,
+|     "n" integer,
+|     CONSTRAINT "docs_pkey" PRIMARY KEY ("id")
+| );
+| CREATE TABLE "r13"."parted" (
+|     "id" integer,
+|     "k" text,
+|     "note" text
+| ) PARTITION BY LIST ("k");
+| CREATE TABLE "r14"."spans" (
+|     "id" integer NOT NULL,
+|     "ranges" int4multirange DEFAULT '{}'::int4multirange,
+|     "payload" text,
+|     "big" text,
+|     CONSTRAINT "spans_pkey" PRIMARY KEY ("id")
+| );
+| CREATE TABLE "app"."Own Measure 2025" PARTITION OF "app"."Own Measure" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+| ALTER TABLE "app"."customer" ENABLE ROW LEVEL SECURITY;
+| ALTER TABLE "app"."customer" FORCE ROW LEVEL SECURITY;
+| ALTER SEQUENCE "app"."seq_owner_id_seq"
+|     INCREMENT BY 3
+|     CACHE 2;
+| CREATE EVENT TRIGGER "corpus_ddl" ON "ddl_command_end"
+|          WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
+|    EXECUTE FUNCTION "audit"."on_ddl"();
+| CREATE EVENT TRIGGER "corpus_drop" ON "sql_drop"
+|    EXECUTE FUNCTION "audit"."on_ddl"();
+| ALTER EVENT TRIGGER "corpus_drop" DISABLE;
+| ALTER TABLE "Mixed Case"."Table" OWNER TO postgres;
+| ALTER TABLE "app"."Own Measure" OWNER TO postgres;
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+| CREATE INDEX own_measure_id ON ONLY app."Own Measure" USING btree ("Id");
+| ALTER TABLE "app"."adopted" OWNER TO postgres;
+| ALTER TABLE "app"."animal" OWNER TO postgres;
+| CREATE TABLE "app"."attached_x" PARTITION OF "app"."attached" FOR VALUES IN ('x');
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK ((name <> ''::text)) NOT VALID;
+| ALTER TABLE "app"."attached" OWNER TO postgres;
+| CREATE TABLE "audit"."cross_schema_a" PARTITION OF "app"."cross_schema" FOR VALUES IN ('a');
+| ALTER TABLE "app"."booking" OWNER TO postgres;
+| ALTER TABLE app.booking ADD CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED;
+| ALTER TABLE "app"."cross_schema" OWNER TO postgres;
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+| ALTER TABLE "app"."customer" OWNER TO corpus_owner;
+| CREATE FUNCTION "app"."customer_count"()
+| RETURNS bigint
+| LANGUAGE sql
+| STABLE
+| AS $$SELECT count(*) FROM app.customer$$;
+| CREATE VIEW "app"."customer_names" AS  SELECT id,
+|     name
+|    FROM app.customer
+|  WITH CASCADED CHECK OPTION;
+| CREATE VIEW "app"."owner's view" AS  SELECT id
+|    FROM app.customer;
+| CREATE INDEX customer_brin ON app.customer USING brin (ts) WITH (pages_per_range='16');
+| CREATE INDEX customer_include ON app.customer USING btree (alt_id) INCLUDE (name, mood);
+| CREATE INDEX customer_lower_name ON app.customer USING btree (lower(name) DESC NULLS LAST);
+| CREATE INDEX customer_partial ON app.customer USING btree (mood, id) WHERE flag;
+| CREATE INDEX customer_tags ON app.customer USING gin (tags);
+| CREATE TRIGGER "customer_touch" BEFORE UPDATE ON "app"."customer" FOR EACH ROW WHEN (old.name IS DISTINCT FROM new.name) EXECUTE FUNCTION "app"."touch"();
+| CREATE TRIGGER "names_insert" INSTEAD OF INSERT ON "app"."customer_names" FOR EACH ROW EXECUTE FUNCTION "app"."names_insert"();
+| CREATE POLICY "customer edit" ON "app"."customer" AS RESTRICTIVE FOR UPDATE TO PUBLIC USING (flag) WITH CHECK ((length(name) > 0));
+| CREATE POLICY "customer_insert" ON "app"."customer" FOR INSERT TO "pg_monitor" WITH CHECK ((mood <> 'sad'::app.mood));
+| CREATE POLICY "customer_self" ON "app"."customer" TO PUBLIC USING ((name = CURRENT_USER));
+| ALTER TABLE "app"."dog" OWNER TO postgres;
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+| CREATE TYPE "app"."adoption" AS ("pet" app.dog_row);
+| ALTER TABLE "app"."gen_parent" OWNER TO postgres;
+| CREATE TABLE "app"."gen_child" (
+|
+| ) INHERITS ("app"."gen_parent");
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN y SET NOT NULL;
+| ALTER TABLE "app"."gen_child" OWNER TO postgres;
+| ALTER TABLE "app"."measurement" OWNER TO postgres;
+| CREATE TABLE "app"."measurement_2025" PARTITION OF "app"."measurement" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') PARTITION BY LIST ("region");
+| CREATE TABLE "app"."measurement_2026" PARTITION OF "app"."measurement" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor='50');
+| CREATE INDEX measurement_city ON ONLY app.measurement USING btree (city_id, logdate);
+| CREATE UNIQUE INDEX measurement_key ON ONLY app.measurement USING btree (city_id, logdate, region);
+| ALTER TABLE "app"."mixed_typed" OWNER TO postgres;
+| ALTER TABLE "app"."multi_bound" OWNER TO postgres;
+| CREATE TABLE "app"."multi_bound_high" PARTITION OF "app"."multi_bound" FOR VALUES FROM ('10', MAXVALUE) TO (MAXVALUE, MAXVALUE);
+| CREATE TABLE "app"."multi_bound_low" PARTITION OF "app"."multi_bound" FOR VALUES FROM (MINVALUE, MINVALUE) TO ('10', MAXVALUE);
+| ALTER TABLE "app"."orders" OWNER TO postgres;
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK ((total >= (0)::numeric)) NOT VALID;
+| CREATE VIEW "app"."happy_customer" AS  SELECT c.id,
+|     c.name,
+|     o.total
+|    FROM (app.customer c
+|      JOIN app.orders o ON ((o.customer_id = c.id)))
+|   WHERE (c.mood = 'happy'::app.mood);
+| CREATE MATERIALIZED VIEW "app"."order_totals" WITH (fillfactor='70', toast.autovacuum_enabled='false') AS  SELECT customer_id,
+|     sum(total) AS total
+|    FROM app.orders
+|   GROUP BY customer_id;
+| CREATE VIEW "app"."view_on_view" AS  SELECT name
+|    FROM app.happy_customer;
+| CREATE UNIQUE INDEX order_totals_customer ON app.order_totals USING btree (customer_id);
+| CREATE CONSTRAINT TRIGGER "orders_touch" AFTER INSERT ON "app"."orders" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "app"."touch"();
+| ALTER TABLE "app"."pet" OWNER TO postgres;
+| CREATE TABLE "app"."cub" (
+|     "owner" text NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN breed SET DEFAULT 'mixed'::text;
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN breed SET NOT NULL;
+| ALTER TABLE "app"."cub" OWNER TO postgres;
+| ALTER TABLE "app"."raffled" OWNER TO postgres;
+| ALTER TABLE "app"."ref_source" OWNER TO postgres;
+| ALTER TABLE "app"."ref_target" OWNER TO postgres;
+| ALTER TABLE "app"."seq_owner" OWNER TO postgres;
+| ALTER TABLE "app"."sharded" OWNER TO postgres;
+| CREATE TABLE "app"."sharded_0" PARTITION OF "app"."sharded" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
+| CREATE TABLE "app"."sharded_1" PARTITION OF "app"."sharded" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+| ALTER TABLE "app"."ticket" OWNER TO postgres;
+| CREATE VIEW "app"."open_tickets" AS  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (note IS NOT NULL)
+|  WITH LOCAL CHECK OPTION;
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| ALTER TABLE "audit"."scratch" OWNER TO postgres;
+| ALTER TABLE "public"."plain" OWNER TO postgres;
+| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE new.b IS NOT NULL DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
+| CREATE RULE "plain_nothing" AS ON DELETE TO "public"."plain" DO INSTEAD NOTHING;
+| ALTER TABLE "public"."z_source" OWNER TO postgres;
+| CREATE VIEW "public"."a_count" AS  SELECT count(*) AS n
+|    FROM z_source;
+| ALTER TABLE "r13"."docs" OWNER TO postgres;
+| CREATE VIEW "r13"."top_docs" AS  SELECT id,
+|     n
+|    FROM r13.docs
+|   ORDER BY n
+|  FETCH FIRST (3) ROWS WITH TIES;
+| CREATE INDEX docs_body ON r13.docs USING btree (body) WITH (deduplicate_items=off);
+| ALTER TABLE "r13"."parted" OWNER TO postgres;
+| CREATE TABLE "r13"."parted_a" PARTITION OF "r13"."parted" FOR VALUES IN ('a');
+| CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"();
+| ALTER TABLE "r14"."spans" OWNER TO postgres;
+| CREATE VIEW "r14"."subscripted" AS  SELECT id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|    FROM r14.spans;
+| ALTER TABLE "app"."Own Measure 2025" OWNER TO postgres;
+| CREATE INDEX "Own Measure 2025_Id_idx" ON app."Own Measure 2025" USING btree ("Id");
+| ALTER INDEX app.own_measure_id ATTACH PARTITION app."Own Measure 2025_Id_idx";
+| ALTER TABLE "app"."attached_x" OWNER TO postgres;
+| CREATE INDEX attached_x_id ON app.attached_x USING btree (id);
+| ALTER TABLE "app"."measurement_2025" OWNER TO postgres;
+| CREATE TABLE "app"."measurement_2025_eu" PARTITION OF "app"."measurement_2025" FOR VALUES IN ('eu');
+| CREATE TABLE "app"."measurement_2025_other" PARTITION OF "app"."measurement_2025" DEFAULT;
+| CREATE INDEX measurement_2025_city_id_logdate_idx ON ONLY app.measurement_2025 USING btree (city_id, logdate);
+| CREATE UNIQUE INDEX measurement_2025_city_id_logdate_region_idx ON ONLY app.measurement_2025 USING btree (city_id, logdate, region);
+| ALTER INDEX app.measurement_city ATTACH PARTITION app.measurement_2025_city_id_logdate_idx;
+| ALTER INDEX app.measurement_key ATTACH PARTITION app.measurement_2025_city_id_logdate_region_idx;
+| ALTER TABLE "app"."measurement_2025_eu" OWNER TO postgres;
+| CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu USING btree (city_id, logdate);
+| CREATE UNIQUE INDEX measurement_2025_eu_city_id_logdate_region_idx ON app.measurement_2025_eu USING btree (city_id, logdate, region);
+| ALTER INDEX app.measurement_2025_city_id_logdate_idx ATTACH PARTITION app.measurement_2025_eu_city_id_logdate_idx;
+| ALTER INDEX app.measurement_2025_city_id_logdate_region_idx ATTACH PARTITION app.measurement_2025_eu_city_id_logdate_region_idx;
+| ALTER TABLE "app"."measurement_2025_other" OWNER TO postgres;
+| CREATE INDEX measurement_2025_other_city_id_logdate_idx ON app.measurement_2025_other USING btree (city_id, logdate);
+| CREATE UNIQUE INDEX measurement_2025_other_city_id_logdate_region_idx ON app.measurement_2025_other USING btree (city_id, logdate, region);
+| ALTER INDEX app.measurement_2025_city_id_logdate_idx ATTACH PARTITION app.measurement_2025_other_city_id_logdate_idx;
+| ALTER INDEX app.measurement_2025_city_id_logdate_region_idx ATTACH PARTITION app.measurement_2025_other_city_id_logdate_region_idx;
+| ALTER TABLE "app"."measurement_2026" OWNER TO postgres;
+| CREATE INDEX measurement_2026_city_id_logdate_idx ON app.measurement_2026 USING btree (city_id, logdate);
+| CREATE UNIQUE INDEX measurement_2026_city_id_logdate_region_idx ON app.measurement_2026 USING btree (city_id, logdate, region);
+| ALTER INDEX app.measurement_city ATTACH PARTITION app.measurement_2026_city_id_logdate_idx;
+| ALTER INDEX app.measurement_key ATTACH PARTITION app.measurement_2026_city_id_logdate_region_idx;
+| ALTER TABLE "app"."multi_bound_high" OWNER TO postgres;
+| ALTER TABLE "app"."multi_bound_low" OWNER TO postgres;
+| ALTER TABLE "app"."sharded_0" OWNER TO postgres;
+| ALTER TABLE "app"."sharded_1" OWNER TO postgres;
+| ALTER TABLE "audit"."cross_schema_a" OWNER TO postgres;
+| ALTER TABLE "r13"."parted_a" OWNER TO postgres;
+| COMMENT ON SCHEMA "app" IS 'the application';
+| COMMENT ON FUNCTION app.add(integer,integer) IS 'adds integers';
+| COMMENT ON COLUMN "app"."address"."street" IS 'street line';
+| COMMENT ON TYPE "app"."address" IS 'postal address';
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+| COMMENT ON TYPE "app"."code" IS 'short code';
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+| COMMENT ON SEQUENCE "app"."counter" IS 'counts by five';
+| COMMENT ON COLUMN "app"."customer"."email" IS 'unique email';
+| COMMENT ON TABLE "app"."customer" IS 'who buys';
+| COMMENT ON CONSTRAINT "customer_email_key" ON "app"."customer" IS 'one account per email';
+| COMMENT ON CONSTRAINT "customer_name_check" ON "app"."customer" IS 'the name a customer is known by';
+| COMMENT ON POLICY "customer_self" ON "app"."customer" IS 'one''s own row';
+| COMMENT ON TRIGGER "customer_touch" ON "app"."customer" IS 'keeps updated_at';
+| COMMENT ON INDEX "app"."customer_partial" IS 'happy flags';
+| COMMENT ON COLUMN "app"."happy_customer"."name" IS 'the customer''s name';
+| COMMENT ON VIEW "app"."happy_customer" IS 'happy ones';
+| COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement" IS 'a peak is above the floor';
+| COMMENT ON TABLE "app"."measurement_2026" IS 'this year';
+| COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement_2026" IS 'this year''s peaks';
+| COMMENT ON TYPE "app"."mood" IS 'how it feels';
+| COMMENT ON MATERIALIZED VIEW "app"."order_totals" IS 'per customer';
+| COMMENT ON COLUMN "app"."order_totals"."total" IS 'summed';
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
+| COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
+| COMMENT ON EVENT TRIGGER "corpus_ddl" IS 'logs DDL';
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+| ALTER TABLE app.orders ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES app.customer (id) ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED;
+| ALTER SEQUENCE "app"."owned_seq" OWNER TO corpus_owner;
+| ALTER SEQUENCE "app"."owned_seq" OWNED BY "app"."customer"."owned";
+| ALTER TABLE app.ref_source ADD CONSTRAINT ref_source_x_y_fkey FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT;
+| COMMENT ON CONSTRAINT "orders_customer_fk" ON "app"."orders" IS 'an order belongs to a customer'
+< error
+| 42P01 relation "app.adopted" does not exist
+> exec
+| CREATE SCHEMA "Mixed Case";
+< ok 0 -
+> exec
+|
+| CREATE SCHEMA audit;
+< ok 0 -
+> exec
+|
+| CREATE SCHEMA r13;
+< ok 0 -
+> exec
+|
+| CREATE SCHEMA trgm;
+< ok 0 -
+> exec
+|
+| CREATE EXTENSION "btree_gist" WITH SCHEMA "public" VERSION '1.6';
+< ok 0 -
+> exec
+|
+| CREATE EXTENSION "citext" WITH SCHEMA "public" VERSION '1.6';
+< ok 0 -
+> exec
+|
+| CREATE EXTENSION "hstore" WITH SCHEMA "public" VERSION '1.8';
+< ok 0 -
+> exec
+|
+| CREATE EXTENSION "pg_trgm" WITH SCHEMA "trgm" VERSION '1.6';
+< ok 0 -
+> exec
+|
+| CREATE EXTENSION "postgres_fdw" WITH SCHEMA "public" VERSION '1.1';
+< ok 0 -
+> exec
+|
+| CREATE TYPE "app"."mood" AS ENUM ('happy', 'sad', 'it''s complicated');
+< ok 0 -
+> exec
+|
+| CREATE TYPE "public"."size" AS ENUM ();
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."Mixed Domain" AS text;
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."code" AS character varying(10) COLLATE "C" DEFAULT 'x'::character varying CONSTRAINT "code_check" CHECK (VALUE::text <> ''::text);
+< ok 0 -
+> exec
+|
+| ALTER DOMAIN "app"."code" ADD CONSTRAINT "code_short" CHECK (length(VALUE::text) < 8) NOT VALID;
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."email" AS citext CONSTRAINT "email_check" CHECK (VALUE ~ '@'::citext);
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."positive_int" AS integer NOT NULL CONSTRAINT "positive_int_check" CHECK (VALUE > 0);
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."small_positive" AS app.positive_int CONSTRAINT "small_positive_check" CHECK (VALUE::integer < 100);
+< ok 0 -
+> exec
+|
+| CREATE TYPE "app"."address" AS ("street" text COLLATE "C", "city" character varying(50), "zip" integer);
+< ok 0 -
+> exec
+|
+| CREATE TYPE "app"."addresses" AS ("home" app.address, "others" app.address[]);
+< ok 0 -
+> exec
+|
+| CREATE TYPE "app"."empty_type" AS ();
+< ok 0 -
+> exec
+|
+| CREATE SEQUENCE "app"."counter"
+|     AS integer
+|     INCREMENT BY 5
+|     MINVALUE -100
+|     MAXVALUE 1000
+|     START WITH 10
+|     CACHE 3
+|     CYCLE;
+< ok 0 -
+> exec
+|
+| CREATE SEQUENCE "app"."owned_seq"
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 9223372036854775807
+|     START WITH 1
+|     CACHE 1
+|     NO CYCLE;
+< ok 0 -
+> exec
+|
+| CREATE SEQUENCE "app"."raffle_seq"
+|     INCREMENT BY 2
+|     MINVALUE 1
+|     MAXVALUE 9223372036854775807
+|     START WITH 1
+|     CACHE 1
+|     NO CYCLE;
+< ok 0 -
+> exec
+|
+| CREATE SEQUENCE "audit"."big_seq"
+|     INCREMENT BY 1
+|     MINVALUE 1
+|     MAXVALUE 9223372036854775807
+|     START WITH 1
+|     CACHE 1
+|     NO CYCLE;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION app.add(a integer, b integer DEFAULT 1)
+|  RETURNS integer
+|  LANGUAGE sql
+|  IMMUTABLE STRICT
+| AS $function$ SELECT a + b $function$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "app"."add"("a" numeric, "b" numeric)
+| RETURNS numeric
+| LANGUAGE sql
+| IMMUTABLE
+| AS $$ SELECT a + b $$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "app"."is_even"("n" bigint)
+| RETURNS boolean
+| LANGUAGE sql
+| IMMUTABLE
+| AS $$ SELECT n % 2 = 0 $$;
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."raffle" AS bigint DEFAULT nextval('app.raffle_seq'::regclass) CONSTRAINT "raffle_even" CHECK (app.is_even(VALUE));
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION app.items_named(p text)
+|  RETURNS SETOF text
+|  LANGUAGE sql
+|  STABLE SECURITY DEFINER
+|  SET search_path TO 'app'
+| AS $function$ SELECT p $function$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "app"."names_insert"()
+| RETURNS trigger
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     RETURN NEW;
+| END
+| $$;
+< ok 0 -
+> exec
+|
+| CREATE PROCEDURE "app"."reset"("n" integer)
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     PERFORM setval('app.counter', n);
+| END
+| $$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "app"."touch"()
+| RETURNS trigger
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     NEW.updated_at := now();
+|     RETURN NEW;
+| END
+| $$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "audit"."on_ddl"()
+| RETURNS event_trigger
+| LANGUAGE plpgsql
+| AS $$
+| BEGIN
+|     RAISE NOTICE 'ddl: %', tg_tag;
+| END
+| $$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "r13"."stamp"()
+| RETURNS trigger
+| LANGUAGE plpgsql
+| AS $$ BEGIN NEW.note := coalesce(NEW.note, 'n'); RETURN NEW; END $$;
+< ok 0 -
+> exec
+|
+| CREATE PROCEDURE "r14"."split"("i" integer, OUT "a" integer)
+| LANGUAGE plpgsql
+| AS $$ BEGIN a := i; END $$;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "r14"."twice"("i" integer)
+| RETURNS integer
+| LANGUAGE sql
+| IMMUTABLE
+| RETURN (i * 2);
+< ok 0 -
+> exec
+|
+| CREATE TABLE "Mixed Case"."Table" (
+|     "Id" integer NOT NULL,
+|     "Value" text,
+|     CONSTRAINT "Table_pkey" PRIMARY KEY ("Id") WITH (fillfactor='90') DEFERRABLE INITIALLY DEFERRED
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."Own Measure" (
+|     "Id" integer NOT NULL,
+|     "On" date NOT NULL
+| ) PARTITION BY RANGE ("On");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."animal" (
+|     "name" text,
+|     "legs" integer,
+|     CONSTRAINT "animal_legs_check" CHECK ((legs >= 0))
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."attached" (
+|     "id" integer NOT NULL,
+|     "v" text
+| ) PARTITION BY LIST ("v");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."booking" (
+|     "room" integer,
+|     "during" tstzrange
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."cross_schema" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY LIST ("v");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."customer" (
+|     "id" bigint NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 100 INCREMENT BY 2),
+|     "alt_id" integer NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+|     "email" app.email NOT NULL,
+|     "name" text COLLATE "C" NOT NULL DEFAULT 'anon'::text,
+|     "nick" text COLLATE "app"."ci",
+|     "mood" app.mood DEFAULT 'happy'::app.mood,
+|     "home" app.address,
+|     "tags" text[] DEFAULT '{}'::text[],
+|     "matrix" integer[],
+|     "attrs" hstore,
+|     "doc" jsonb DEFAULT '{"a": [1, 2]}'::jsonb,
+|     "balance" numeric(12,2) DEFAULT 0,
+|     "ratio" double precision,
+|     "score" real,
+|     "small" smallint,
+|     "flag" boolean DEFAULT true,
+|     "ts" timestamp(3) without time zone DEFAULT now(),
+|     "tstz" timestamp with time zone,
+|     "born" date,
+|     "alarm" time(2) with time zone,
+|     "span" interval(1),
+|     "bits" bit(3),
+|     "vbits" bit varying(8),
+|     "ip" inet,
+|     "mac" macaddr,
+|     "pt" point,
+|     "words" tsvector,
+|     "uid" uuid,
+|     "raw" bytea DEFAULT '\xdeadbeef'::bytea,
+|     "counter" integer DEFAULT nextval('app.counter'::regclass),
+|     "owned" bigint DEFAULT nextval('app.owned_seq'::regclass),
+|     "full_name" text GENERATED ALWAYS AS ((((name || ' <'::text) || (email)::text) || '>'::text)) STORED,
+|     "Quoted Col" text,
+|     "updated_at" timestamp with time zone,
+|     "moods" app.mood[],
+|     CONSTRAINT "customer_balance_check" CHECK ((balance >= (0)::numeric)),
+|     CONSTRAINT "customer_email_key" UNIQUE ("email") WITH (fillfactor='70') DEFERRABLE,
+|     CONSTRAINT "customer_name_check" CHECK ((length(name) > 0)),
+|     CONSTRAINT "customer_pkey" PRIMARY KEY ("id")
+| ) WITH (fillfactor='80', autovacuum_enabled='false', toast.autovacuum_enabled='false');
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."gen_parent" (
+|     "x" integer,
+|     "y" integer GENERATED ALWAYS AS ((x * 2)) STORED
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."measurement" (
+|     "city_id" integer NOT NULL,
+|     "logdate" date NOT NULL,
+|     "region" text NOT NULL,
+|     "peak" integer,
+|     CONSTRAINT "measurement_peak_check" CHECK ((peak > '-100'::integer))
+| ) PARTITION BY RANGE ("logdate");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."mixed_typed" (
+|     "v" app."Mixed Domain",
+|     "m" app.mood
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."multi_bound" (
+|     "a" integer NOT NULL,
+|     "b" integer NOT NULL
+| ) PARTITION BY RANGE ("a", "b");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."orders" (
+|     "id" bigserial NOT NULL,
+|     "customer_id" bigint NOT NULL,
+|     "placed_on" date NOT NULL,
+|     "total" numeric,
+|     CONSTRAINT "orders_pkey" PRIMARY KEY ("id", "placed_on")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."pet" (
+|     "owner" text NOT NULL DEFAULT 'nobody'::text,
+|     "code" app.code
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."raffled" (
+|     "t" app.raffle
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."ref_source" (
+|     "x" integer,
+|     "y" integer
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."ref_target" (
+|     "a" integer,
+|     "b" integer,
+|     CONSTRAINT "ref_target_a_b_key" UNIQUE ("a", "b")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."seq_owner" (
+|     "id" serial NOT NULL,
+|     "payload" text
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."sharded" (
+|     "id" integer,
+|     "v" text
+| ) PARTITION BY HASH ("id");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."ticket" (
+|     "id" integer NOT NULL GENERATED ALWAYS AS IDENTITY (MAXVALUE 100 CYCLE),
+|     "waited" interval day to second(3),
+|     "note" text
+| );
+< ok 0 -
+> exec
+|
+| CREATE UNLOGGED TABLE "audit"."scratch" (
+|     "note" text,
+|     "id" serial NOT NULL
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "public"."plain" (
+|     "a" serial NOT NULL,
+|     "b" text
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "public"."z_source" (
+|     "v" integer
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "r13"."docs" (
+|     "id" uuid NOT NULL DEFAULT gen_random_uuid(),
+|     "body" text,
+|     "n" integer,
+|     CONSTRAINT "docs_pkey" PRIMARY KEY ("id")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "r13"."parted" (
+|     "id" integer,
+|     "k" text,
+|     "note" text
+| ) PARTITION BY LIST ("k");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "r14"."spans" (
+|     "id" integer NOT NULL,
+|     "ranges" int4multirange DEFAULT '{}'::int4multirange,
+|     "payload" text,
+|     "big" text,
+|     CONSTRAINT "spans_pkey" PRIMARY KEY ("id")
+| );
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."Own Measure 2025" PARTITION OF "app"."Own Measure" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."customer" ENABLE ROW LEVEL SECURITY;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."customer" FORCE ROW LEVEL SECURITY;
+< ok 0 -
+> exec
+|
+| ALTER SEQUENCE "app"."seq_owner_id_seq"
+|     INCREMENT BY 3
+|     CACHE 2;
+< ok 0 -
+> exec
+|
+| CREATE EVENT TRIGGER "corpus_ddl" ON "ddl_command_end"
+|          WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
+|    EXECUTE FUNCTION "audit"."on_ddl"();
+< ok 0 -
+> exec
+|
+| CREATE EVENT TRIGGER "corpus_drop" ON "sql_drop"
+|    EXECUTE FUNCTION "audit"."on_ddl"();
+< ok 0 -
+> exec
+|
+| ALTER EVENT TRIGGER "corpus_drop" DISABLE;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "Mixed Case"."Table" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."Own Measure" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."dog" (
+|     "breed" text
+| ) INHERITS ("app"."animal");
+< ok 0 -
+> exec
+|
+| CREATE INDEX own_measure_id ON ONLY app."Own Measure" USING btree ("Id");
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."adopted" OWNER TO postgres;
+< error
+| 42P01 relation "app.adopted" does not exist
+> exec
+|
+| ALTER TABLE "app"."animal" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."attached_x" PARTITION OF "app"."attached" FOR VALUES IN ('x');
+< ok 0 -
+> exec
+|
+| ALTER TABLE app.animal ADD CONSTRAINT animal_named CHECK ((name <> ''::text)) NOT VALID;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."attached" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "audit"."cross_schema_a" PARTITION OF "app"."cross_schema" FOR VALUES IN ('a');
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."booking" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE app.booking ADD CONSTRAINT booking_no_overlap EXCLUDE USING gist (room WITH =, during WITH &&) WITH (fillfactor='60') DEFERRABLE INITIALLY DEFERRED;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."cross_schema" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE DOMAIN "app"."dog_row" AS app.dog;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."customer" OWNER TO corpus_owner;
+< ok 0 -
+> exec
+|
+| CREATE FUNCTION "app"."customer_count"()
+| RETURNS bigint
+| LANGUAGE sql
+| STABLE
+| AS $$SELECT count(*) FROM app.customer$$;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "app"."customer_names" AS  SELECT id,
+|     name
+|    FROM app.customer
+|  WITH CASCADED CHECK OPTION;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "app"."owner's view" AS  SELECT id
+|    FROM app.customer;
+< ok 0 -
+> exec
+|
+| CREATE INDEX customer_brin ON app.customer USING brin (ts) WITH (pages_per_range='16');
+< ok 0 -
+> exec
+|
+| CREATE INDEX customer_include ON app.customer USING btree (alt_id) INCLUDE (name, mood);
+< ok 0 -
+> exec
+|
+| CREATE INDEX customer_lower_name ON app.customer USING btree (lower(name) DESC NULLS LAST);
+< ok 0 -
+> exec
+|
+| CREATE INDEX customer_partial ON app.customer USING btree (mood, id) WHERE flag;
+< ok 0 -
+> exec
+|
+| CREATE INDEX customer_tags ON app.customer USING gin (tags);
+< ok 0 -
+> exec
+|
+| CREATE TRIGGER "customer_touch" BEFORE UPDATE ON "app"."customer" FOR EACH ROW WHEN (old.name IS DISTINCT FROM new.name) EXECUTE FUNCTION "app"."touch"();
+< ok 0 -
+> exec
+|
+| CREATE TRIGGER "names_insert" INSTEAD OF INSERT ON "app"."customer_names" FOR EACH ROW EXECUTE FUNCTION "app"."names_insert"();
+< ok 0 -
+> exec
+|
+| CREATE POLICY "customer edit" ON "app"."customer" AS RESTRICTIVE FOR UPDATE TO PUBLIC USING (flag) WITH CHECK ((length(name) > 0));
+< ok 0 -
+> exec
+|
+| CREATE POLICY "customer_insert" ON "app"."customer" FOR INSERT TO "pg_monitor" WITH CHECK ((mood <> 'sad'::app.mood));
+< ok 0 -
+> exec
+|
+| CREATE POLICY "customer_self" ON "app"."customer" TO PUBLIC USING ((name = CURRENT_USER));
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."dog" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."adopted" (
+|     "d" app.dog_row
+| );
+< ok 0 -
+> exec
+|
+| CREATE TYPE "app"."adoption" AS ("pet" app.dog_row);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."gen_parent" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."gen_child" (
+|
+| ) INHERITS ("app"."gen_parent");
+< ok 0 -
+> exec
+|
+| ALTER TABLE ONLY "app"."gen_child" ALTER COLUMN y SET NOT NULL;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."gen_child" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."measurement" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."measurement_2025" PARTITION OF "app"."measurement" FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') PARTITION BY LIST ("region");
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."measurement_2026" PARTITION OF "app"."measurement" FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') WITH (fillfactor='50');
+< ok 0 -
+> exec
+|
+| CREATE INDEX measurement_city ON ONLY app.measurement USING btree (city_id, logdate);
+< ok 0 -
+> exec
+|
+| CREATE UNIQUE INDEX measurement_key ON ONLY app.measurement USING btree (city_id, logdate, region);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."mixed_typed" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."multi_bound" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."multi_bound_high" PARTITION OF "app"."multi_bound" FOR VALUES FROM ('10', MAXVALUE) TO (MAXVALUE, MAXVALUE);
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."multi_bound_low" PARTITION OF "app"."multi_bound" FOR VALUES FROM (MINVALUE, MINVALUE) TO ('10', MAXVALUE);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."orders" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE app.orders ADD CONSTRAINT orders_total_check CHECK ((total >= (0)::numeric)) NOT VALID;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "app"."happy_customer" AS  SELECT c.id,
+|     c.name,
+|     o.total
+|    FROM (app.customer c
+|      JOIN app.orders o ON ((o.customer_id = c.id)))
+|   WHERE (c.mood = 'happy'::app.mood);
+< ok 0 -
+> exec
+|
+| CREATE MATERIALIZED VIEW "app"."order_totals" WITH (fillfactor='70', toast.autovacuum_enabled='false') AS  SELECT customer_id,
+|     sum(total) AS total
+|    FROM app.orders
+|   GROUP BY customer_id;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "app"."view_on_view" AS  SELECT name
+|    FROM app.happy_customer;
+< ok 0 -
+> exec
+|
+| CREATE UNIQUE INDEX order_totals_customer ON app.order_totals USING btree (customer_id);
+< ok 0 -
+> exec
+|
+| CREATE CONSTRAINT TRIGGER "orders_touch" AFTER INSERT ON "app"."orders" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "app"."touch"();
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."pet" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."cub" (
+|     "owner" text NOT NULL,
+|     "age" app.small_positive
+| ) INHERITS ("app"."dog", "app"."pet");
+< ok 0 -
+> exec
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN breed SET DEFAULT 'mixed'::text;
+< ok 0 -
+> exec
+|
+| ALTER TABLE ONLY "app"."cub" ALTER COLUMN breed SET NOT NULL;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."cub" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."raffled" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."ref_source" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."ref_target" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."seq_owner" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."sharded" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."sharded_0" PARTITION OF "app"."sharded" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."sharded_1" PARTITION OF "app"."sharded" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."ticket" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "app"."open_tickets" AS  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (note IS NOT NULL)
+|  WITH LOCAL CHECK OPTION;
+< ok 0 -
+> exec
+|
+| CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "audit"."scratch" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "public"."plain" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE RULE "plain_log" AS ON INSERT TO "public"."plain" WHERE new.b IS NOT NULL DO ALSO INSERT INTO audit.scratch (note) VALUES (new.b);
+< ok 0 -
+> exec
+|
+| CREATE RULE "plain_nothing" AS ON DELETE TO "public"."plain" DO INSTEAD NOTHING;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "public"."z_source" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "public"."a_count" AS  SELECT count(*) AS n
+|    FROM z_source;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "r13"."docs" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "r13"."top_docs" AS  SELECT id,
+|     n
+|    FROM r13.docs
+|   ORDER BY n
+|  FETCH FIRST (3) ROWS WITH TIES;
+< ok 0 -
+> exec
+|
+| CREATE INDEX docs_body ON r13.docs USING btree (body) WITH (deduplicate_items=off);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "r13"."parted" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "r13"."parted_a" PARTITION OF "r13"."parted" FOR VALUES IN ('a');
+< ok 0 -
+> exec
+|
+| CREATE TRIGGER "parted_stamp" BEFORE INSERT ON "r13"."parted" FOR EACH ROW EXECUTE FUNCTION "r13"."stamp"();
+< ok 0 -
+> exec
+|
+| ALTER TABLE "r14"."spans" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE VIEW "r14"."subscripted" AS  SELECT id,
+|     ('{"a": 1}'::jsonb)['a'::text] AS a
+|    FROM r14.spans;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."Own Measure 2025" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE INDEX "Own Measure 2025_Id_idx" ON app."Own Measure 2025" USING btree ("Id");
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.own_measure_id ATTACH PARTITION app."Own Measure 2025_Id_idx";
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."attached_x" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE INDEX attached_x_id ON app.attached_x USING btree (id);
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."measurement_2025" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."measurement_2025_eu" PARTITION OF "app"."measurement_2025" FOR VALUES IN ('eu');
+< ok 0 -
+> exec
+|
+| CREATE TABLE "app"."measurement_2025_other" PARTITION OF "app"."measurement_2025" DEFAULT;
+< ok 0 -
+> exec
+|
+| CREATE INDEX measurement_2025_city_id_logdate_idx ON ONLY app.measurement_2025 USING btree (city_id, logdate);
+< ok 0 -
+> exec
+|
+| CREATE UNIQUE INDEX measurement_2025_city_id_logdate_region_idx ON ONLY app.measurement_2025 USING btree (city_id, logdate, region);
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_city ATTACH PARTITION app.measurement_2025_city_id_logdate_idx;
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_key ATTACH PARTITION app.measurement_2025_city_id_logdate_region_idx;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."measurement_2025_eu" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu USING btree (city_id, logdate);
+< ok 0 -
+> exec
+|
+| CREATE UNIQUE INDEX measurement_2025_eu_city_id_logdate_region_idx ON app.measurement_2025_eu USING btree (city_id, logdate, region);
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_2025_city_id_logdate_idx ATTACH PARTITION app.measurement_2025_eu_city_id_logdate_idx;
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_2025_city_id_logdate_region_idx ATTACH PARTITION app.measurement_2025_eu_city_id_logdate_region_idx;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."measurement_2025_other" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE INDEX measurement_2025_other_city_id_logdate_idx ON app.measurement_2025_other USING btree (city_id, logdate);
+< ok 0 -
+> exec
+|
+| CREATE UNIQUE INDEX measurement_2025_other_city_id_logdate_region_idx ON app.measurement_2025_other USING btree (city_id, logdate, region);
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_2025_city_id_logdate_idx ATTACH PARTITION app.measurement_2025_other_city_id_logdate_idx;
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_2025_city_id_logdate_region_idx ATTACH PARTITION app.measurement_2025_other_city_id_logdate_region_idx;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."measurement_2026" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| CREATE INDEX measurement_2026_city_id_logdate_idx ON app.measurement_2026 USING btree (city_id, logdate);
+< ok 0 -
+> exec
+|
+| CREATE UNIQUE INDEX measurement_2026_city_id_logdate_region_idx ON app.measurement_2026 USING btree (city_id, logdate, region);
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_city ATTACH PARTITION app.measurement_2026_city_id_logdate_idx;
+< ok 0 -
+> exec
+|
+| ALTER INDEX app.measurement_key ATTACH PARTITION app.measurement_2026_city_id_logdate_region_idx;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."multi_bound_high" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."multi_bound_low" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."sharded_0" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "app"."sharded_1" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "audit"."cross_schema_a" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| ALTER TABLE "r13"."parted_a" OWNER TO postgres;
+< ok 0 -
+> exec
+|
+| COMMENT ON SCHEMA "app" IS 'the application';
+< ok 0 -
+> exec
+|
+| COMMENT ON FUNCTION app.add(integer,integer) IS 'adds integers';
+< ok 0 -
+> exec
+|
+| COMMENT ON COLUMN "app"."address"."street" IS 'street line';
+< ok 0 -
+> exec
+|
+| COMMENT ON TYPE "app"."address" IS 'postal address';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "animal_named" ON "app"."animal" IS 'named';
+< ok 0 -
+> exec
+|
+| COMMENT ON TYPE "app"."code" IS 'short code';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "code_short" ON DOMAIN "app"."code" IS 'not yet checked';
+< ok 0 -
+> exec
+|
+| COMMENT ON SEQUENCE "app"."counter" IS 'counts by five';
+< ok 0 -
+> exec
+|
+| COMMENT ON COLUMN "app"."customer"."email" IS 'unique email';
+< ok 0 -
+> exec
+|
+| COMMENT ON TABLE "app"."customer" IS 'who buys';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "customer_email_key" ON "app"."customer" IS 'one account per email';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "customer_name_check" ON "app"."customer" IS 'the name a customer is known by';
+< ok 0 -
+> exec
+|
+| COMMENT ON POLICY "customer_self" ON "app"."customer" IS 'one''s own row';
+< ok 0 -
+> exec
+|
+| COMMENT ON TRIGGER "customer_touch" ON "app"."customer" IS 'keeps updated_at';
+< ok 0 -
+> exec
+|
+| COMMENT ON INDEX "app"."customer_partial" IS 'happy flags';
+< ok 0 -
+> exec
+|
+| COMMENT ON COLUMN "app"."happy_customer"."name" IS 'the customer''s name';
+< ok 0 -
+> exec
+|
+| COMMENT ON VIEW "app"."happy_customer" IS 'happy ones';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement" IS 'a peak is above the floor';
+< ok 0 -
+> exec
+|
+| COMMENT ON TABLE "app"."measurement_2026" IS 'this year';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "measurement_peak_check" ON "app"."measurement_2026" IS 'this year''s peaks';
+< ok 0 -
+> exec
+|
+| COMMENT ON TYPE "app"."mood" IS 'how it feels';
+< ok 0 -
+> exec
+|
+| COMMENT ON MATERIALIZED VIEW "app"."order_totals" IS 'per customer';
+< ok 0 -
+> exec
+|
+| COMMENT ON COLUMN "app"."order_totals"."total" IS 'summed';
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "raffle_even" ON DOMAIN "app"."raffle" IS 'even';
+< ok 0 -
+> exec
+|
+| COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
+< ok 0 -
+> exec
+|
+| COMMENT ON EVENT TRIGGER "corpus_ddl" IS 'logs DDL';
+< ok 0 -
+> exec
+|
+| ALTER TABLE app.dog VALIDATE CONSTRAINT animal_named;
+< ok 0 -
+> exec
+|
+| ALTER TABLE app.orders ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES app.customer (id) ON DELETE CASCADE ON UPDATE SET NULL DEFERRABLE INITIALLY DEFERRED;
+< ok 0 -
+> exec
+|
+| ALTER SEQUENCE "app"."owned_seq" OWNER TO corpus_owner;
+< ok 0 -
+> exec
+|
+| ALTER SEQUENCE "app"."owned_seq" OWNED BY "app"."customer"."owned";
+< ok 0 -
+> exec
+|
+| ALTER TABLE app.ref_source ADD CONSTRAINT ref_source_x_y_fkey FOREIGN KEY (x, y) REFERENCES app.ref_target (a, b) MATCH FULL ON DELETE SET DEFAULT;
+< ok 0 -
+> exec
+|
+| COMMENT ON CONSTRAINT "orders_customer_fk" ON "app"."orders" IS 'an order belongs to a customer'
+< ok 0 -
+
+== TestOutputsOnPG14/migration_from_empty/metadata_loadable/unknown pg14#1
 > exec
 | CREATE SCHEMA app;
 | CREATE COLLATION app.ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false);

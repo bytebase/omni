@@ -585,9 +585,9 @@ func (p *Parser) parseCreateExternalTableStmt(createLoc int) (nodes.StmtNode, er
 		}
 		var query *nodes.SelectStmt
 		if p.cur.Type == '(' {
-			query, err = p.parseQueryParenthesisStmt()
+			query, err = p.parseOwnSelect(p.parseQueryParenthesisStmt)
 		} else {
-			query, err = p.parseSelectStmtWithCTE()
+			query, err = p.parseOwnSelect(p.parseSelectStmtWithCTE)
 		}
 		if err != nil {
 			return nil, err

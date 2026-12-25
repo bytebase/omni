@@ -592,13 +592,14 @@ const (
 
 // indexOptionRule is what one statement kind takes in its WITH ( ... ).
 type indexOptionRule struct {
-	names             map[string]bool
-	dataCompression   map[string]bool // DATA_COMPRESSION values
-	onlineOn          bool            // ONLINE = ON is taken
-	lowPriority       bool            // ONLINE = ON ( WAIT_AT_LOW_PRIORITY (...) ) is taken
-	onPartitions      bool            // DATA_COMPRESSION / XML_COMPRESSION ... ON PARTITIONS (...)
-	partitionsNeedAll bool            // ON PARTITIONS needs PARTITION = ALL (Msg 10737, 16209)
-	once              bool            // an option given twice is refused (Msg 153)
+	names              map[string]bool
+	dataCompression    map[string]bool // DATA_COMPRESSION values
+	onlineOn           bool            // ONLINE = ON is taken
+	lowPriority        bool            // ONLINE = ON ( WAIT_AT_LOW_PRIORITY (...) ) is taken
+	onPartitions       bool            // DATA_COMPRESSION / XML_COMPRESSION ... ON PARTITIONS (...)
+	partitionsNeedAll  bool            // ON PARTITIONS needs PARTITION = ALL (Msg 10737, 16209)
+	partitionVariables bool            // ON PARTITIONS takes a variable
+	once               bool            // an option given twice is refused (Msg 153)
 }
 
 func indexNameSet(names ...string) map[string]bool {
@@ -671,7 +672,7 @@ var indexOptionRules = map[indexOptionKind]indexOptionRule{
 		names: indexNameSet("ONLINE", "MAXDOP", "DATA_COMPRESSION", "XML_COMPRESSION",
 			"WAIT_AT_LOW_PRIORITY", "MOVE", "FILESTREAM_ON"),
 		dataCompression: indexAnyCompression,
-		onlineOn:        true, onPartitions: true, once: true,
+		onlineOn:        true, onPartitions: true, partitionVariables: true, once: true,
 	},
 }
 
@@ -872,8 +873,7 @@ func (p *Parser) indexOption(rule indexOptionRule) (nodes.Node, error) {
 }
 
 // indexOnPartitions parses the optional ON PARTITIONS ( range [ , ...n ] )
-// after DATA_COMPRESSION or XML_COMPRESSION, compressionPartitionRange
-// (TSql160.g:27623): expression ( TO expression )?.
+// after DATA_COMPRESSION or XML_COMPRESSION.
 func (p *Parser) indexOnPartitions(rule indexOptionRule) error {
 	if p.cur.Type != kwON || p.peekNext().Type != kwPARTITIONS {
 		return nil
@@ -882,35 +882,7 @@ func (p *Parser) indexOnPartitions(rule indexOptionRule) error {
 		// Msg 10737 / 16209: ON PARTITIONS needs PARTITION = ALL.
 		return p.unexpectedToken()
 	}
-	p.advance() // ON
-	p.advance() // PARTITIONS
-	if _, err := p.expect('('); err != nil {
-		return err
-	}
-	_, err := p.parseCommaList(')', commaListStrict, func() (nodes.Node, error) {
-		from, err := p.parseAddition()
-		if err != nil {
-			return nil, err
-		}
-		if from == nil {
-			return nil, p.unexpectedToken()
-		}
-		if _, ok := p.match(kwTO); ok {
-			to, err := p.parseAddition()
-			if err != nil {
-				return nil, err
-			}
-			if to == nil {
-				return nil, p.unexpectedToken()
-			}
-		}
-		return from, nil
-	})
-	if err != nil {
-		return err
-	}
-	_, err = p.expect(')')
-	return err
+	return p.parseOnPartitions(rule.partitionVariables)
 }
 
 // indexLowPriorityBody parses the parenthesized part of

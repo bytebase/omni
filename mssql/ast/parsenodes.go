@@ -22,7 +22,8 @@ type SelectStmt struct {
 	TargetList *List
 
 	// INTO clause (SELECT INTO)
-	IntoTable *TableRef
+	IntoTable     *TableRef
+	IntoFilegroup string // ON filegroup or partition_scheme(col) after IntoTable
 
 	// FROM clause
 	FromClause *List
@@ -326,6 +327,7 @@ type ColumnDef struct {
 	Identity    *IdentitySpec
 	Computed    *ComputedColumnDef
 	DefaultExpr ExprNode
+	WithValues  bool // WITH VALUES after DefaultExpr
 	Collation   string
 	Constraints *List // column-level constraints
 	Nullable    *NullableSpec
@@ -359,10 +361,12 @@ type NullableSpec struct {
 	Loc
 }
 
-// IdentitySpec represents IDENTITY(seed, increment).
+// IdentitySpec represents IDENTITY [ ( seed , increment ) ]. Seed and
+// Increment are decimal literals, under a UnaryExpr where they are signed, and
+// both nil when the column gives none, which means (1, 1).
 type IdentitySpec struct {
-	Seed      int64
-	Increment int64
+	Seed      ExprNode
+	Increment ExprNode
 	Loc
 }
 
@@ -410,6 +414,7 @@ type ConstraintDef struct {
 	Name              string   // constraint name (optional)
 	Columns           *List    // columns for PK, UNIQUE, INDEX
 	Expr              ExprNode // CHECK expression, default expression
+	WithValues        bool     // WITH VALUES after a DEFAULT
 	RefTable          *TableRef
 	RefColumns        *List // FK referenced columns
 	OnDelete          ReferentialAction
@@ -419,6 +424,7 @@ type ConstraintDef struct {
 	IndexOptions      *List  // WITH ( index_option [,...n] )
 	Fillfactor        int    // WITH FILLFACTOR = N
 	OnFilegroup       string // ON filegroup or partition_scheme(col)
+	FilestreamOn      string // FILESTREAM_ON filegroup or partition scheme
 	EdgeConnections   *List  // list of *EdgeConnectionDef for EDGE CONSTRAINT
 	Loc
 }
@@ -1858,6 +1864,20 @@ type TryConvertExpr struct {
 
 func (n *TryConvertExpr) exprNode() {}
 
+// IdentityExpr represents IDENTITY(type [, seed, increment]), which SQL Server
+// takes only as a whole select-list item of a SELECT ... INTO: the column it
+// makes in the new table is an IDENTITY one of that type.
+//
+// Ref: https://learn.microsoft.com/en-us/sql/t-sql/functions/identity-function-transact-sql
+type IdentityExpr struct {
+	DataType  *DataType
+	Seed      ExprNode // nil with Increment when the item gives neither
+	Increment ExprNode
+	Loc
+}
+
+func (n *IdentityExpr) exprNode() {}
+
 // CoalesceExpr represents COALESCE(expr, expr, ...).
 type CoalesceExpr struct {
 	Args *List
@@ -2127,6 +2147,12 @@ type DataType struct {
 	Scale     ExprNode // e.g., DECIMAL(10, 2) -> 2
 	Length    ExprNode // e.g., VARCHAR(100) -> 100
 	MaxLength bool     // VARCHAR(MAX)
+
+	// XML ( [ CONTENT | DOCUMENT ] [ schema. ] collection ): the XML schema
+	// collection of a typed xml, "" for an untyped one.
+	XMLCollection       string
+	XMLCollectionSchema string
+	XMLDocument         bool // DOCUMENT: one top-level element; CONTENT is the default
 	Loc
 }
 

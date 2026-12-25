@@ -27,7 +27,12 @@ state among them (the `simulate` pin's judge revision 1). `TestSimulation`
 no server. The design is
 `docs/specs/2026-11-11-engine-compatibility-without-servers-design.md` §3.
 
-**3,576 / 3,576 rows (100.00%) agree** (298 statements × 12 fixtures).
+**7,599 / 8,268 rows (91.9%) agree** (689 statements × 12 fixtures). omni
+refuses nothing SQL Server takes. It takes 216 rows SQL Server refuses, 14 leave
+another schema and 439 name another error: what `CREATE TABLE` checks of its
+foreign keys, inline indexes and filegroups (1767, 10791, 1921, 8148), XML
+schema collections, which metadata does not hold (6314), and the order of two
+errors.
 
 ## Collations
 

@@ -651,6 +651,43 @@ CREATE TABLE t1 (
 		assertOracleRoundtrip(t, ctr, before, after)
 	})
 
+	// --- Add EXCLUDE constraint whose elements name a collation and an ordering ---
+	t.Run("add_exclude_element_options", func(t *testing.T) {
+		before := `
+CREATE TABLE t1 (
+    a integer,
+    b text
+);
+`
+		after := `
+CREATE TABLE t1 (
+    a integer,
+    b text,
+    CONSTRAINT t1_ex EXCLUDE USING btree (b COLLATE "C" text_ops DESC NULLS FIRST WITH =, a ASC NULLS LAST WITH =, b NULLS FIRST WITH =)
+);
+`
+		assertOracleRoundtrip(t, ctr, before, after)
+	})
+
+	// --- Change an EXCLUDE element's ordering and collation ---
+	t.Run("change_exclude_element_options", func(t *testing.T) {
+		before := `
+CREATE TABLE t1 (
+    a integer,
+    b text,
+    CONSTRAINT t1_ex EXCLUDE USING btree (b WITH =, a WITH =)
+);
+`
+		after := `
+CREATE TABLE t1 (
+    a integer,
+    b text,
+    CONSTRAINT t1_ex EXCLUDE USING btree (b COLLATE "C" WITH =, a DESC NULLS LAST WITH =)
+);
+`
+		assertOracleRoundtrip(t, ctr, before, after)
+	})
+
 	// --- Change FK ON UPDATE action ---
 	t.Run("change_fk_on_update", func(t *testing.T) {
 		before := `
