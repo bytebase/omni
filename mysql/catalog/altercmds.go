@@ -157,9 +157,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		applyAlteredAutoextendSize(tbl, origEngine, hasAutoextendOpt, autoextendBytes)
 		return nil
 	}
-	// The foreign keys that reference the table follow its new name and the
-	// columns the statement renamed, once nothing can undo the statement; a
-	// key the statement adds already names the columns as they end.
+	// The foreign keys that reference the table, and its triggers, follow its
+	// new name and the columns the statement renamed, once nothing can undo
+	// the statement; a key the statement adds already names the columns as
+	// they end.
 	origDB, origName := db, tbl.Name
 	existing := make(map[*Constraint]bool, len(tbl.Constraints))
 	for _, con := range tbl.Constraints {
@@ -171,6 +172,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		if renames := alterColumnRenames(stmt.Commands); len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
 			c.retargetReferences(tbl, origDB, origName, renames, existing)
+		}
+		if tbl.Name != origName {
+			retargetTriggers(origDB, origName, tbl.Name)
 		}
 	}
 	if tbl.Partitioning == nil && repartition == nil {
@@ -2204,6 +2208,12 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	newKey := newDB.relationKey(newName)
 	oldKey := oldDB.relationKey(tbl.Name)
 
+	// A table's triggers live in its database, which it cannot leave while
+	// it has one: mysql:8.0.46 answers 1435 before it looks for a table of
+	// the new name (sql_table.cc, mysql_alter_table).
+	if newDB != oldDB && !tbl.Temporary && tableHasTriggers(oldDB, tbl.Name) {
+		return errTriggerInWrongSchema()
+	}
 	if (newDB != oldDB || newKey != oldKey) && (newDB.tables(tbl.Temporary)[newKey] != nil || !tbl.Temporary && newDB.Views[newKey] != nil) {
 		return errDupTable(newName)
 	}
