@@ -5040,6 +5040,11 @@ func (c *Catalog) atAlterColumnType(rel *Relation, colName string, cd *nodes.Col
 	// An identity column's sequence takes the new type. A partition's
 	// column may run its parent's sequence.
 	// pg: src/backend/commands/tablecmds.c — ATExecAlterColumnType (attidentity)
+	if col.Identity != 0 {
+		if err := c.checkOneOwnedSequence(rel, col.AttNum); err != nil {
+			return err
+		}
+	}
 	if seq := c.identitySequenceOf(rel, col.AttNum); col.Identity != 0 && seq != nil {
 		return c.AlterSequenceStmt(&nodes.AlterSeqStmt{
 			Sequence:    &nodes.RangeVar{Schemaname: seq.Schema.Name, Relname: seq.Name},

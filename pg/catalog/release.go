@@ -859,6 +859,15 @@ type release struct {
 	// pg: src/backend/commands/extension.c:4169 (REL_18_7) — find_in_paths
 	extensionControlPath bool
 
+	// identitySequenceByDependency (13): an identity column's sequence is
+	// the one its internal dependency names (getIdentitySequence). Before,
+	// getOwnedSequence takes every sequence the column owns, so another one
+	// OWNED BY the column makes DROP IDENTITY, ALTER COLUMN TYPE and LIKE
+	// ... INCLUDING IDENTITY fail (XX000).
+	//
+	// pg: src/backend/catalog/pg_depend.c:880 (REL_12_22) — getOwnedSequence
+	identitySequenceByDependency bool
+
 	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
 	// holds makes that template's language, ignoring what the statement
 	// says, and one without HANDLER of any other name is refused (42704).
@@ -1057,6 +1066,7 @@ func newRelease(v Version) release {
 		extensionSchemaNamesChecked:       v >= PG14,
 		extensionControlPath:              v >= PG18,
 		languageTemplates:                 v < PG13,
+		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
 		defaultCollationRefreshRefused:    v >= PG15,
