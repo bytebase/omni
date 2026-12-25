@@ -594,6 +594,9 @@ func (c *Catalog) execAlterSequenceTableCmds(seq *Sequence, relName string, cmds
 	}
 	var newOwner string
 	hasOwner := false
+	if err := c.transformAlterColumnUsing(seq.relation(), cmds); err != nil {
+		return err
+	}
 	// Validate every subcommand before mutating seq.
 	// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimplePermissions (ATT_SEQUENCE)
 	for _, item := range cmds.Items {

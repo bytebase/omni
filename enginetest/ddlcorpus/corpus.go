@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -30,11 +31,16 @@ type Case struct {
 }
 
 // An Intent is what a case means to show on each target: "success", or what
-// the engine names the failure it means to hit, which the engine reads.
+// the engine names the failure it means to hit, which the engine reads. The
+// checks here read "success", "error <code>", the first error's, and "crash",
+// each with a warning the answer must also hold where the code does not say
+// why: "error 1005 warning 150 not found in the data dictionary" is error 1005
+// and a warning 150 whose text holds the words, which may be left out.
 // Parts are separated by " | " and each may start with a scope: a release
 // range, profiles after an @, or both, as in
 // "8.0.16+ success | 5.7@lctn0 error 1146 | @lctn1,lctn2 error 1050", or
-// "-8.0.12 error 1064 | success" for every release up to 8.0.12.
+// "-8.0.12 error 1064 | success" for every release up to 8.0.12. A range of
+// several spans is a scope too: "10.11.12-10.11, 11.4.6+ success | error 1025".
 // The first part whose scope holds a target is the intent there, so a part
 // with no scope comes last, and no part's scope lies inside an earlier
 // part's. An empty intent states none: the case asks what each target does.
@@ -65,7 +71,10 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
-var scopePrefix = regexp.MustCompile(`^([0-9][0-9.]*(?:\+|-[0-9][0-9.]*)?|-[0-9][0-9.]*)?(?:@([a-z0-9_,]+))? `)
+var scopePrefix = func() *regexp.Regexp {
+	const span = `(?:[0-9][0-9.]*(?:\+|-[0-9][0-9.]*)?|-[0-9][0-9.]*)`
+	return regexp.MustCompile(`^(` + span + `(?:, ?` + span + `)*)?(?:@([a-z0-9_,]+))? `)
+}()
 
 // ParseIntent reads an intent.
 func ParseIntent(s string) (Intent, error) {
@@ -106,7 +115,7 @@ func ParseIntent(s string) (Intent, error) {
 }
 
 func (p IntentPart) unscoped() bool {
-	return p.Releases.From == nil && p.Releases.To == nil && len(p.Profiles) == 0
+	return len(p.Releases) == 0 && len(p.Profiles) == 0
 }
 
 // covers reports whether p holds on every target q names.
@@ -124,13 +133,26 @@ func (p IntentPart) covers(q IntentPart) bool {
 	return p.Releases.covers(q.Releases)
 }
 
-// covers reports whether r holds every release s does. A lower bound
+// covers reports whether each span of s lies inside one of r's.
+func (r Range) covers(s Range) bool {
+	if len(r) == 0 {
+		return true
+	}
+	for _, x := range s {
+		if !slices.ContainsFunc(r, func(y Span) bool { return y.covers(x) }) {
+			return false
+		}
+	}
+	return len(s) > 0
+}
+
+// covers reports whether s holds every release t does. A lower bound
 // stands for its release and those after it, the first of them the bound
 // itself; an upper bound for its release and those it is a prefix of
 // ("8.0" holds 8.0.46).
-func (r Range) covers(s Range) bool {
-	lowerOK := r.From == nil || s.From != nil && padCompare(r.From, s.From, 0) <= 0
-	upperOK := r.To == nil || s.To != nil && padCompare(s.To, r.To, math.MaxInt) <= 0
+func (s Span) covers(t Span) bool {
+	lowerOK := s.From == nil || t.From != nil && padCompare(s.From, t.From, 0) <= 0
+	upperOK := s.To == nil || t.To != nil && padCompare(t.To, s.To, math.MaxInt) <= 0
 	return lowerOK && upperOK
 }
 

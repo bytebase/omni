@@ -78,15 +78,15 @@ func TestDDLCorpus(t *testing.T) {
 					tg, on.Fixture, on.Readout, recordedOn(tg).Fixture, ddlcorpus.ReadoutRevision, tg)
 			}
 		}
-		for _, p := range ddlcorpus.CheckCases(c, old) {
+		for _, p := range enginecorpus.CheckCases(c, old) {
 			t.Error(p)
 		}
 		checkDDLForms(t, answered)
-		mtr, err := ddlcorpus.LoadMTR(ddlCorpus)
+		mtr, err := enginecorpus.LoadVendorTests(filepath.Join(ddlCorpus, "mtr.tsv"), ddlcorpus.MTRVerdicts)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, p := range ddlcorpus.CheckMTR(mtr, c, old) {
+		for _, p := range enginecorpus.CheckVendorTests("mtr.tsv", mtr, c, old) {
 			t.Error(p)
 		}
 		checkDifferences(t, old, *updateDifferences)
@@ -127,18 +127,20 @@ func TestDDLCorpus(t *testing.T) {
 	if sweep && only == nil {
 		t.Fatalf("OMNI_DDL_SWEEP is a trial: set OMNI_DDL_TRY")
 	}
-	recs := make([]*ddlcorpus.Recording, len(targets))
+	recs := make([]*enginecorpus.Recording, len(targets))
 	errs := make([]error, len(targets))
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, parallel)
 	start := time.Now()
 	for i, tg := range targets {
 		opts := ddlcorpus.Options{
-			Workers: workers,
-			LogDir:  t.TempDir(),
-			Only:    only,
-			Sweep:   sweep,
-			Log:     t.Logf,
+			Options: enginecorpus.Options{
+				Workers: workers,
+				Only:    only,
+				Sweep:   sweep,
+				Log:     t.Logf,
+			},
+			LogDir: t.TempDir(),
 		}
 		var pin enginetest.Pin
 		role, err := ddlcorpus.PinRole(tg.Release)
@@ -159,9 +161,11 @@ func TestDDLCorpus(t *testing.T) {
 			if debug != "" && !sweep {
 				opts.DebugPackage = enginetest.Fetched(t, mysqlSources, debug)
 			}
-			if opts.NoDebug, err = ddlcorpus.Boundary(tg.Release); err != nil {
+			boundary, err := ddlcorpus.Boundary(tg.Release)
+			if err != nil {
 				t.Fatal(err)
 			}
+			opts.Trace = !boundary
 		}
 		wg.Add(1)
 		go func() {
@@ -173,14 +177,14 @@ func TestDDLCorpus(t *testing.T) {
 	}
 	wg.Wait()
 	t.Logf("recorded %d targets in %s", len(targets), time.Since(start).Round(time.Second))
-	var recorded []*ddlcorpus.Recording
+	var recorded []*enginecorpus.Recording
 	for i := range targets {
 		rec, err := recs[i], errs[i]
 		if err != nil {
 			t.Error(err)
 			continue
 		}
-		problems := ddlcorpus.CheckRecording(rec)
+		problems := enginecorpus.CheckRecording(rec)
 		for _, p := range problems {
 			t.Error(p)
 		}
@@ -210,7 +214,7 @@ func TestDDLCorpus(t *testing.T) {
 			if on, ok := old.On[name]; !ok || on != recordedOn(rec.Target) {
 				t.Errorf("%s: index.tsv names another fixture or readout than the recording's: record it again (OMNI_DDL_TARGETS=%s)", name, name)
 			}
-			for _, p := range ddlcorpus.VerifyRecording(ddlCorpus, old, rec, only) {
+			for _, p := range enginecorpus.VerifyRecording(ddlCorpus, old, rec, only) {
 				t.Error(p)
 			}
 		}
@@ -239,7 +243,7 @@ func TestDDLCorpus(t *testing.T) {
 		}
 		if len(rec.Forms) > 0 {
 			header = fmt.Sprintf("# MySQL %s, %s: each grammar form the debug build reduced reading a case, and the first case that reached it.\n", rec.Target.Release, rec.Target.Profile)
-			if err := enginecorpus.WriteTargetFile(ddlCorpus, "forms", name, header, ddlcorpus.FormsText(rec)); err != nil {
+			if err := enginecorpus.WriteTargetFile(ddlCorpus, "forms", name, header, enginecorpus.FormsText(rec)); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -279,12 +283,12 @@ func checkDifferences(t *testing.T, answers *enginecorpus.Answers, write bool) {
 }
 
 // checkDDLForms holds each release's recorded forms to its grammar and to
-// grammar.tsv's scope (ddlcorpus.CheckForms). Every answered target of a
+// grammar.tsv's scope (enginecorpus.CheckForms). Every answered target of a
 // release with a grammar in sources.tsv has its forms file, and
 // grammar.tsv's rows are held to the grammars once every such release has
 // forms.
 func checkDDLForms(t *testing.T, answered map[string]bool) {
-	scope, err := ddlcorpus.LoadScope(ddlCorpus)
+	scope, err := enginecorpus.LoadScope(ddlCorpus)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +314,7 @@ func checkDDLForms(t *testing.T, answered map[string]bool) {
 			}
 			continue
 		}
-		for f := range ddlcorpus.ParseForms(text) {
+		for f := range enginecorpus.ParseForms(text) {
 			reached[release][f] = true
 		}
 	}
@@ -328,14 +332,14 @@ func checkDDLForms(t *testing.T, answered map[string]bool) {
 		if err != nil {
 			t.Fatalf("%s: %v", source, err)
 		}
-		for _, p := range ddlcorpus.CheckForms(release, scope, g, reached[release.String()]) {
+		forms, u := scope.Forms(g)
+		for _, p := range enginecorpus.CheckForms("MySQL "+release.String(), forms, reached[release.String()], enginecorpus.GrammarHas(g)) {
 			t.Error(p)
 		}
-		_, u := scope.Forms(g)
 		used = append(used, u)
 	}
 	if len(used) == len(releases) {
-		for _, p := range ddlcorpus.UnusedScope(scope, used...) {
+		for _, p := range enginecorpus.UnusedScope(scope, used...) {
 			t.Error(p)
 		}
 	}
@@ -343,7 +347,7 @@ func checkDDLForms(t *testing.T, answered map[string]bool) {
 
 // writeDDLReport writes what a recording saw that no answer keeps, and
 // each answer and the baseline, for a trial to read.
-func writeDDLReport(dir string, rec *ddlcorpus.Recording) error {
+func writeDDLReport(dir string, rec *enginecorpus.Recording) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}

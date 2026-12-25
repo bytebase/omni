@@ -17,7 +17,6 @@ import (
 type Answer struct {
 	ddlcorpus.Answer
 	Routine string // the function that raised the error
-	Line    int
 	Tree    string // the statement's parse tree, from FirstTreeRelease on; not written
 }
 

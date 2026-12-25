@@ -77,6 +77,15 @@ type release struct {
 	// pg: src/backend/commands/typecmds.c — domainAddNotNullConstraint, AlterDomainNotNull, AlterDomainDropConstraint, AlterDomainValidateConstraint
 	domainNotNullConstraints bool
 
+	// opaquePseudoType (before 13): the pseudo-type opaque exists, and a
+	// function that takes or returns it is given the type a type's input
+	// or output, a trigger or a language handler needs, with a warning.
+	//
+	// pg: src/include/catalog/pg_type.dat:550 (REL_12_22) — opaque
+	// pg: src/backend/commands/typecmds.c:1722 (REL_12_22) — findTypeInputFunction, findTypeOutputFunction
+	// pg: src/backend/commands/trigger.c:716 (REL_12_22) — CreateTrigger
+	opaquePseudoType bool
+
 	// domainNotNullOnce (18): CREATE DOMAIN refuses a second NOT NULL and a
 	// NOT NULL marked NO INHERIT.
 	//
@@ -634,16 +643,18 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c — ATRewriteTables
 	rewriteChecksRowTypeUses bool
 
-	// partitionCmdTransformedFirst (12): ALTER TABLE transforms ATTACH and
-	// DETACH PARTITION before it checks the kind of relation it alters, so
-	// an index that is not partitioned is refused as one (42P17), and ALTER
-	// TABLE attaches to a partitioned index as ALTER INDEX does. From 13 the
-	// kind is checked first (42809), and a bound refuses a partitioned
-	// index.
+	// alterTableTransformedFirst (12): ALTER TABLE transforms its
+	// subcommands before it checks the kind of relation it alters. ATTACH
+	// and DETACH PARTITION of an index that is not partitioned are refused
+	// as such (42P17), and ALTER TABLE attaches to a partitioned index as
+	// ALTER INDEX does; a USING expression of ALTER COLUMN TYPE is analyzed
+	// against the relation's columns, whatever its kind. From 13 the kind is
+	// checked first (42809), a bound refuses a partitioned index, and USING
+	// is analyzed as its subcommand is prepared.
 	//
 	// pg: src/backend/tcop/utility.c — ProcessUtilitySlow (12: transformAlterTableStmt)
-	// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd
-	partitionCmdTransformedFirst bool
+	// pg: src/backend/parser/parse_utilcmd.c:3302 (REL_12_22) — transformAlterTableStmt, transformPartitionCmd
+	alterTableTransformedFirst bool
 
 	// polymorphicFamilies (13): a polymorphic result needs an argument of
 	// its own family, anyelement's or anycompatible's, and an anyrange or
@@ -994,6 +1005,7 @@ func newRelease(v Version) release {
 		notNullConstraints:                v >= PG18,
 		domainNotNullOnce:                 v >= PG18,
 		domainNotNullConstraints:          v >= PG17,
+		opaquePseudoType:                  v < PG13,
 		domainGeneratedRefused:            v >= PG18,
 		partitionCmdsCheckRelKind:         v >= PG18,
 		alterConstraintClauses:            v >= PG18,
@@ -1029,7 +1041,7 @@ func newRelease(v Version) release {
 		sqlFunctionResultCoerced:          v >= PG13,
 		foreignTableTruncateTriggers:      v >= PG16,
 		partitionBoundCollationChecked:    v < PG14,
-		partitionCmdTransformedFirst:      v < PG13,
+		alterTableTransformedFirst:        v < PG13,
 		attachRefusesIdentity:             v >= PG17,
 		childGeneratedIffParent:           v >= PG16,
 		generationExpressionsInternal:     v >= PG15,
@@ -1214,6 +1226,7 @@ func (c *Catalog) SetVersion(v Version) {
 	}
 	c.version = v
 	c.release = newRelease(v)
+	c.setOpaqueType()
 }
 
 // ParseVersion returns the release a catalog simulates for a server whose

@@ -165,7 +165,7 @@ type execConfig struct {
 // execConfigOf is the catalog a target's cases run on. The catalog has no
 // version older than 8.0, which judges 5.7, nor newer than 8.4, which judges
 // 9.7.
-func execConfigOf(c *ddlcorpus.Corpus, tg enginecorpus.Target) (execConfig, error) {
+func execConfigOf(c *enginecorpus.Corpus, tg enginecorpus.Target) (execConfig, error) {
 	v := MySQL80
 	if tg.Release.Compare(enginecorpus.MustVersion("8.4")) >= 0 {
 		v = MySQL84
@@ -184,7 +184,7 @@ type execRun struct {
 
 // judgeCorpus returns, for each target, the verdicts of each case it
 // answers and of each statement of the fixture omni refuses.
-func judgeCorpus(c *ddlcorpus.Corpus, answers *enginecorpus.Answers) (map[string]map[string]execVerdict, error) {
+func judgeCorpus(c *enginecorpus.Corpus, answers *enginecorpus.Answers) (map[string]map[string]execVerdict, error) {
 	fixtures := map[string][]enginecorpus.FixtureFile{}
 	runOf := map[string]map[string]execRun{}
 	var runs []execRun

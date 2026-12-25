@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/enginetest/grammar"
 )
 
@@ -62,16 +61,15 @@ func TestScopeForms(t *testing.T) {
 		t.Errorf("unused: got %q, want %q", unused, wantUnused)
 	}
 
-	v := ddlcorpus.MustVersion("8.0.46")
 	reached := map[string]bool{"stmt: CREATE TABLE ident opt_x": true, "opt_x: %empty": true, "ident: IDENT": true}
-	problems := CheckForms(v, s, g, reached)
+	problems := CheckForms("MySQL 8.0.46", forms, reached, GrammarHas(g))
 	if len(problems) != 1 || !strings.Contains(problems[0], "no case reaches 1 forms") || !strings.Contains(problems[0], "opt_x: X expr") {
 		t.Errorf("a form in scope no case reaches: got %q", problems)
 	}
 	reached["opt_x: X expr"] = true
 	reached["opt_x: Y"] = true
-	problems = CheckForms(v, s, g, reached)
-	if len(problems) != 1 || !strings.Contains(problems[0], "reduced 1 forms its grammar has not") || !strings.Contains(problems[0], "opt_x: Y") {
+	problems = CheckForms("MySQL 8.0.46", forms, reached, GrammarHas(g))
+	if len(problems) != 1 || !strings.Contains(problems[0], "reached 1 forms the grammar has not") || !strings.Contains(problems[0], "opt_x: Y") {
 		t.Errorf("a form the grammar has not: got %q", problems)
 	}
 }

@@ -249,6 +249,14 @@ func (c *Catalog) CreateProceduralLanguage(stmt *nodes.CreatePLangStmt) error {
 	if err != nil {
 		return err
 	}
+	// Before 13, one that returns opaque is made to return it, once the
+	// language is made.
+	// pg: src/backend/commands/proclang.c:275 (REL_12_22) — CreateProceduralLanguage
+	var retypeHandler func()
+	if handler != 0 && retType == OPAQUEOID {
+		retypeHandler = c.retypeOpaqueResult(c.procByOID[handler], nameListToString(stmt.Plhandler), LANGUAGEHANDLEROID)
+		retType = LANGUAGEHANDLEROID
+	}
 	if handler != 0 && retType != LANGUAGEHANDLEROID {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("function %s must return type %s",
 			nameListToString(stmt.Plhandler), "language_handler")}
@@ -265,7 +273,13 @@ func (c *Catalog) CreateProceduralLanguage(stmt *nodes.CreatePLangStmt) error {
 			return err
 		}
 	}
-	return c.storeLanguage(l, stmt.Replace)
+	if err := c.storeLanguage(l, stmt.Replace); err != nil {
+		return err
+	}
+	if retypeHandler != nil {
+		retypeHandler()
+	}
+	return nil
 }
 
 // createTemplateLanguage makes, before 13, the language of a pg_pltemplate

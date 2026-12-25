@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -1832,7 +1833,7 @@ func (c *Catalog) resolveDefaultBtreeOpClass(subtypeOID uint32) (uint32, bool) {
 //     params, looks up I/O functions, registers the complete type + array type.
 //
 // pg: src/backend/commands/typecmds.c — DefineType
-func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
+func (c *Catalog) DefineType(stmt *nodes.DefineStmt) (retErr error) {
 	schemaName, name := qualifiedName(stmt.Defnames)
 
 	schema, err := c.creationSchema(schemaName)
@@ -1864,24 +1865,7 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 				Message: fmt.Sprintf("type \"%s\" already exists", name),
 			}
 		}
-		shellOID := c.oidGen.Next()
-		shellType := &BuiltinType{
-			OID:       shellOID,
-			TypeName:  name,
-			Namespace: schema.OID,
-			Len:       4,
-			ByVal:     true,
-			Type:      'p', // pseudo until fully defined
-			Category:  'U', // TYPCATEGORY_USER
-			IsDefined: false,
-			Delim:     ',',
-			Align:     'i',
-			Storage:   'p',
-			TypeMod:   -1,
-		}
-		c.typeByOID[shellOID] = shellType
-		c.typeByName[typeKey{ns: schema.OID, name: name}] = shellType
-		c.recordTypeOwner(shellOID)
+		c.makeShellType(schema, name)
 		return nil
 	}
 
@@ -2077,15 +2061,32 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 	if existing != nil {
 		typoid = existing.OID
 	}
-	input, err := c.findTypeInputFunction(names["input"], typoid)
+	// The functions taking or returning opaque that the type's take the
+	// type, cstring or it, once the type is made (before 13).
+	retypes := &opaqueRetypes{args: map[*BuiltinProc]bool{}}
+	input, err := c.findTypeInputFunction(names["input"], typoid, retypes)
 	if err != nil {
 		return err
+	}
+	// Before 13 the shell is made here, which only an output function
+	// taking opaque, made to take it, takes.
+	// pg: src/backend/commands/typecmds.c:265 (REL_12_22) — DefineType (TypeShellMake)
+	if existing == nil && c.release.opaquePseudoType {
+		if opaque, oerr := c.lookupFuncName(names["output"], []uint32{OPAQUEOID}, true); oerr == nil && opaque != nil {
+			existing = c.makeShellType(schema, name)
+			typoid = existing.OID
+			defer func() {
+				if retErr != nil {
+					c.dropMadeShellType(schema, existing)
+				}
+			}()
+		}
 	}
 	if existing == nil {
 		return &Error{Code: CodeUndefinedFunction, Message: fmt.Sprintf("function %s(%s) does not exist",
 			nameListToString(names["output"]), quoteIdentifier(name))}
 	}
-	output, err := c.findTypeOutputFunction(names["output"], typoid)
+	output, err := c.findTypeOutputFunction(names["output"], typoid, retypes)
 	if err != nil {
 		return err
 	}
@@ -2109,6 +2110,15 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 			key  string
 			typ  uint32
 		}{{input, "input", typoid}, {output, "output", CSTRINGOID}, {receive, "receive", typoid}, {send, "send", BYTEAOID}} {
+			// An input or output function that returns opaque is made to
+			// return the type or cstring.
+			// pg: src/backend/commands/typecmds.c:454 (REL_12_22) — DefineType
+			if check.key == "input" || check.key == "output" {
+				if retype := c.retypeOpaqueResult(check.proc, nameListToString(names[check.key]), check.typ); retype != nil {
+					retypes.fns = append(retypes.fns, retype)
+					continue
+				}
+			}
 			if err := c.checkTypeFunctionResult(check.proc, "type "+check.key+" function", names[check.key], check.typ); err != nil {
 				return err
 			}
@@ -2178,6 +2188,9 @@ func (c *Catalog) DefineType(stmt *nodes.DefineStmt) error {
 	existing.IsPreferred = preferred
 	existing.IsDefined = true
 	existing.Delim = delimiter
+	for _, retype := range retypes.fns {
+		retype()
+	}
 	existing.Input = input.OID
 	existing.Output = output.OID
 	existing.Receive = procOID(receive)
@@ -2454,8 +2467,31 @@ func checkTypeRepresentation(size int16, byValue bool, align, storage byte) erro
 // cstring, or cstring, oid and integer, but not both.
 //
 // pg: src/backend/commands/typecmds.c — findTypeInputFunction
-func (c *Catalog) findTypeInputFunction(names *nodes.List, typoid uint32) (*BuiltinProc, error) {
+func (c *Catalog) findTypeInputFunction(names *nodes.List, typoid uint32, retypes *opaqueRetypes) (*BuiltinProc, error) {
 	proc, err := c.findTypeIOFunction(names, []uint32{CSTRINGOID, OIDOID, INT4OID}, "type input function")
+	// Before 13, one taking opaque for cstring is found too, which is
+	// ambiguous beside any other of the four forms, and is made to take
+	// cstring.
+	// pg: src/backend/commands/typecmds.c:1722 (REL_12_22) — findTypeInputFunction
+	var refusal *Error
+	if c.release.opaquePseudoType && !(errors.As(err, &refusal) && refusal.Code == CodeAmbiguousFunction) {
+		one, oerr := c.lookupFuncName(names, []uint32{OPAQUEOID}, true)
+		if oerr != nil {
+			return nil, oerr
+		}
+		three, oerr := c.lookupFuncName(names, []uint32{OPAQUEOID, OIDOID, INT4OID}, true)
+		if oerr != nil {
+			return nil, oerr
+		}
+		opaque := cmp.Or(one, three)
+		if opaque != nil && (proc != nil || one != nil && three != nil) {
+			return nil, &Error{Code: CodeAmbiguousFunction, Message: fmt.Sprintf("type input function %s has multiple matches", nameListToString(names))}
+		}
+		if opaque != nil {
+			retypes.argument(c, opaque, nameListToString(names), `"cstring"`, CSTRINGOID)
+			proc, err = opaque, nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -2466,8 +2502,18 @@ func (c *Catalog) findTypeInputFunction(names *nodes.List, typoid uint32) (*Buil
 // the type.
 //
 // pg: src/backend/commands/typecmds.c — findTypeOutputFunction
-func (c *Catalog) findTypeOutputFunction(names *nodes.List, typoid uint32) (*BuiltinProc, error) {
+func (c *Catalog) findTypeOutputFunction(names *nodes.List, typoid uint32, retypes *opaqueRetypes) (*BuiltinProc, error) {
 	proc, err := c.findTypeSupportFunction(names, typoid)
+	// Before 13, one taking opaque for the type is found next, and is made
+	// to take the type; one the input function's lookup made take cstring
+	// takes opaque no longer.
+	// pg: src/backend/commands/typecmds.c:1795 (REL_12_22) — findTypeOutputFunction
+	if proc == nil && c.release.opaquePseudoType {
+		if opaque, oerr := c.lookupFuncName(names, []uint32{OPAQUEOID}, true); oerr == nil && opaque != nil && !retypes.args[opaque] {
+			retypes.argument(c, opaque, nameListToString(names), c.FormatType(typoid, -1), typoid)
+			proc, err = opaque, nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

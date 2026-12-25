@@ -268,77 +268,23 @@ func ParseSites(text string) ([]SiteRow, error) {
 	return out, nil
 }
 
-// WaiverClasses are why a site may go unreached, the class a waiver names.
-var WaiverClasses = map[string]string{
-	"privilege":   "refuses a user without a privilege; the corpus runs as root",
-	"setting":     "needs a server setting or option no target starts with",
-	"engine":      "needs a storage engine, plugin or component the image lacks",
-	"fault":       "needs a failure: memory, I/O, a lost or corrupt dictionary",
-	"concurrency": "needs another session: a lock, a wait, a kill",
-	"scope":       "raised for an object or statement outside the corpus",
-	"internal":    "guards an invariant the server's own callers keep",
-	"upgrade":     "needs data an older release wrote",
-	"gap":         "a case could reach it; none does yet",
-	"crash":       "a case reaches it, and the debug build dies there, so no trace names it",
-}
-
-// A Waiver is a waivers.tsv row: sites no case need reach.
-type Waiver struct {
-	Line     int
-	File     string
-	Func     string // "*" for any
-	Errno    string // "*" for any
-	Releases ddlcorpus.Range
-	Class    string
-	Note     string
-}
-
-func (w Waiver) exact() bool { return w.Func != "*" && w.Errno != "*" }
-
-func (w Waiver) waives(release ddlcorpus.Version, r SiteRow) bool {
-	return w.Releases.Has(release) && w.File == r.File && (w.Func == "*" || w.Func == r.Func) &&
-		(w.Errno == "*" || w.Errno == strconv.Itoa(r.Errno))
-}
-
-// LoadWaivers reads dir's waivers.tsv.
-func LoadWaivers(dir string) ([]Waiver, error) {
-	var out []Waiver
-	err := ddlcorpus.ReadTSV(filepath.Join(dir, "waivers.tsv"), 6, func(line int, c []string) error {
-		rng, err := ddlcorpus.ParseRange(c[3])
-		if err != nil {
-			return fmt.Errorf("waivers.tsv:%d: %v", line, err)
-		}
-		if _, ok := WaiverClasses[c[4]]; !ok {
-			return fmt.Errorf("waivers.tsv:%d: class %q is none of WaiverClasses", line, c[4])
-		}
-		if c[2] != "*" {
-			if _, err := strconv.Atoi(c[2]); err != nil {
-				return fmt.Errorf("waivers.tsv:%d: errno %q", line, c[2])
-			}
-		}
-		if c[5] == "" && c[4] != "gap" {
-			return fmt.Errorf("waivers.tsv:%d: say why", line)
-		}
-		out = append(out, Waiver{Line: line, File: c[0], Func: c[1], Errno: c[2], Releases: rng, Class: c[4], Note: c[5]})
-		return nil
-	})
-	return out, err
-}
-
 // CheckSites holds a release's sites to its answers and the waivers: an
 // answer names a site the file lists, and every site is reached or waived,
 // but not both. took records, by waiver line, whether it waived a site.
-func CheckSites(release ddlcorpus.Version, rows []SiteRow, answered []Answered, waivers []Waiver, took map[int]bool) []string {
+func CheckSites(release ddlcorpus.Version, rows []SiteRow, answered []Answered, waivers []ddlcorpus.Waiver, took map[int]bool) []string {
 	var out []string
 	file := "sites/" + release.String() + ".tsv"
-	reached := make([]string, len(rows)) // a case that reaches each row
+	sites := make([]ddlcorpus.Site, len(rows))
+	for i, r := range rows {
+		sites[i] = ddlcorpus.Site{File: r.File, Func: r.Func, Errno: r.Errno, Error: r.Error}
+	}
 	for _, a := range answered {
 		explained := false
 		for i, r := range rows {
 			if r.explains(a) {
 				explained = true
-				if reached[i] == "" {
-					reached[i] = a.Case + " on " + a.Target
+				if sites[i].Reached == "" {
+					sites[i].Reached = a.Case + " on " + a.Target
 				}
 			}
 		}
@@ -346,42 +292,7 @@ func CheckSites(release ddlcorpus.Version, rows []SiteRow, answered []Answered, 
 			out = append(out, fmt.Sprintf("%s: %s's error %d at %s is no site %s lists: record the sites again", a.Target, a.Case, a.Errno, a.Frame, file))
 		}
 	}
-	var gaps []string
-	for i, r := range rows {
-		waived := false
-		for _, w := range waivers {
-			if !w.waives(release, r) {
-				continue
-			}
-			waived = true
-			if reached[i] != "" {
-				if w.exact() {
-					out = append(out, fmt.Sprintf("waivers.tsv:%d: %s reaches %s %s %d", w.Line, reached[i], r.File, r.Func, r.Errno))
-				}
-				continue
-			}
-			took[w.Line] = true
-		}
-		if reached[i] == "" && !waived {
-			gaps = append(gaps, fmt.Sprintf("\t%s\t%s\t%d\t%s", r.File, r.Func, r.Errno, r.Error))
-		}
-	}
-	if len(gaps) > 0 {
-		out = append(out, fmt.Sprintf("%s: no case reaches %d sites and waivers.tsv waives none of them:\n%s", file, len(gaps), strings.Join(gaps, "\n")))
-	}
-	return out
-}
-
-// UnusedWaivers are the problems of waivers that waived no site on any
-// release.
-func UnusedWaivers(waivers []Waiver, took map[int]bool) []string {
-	var out []string
-	for _, w := range waivers {
-		if !took[w.Line] {
-			out = append(out, fmt.Sprintf("waivers.tsv:%d: waives no unreached site (%s %s %s)", w.Line, w.File, w.Func, w.Errno))
-		}
-	}
-	return out
+	return append(out, ddlcorpus.CheckWaivers(file, release, sites, waivers, took)...)
 }
 
 // SitesFile is a release's sites file in the corpus.
