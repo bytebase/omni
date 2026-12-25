@@ -162,7 +162,7 @@ col.modify.type.outofrange	AlterTableModifyColumn	error 1264		INSERT INTO rel.t_
 col.modify.type.badvalue	AlterTableModifyColumn	error 1292			ALTER TABLE rel.t_plain MODIFY COLUMN c DECIMAL(7, 4)
 col.modify.varchartochar.space	AlterTableModifyColumn	success		INSERT INTO rel.t_pk VALUES (9, 90, 'z  ')	ALTER TABLE rel.t_pk MODIFY COLUMN c CHAR(20)
 col.modify.fkparent.shorter	AlterTableModifyColumn	6.5 success | error 1833		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_p MODIFY COLUMN c VARCHAR(5) NOT NULL
-col.modify.fkchild.shorter	AlterTableModifyColumn	6.5 success | error 1832		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_c MODIFY COLUMN c VARCHAR(5)
+col.modify.fkchild.shorter	AlterTableModifyColumn	error 1832		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_c MODIFY COLUMN c VARCHAR(5)
 col.modify.partkey.text	AlterTableModifyColumn	error 1659			ALTER TABLE rel.t_part_cols MODIFY COLUMN c TEXT NOT NULL
 col.modify.partkey.null	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_part_cols MODIFY COLUMN c VARCHAR(20) NULL
 col.modify.partkey.width	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_part MODIFY COLUMN a INT(5) NOT NULL
