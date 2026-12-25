@@ -432,6 +432,46 @@ func TestEngineQuerySpansResolveASynonymToAView(t *testing.T) {
 	}
 }
 
+// CREATE FORCE VIEW stores a view over one that does not exist yet, so two views
+// may read each other. Following them for ever overflows the stack, which kills
+// the process.
+func TestEngineQuerySpansRefuseViewsThatReadEachOther(t *testing.T) {
+	columns := []*metadata.ColumnMetadata{{Name: "A", Type: "NUMBER"}}
+	app := &analysis.Database{Name: "APP", ObjectCaseSensitive: true, Metadata: &metadata.DatabaseSchemaMetadata{Name: "APP", Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{{Name: "T", Columns: columns}},
+		Views: []*metadata.ViewMetadata{
+			{Name: "V", Definition: "SELECT A FROM W", Columns: columns},
+			{Name: "W", Definition: "SELECT A FROM V", Columns: columns},
+			{Name: "OVER_M", Definition: "SELECT A FROM M", Columns: columns},
+			{Name: "TWICE", Definition: "SELECT X.A FROM ONCE X JOIN ONCE Y ON X.A = Y.A", Columns: columns},
+			{Name: "ONCE", Definition: "SELECT A FROM T", Columns: columns},
+		},
+		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "M", Definition: "SELECT A FROM OVER_M"}},
+	}}}}
+	request := analysis.QuerySpanRequest{Instance: "i", DefaultDatabase: "APP", Catalog: analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"APP"}, nil },
+		GetInstanceDatabase: func(_ context.Context, _, name string) (*analysis.Database, error) {
+			if name != "APP" {
+				return nil, nil
+			}
+			return app, nil
+		},
+	}}
+	for _, tc := range []struct{ view, cycle string }{
+		{"V", `cyclic view reference detected while resolving "V"`},
+		{"M", `cyclic view reference detected while resolving "M"`},
+		{"TWICE", ""}, // reads one view twice, and never itself
+	} {
+		_, err := Engine.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{{Text: "SELECT A FROM " + tc.view}})
+		switch {
+		case tc.cycle == "" && err != nil:
+			t.Errorf("%s: %v", tc.view, err)
+		case tc.cycle != "" && (err == nil || !strings.Contains(err.Error(), tc.cycle)):
+			t.Errorf("%s: error = %v, want %q", tc.view, err, tc.cycle)
+		}
+	}
+}
+
 func TestEngineQuerySpansReportASynonymWhoseTargetIsMissing(t *testing.T) {
 	span := oracleSynonymSpan(t, true, "SELECT A FROM GONE")
 	if span.NotFoundError == nil || *span.NotFoundError.Table != "GONE" {

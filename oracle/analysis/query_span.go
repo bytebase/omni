@@ -161,6 +161,10 @@ type querySpanExtractor struct {
 	// reads read in turn, as Oracle's plan and dependencies name them.
 	viewTables analysis.ColumnSet
 
+	// viewsRead holds the views and materialized views whose definitions led
+	// to the query being resolved, each under its instance, schema and name.
+	viewsRead map[string]bool
+
 	// accessTables are the local tables the statement names, which a
 	// condition's unresolved name is matched against.
 	accessTables []accessResource
@@ -397,7 +401,7 @@ func (q *querySpanExtractor) findTableSchemaInMetadata(instance, link string, db
 
 	if view != nil {
 		if view.Definition != "" {
-			columns, err := q.getColumnsForView(instance, link, databaseName, view.Definition)
+			columns, err := q.getColumnsForView(instance, link, databaseName, view.Name, view.Definition)
 			if err != nil {
 				return nil, err
 			}
@@ -421,7 +425,7 @@ func (q *querySpanExtractor) findTableSchemaInMetadata(instance, link string, db
 	}
 
 	if materializedView != nil && materializedView.Definition != "" {
-		columns, err := q.getColumnsForMaterializedView(instance, databaseName, materializedView.Definition)
+		columns, err := q.getColumnsForMaterializedView(instance, databaseName, materializedView.Name, materializedView.Definition)
 		if err != nil {
 			return nil, err
 		}
@@ -433,12 +437,33 @@ func (q *querySpanExtractor) findTableSchemaInMetadata(instance, link string, db
 	return nil, nil
 }
 
+// enterView returns the extractor for the definition of a view or a
+// materialized view, or an error when that definition is already being
+// resolved: CREATE FORCE VIEW stores a view over one that does not exist yet,
+// which may then be created over the first.
+func (q *querySpanExtractor) enterView(instance, database, name string) (*querySpanExtractor, error) {
+	key := instance + "\x00" + database + "\x00" + name
+	if q.viewsRead[key] {
+		return nil, fmt.Errorf("cyclic view reference detected while resolving %q", name)
+	}
+	newQ := newQuerySpanExtractor(database, instance, q.catalog)
+	newQ.viewsRead = make(map[string]bool, len(q.viewsRead)+1)
+	for read := range q.viewsRead {
+		newQ.viewsRead[read] = true
+	}
+	newQ.viewsRead[key] = true
+	return newQ, nil
+}
+
 // getColumnsForView resolves a view's columns from its definition and notes
 // the user tables and views the definition reads in q.viewTables. What a
 // view reached through the database link link reads is named through that
 // link, on the instance it reaches.
-func (q *querySpanExtractor) getColumnsForView(instance, link, defaultDatabase, definition string) ([]analysis.QuerySpanResult, error) {
-	newQ := newQuerySpanExtractor(defaultDatabase, instance, q.catalog)
+func (q *querySpanExtractor) getColumnsForView(instance, link, defaultDatabase, name, definition string) ([]analysis.QuerySpanResult, error) {
+	newQ, err := q.enterView(instance, defaultDatabase, name)
+	if err != nil {
+		return nil, err
+	}
 	span, err := newQ.getQuerySpan(definition)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get query span for view definition: %s: %w", definition, err)
@@ -462,8 +487,11 @@ func (q *querySpanExtractor) getColumnsForView(instance, link, defaultDatabase, 
 	return span.Results, nil
 }
 
-func (q *querySpanExtractor) getColumnsForMaterializedView(instance, defaultDatabase, definition string) ([]analysis.QuerySpanResult, error) {
-	newQ := newQuerySpanExtractor(defaultDatabase, instance, q.catalog)
+func (q *querySpanExtractor) getColumnsForMaterializedView(instance, defaultDatabase, name, definition string) ([]analysis.QuerySpanResult, error) {
+	newQ, err := q.enterView(instance, defaultDatabase, name)
+	if err != nil {
+		return nil, err
+	}
 	span, err := newQ.getQuerySpan(definition)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get query span for materialized view definition: %s: %w", definition, err)
