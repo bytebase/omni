@@ -3,15 +3,13 @@ package driver
 import (
 	"context"
 	sqldriver "database/sql/driver"
+	"errors"
 	"fmt"
-	"net"
-	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"strings"
 
 	gohive "github.com/beltran/gohive/v2"
 )
@@ -94,45 +92,22 @@ func keepEnv(name string) func() {
 	}
 }
 
-var (
-	domainName = regexp.MustCompile(`^[\w.-]*$`)
-	portNumber = regexp.MustCompile(`^\d*$`)
-)
-
-// krb5Conf returns the realm's krb5.conf. The format has no escaping, so a value
-// that could add a line or a section is refused.
-func (k *Kerberos) krb5Conf() (string, error) {
-	if !domainName.MatchString(k.Realm) {
-		return "", fmt.Errorf("invalid realm %q", k.Realm)
-	}
-	host := strings.TrimSpace(k.KDCHost)
-	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
-		host = host[1 : len(host)-1]
-	}
-	// An IPv6 zone can hold any text.
-	if addr, err := netip.ParseAddr(host); !domainName.MatchString(host) && (err != nil || addr.Zone() != "") {
-		return "", fmt.Errorf("invalid KDC host %q, use a host name or an IP address", k.KDCHost)
-	}
-	port := strings.TrimSpace(k.KDCPort)
-	if !portNumber.MatchString(port) {
-		return "", fmt.Errorf("invalid KDC port %q, use a number", k.KDCPort)
-	}
-	protocol := ""
-	if k.KDCTransportProtocol == "tcp" && runtime.GOOS == "darwin" {
-		protocol = "tcp/"
-	}
-	return fmt.Sprintf("[libdefaults]\n\tdefault_realm = %s\n[realms]\n\t%s = {\n\t\tkdc = %s%s\n\t}\n",
-		k.Realm, k.Realm, protocol, net.JoinHostPort(host, port)), nil
-}
+// krb5Value matches text that is safe in krb5.conf, which has no escaping.
+var krb5Value = regexp.MustCompile(`^[\w.:\[\]-]*$`)
 
 // kinit writes the realm's krb5.conf into dir, points KRB5_CONFIG and a
 // credential cache in dir at it, and obtains the principal's ticket from its
 // keytab. The caller holds kerberosLogin.
 func kinit(ctx context.Context, k *Kerberos, dir string) error {
-	conf, err := k.krb5Conf()
-	if err != nil {
-		return err
+	if !krb5Value.MatchString(k.Realm + k.KDCHost + k.KDCPort) {
+		return errors.New("realm, KDC host and KDC port must contain only letters, digits and . - _ : [ ]")
 	}
+	protocol := ""
+	if k.KDCTransportProtocol == "tcp" && runtime.GOOS == "darwin" {
+		protocol = "tcp/"
+	}
+	conf := fmt.Sprintf("[libdefaults]\n\tdefault_realm = %s\n[realms]\n\t%s = {\n\t\tkdc = %s%s:%s\n\t}\n",
+		k.Realm, k.Realm, protocol, k.KDCHost, k.KDCPort)
 	confPath := filepath.Join(dir, "krb5.conf")
 	if err := os.WriteFile(confPath, []byte(conf), 0o600); err != nil {
 		return err
