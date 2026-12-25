@@ -59,6 +59,12 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		if newDB.Tables[newKey] != nil || newDB.Views[newKey] != nil {
 			return rollback(errDupTable(pair.New.Name))
 		}
+		// A table's triggers live in its database, which it cannot leave
+		// while it has one: mysql:8.0.46 answers 1435 (sql_rename.cc,
+		// do_rename).
+		if tbl != nil && newDB != oldDB && tableHasTriggers(oldDB, tbl.Name) {
+			return rollback(errTriggerInWrongSchema())
+		}
 
 		if view != nil {
 			applied = append(applied, renameUndo{
@@ -91,7 +97,14 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		tbl.Database = newDB
 		newDB.Tables[newKey] = tbl
 		stripTableQualifiersFromTableExprs(tbl, oldDBName, oldTableName, true, nil)
-		undo.refs = c.retargetReferences(tbl, oldDB, oldTableName, nil, nil)
+		undoRefs := c.retargetReferences(tbl, oldDB, oldTableName, nil, nil)
+		undoTriggers := retargetTriggers(oldDB, oldTableName, newName)
+		undo.refs = func() {
+			undoTriggers()
+			if undoRefs != nil {
+				undoRefs()
+			}
+		}
 		applied = append(applied, undo)
 	}
 	return nil

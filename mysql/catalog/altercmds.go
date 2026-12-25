@@ -66,6 +66,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		return errNoSuchTable(db.Name, tableName)
 	}
+	if err := c.alterRenameKeepsTriggers(db, tbl, stmt.Commands); err != nil {
+		return err
+	}
 	// PERFORMANCE_SCHEMA holds the performance schema's own tables: on a table
 	// that exists MySQL answers 1031 for it, after the prepare-time checks and
 	// before the commands (mysql:8.0.46).
@@ -158,9 +161,10 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		dropMergeOptions(tbl)
 		return nil
 	}
-	// The foreign keys that reference the table follow its new name and the
-	// columns the statement renamed, once nothing can undo the statement; a
-	// key the statement adds already names the columns as they end.
+	// The foreign keys that reference the table, and its triggers, follow its
+	// new name and the columns the statement renamed, once nothing can undo
+	// the statement; a key the statement adds already names the columns as
+	// they end.
 	origDB, origName := db, tbl.Name
 	existing := make(map[*Constraint]bool, len(tbl.Constraints))
 	for _, con := range tbl.Constraints {
@@ -172,6 +176,9 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		if renames := alterColumnRenames(stmt.Commands); len(renames) > 0 || tbl.Database != origDB || tbl.Name != origName {
 			c.retargetReferences(tbl, origDB, origName, renames, existing)
+		}
+		if tbl.Name != origName {
+			retargetTriggers(origDB, origName, tbl.Name)
 		}
 	}
 	if tbl.Partitioning == nil && repartition == nil {
@@ -2180,6 +2187,38 @@ func (c *Catalog) alterRenameIndex(tbl *Table, cmd *nodes.AlterTableCmd) error {
 	}
 
 	return errKeyDoesNotExist(cmd.Name, tbl.Name)
+}
+
+// alterRenameKeepsTriggers refuses a statement that moves a table with a
+// trigger to another database: a table's triggers live in its database,
+// which it cannot leave while it has one. mysql:8.0.46 answers 1435 for the
+// statement's last RENAME, the one it carries out, before the commands and
+// before it looks for a table of the new name (sql_table.cc,
+// mysql_alter_table): `RENAME TO other.tmp, RENAME TO rel.u` keeps the table
+// and its triggers in rel. A database that is not there is the command's to
+// answer.
+func (c *Catalog) alterRenameKeepsTriggers(db *Database, tbl *Table, commands []*nodes.AlterTableCmd) error {
+	if tbl.Temporary {
+		return nil
+	}
+	var last *nodes.AlterTableCmd
+	for _, cmd := range commands {
+		if cmd != nil && cmd.Type == nodes.ATRenameTable {
+			last = cmd
+		}
+	}
+	if last == nil {
+		return nil
+	}
+	schema := ""
+	if last.NewTable != nil {
+		schema = last.NewTable.Schema
+	}
+	newDB, err := c.resolveDatabase(schema)
+	if err != nil || newDB == db || !tableHasTriggers(db, tbl.Name) {
+		return nil
+	}
+	return errTriggerInWrongSchema()
 }
 
 // alterRenameTable moves a table to a new name.
