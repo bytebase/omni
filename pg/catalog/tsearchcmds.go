@@ -149,7 +149,7 @@ func (c *Catalog) checkTSSupportFunc(de *nodes.DefElem, args []uint32, ret uint3
 	if err != nil {
 		return err
 	}
-	if proc.RetType != ret {
+	if !c.mayReturn(proc, ret) {
 		return errInvalidObjectDefinition(fmt.Sprintf("function %s should return type %s",
 			c.funcSignatureString(names, nil, args), c.FormatType(ret, -1)))
 	}

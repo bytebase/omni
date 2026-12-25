@@ -515,9 +515,10 @@ func (m *mutability) readsVariable(e AnalyzedExpr) bool {
 // pg: src/backend/optimizer/util/clauses.c — inline_function
 func (m *mutability) inlined(call AnalyzedExpr, fn uint32, args []AnalyzedExpr, retType uint32) (mutable, ok bool) {
 	c := m.c
-	if up := c.userProcs[fn]; up != nil && up.sqlStandIn && mayInline(up) {
+	if up := c.userProcs[fn]; up != nil && (up.signatureStandIn || up.sqlStandIn && mayInline(up)) {
 		// The server's body, which the planner may put in place of the
-		// call, is unknown: the call is taken as mutable as its arguments,
+		// call, is unknown, and so is the volatility of a stand-in built
+		// from a signature: the call is taken as mutable as its arguments,
 		// the defaults of those it leaves out among them.
 		if fc, ok := call.(*FuncCallExpr); ok {
 			args = append(slices.Clip(args), m.omittedDefaults(fc)...)
@@ -621,7 +622,9 @@ func mayInline(up *UserProc) bool {
 func (m *mutability) inlineBody(fn uint32, args []AnalyzedExpr, retType uint32) inlining {
 	c := m.c
 	up := c.userProcs[fn]
-	if !c.writtenInSQL(up) || !mayInline(up) {
+	// A stand-in built from a signature has a SQL body of its own, not
+	// the server's.
+	if !c.writtenInSQL(up) || !mayInline(up) || up.signatureStandIn {
 		return inlining{}
 	}
 	params, ok := c.expandedArgs(up, args)
@@ -925,7 +928,7 @@ func (c *Catalog) castsCall(coerced, operand AnalyzedExpr, least byte) bool {
 func (c *Catalog) nodeCalls(n AnalyzedExpr, least byte) bool {
 	reaches := func(fn uint32) bool {
 		bp := c.procByOID[fn]
-		return bp != nil && (bp.Volatile == 'v' || least == 's' && bp.Volatile == 's')
+		return bp != nil && !c.isSignatureStandIn(fn) && (bp.Volatile == 'v' || least == 's' && bp.Volatile == 's')
 	}
 	switch v := n.(type) {
 	case *FuncCallExpr:
@@ -975,11 +978,9 @@ func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
 		switch v := n.(type) {
 		case *ParamExpr, *VarExpr, *ConstExpr, *RelabelExpr, *CoerceViaIOExpr, *CollateExprQ, *FieldSelectExprQ:
 		case *FuncCallExpr:
-			bp := c.procByOID[v.FuncOID]
-			strict = bp != nil && bp.IsStrict
+			strict = c.mayBeStrict(v.FuncOID)
 		case *OpExpr:
-			bp := c.procByOID[c.operatorFunction(v.OpOID)]
-			strict = bp != nil && bp.IsStrict
+			strict = c.mayBeStrict(c.operatorFunction(v.OpOID))
 		case *BoolExprQ:
 			strict = v.Op == BoolNot
 		default:
@@ -990,9 +991,17 @@ func (c *Catalog) strictExpr(e AnalyzedExpr) bool {
 	return strict
 }
 
-// procCost is the cost declared for the function fn.
+// mayBeStrict reports whether the function fn is strict, or may be: a
+// stand-in built from a signature (isSignatureStandIn) does not know.
+func (c *Catalog) mayBeStrict(fn uint32) bool {
+	bp := c.procByOID[fn]
+	return bp != nil && (bp.IsStrict || c.isSignatureStandIn(fn))
+}
+
+// procCost is the cost declared for the function fn, none for a stand-in
+// built from a signature, which does not know it.
 func (c *Catalog) procCost(fn uint32) float64 {
-	if bp := c.procByOID[fn]; bp != nil {
+	if bp := c.procByOID[fn]; bp != nil && !c.isSignatureStandIn(fn) {
 		return float64(bp.Cost)
 	}
 	return 0

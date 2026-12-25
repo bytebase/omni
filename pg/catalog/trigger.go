@@ -636,7 +636,7 @@ func (c *Catalog) findTriggerFunc(name *nodes.List, retType uint32) (*BuiltinPro
 	if i < 0 {
 		return nil, errUndefinedFunction(funcName, nil)
 	}
-	if procs[i].RetType != retType {
+	if !c.mayReturn(procs[i], retType) {
 		return nil, errInvalidObjectDefinition(fmt.Sprintf("function %s must return type %s", funcName, c.FormatType(retType, -1)))
 	}
 	return procs[i], nil

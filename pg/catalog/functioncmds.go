@@ -61,6 +61,39 @@ type UserProc struct {
 	// could not install (declaredStandInFunctionStmt), whose body, which
 	// the planner may inline, the catalog does not hold.
 	sqlStandIn bool
+	// signatureStandIn marks the stand-in a snapshot's load built from a
+	// function's signature alone (standInFunctionStmt in metadata_load.go),
+	// for a definition that does not parse or whose declared form does not
+	// install. Only its argument types and whether it is a procedure are
+	// the server's: its text result, its SQL body and its attributes
+	// (volatility, strictness, parallel safety, cost, SECURITY DEFINER, SET,
+	// WINDOW, SETOF) are the stand-in's, so nothing is refused for them
+	// (isSignatureStandIn).
+	signatureStandIn bool
+}
+
+// isSignatureStandIn reports whether fn is a function a snapshot's load
+// installed as the stand-in built from its signature alone
+// (UserProc.signatureStandIn). The catalog does not know what the server's
+// function returns or how it is marked, so a check that would refuse a
+// statement for its result type or one of its attributes takes it, the
+// refusal being one PostgreSQL may not make.
+func (c *Catalog) isSignatureStandIn(fn uint32) bool {
+	up := c.userProcs[fn]
+	return up != nil && up.signatureStandIn
+}
+
+// mayReturn reports whether proc returns typ, or may: a stand-in built from
+// a signature (isSignatureStandIn) may return any type.
+func (c *Catalog) mayReturn(proc *BuiltinProc, typ uint32) bool {
+	return proc.RetType == typ || c.isSignatureStandIn(proc.OID)
+}
+
+// operatorMayReturn reports whether op returns typ, or may: an operator
+// whose function is a stand-in built from a signature takes its result from
+// the stand-in's, which is not the server's.
+func (c *Catalog) operatorMayReturn(op *BuiltinOperator, typ uint32) bool {
+	return op.Result == typ || c.isSignatureStandIn(op.Code)
 }
 
 // CreateFunctionStmt creates a user-defined function or procedure from a pgparser AST.
@@ -792,8 +825,10 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf(
 				"cannot change routine kind of existing function %q", name)}
 		}
-		// OrReplace: verify return type and setof flag match.
-		if existing.RetType != retOID || existing.RetSet != returnSet {
+		// OrReplace: verify return type and setof flag match. A stand-in
+		// built from a signature has the result of none.
+		standIn := c.isSignatureStandIn(existing.OID)
+		if !standIn && (existing.RetType != retOID || existing.RetSet != returnSet) {
 			if isProcedure {
 				return errInvalidFunctionDefinition("cannot change whether a procedure has output parameters")
 			}
@@ -814,7 +849,7 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		// A RECORD result may not change the row type its output arguments
 		// make.
 		// pg: src/backend/catalog/pg_proc.c — ProcedureCreate (build_function_result_tupdesc_t)
-		if retOID == RECORDOID && !slices.EqualFunc(
+		if retOID == RECORDOID && !standIn && !slices.EqualFunc(
 			outArgRowType(existing.Kind, existing.AllArgTypes, existing.ArgModes, existing.ArgNames),
 			outArgRowType(kind, storedAllArgTypes, storedArgModes, allArgNames),
 			func(a, b outArgColumn) bool { return a == b }) {
@@ -892,12 +927,15 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 			up.HasSqlBody = sqlStandardBody
 			up.sqlBody = parsedBody
 			up.sqlStandIn = false
+			up.signatureStandIn = false
+			up.RetType, up.RetSet = retOID, returnSet
 			up.ArgNames, up.ArgModes, up.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 			if c.mayChangeSettings(up) {
 				c.settingCode = true
 			}
 		}
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
+		existing.RetType, existing.RetSet = retOID, returnSet
 		existing.Volatile = volatile
 		existing.Parallel = parallel
 		existing.IsStrict = isStrict
@@ -1379,7 +1417,8 @@ func (c *Catalog) CreateCast(stmt *nodes.CreateCastStmt) error {
 		if nargs > 2 && proc.ArgTypes[2] != BOOLOID {
 			return errInvalidObjectDefinition("third argument of cast function must be type boolean")
 		}
-		if !c.IsBinaryCoercible(proc.RetType, tgtOID) {
+		// A stand-in built from a signature has the result of none.
+		if !c.IsBinaryCoercible(proc.RetType, tgtOID) && !c.isSignatureStandIn(proc.OID) {
 			return errInvalidObjectDefinition("return data type of cast function must match or be binary-coercible to target data type")
 		}
 		if proc.Kind != 'f' {
@@ -1490,10 +1529,10 @@ func (c *Catalog) CreateTransform(stmt *nodes.CreateTransformStmt) error {
 		if err != nil {
 			return err
 		}
-		if proc.RetType != INTERNALOID {
+		if !c.mayReturn(proc, INTERNALOID) {
 			return errInvalidObjectDefinition("return data type of FROM SQL function must be internal")
 		}
-		if err := checkTransformFunction(proc); err != nil {
+		if err := c.checkTransformFunction(proc); err != nil {
 			return err
 		}
 	}
@@ -1502,10 +1541,10 @@ func (c *Catalog) CreateTransform(stmt *nodes.CreateTransformStmt) error {
 		if err != nil {
 			return err
 		}
-		if proc.RetType != typeID {
+		if !c.mayReturn(proc, typeID) {
 			return errInvalidObjectDefinition("return data type of TO SQL function must be the transform data type")
 		}
-		if err := checkTransformFunction(proc); err != nil {
+		if err := c.checkTransformFunction(proc); err != nil {
 			return err
 		}
 	}
@@ -1514,12 +1553,13 @@ func (c *Catalog) CreateTransform(stmt *nodes.CreateTransformStmt) error {
 
 // checkTransformFunction checks a transform's FROM SQL or TO SQL function:
 // not volatile, a normal function, returning no set, of one argument of
-// type internal.
+// type internal. A stand-in built from a signature does not know its
+// volatility.
 //
 // pg: src/backend/commands/functioncmds.c — check_transform_function
-func checkTransformFunction(proc *BuiltinProc) error {
+func (c *Catalog) checkTransformFunction(proc *BuiltinProc) error {
 	switch {
-	case proc.Volatile == 'v':
+	case proc.Volatile == 'v' && !c.isSignatureStandIn(proc.OID):
 		return errInvalidObjectDefinition("transform function must not be volatile")
 	case proc.Kind != PROKIND_FUNCTION:
 		return errInvalidObjectDefinition("transform function must be a normal function")
@@ -2051,7 +2091,7 @@ func (c *Catalog) AlterFunction(stmt *nodes.AlterFunctionStmt) error {
 					return &Error{Code: CodeInvalidParameterValue,
 						Message: "ROWS must be positive"}
 				}
-				if !bp.RetSet {
+				if !bp.RetSet && !c.isSignatureStandIn(bp.OID) {
 					return &Error{Code: CodeInvalidParameterValue,
 						Message: "ROWS is not applicable when function does not return a set"}
 				}

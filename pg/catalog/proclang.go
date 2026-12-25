@@ -249,7 +249,7 @@ func (c *Catalog) CreateProceduralLanguage(stmt *nodes.CreatePLangStmt) error {
 	if err != nil {
 		return err
 	}
-	if handler != 0 && retType != LANGUAGEHANDLEROID {
+	if handler != 0 && retType != LANGUAGEHANDLEROID && !c.isSignatureStandIn(handler) {
 		return &Error{Code: CodeWrongObjectType, Message: fmt.Sprintf("function %s must return type %s",
 			nameListToString(stmt.Plhandler), "language_handler")}
 	}

@@ -2161,7 +2161,16 @@ func (c *Catalog) installStandIn(o *metadataObject) error {
 		if err != nil {
 			return err
 		}
-		return c.CreateFunctionStmt(stmt)
+		first := c.oidGen.next
+		if err := c.CreateFunctionStmt(stmt); err != nil {
+			return err
+		}
+		for oid := first; oid < c.oidGen.next; oid++ {
+			if up := c.userProcs[oid]; up != nil {
+				up.signatureStandIn = true
+			}
+		}
+		return nil
 	case metadataTable:
 		if err := c.DefineRelation(standInTableStmt(o.schema, o.name, tableColumnNames(o.table)), 'r'); err != nil {
 			return err
@@ -2244,7 +2253,9 @@ func (c *Catalog) declaredStandInFunctionStmt(o *metadataObject) (stmt *nodes.Cr
 // argument types and, unless it is a procedure, a text result, so calls by
 // name still resolve. It stands in for a function whose definition does not
 // parse (sync reports an internal function's definition as its prosrc alone)
-// or whose declared form does not install.
+// or whose declared form does not install. Its result and attributes are not
+// the server's, so installStandIn marks it (UserProc.signatureStandIn), and
+// what would refuse a statement for them takes it instead.
 func standInFunctionStmt(schema string, fn *metadata.FunctionMetadata, procedure bool) (*nodes.CreateFunctionStmt, error) {
 	argTypes, err := signatureArgTypes(fn.GetName(), fn.GetSignature())
 	if err != nil {

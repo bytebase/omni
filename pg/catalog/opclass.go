@@ -131,12 +131,12 @@ func (c *Catalog) resolveAMHandlerOID(handlerName *nodes.List, amType byte) (uin
 	}
 	switch amType {
 	case 't':
-		if bp.RetType != TABLEAMHANDLEROID {
+		if !c.mayReturn(bp, TABLEAMHANDLEROID) {
 			return 0, &Error{Code: CodeWrongObjectType,
 				Message: fmt.Sprintf("function %s must return type table_am_handler", funcName)}
 		}
 	case 'i':
-		if bp.RetType != INDEXAMHANDLEROID {
+		if !c.mayReturn(bp, INDEXAMHANDLEROID) {
 			return 0, &Error{Code: CodeWrongObjectType,
 				Message: fmt.Sprintf("function %s must return type index_am_handler", funcName)}
 		}
@@ -749,7 +749,7 @@ func (c *Catalog) opClassMembers(am *AccessMethod, routine indexAMRoutine, known
 			case ordering && known && !routine.canOrderByOp:
 				return nil, 0, errInvalidObjectDefinition(fmt.Sprintf(
 					"access method \"%s\" does not support ordering operators", am.Name))
-			case !ordering && op.Result != BOOLOID:
+			case !ordering && !c.operatorMayReturn(op, BOOLOID):
 				return nil, 0, errInvalidObjectDefinition("index search operators must return boolean")
 			}
 			m.Object, m.Left, m.Right = op.OID, op.Left, op.Right
@@ -872,7 +872,7 @@ func (c *Catalog) assignProcTypes(m *OpFamilyMember, am *AccessMethod, routine i
 		} else if m.Left != m.Right {
 			return fail("left and right associated data types for operator class options parsing functions must match")
 		}
-		if proc.RetType != VOIDOID || proc.NArgs != 1 || arg(0) != INTERNALOID {
+		if !c.mayReturn(proc, VOIDOID) || proc.NArgs != 1 || arg(0) != INTERNALOID {
 			return fail("invalid operator class options parsing function")
 		}
 	case ordering:
@@ -881,7 +881,7 @@ func (c *Catalog) assignProcTypes(m *OpFamilyMember, am *AccessMethod, routine i
 			if proc.NArgs != 2 {
 				return fail("%s comparison functions must have two arguments", word)
 			}
-			if proc.RetType != INT4OID {
+			if !c.mayReturn(proc, INT4OID) {
 				return fail("%s comparison functions must return integer", word)
 			}
 			m.Left, m.Right = cmp.Or(m.Left, arg(0)), cmp.Or(m.Right, arg(1))
@@ -889,14 +889,14 @@ func (c *Catalog) assignProcTypes(m *OpFamilyMember, am *AccessMethod, routine i
 			if proc.NArgs != 1 || arg(0) != INTERNALOID {
 				return fail("%s sort support functions must accept type \"internal\"", word)
 			}
-			if proc.RetType != VOIDOID {
+			if !c.mayReturn(proc, VOIDOID) {
 				return fail("%s sort support functions must return void", word)
 			}
 		case 3: // BTINRANGE_PROC: the test value's type and the offset's
 			if proc.NArgs != 5 {
 				return fail("%s in_range functions must have five arguments", word)
 			}
-			if proc.RetType != BOOLOID {
+			if !c.mayReturn(proc, BOOLOID) {
 				return fail("%s in_range functions must return boolean", word)
 			}
 			m.Left, m.Right = cmp.Or(m.Left, arg(0)), cmp.Or(m.Right, arg(2))
@@ -904,7 +904,7 @@ func (c *Catalog) assignProcTypes(m *OpFamilyMember, am *AccessMethod, routine i
 			if proc.NArgs != 1 {
 				return fail("%s equal image functions must have one argument", word)
 			}
-			if proc.RetType != BOOLOID {
+			if !c.mayReturn(proc, BOOLOID) {
 				return fail("%s equal image functions must return boolean", word)
 			}
 			if m.Left != m.Right {
@@ -914,7 +914,7 @@ func (c *Catalog) assignProcTypes(m *OpFamilyMember, am *AccessMethod, routine i
 			if proc.NArgs != 1 || arg(0) != INTERNALOID {
 				return fail("btree skip support functions must accept type \"internal\"")
 			}
-			if proc.RetType != VOIDOID {
+			if !c.mayReturn(proc, VOIDOID) {
 				return fail("btree skip support functions must return void")
 			}
 			if m.Left != m.Right {
@@ -927,14 +927,14 @@ func (c *Catalog) assignProcTypes(m *OpFamilyMember, am *AccessMethod, routine i
 			if proc.NArgs != 1 {
 				return fail("hash function 1 must have one argument")
 			}
-			if proc.RetType != INT4OID {
+			if !c.mayReturn(proc, INT4OID) {
 				return fail("hash function 1 must return integer")
 			}
 		case 2: // HASHEXTENDED_PROC
 			if proc.NArgs != 2 {
 				return fail("hash function 2 must have two arguments")
 			}
-			if proc.RetType != INT8OID {
+			if !c.mayReturn(proc, INT8OID) {
 				return fail("hash function 2 must return bigint")
 			}
 		}

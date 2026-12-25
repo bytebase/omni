@@ -180,7 +180,7 @@ func (c *Catalog) resolveRoutineRefByName(schemaName, funcName, displayName stri
 				if p.Kind == 'p' || p.Kind == 'a' || p.Kind == 'w' {
 					continue
 				}
-				if expectedRet == 0 || p.RetType == expectedRet {
+				if expectedRet == 0 || c.mayReturn(p, expectedRet) {
 					return p.OID, nil
 				}
 				foundWrongRet = true
@@ -202,7 +202,7 @@ func (c *Catalog) resolveRoutineRefByName(schemaName, funcName, displayName stri
 				if p.Kind == 'p' || p.Kind == 'a' || p.Kind == 'w' {
 					continue
 				}
-				if expectedRet == 0 || p.RetType == expectedRet {
+				if expectedRet == 0 || c.mayReturn(p, expectedRet) {
 					return p.OID, nil
 				}
 				foundWrongRet = true

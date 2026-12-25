@@ -137,11 +137,12 @@ func (c *Catalog) operatorCreate(name string, ns *Schema, left, right uint32, pr
 		return &Error{Code: CodeInvalidName, Message: fmt.Sprintf("\"%s\" is not a valid operator name", name)}
 	}
 	result := proc.RetType
+	boolean := c.mayReturn(proc, BOOLOID)
 	linkChecks := c.release.operatorLinkChecks
 	if !linkChecks {
 		// pg (12-13): OperatorCreate checks the attributes against the
 		// operator's arguments and result before it looks the operator up.
-		if err := operatorValidateParams(left, right, result, commutatorName != nil, negatorName != nil,
+		if err := operatorValidateParams(left, right, boolean, commutatorName != nil, negatorName != nil,
 			restrictOID != 0, joinOID != 0, canMerge, canHash); err != nil {
 			return err
 		}
@@ -212,7 +213,7 @@ func (c *Catalog) operatorCreate(name string, ns *Schema, left, right uint32, pr
 	}
 	if linkChecks {
 		// A self-commutator is not set yet here, as in PostgreSQL.
-		if err := operatorValidateParams(left, right, result, com != nil || comOID != 0, neg != nil || negOID != 0,
+		if err := operatorValidateParams(left, right, boolean, com != nil || comOID != 0, neg != nil || negOID != 0,
 			restrictOID != 0, joinOID != 0, canMerge, canHash); err != nil {
 			return err
 		}
@@ -336,7 +337,7 @@ func (c *Catalog) checkOperatorLinks(base, baseEntry, com, neg *BuiltinOperator)
 			return errInvalidFunctionDefinition(fmt.Sprintf(
 				"commutator operator %s is already the commutator of operator %s", t.Name, c.operatorName(t.Com)))
 		}
-		if base.Result != 0 && t.Result != 0 && base.Result != t.Result {
+		if c.resultsDiffer(base, t) {
 			return errInvalidFunctionDefinition(fmt.Sprintf(
 				"commutator operator %s does not return the same data type as operator %s", t.Name, base.Name))
 		}
@@ -347,12 +348,20 @@ func (c *Catalog) checkOperatorLinks(base, baseEntry, com, neg *BuiltinOperator)
 			return errInvalidFunctionDefinition(fmt.Sprintf(
 				"negator operator %s is already the negator of operator %s", t.Name, c.operatorName(t.Negate)))
 		}
-		if base.Result != 0 && t.Result != 0 && base.Result != t.Result {
+		if c.resultsDiffer(base, t) {
 			return errInvalidFunctionDefinition(fmt.Sprintf(
 				"negator operator %s does not return the same data type as operator %s", t.Name, base.Name))
 		}
 	}
 	return nil
+}
+
+// resultsDiffer reports whether operators a and b are known to return
+// different types: a shell returns none yet, and an operator whose function
+// is a stand-in built from a signature (isSignatureStandIn) may return any.
+func (c *Catalog) resultsDiffer(a, b *BuiltinOperator) bool {
+	return a.Result != 0 && b.Result != 0 && a.Result != b.Result &&
+		!c.isSignatureStandIn(a.Code) && !c.isSignatureStandIn(b.Code)
 }
 
 // linkOperator links an operator's commutator and negator back to it where
@@ -403,12 +412,12 @@ func (c *Catalog) recordOperatorDependencies(op *BuiltinOperator) {
 }
 
 // operatorValidateParams checks that an operator with the given arguments
-// and result may have the attributes asked for: a commutator, join
-// selectivity, MERGES and HASHES only when it is binary, and a negator,
-// estimators, MERGES and HASHES only when it returns boolean.
+// may have the attributes asked for: a commutator, join selectivity, MERGES
+// and HASHES only when it is binary, and a negator, estimators, MERGES and
+// HASHES only when it returns boolean, or may (operatorMayReturn).
 //
 // pg: src/backend/catalog/pg_operator.c — OperatorValidateParams
-func operatorValidateParams(left, right, result uint32, hasCommutator, hasNegator,
+func operatorValidateParams(left, right uint32, boolean bool, hasCommutator, hasNegator,
 	hasRestriction, hasJoin, canMerge, canHash bool) error {
 	if left == 0 || right == 0 {
 		switch {
@@ -422,7 +431,7 @@ func operatorValidateParams(left, right, result uint32, hasCommutator, hasNegato
 			return errInvalidFunctionDefinition("only binary operators can hash")
 		}
 	}
-	if result != BOOLOID {
+	if !boolean {
 		switch {
 		case hasNegator:
 			return errInvalidFunctionDefinition("only boolean operators can have negators")
@@ -561,7 +570,7 @@ func (c *Catalog) AlterOperator(stmt *nodes.AlterOperatorStmt) error {
 	}
 	// Before 17 only the estimators reach here, and these are the checks
 	// AlterOperator makes on them.
-	if err := operatorValidateParams(op.Left, op.Right, op.Result, com != nil, neg != nil,
+	if err := operatorValidateParams(op.Left, op.Right, c.operatorMayReturn(op, BOOLOID), com != nil, neg != nil,
 		restrictOID != 0, joinOID != 0, canMerge, canHash); err != nil {
 		return err
 	}
@@ -845,7 +854,7 @@ func (c *Catalog) validateRestrictionEstimator(names *nodes.List) (uint32, error
 	if err != nil {
 		return 0, err
 	}
-	if proc.RetType != FLOAT8OID {
+	if !c.mayReturn(proc, FLOAT8OID) {
 		return 0, errInvalidObjectDefinition(fmt.Sprintf(
 			"restriction estimator function %s must return type float8", nameListToString(names)))
 	}
@@ -880,7 +889,7 @@ func (c *Catalog) validateJoinEstimator(names *nodes.List) (uint32, error) {
 			return 0, err
 		}
 	}
-	if proc.RetType != FLOAT8OID {
+	if !c.mayReturn(proc, FLOAT8OID) {
 		return 0, errInvalidObjectDefinition(fmt.Sprintf(
 			"join estimator function %s must return type float8", nameListToString(names)))
 	}
