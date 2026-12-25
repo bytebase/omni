@@ -16,6 +16,7 @@ import (
 	"github.com/docker/go-connections/nat"
 	"github.com/go-sql-driver/mysql"
 	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/exec"
 	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/bytebase/omni/enginetest"
@@ -189,22 +190,53 @@ func (f *Fresh) OutOfMemory(ctx context.Context) (bool, error) {
 	return info.State.OOMKilled, nil
 }
 
-// PeakMemory is the most memory the server's container has taken, its store
-// on tmpfs included, in bytes.
-func (f *Fresh) PeakMemory(ctx context.Context) (int64, error) {
-	code, out, err := f.container.Exec(ctx, []string{"cat", "/sys/fs/cgroup/memory.peak"})
+// Memory is what a fresh server's container holds, in bytes.
+type Memory struct {
+	// Peak is the most it has held at once.
+	Peak int64
+	// Anon is the server's own memory; Shmem is its store, on tmpfs; File is
+	// the page cache, Shmem included, whose rest the kernel takes back before
+	// the container reaches its limit.
+	Anon, Shmem, File int64
+}
+
+func (m Memory) String() string {
+	return fmt.Sprintf("%d MB of its own, %d MB of store, %d MB of page cache; peak %d MB",
+		m.Anon>>20, m.Shmem>>20, (m.File-m.Shmem)>>20, m.Peak>>20)
+}
+
+// Memory reads what the server's container holds.
+func (f *Fresh) Memory(ctx context.Context) (Memory, error) {
+	code, out, err := f.container.Exec(ctx,
+		[]string{"sh", "-c", "cd /sys/fs/cgroup && echo peak $(cat memory.peak) && cat memory.stat"}, exec.Multiplexed())
 	if err != nil {
-		return 0, err
+		return Memory{}, err
 	}
 	b, err := io.ReadAll(out)
 	if err != nil {
-		return 0, err
+		return Memory{}, err
 	}
 	if code != 0 {
-		return 0, fmt.Errorf("read memory.peak: exit %d: %s", code, b)
+		return Memory{}, fmt.Errorf("read the container's memory: exit %d: %s", code, b)
 	}
-	digits := strings.TrimFunc(string(b), func(r rune) bool { return r < '0' || r > '9' })
-	return strconv.ParseInt(digits, 10, 64)
+	var m Memory
+	fields := map[string]*int64{"peak": &m.Peak, "anon": &m.Anon, "shmem": &m.Shmem, "file": &m.File}
+	read := 0
+	for _, line := range strings.Split(string(b), "\n") {
+		name, value, _ := strings.Cut(strings.TrimSpace(line), " ")
+		to, ok := fields[name]
+		if !ok {
+			continue
+		}
+		if *to, err = strconv.ParseInt(value, 10, 64); err != nil {
+			return Memory{}, fmt.Errorf("the container's memory: %q: %w", line, err)
+		}
+		read++
+	}
+	if read != len(fields) {
+		return Memory{}, fmt.Errorf("the container's memory: %d of %d figures in\n%s", read, len(fields), b)
+	}
+	return m, nil
 }
 
 // Terminate removes the server.

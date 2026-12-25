@@ -98,6 +98,9 @@ func (e *engine) CheckEvery() int { return 1 }
 // TiDB and its store in memory grow with every one.
 const mostCases = 500
 
+// logEvery is how often, in cases, a server's memory is logged.
+const logEvery = 50
+
 // A server is a TiDB server cases run on, one at a time.
 type server struct {
 	engine *engine
@@ -152,6 +155,10 @@ func (s *server) build(ctx context.Context) error {
 		// A DDL job that fails is tried again up to this many times, a second
 		// apart, with every later job waiting.
 		"SET GLOBAL tidb_ddl_error_count_limit = 1",
+		// TiDB puts off collecting garbage until its heap nears 60% of the
+		// limit it takes from the container (util/gctuner), so a server of
+		// 6.5.12 held 1.7 GB of its 2 GB, most of it garbage.
+		"SET GLOBAL tidb_enable_gogc_tuner = OFF",
 		// The database every server starts with, which no case is about.
 		"DROP DATABASE test",
 	} {
@@ -178,11 +185,19 @@ func (s *server) Close() {
 		_ = s.db.Close()
 	}
 	if s.cases > 0 {
-		peak, err := s.srv.PeakMemory(context.Background())
-		s.engine.opts.Log("%s: %s: %d cases, %d repairs in %s, %d of them of the whole fixture; peak memory %d MB (%v)",
-			s.engine.target, filepath.Base(s.logDir), s.cases, s.repairs, s.repairing.Round(time.Millisecond), s.whole, peak>>20, err)
+		s.engine.opts.Log("%s: %s: %d cases, %d repairs in %s, %d of them of the whole fixture; %s",
+			s.engine.target, filepath.Base(s.logDir), s.cases, s.repairs, s.repairing.Round(time.Millisecond), s.whole, s.memory())
 	}
 	s.srv.Terminate()
+}
+
+// memory is what the server's container holds, as a log says it.
+func (s *server) memory() string {
+	m, err := s.srv.Memory(context.Background())
+	if err != nil {
+		return fmt.Sprintf("its memory is unknown: %v", err)
+	}
+	return m.String()
 }
 
 // Restart starts another server as s was started, with a log directory of
@@ -218,6 +233,9 @@ func (s *server) Reset(ctx context.Context) error {
 	}
 	if s.cases == 0 {
 		return nil
+	}
+	if s.cases%logEvery == 0 {
+		s.engine.opts.Log("%s: %s: after %d cases, %s", s.engine.target, filepath.Base(s.logDir), s.cases, s.memory())
 	}
 	text := strings.Join(append(append([]string(nil), s.ran.Setup...), s.ran.Statement), "\n")
 	if setsGlobal.MatchString(text) {

@@ -21,10 +21,10 @@ And seven more, which the sections below name by their labels:
 | --- | --- | --- |
 | C1 | How a case gets a clean fixture (§6.2) | Repair the objects the case changed and compare with the baseline after every case. A repair took 0.07 to 0.19 s, a rebuild about 1.2 s |
 | C2 | How far the source is covered (§8.2) | On all five releases, every error site in scope is reached or waived. 648 of 6.5.12's 713 (function, error) pairs are in 8.5.5 too, so most triage is done once |
-| C3 | Where the cases come from (§5) | Start from MySQL's written cases, in files of TiDB's own, then add TiDB's. Of 1,439 in the families TiDB has, 763 give the same result, 380 another, and 296 do not exist in TiDB |
+| C3 | Where the cases come from (§5) | Start from MySQL's written cases, in files of TiDB's own, then add TiDB's. The probe ran 1,239 of the 1,439 in the families TiDB has: 763 give the same result, 380 another, and 96 do not exist in TiDB |
 | C4 | A real cluster (§4) | None, a standalone server only. Of 1,231 statements run on PD, TiKV and TiDB, 4 answered otherwise, all `RECOVER`, `FLASHBACK` or `DISTRIBUTE` |
 | C5 | Object kinds (§2.1) | Databases, tables, indexes, views, sequences, temporary tables, placement policies. Not `RECOVER`, `FLASHBACK` or resource groups |
-| C6 | A second profile of server settings (§4) | None. The one setting fixed when a cluster is created changed 5 of 1,842 statements |
+| C6 | A second profile of server settings (§4) | None. The one setting fixed when a cluster is created changed 4 of 1,612 statements |
 | C7 | Reading back after a refusal (§6.3) | Yes. A refused statement can leave a change |
 
 ## 1. Summary
@@ -87,18 +87,18 @@ As MySQL's (permissions, accounts, sites complete only as far as they are read),
 
 Each gets a row in `tidb/testdata/pins.tsv`. The digest matters: Docker Hub shows several tags pushed again long after their release (8.1.2 on 2026-07-24). The default pin, v8.5.5, stays for the existing suites.
 
-**Why 6.5 is the floor.** Foreign keys were enforced from 6.6 (read), so 7.1 cannot stand for 6.5. Bytebase documents 5.0, which PingCAP stopped supporting in 2024-04. It would be cheap to record but would ask the catalog for one more behavior: 230 of 1,842 statements answer otherwise on 5.0.0 than on 6.5.12. **Bytebase's documentation should say 6.5; that change is not part of this work.**
+**Why 6.5 is the floor.** Foreign keys were enforced from 6.6 (read), so 7.1 cannot stand for 6.5. Bytebase documents 5.0, which PingCAP stopped supporting in 2024-04. It would be cheap to record but would ask the catalog for one more behavior: 175 of 1,612 statements answer otherwise on 5.0.0 than on 6.5.12. **Bytebase's documentation should say 6.5; that change is not part of this work.**
 
-What the probe showed between neighbors, of 1,842 statements, integer display widths aside:
+What the probe showed between neighbors, of 1,612 statements, integer display widths aside:
 
 | From → to | Another result | Same result, another definition | What changed, among others |
 | --- | --- | --- | --- |
-| 6.5.12 → 7.1.6 | 109 | 47 | Foreign keys are checked: 1452, 1553, 1701, 1822, 1824, 3730, 3734, 3780 where 6.5 accepts. Their `SHOW CREATE` loses `/* FOREIGN KEY INVALID */`, and an index is made for them. `REORGANIZE`, `COALESCE` and `ADD PARTITION` on more kinds of partitioning. Multi-valued indexes. 36 are routines (1064 → 8108) |
-| 7.1.6 → 7.5.8 | 74 | 8 | `ALTER TABLE … PARTITION BY` and `REMOVE PARTITIONING` |
-| 7.5.8 → 8.1.2 | 20 | 32 | `ROW_FORMAT` in `ALTER TABLE`; `COALESCE` and `ADD PARTITION` on KEY. A foreign key's parent in the same database is written without its database |
-| 8.1.2 → 8.5.8 | 23 | 1 | Global indexes (8264 where 1503 was), `VECTOR`, `AFFINITY`. Every table's `SHOW CREATE` writes `int` where 8.1.2 writes `int(11)` (`deprecate-integer-display-length`, on from 8.5.0) |
+| 6.5.12 → 7.1.6 | 107 | 47 | Foreign keys are checked: 1452, 1553, 1701, 1822, 1824, 3730, 3734, 3780 where 6.5 accepts. Their `SHOW CREATE` loses `/* FOREIGN KEY INVALID */`, and an index is made for them. `REORGANIZE`, `COALESCE` and `ADD PARTITION` on more kinds of partitioning. Multi-valued indexes. 36 are routines (1064 → 8108) |
+| 7.1.6 → 7.5.8 | 72 | 8 | `ALTER TABLE … PARTITION BY` and `REMOVE PARTITIONING` |
+| 7.5.8 → 8.1.2 | 19 | 32 | `ROW_FORMAT` in `ALTER TABLE`; `COALESCE` and `ADD PARTITION` on KEY. A foreign key's parent in the same database is written without its database |
+| 8.1.2 → 8.5.8 | 21 | 1 | Global indexes (8264 where 1503 was), `VECTOR`, `AFFINITY`. Every table's `SHOW CREATE` writes `int` where 8.1.2 writes `int(11)` (`deprecate-integer-display-length`, on from 8.5.0) |
 
-**Patches change DDL too.** 6.5.0 and 6.5.12 differ on 17 statements, 7.5.0 and 7.5.8 on 8, 8.5.0 and 8.5.8 on 5. PingCAP adds features to 8.5 in patches (its support policy says so): non-unique global indexes in 8.5.4, `AFFINITY` in 8.5.5, partial indexes in 8.5.7. So once the cases are written, a sweep runs the written cases on every patch from 6.5.0 on, lists where answers change, and records nothing. That list goes into the README, so that a reader knows which patches a target speaks for. Development releases (6.6, 7.0, 7.2 to 7.4, 7.6, 8.0, 8.2 to 8.4) are neither recorded nor swept: they get no patches and no support.
+**Patches change DDL too.** 6.5.0 and 6.5.12 differ on 15 statements, 7.5.0 and 7.5.8 on 8, 8.5.0 and 8.5.8 on 5. PingCAP adds features to 8.5 in patches (its support policy says so): non-unique global indexes in 8.5.4, `AFFINITY` in 8.5.5, partial indexes in 8.5.7. So once the cases are written, a sweep runs the written cases on every patch from 6.5.0 on, lists where answers change, and records nothing. That list goes into the README, so that a reader knows which patches a target speaks for. Development releases (6.6, 7.0, 7.2 to 7.4, 7.6, 8.0, 8.2 to 8.4) are neither recorded nor swept: they get no patches and no support.
 
 ## 4. Settings and the server
 
@@ -107,14 +107,14 @@ Each server is the pinned image with its built-in single-process store (`--store
 | Setting | Value | Why |
 | --- | --- | --- |
 | `[log] enable-error-stack` | `true` | Puts the Go stack in the log (§6.4) |
-| `tidb_ddl_error_count_limit` | 1 | A job that fails is tried again up to 512 times, a second apart. On 5.0.0 one refused `TRUNCATE PARTITION` blocked every later DDL. 1,842 statements answered alike on 8.5.5 at 512 and at 1 |
+| `tidb_ddl_error_count_limit` | 1 | A job that fails is tried again up to 512 times, a second apart. On 5.0.0 one refused `TRUNCATE PARTITION` blocked every later DDL. 1,612 statements answered alike on 8.5.5 at 512 and at 1 |
 
 **No profile.** `lower_case_table_names` is 2 on TiDB, and its configuration item is gone (read). What else changes DDL:
 
-| Setting | Changed, of 1,842 on 8.5.5 | How the corpus handles it |
+| Setting | Changed, of 1,612 on 8.5.5 | How the corpus handles it |
 | --- | --- | --- |
-| `new_collations_enabled_on_first_bootstrap = false` | 5: 4 results, 1 definition | Not recorded. It is fixed when a cluster is created. It is off in clusters created before 6.0, which keep it when they are upgraded (read) |
-| `tidb_enable_check_constraint = ON`, a global variable, off by default | 57: 32 results, 25 definitions, all about CHECK | The cases about CHECK turn it on in their setup |
+| `new_collations_enabled_on_first_bootstrap = false` | 4: 3 results, 1 definition | Not recorded. It is fixed when a cluster is created. It is off in clusters created before 6.0, which keep it when they are upgraded (read) |
+| `tidb_enable_check_constraint = ON`, a global variable, off by default | 55: 30 results, 25 definitions, all about CHECK | The cases about CHECK turn it on in their setup |
 | `tidb_enable_clustered_index = INT_ONLY`, a session variable | 3 definitions | Cases with it in their setup |
 | `sql_mode`, `foreign_key_checks`, `tidb_allow_remove_auto_inc`, `tidb_enable_auto_increment_in_generated` | not measured | Cases with it in their setup |
 
@@ -136,21 +136,23 @@ A file named `name@<range>.sql` runs on the releases of its range, as MySQL's do
 
 **Cases from MySQL.** Its 1,704 written cases that 8.0.46 runs under `lctn2` ran once on 8.5.5:
 
-| Family | Cases | Same result | Another | Not in TiDB |
-| --- | --- | --- | --- | --- |
-| create_table | 404 | 198 | 130 | 76 |
-| alter_table_options | 179 | 64 | 81 | 34 |
-| alter_partition | 151 | 94 | 40 | 17 |
-| alter_column | 136 | 73 | 33 | 30 |
-| alter_index | 127 | 80 | 28 | 19 |
-| view | 108 | 68 | 11 | 29 |
-| drop_rename_truncate | 96 | 50 | 9 | 37 |
-| alter_constraint | 87 | 56 | 17 | 14 |
-| create_index | 81 | 39 | 22 | 20 |
-| database | 70 | 41 | 9 | 20 |
-| **Total** | **1,439** | **763** | **380** | **296** |
+| Family | Cases | Run | Same result | Another | Not in TiDB |
+| --- | --- | --- | --- | --- | --- |
+| create_table | 404 | 368 | 198 | 130 | 40 |
+| alter_table_options | 179 | 155 | 64 | 81 | 10 |
+| alter_partition | 151 | 137 | 94 | 40 | 3 |
+| alter_column | 136 | 119 | 73 | 33 | 13 |
+| alter_index | 127 | 113 | 80 | 28 | 5 |
+| view | 108 | 97 | 68 | 11 | 18 |
+| drop_rename_truncate | 96 | 60 | 50 | 9 | 1 |
+| alter_constraint | 87 | 73 | 56 | 17 | 0 |
+| create_index | 81 | 63 | 39 | 22 | 2 |
+| database | 70 | 54 | 41 | 9 | 4 |
+| **Total** | **1,439** | **1,239** | **763** | **380** | **96** |
 
-"Not in TiDB" is a statement TiDB cannot parse where MySQL answers something else, or a setup that fails. The other 265 are routines, triggers, events, libraries and masking policies. 45 of the 763 are syntax errors on both, which `tidb/parser`'s `compat.tsv` holds, so they are left out. About 1,100 cases are carried over, each with an intent of its own for TiDB, and with a release range where a line changed the answer.
+**The 200 cases not run are those with a setup.** The probe wrote the setup into the statement's own text, so TiDB answered 1064 to all of them. An earlier version of this table counted them as not in TiDB, and the counts in §3, §4 and §9 included them. They are out of every count now. No decision changed.
+
+"Not in TiDB" is a statement TiDB cannot parse where MySQL answers something else. The other 265 cases are routines, triggers, events, libraries and masking policies. 45 of the 763 are syntax errors on both, which `tidb/parser`'s `compat.tsv` holds, so they are left out. About 1,100 cases are carried over, and most of the 200 with a setup (assumed), each with an intent of its own for TiDB, and with a release range where a line changed the answer.
 
 "Same result" means the same success or the same error number. TiDB often accepts what it then ignores (an engine, a `CHECK`, a tablespace), with or without a warning, so a case that succeeds on both may still leave another table.
 
@@ -350,9 +352,9 @@ MySQL's table (§8 there) holds, less the row on the debug build, plus:
 
 | | 6.5.12 | 7.1.6 | 7.5.8 | 8.1.2 | 8.5.8 |
 | --- | --- | --- | --- | --- | --- |
-| Same result | 79.1% | 81.8% | 85.4% | 86.0% | 86.9% |
+| Same result | 77.0% | 79.9% | 83.9% | 84.5% | 85.5% |
 
-On 8.5.8, of 200 disagreements in 1,521 cases, 138 are statements omni takes and TiDB refuses, 60 are another error number, and 2 are refusals of what TiDB takes.
+On 8.5.8, of 200 disagreements in 1,377 cases, 138 are statements omni takes and TiDB refuses, 60 are another error number, and 2 are refusals of what TiDB takes.
 
 ### 9.2 What a statement changed
 
@@ -447,7 +449,7 @@ Not needed: several errors in an answer, a range of several spans, an intent tha
 2026-12-24 and 25, on the shared 20-core devbox at a load of 65 to 105, one container at a time with at most 6 GB. Four TiDB processes ran in one container, except on the cluster.
 
 - **Statements.** 1,842: MySQL's 1,704 written cases, and 138 for what TiDB alone has. They ran once each on 5.0.0, 5.4.3, 6.1.7, 6.5.0, 6.5.12, 7.1.6, 7.5.0, 7.5.8, 8.1.2, 8.5.0, 8.5.5 and 8.5.8, and on 8.5.5 again with every readout, with CHECK on, with the old collation framework, with `INT_ONLY` keys, and on a cluster (1,231 of them).
-- **A known flaw.** The probe did not read back after a refusal, so a refused statement that changed something reached the next case of its server. Counts may be off by one or two.
+- **Two known flaws.** The 200 MySQL cases with a setup in the families TiDB has, and 30 in the others, were run with the setup's text inside the statement, and are left out of every count (§5). And the probe did not read back after a refusal, so a refused statement that changed something reached the next case of its server. Counts may be off by one or two.
 - **Omni.** `tidb/catalog` at `ff1a17432` ran the same statements on the same fixture.
 - **Not tried:** the reversed order, the mutations, `INFORMATION_SCHEMA` read for changed objects only, TiFlash, a partial index on a cluster.
 - **Files.** `~/ddlwork/tidb` on the devbox: the statements, the fixture, the probe programs and `results/res.tgz`. They are scratch, not part of the corpus.

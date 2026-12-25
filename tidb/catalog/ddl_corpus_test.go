@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,6 +27,8 @@ var tidbSources = filepath.Join("..", "testdata", "sources.tsv")
 
 const ddlCorpusBy = "tidb/catalog's TestDDLCorpus"
 
+var updateDifferences = flag.Bool("update-differences", false, "write testdata/exec/differences.txt again from the committed answers")
+
 // TestDDLCorpus holds the corpus's answers to its cases. With no server it
 // writes every case again from the templates and each release's committed
 // objects, and fails unless the answer files answer exactly those statements
@@ -42,7 +45,7 @@ const ddlCorpusBy = "tidb/catalog's TestDDLCorpus"
 // the answers alone, once, on releases the corpus does not record too, by
 // their image's tag. OMNI_DDL_REPORT=<dir> writes what a recording saw that no
 // answer keeps: each answer with the line of its site, its forms and how long
-// it took.
+// it took, and the servers' logs.
 func TestDDLCorpus(t *testing.T) {
 	c, err := ddlcorpus.Load(ddlCorpus)
 	if err != nil {
@@ -66,6 +69,7 @@ func TestDDLCorpus(t *testing.T) {
 		for _, p := range enginecorpus.CheckCases(c, old) {
 			t.Error(p)
 		}
+		checkDifferences(t, old, *updateDifferences)
 		return
 	}
 	targets := ddlcorpus.Targets
@@ -142,12 +146,49 @@ func TestDDLCorpus(t *testing.T) {
 		if err := old.Write(ddlCorpus); err != nil {
 			t.Fatal(err)
 		}
+		if len(old.On) == len(ddlcorpus.Targets) {
+			checkDifferences(t, old, true)
+		}
+	}
+}
+
+// checkDifferences classifies the differences between neighboring releases
+// (README.md, "Differences") and fails unless differences.txt holds them, or
+// writes it.
+func checkDifferences(t *testing.T, answers *enginecorpus.Answers, write bool) {
+	eq, err := enginecorpus.ReadEquivalences(ddlCorpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds, err := ddlcorpus.Classify(ddlCorpus, answers, eq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range eq.Stale(ds) {
+		t.Error(p)
+	}
+	text := ddlcorpus.DifferencesText(ds)
+	path := filepath.Join(ddlCorpus, "differences.txt")
+	if write {
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if b, err := os.ReadFile(path); err != nil || string(b) != text {
+		t.Errorf("%s does not hold the differences the answers show; run go test ./tidb/catalog -run '^TestDDLCorpus$' -update-differences and read the change", path)
 	}
 }
 
 // recordDDL records a target on servers of its pin.
 func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, o enginecorpus.Options) (*enginecorpus.Recording, error) {
 	opts := ddlcorpus.Options{Options: o, LogDir: t.TempDir()}
+	if dir := os.Getenv("OMNI_DDL_REPORT"); dir != "" {
+		var err error
+		if opts.LogDir, err = filepath.Abs(filepath.Join(dir, "logs")); err != nil {
+			return nil, err
+		}
+	}
 	var pin enginetest.Pin
 	role, err := ddlcorpus.PinRole(tg.Release)
 	switch {

@@ -42,7 +42,7 @@ col.add.autoinc	AlterTableAddColumns	error 8200			ALTER TABLE rel.t_plain ADD CO
 col.add.autoinc.second	AlterTableAddColumns	error 8200			ALTER TABLE rel.t_ai ADD COLUMN x INT AUTO_INCREMENT UNIQUE
 col.add.autorandom	AlterTableAddColumns	error 8216			ALTER TABLE rel.t_plain ADD COLUMN x BIGINT AUTO_RANDOM
 col.add.references	AlterTableAddColumns	success			ALTER TABLE rel.t_plain ADD COLUMN x INT REFERENCES rel.t_parent (a)
-col.add.check	AlterTableAddColumns	success warning 1105			ALTER TABLE {rel.t_plain} ADD COLUMN {new.column:x} INT CHECK ({new.column:x} > 0)
+col.add.check	AlterTableAddColumns	-7.1 success warning 8231 | success warning 1105			ALTER TABLE {rel.t_plain} ADD COLUMN {new.column:x} INT CHECK ({new.column:x} > 0)
 col.add.check.on	AlterTableAddColumns	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD COLUMN x INT CHECK (x > 0)
 col.add.comment	AlterTableAddColumns	success			ALTER TABLE {rel.t_plain} ADD COLUMN {new.column:x} INT COMMENT 'note'
 col.add.comment.toolong	AlterTableAddColumns	error 1629			ALTER TABLE rel.t_plain ADD COLUMN x INT COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
@@ -86,8 +86,8 @@ col.drop.checkcol.on	AlterTableDropColumn	error 3959	7.2+	SET GLOBAL tidb_enable
 col.drop.columncheck.on	AlterTableDropColumn	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT)	ALTER TABLE rel.t_one DROP COLUMN a
 col.drop.pk	AlterTableDropColumn	error 8200			ALTER TABLE rel.t_pk DROP COLUMN a
 col.drop.pk.nonclustered	AlterTableDropColumn	error 8200			ALTER TABLE rel.t_nonclustered DROP COLUMN a
-col.drop.partkey	AlterTableDropColumn	6.5 success | error 3855			ALTER TABLE rel.t_part_list DROP COLUMN a
-col.drop.partkey.columns	AlterTableDropColumn	6.5 success | error 3855			ALTER TABLE rel.t_part_cols DROP COLUMN c
+col.drop.partkey	AlterTableDropColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part_list DROP COLUMN a
+col.drop.partkey.columns	AlterTableDropColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part_cols DROP COLUMN c
 col.drop.viewcol	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN {rel.t_plain.a}
 col.drop.ttl	AlterTableDropColumn	error 8149			ALTER TABLE rel.t_ttl DROP COLUMN created
 col.drop.globalindex	AlterTableDropColumn	success	8.5+		ALTER TABLE rel.t_global DROP COLUMN b
@@ -100,7 +100,7 @@ col.modify.two	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY
 col.modify.year2	AlterTableModifyColumn	error 1818			ALTER TABLE rel.t_plain MODIFY COLUMN b YEAR(2)
 col.modify.truncate	AlterTableModifyColumn	error 1265			ALTER TABLE rel.t_plain MODIFY COLUMN d VARCHAR(2)
 col.modify.lossy	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} TINYINT
-col.modify.lossy.range	AlterTableModifyColumn	error 1265		INSERT INTO rel.t_pk VALUES (9, 1000, 'z')	ALTER TABLE rel.t_pk MODIFY COLUMN b TINYINT
+col.modify.lossy.range	AlterTableModifyColumn	6.5 error 1690 | error 1265		INSERT INTO rel.t_pk VALUES (9, 1000, 'z')	ALTER TABLE rel.t_pk MODIFY COLUMN b TINYINT
 col.modify.unsigned	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} INT UNSIGNED
 col.modify.type	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} VARCHAR(10)
 col.modify.type.json	AlterTableModifyColumn	error 3140			ALTER TABLE rel.t_plain MODIFY COLUMN c JSON
@@ -156,7 +156,7 @@ col.rename.fkparent	AlterTableRenameColumn	success			ALTER TABLE {rel.t_parent} 
 col.rename.indexed	AlterTableRenameColumn	success			ALTER TABLE {rel.t_idx} RENAME COLUMN {rel.t_idx.b} TO {new.column:b2}
 col.rename.functionalindex	AlterTableRenameColumn	error 3837			ALTER TABLE rel.t_fidx RENAME COLUMN a TO a2
 col.rename.partkey	AlterTableRenameColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part RENAME COLUMN a TO a2
-col.rename.partkey.columns	AlterTableRenameColumn	6.5 success | error 3855			ALTER TABLE rel.t_part_cols RENAME COLUMN c TO c2
+col.rename.partkey.columns	AlterTableRenameColumn	6.5 error 1054 | error 3855			ALTER TABLE rel.t_part_cols RENAME COLUMN c TO c2
 col.rename.ttl	AlterTableRenameColumn	success			ALTER TABLE {rel.t_ttl} RENAME COLUMN {rel.t_ttl.created} TO {new.column:made}
 col.rename.swap	AlterTableRenameColumn	error 1060			ALTER TABLE rel.t_plain RENAME COLUMN b TO c, RENAME COLUMN c TO b
 col.default.set	AlterTableAlterColumn	success			ALTER TABLE {rel.t_plain} ALTER COLUMN {rel.t_plain.b} SET DEFAULT 7

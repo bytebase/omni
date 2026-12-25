@@ -1,0 +1,11 @@
+# Values TiDB writes otherwise from a release on, for every object of a kind (README.md,
+# "Differences"): a regular expression rewrites what the older release writes into what the
+# newer writes. Rows of one column apply in turn. A row that accounts for no line fails.
+# Each row cites why.
+# columns: first release, relation.column or relation, regular expression, replacement, note
+8.5	columns.COLUMN_TYPE	^(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?$	${1}${2}	deprecate-integer-display-length is on by default from 8.5.0 (pkg/config/config.go), and an integer type is written with no display width, but for TINYINT(1) and a ZEROFILL column (pkg/parser/types/field_type.go, CompactStr)
+8.5	columns.COLUMN_TYPE	^tinyint\(([02-9]|[0-9][0-9]+)\)( unsigned)?$	tinyint${2}	the same, for a TINYINT other than TINYINT(1)
+8.5	view columns.COLUMN_TYPE	^(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?$	${1}${2}	the same, for the columns of a view
+8.5	show create table.text	\b(int|bigint|smallint|mediumint)\([0-9]+\)( unsigned)?( (?:NOT|NULL|DEFAULT|AUTO_INCREMENT|COMMENT|GENERATED|/\*)|,|\n|$)	${1}${2}${3}	the same, for SHOW
+8.5	show create table.text	\btinyint\(([02-9]|[0-9][0-9]+)\)( unsigned)?( (?:NOT|NULL|DEFAULT|COMMENT|GENERATED|/\*)|,|\n|$)	tinyint${2}${3}	the same, for a TINYINT other than TINYINT(1)
+6.6	show create table.text	 /\* FOREIGN KEY INVALID \*/		tidb_enable_foreign_key is on by default from 6.6.0, and a foreign key made while it is off is never checked, which SHOW says (pkg/executor/show.go: a foreign key of a version before FKVersion1)

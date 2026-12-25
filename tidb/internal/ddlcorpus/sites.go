@@ -31,7 +31,7 @@ func (f frame) String() string { return f.fn + " (" + f.file + ":" + strconv.Ito
 //
 // conn is the connection whose statement failed. A job's line names a
 // connection from 7.5.8 on; before, every job's line is the statement's, since
-// a server runs one session at a time.
+// a server runs one session at a time. 6.5's messages of a job begin "[ddl] ".
 func loggedErrors(log string, conn int64) []loggedError {
 	id := "[conn=" + strconv.FormatInt(conn, 10) + "]"
 	var out []loggedError
@@ -42,7 +42,7 @@ func loggedErrors(log string, conn int64) []loggedError {
 			if v, ok := field(line, "err"); ok {
 				out = append(out, readError(v, false))
 			}
-		case ofConn && (strings.Contains(line, `["run DDL job error"]`) || strings.Contains(line, `["DDL job is cancelled normally"]`)):
+		case ofConn && (strings.Contains(line, `run DDL job error"]`) || strings.Contains(line, `DDL job is cancelled normally"]`)):
 			v, ok := field(line, "errorVerbose")
 			if !ok {
 				if v, ok = field(line, "error"); !ok {
