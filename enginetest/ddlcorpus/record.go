@@ -73,8 +73,11 @@ type Server interface {
 	// Read reads the schema: of the fixture, of what the setup left, with
 	// the case open, and of what the statement left, with it ended.
 	Read(ctx context.Context) (*Snapshot, error)
-	// Crashed is why the server died, nil when it is up. It is asked after
-	// an error that is not the engine's.
+	// Crashed is why the server died by itself, as its own log tells: a
+	// signal it got or an assertion that failed. It is nil when it is up, and
+	// for one something killed, as the kernel does when memory runs out: that
+	// says nothing of the case, and stops the recording. It is asked after an
+	// error that is not the engine's.
 	Crashed() *Death
 	// Restart closes the server and starts another as Start did.
 	Restart(ctx context.Context) (Server, error)

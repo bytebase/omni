@@ -52,6 +52,20 @@ func (a *Answers) Answer(id, target string) (string, bool) {
 	return text, ok
 }
 
+// setup is what a case's setup changed on a target, as the setup files hold
+// it; false when the case has none.
+func (a *Answers) setup(id, target string) (string, bool) {
+	text, ok := a.Answer(id, target)
+	if !ok {
+		return "", false
+	}
+	if a.Same[id][target] {
+		target = a.Against[target]
+	}
+	changes, ok := a.Setups[a.Family[id]][SetupKeyOf(text)][target]
+	return changes, ok
+}
+
 func (a *Answers) noun() string {
 	if a.Noun == "" {
 		return "target"
