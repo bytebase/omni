@@ -115,7 +115,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					return err
 				}
 				if cdef, ok := convertConstraintNode(n); ok {
-					constraintDefs = append(constraintDefs, cdef)
+					constraintDefs = append(constraintDefs, c.createdValid(cdef, relkind))
 				}
 			case *nodes.TableLikeClause:
 				// pg: src/backend/parser/parse_utilcmd.c:968 (REL_12_22) — transformTableLikeClause
@@ -146,7 +146,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					return err
 				}
 				if cdef, ok := convertConstraintNode(n); ok {
-					constraintDefs = append(constraintDefs, cdef)
+					constraintDefs = append(constraintDefs, c.createdValid(cdef, relkind))
 				}
 			}
 		}
@@ -1940,6 +1940,20 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 		c.removeRelation(t.schema, t.name, t.rel)
 	}
 	return nil
+}
+
+// createdValid is a table constraint of CREATE TABLE as parse analysis
+// leaves it: a new table holds no rows, so its foreign keys, and the CHECK
+// constraints of a table that is not foreign, are valid, whatever NOT VALID
+// says; from 18 a NOT ENFORCED one is not valid all the same. An SDL keeps a
+// CHECK it declares NOT VALID so (sdlKeepsNotValid).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformCreateStmt, transformCheckConstraints, transformFKConstraints (skipValidation)
+func (c *Catalog) createdValid(def ConstraintDef, relkind byte) ConstraintDef {
+	if def.Type == ConstraintFK || def.Type == ConstraintCheck && relkind != 'f' && !c.sdlKeepsNotValid {
+		def.SkipValidation = false
+	}
+	return def
 }
 
 // convertColumnDef converts a pgparser ColumnDef to a catalog ColumnDef and

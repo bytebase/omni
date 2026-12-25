@@ -107,6 +107,10 @@ type Catalog struct {
 	// allowImplicitForeignServer lets a server name a wrapper, and a foreign
 	// table a server, that the catalog does not hold.
 	allowImplicitForeignServer bool
+	// sdlKeepsNotValid keeps NOT VALID a CHECK constraint CREATE TABLE
+	// declares NOT VALID, which PostgreSQL makes valid: an SDL has no ALTER
+	// TABLE to add one after, so LoadSDL reads the clause as written.
+	sdlKeepsNotValid bool
 
 	// Comments.
 	comments map[commentKey]string
