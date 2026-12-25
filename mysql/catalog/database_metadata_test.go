@@ -1970,8 +1970,10 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 // collation into a comparison; a view over a UNION's column reads the
 // collation the UNION combines; and CHARSET(), COLLATION(), USER(),
 // DATABASE() and VERSION() return utf8mb3_general_ci whatever their
-// arguments, USER() and the like as system constants; and IF's condition,
-// ELT's index and MAKE_SET's bits give the result no collation.
+// arguments, USER() and the like as system constants; IF's condition,
+// ELT's index and MAKE_SET's bits give the result no collation; and a
+// numeric function compares its arguments' collations only where it compares
+// strings, as STRCMP does and MOD does not.
 func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	c := New()
 	results, err := c.Exec(`
@@ -2048,6 +2050,21 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW ps1 AS SELECT 1 AS n FROM vs WHERE IF(c, 'a', 'b') = 'a' COLLATE utf8mb4_general_ci;
 		CREATE VIEW ps2 AS SELECT 1 AS n FROM ws WHERE k = 'a' COLLATE utf8mb4_general_ci;
 		CREATE VIEW ps3 AS SELECT 1 AS n FROM vs WHERE ELT(c, 'a', 'b') = 'a' COLLATE utf8mb4_general_ci;
+		CREATE VIEW nm1 AS SELECT MOD(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm2 AS SELECT ROUND(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm3 AS SELECT POW(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm4 AS SELECT TRUNCATE(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm5 AS SELECT ATAN2(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm6 AS SELECT LOG(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm7 AS SELECT TIMESTAMPDIFF(DAY, c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm8 AS SELECT DATEDIFF(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm9 AS SELECT PERIOD_DIFF(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm11 AS SELECT SUM(c) + AVG('2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm12 AS SELECT INTERVAL(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm13 AS SELECT LOCATE(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm14 AS SELECT INSTR(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm15 AS SELECT FIELD(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs;
+		CREATE VIEW nm16 AS SELECT JSON_CONTAINS('[1]', c, '$') AS n FROM vs;
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
@@ -2059,6 +2076,10 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"CREATE VIEW ne1 AS SELECT 1 AS n FROM v WHERE CONCAT(c, 'a') = '1' COLLATE utf8mb4_general_ci",
 		"CREATE VIEW dw3 AS SELECT k3 FROM dv WHERE k3 = 'y'",
 		"CREATE VIEW ps4 AS SELECT 1 AS n FROM vs WHERE IF(c, c, 'b') = 'a' COLLATE utf8mb4_general_ci",
+		"CREATE VIEW ns1 AS SELECT STRCMP(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+		"CREATE VIEW ns2 AS SELECT FIND_IN_SET(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+		"CREATE VIEW ns3 AS SELECT REGEXP_INSTR(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
+		"CREATE VIEW ns4 AS SELECT REGEXP_LIKE(c, '2' COLLATE utf8mb4_general_ci) AS n FROM vs",
 	} {
 		results, err = c.Exec(sql, nil)
 		require.NoError(t, err)

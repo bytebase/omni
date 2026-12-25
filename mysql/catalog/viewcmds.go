@@ -1413,12 +1413,17 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 	default:
 		var out viewCollationInfo
 		selectors := viewFuncSelectorArgs(name)
+		// A function that reads its arguments as numbers compares none of
+		// their collations: mysql:8.0.46 accepts MOD(c, '2' COLLATE
+		// utf8mb4_general_ci) over a utf8mb4_bin c, and LOCATE, INSTR and
+		// FIELD alike, but refuses STRCMP, FIND_IN_SET and REGEXP_LIKE.
+		numeric := viewFuncReturnsNoCollation(name) && !viewFuncComparesStrings(name)
 		for i, arg := range fn.Args {
 			ci, err := inferViewExprCollation(arg, relations)
 			if err != nil {
 				return viewCollationInfo{}, err
 			}
-			if i < selectors {
+			if i < selectors || numeric {
 				continue
 			}
 			agg, err := aggregateViewCollations(out, ci, name)
@@ -1435,6 +1440,16 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 		}
 		return out, nil
 	}
+}
+
+// viewFuncComparesStrings reports whether a function that returns a number
+// compares its string arguments, and so needs their collations to agree.
+func viewFuncComparesStrings(name string) bool {
+	switch strings.ToLower(name) {
+	case "strcmp", "find_in_set", "regexp_instr", "regexp_like":
+		return true
+	}
+	return false
 }
 
 // viewFuncSelectorArgs is how many leading arguments of a function choose its
@@ -1474,7 +1489,9 @@ func viewFuncReturnsNoCollation(name string) bool {
 		"inet_aton", "is_ipv4", "is_ipv6", "is_ipv4_compat", "is_ipv4_mapped", "is_uuid", "isnull",
 		"json_contains", "json_contains_path", "json_overlaps", "regexp_instr", "regexp_like",
 		"weekofyear", "microsecond", "to_days", "to_seconds", "period_add", "period_diff", "time_to_sec",
-		"std", "stddev", "stddev_pop", "stddev_samp", "variance", "var_pop", "var_samp":
+		"std", "stddev", "stddev_pop", "stddev_samp", "variance", "var_pop", "var_samp",
+		"pow", "power", "sqrt", "exp", "ln", "log", "log2", "log10", "sin", "cos", "tan", "cot",
+		"asin", "acos", "atan", "atan2", "degrees", "radians", "pi", "unix_timestamp":
 		return true
 	}
 	rt := functionReturnType(name, nil)
