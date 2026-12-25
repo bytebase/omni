@@ -173,6 +173,14 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 			// The CHECK that holds the name goes first.
 			{`CREATE DOMAIN d AS int CONSTRAINT nn CHECK (VALUE > 0)`, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`,
 				"ALTER DOMAIN \"public\".\"d\" DROP CONSTRAINT \"nn\";\nALTER DOMAIN \"public\".\"d\" ADD CONSTRAINT \"nn\" NOT NULL"},
+			// The NOT NULL gives up the name a CHECK it takes first.
+			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL CONSTRAINT nn CHECK (VALUE > 0)`,
+				"ALTER DOMAIN \"public\".\"d\" RENAME CONSTRAINT \"nn\" TO \"nn2\";\nALTER DOMAIN \"public\".\"d\" ADD CONSTRAINT \"nn\" CHECK (VALUE > 0)"},
+			// A default name another constraint of the schema holds is
+			// written, as a NOT NULL without one would take another.
+			{`CREATE TABLE t (a int CONSTRAINT d_not_null CHECK (a > 0))`,
+				`CREATE TABLE t (a int CONSTRAINT d_not_null CHECK (a > 0)); CREATE DOMAIN d AS int CONSTRAINT d_not_null NOT NULL; COMMENT ON CONSTRAINT d_not_null ON DOMAIN d IS 'required'`,
+				"CREATE DOMAIN \"public\".\"d\" AS integer CONSTRAINT \"d_not_null\" NOT NULL;\nCOMMENT ON CONSTRAINT \"d_not_null\" ON DOMAIN \"public\".\"d\" IS 'required'"},
 			// A comment under another name renames the constraint first.
 			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL; COMMENT ON CONSTRAINT nn2 ON DOMAIN d IS 'z'`,
 				"ALTER DOMAIN \"public\".\"d\" RENAME CONSTRAINT \"nn\" TO \"nn2\";\nCOMMENT ON CONSTRAINT \"nn2\" ON DOMAIN \"public\".\"d\" IS 'z'"},

@@ -333,6 +333,18 @@ func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []Migratio
 
 	ops = append(ops, addNotNull...)
 
+	// A CHECK the target adds under the name the source's NOT NULL holds
+	// takes it once the NOT NULL has the target's.
+	if domainNotNullRenamedForCheck(d0, d1) {
+		ops = append(ops, MigrationOp{
+			Type:          OpAlterType,
+			SchemaName:    entry.SchemaName,
+			ObjectName:    entry.Name,
+			SQL:           fmt.Sprintf("ALTER DOMAIN %s RENAME CONSTRAINT %s TO %s", qn, quoteIdentAlways(d0.writtenNotNullName()), quoteIdentAlways(d1.writtenNotNullName())),
+			Transactional: true,
+		})
+	}
+
 	// Added constraints (sorted for determinism).
 	var addedNames []string
 	for name := range toCons {

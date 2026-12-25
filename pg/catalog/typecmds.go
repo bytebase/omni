@@ -407,15 +407,32 @@ func (dt *DomainType) writtenNotNullName() string {
 }
 
 // customDomainNotNullName is the written name of the domain's not-null
-// constraint where it is not <domain>_not_null, which a NOT NULL that gives
-// none takes: a migration names it only then, and so writes no syntax 17
-// added for a name the server would give it anyway.
+// constraint where a NOT NULL that gives none would not take it: where it
+// is not <domain>_not_null, or another constraint of the schema holds that.
+// A migration names it only then, and so writes no syntax 17 added for a
+// name the server would give it anyway.
 func (c *Catalog) customDomainNotNullName(dt *DomainType) string {
 	name := dt.writtenNotNullName()
-	if bt := c.typeByOID[dt.TypeOID]; bt != nil && name == makePGObjectName(bt.TypeName, "", "not_null") {
-		return ""
+	bt := c.typeByOID[dt.TypeOID]
+	if bt == nil || name != makePGObjectName(bt.TypeName, "", "not_null") {
+		return name
 	}
-	return name
+	if c.constraintNameHeldBesides(bt.Namespace, name, dt.notNullConstraints[0]) {
+		return name
+	}
+	return ""
+}
+
+// domainNotNullRenamedForCheck reports whether a migration from d0 to d1
+// renames the domain's not-null constraint because a CHECK d1 adds takes
+// the name it has in d0: both name it, and the names differ.
+func domainNotNullRenamedForCheck(d0, d1 *DomainType) bool {
+	from, to := d0.writtenNotNullName(), d1.writtenNotNullName()
+	if from == "" || to == "" || from == to {
+		return false
+	}
+	dc, notNull := d1.constraintNamed(from)
+	return dc != nil && !notNull
 }
 
 // allConstraints returns the domain's CHECK and NOT NULL constraints.
