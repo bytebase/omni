@@ -661,26 +661,31 @@ func (c *Catalog) resolveForeignKeyColumns(rel *Relation, names []string) ([]int
 	return c.resolveColumnNames(rel, names, refuseForeignKeySystemColumn)
 }
 
-// checkForeignKeyDeleteSetColumns refuses an ON DELETE SET NULL or SET
-// DEFAULT column list naming a column rel lacks or one not in the foreign
-// key.
+// foreignKeyDeleteSetColumns returns the columns of an ON DELETE SET NULL
+// or SET DEFAULT column list, each once in the order first named, as
+// confdelsetcols keeps them, and refuses one rel lacks or one not in the
+// foreign key.
 //
 // pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, validateFkOnDeleteSetColumns
-func (c *Catalog) checkForeignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) error {
+func (c *Catalog) foreignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) ([]int16, error) {
 	if len(names) == 0 || c.installingSnapshot {
-		return nil
+		return nil, nil
 	}
 	attnums, err := c.resolveForeignKeyColumns(rel, names)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var out []int16
 	for i, attnum := range attnums {
 		if !slices.Contains(keys, attnum) {
-			return &Error{Code: CodeInvalidColumnReference,
+			return nil, &Error{Code: CodeInvalidColumnReference,
 				Message: fmt.Sprintf("column %q referenced in ON DELETE SET action must be part of foreign key", names[i])}
 		}
+		if !slices.Contains(out, attnum) {
+			out = append(out, attnum)
+		}
 	}
-	return nil
+	return out, nil
 }
 
 func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintDef) error {
@@ -728,7 +733,8 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 	if err != nil {
 		return err
 	}
-	if err := c.checkForeignKeyDeleteSetColumns(rel, def.DeleteSetColumns, localAttnums); err != nil {
+	delSetCols, err := c.foreignKeyDeleteSetColumns(rel, def.DeleteSetColumns, localAttnums)
+	if err != nil {
 		return err
 	}
 
@@ -932,13 +938,14 @@ func (c *Catalog) addFKConstraint(schema *Schema, rel *Relation, def ConstraintD
 		Deferred:    def.Deferred,
 		// pg: src/backend/parser/gram.y — processCASbits: a NOT ENFORCED
 		// constraint is not valid either.
-		Validated:   !def.SkipValidation && !def.NotEnforced,
-		NotEnforced: def.NotEnforced,
-		ConIsLocal:  true,
-		Period:      withPeriod,
-		PFEqOp:      pfEqOp,
-		PPEqOp:      ppEqOp,
-		FFEqOp:      ffEqOp,
+		Validated:    !def.SkipValidation && !def.NotEnforced,
+		NotEnforced:  def.NotEnforced,
+		ConIsLocal:   true,
+		Period:       withPeriod,
+		PFEqOp:       pfEqOp,
+		PPEqOp:       ppEqOp,
+		FFEqOp:       ffEqOp,
+		FKDelSetCols: delSetCols,
 	}
 
 	c.registerConstraint(rel.OID, con)
