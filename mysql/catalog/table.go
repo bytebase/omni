@@ -209,9 +209,14 @@ type GeneratedColumnInfo struct {
 }
 
 type View struct {
-	Name            string
-	Database        *Database
-	Definition      string
+	Name     string
+	Database *Database
+	// Definition is the body as MySQL stores it, every table and column
+	// qualified by its database (INFORMATION_SCHEMA.VIEWS.VIEW_DEFINITION).
+	Definition string
+	// ownBody is the body as SHOW CREATE VIEW prints it in a session in the
+	// view's database, which sync stores (bodyInSession).
+	ownBody         string
 	Algorithm       string
 	Definer         string
 	SqlSecurity     string

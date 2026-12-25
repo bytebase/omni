@@ -94,8 +94,9 @@ func TestTemporalUnitStoredFormRoundTrip(t *testing.T) {
 			if v == nil {
 				t.Fatal("view not loaded")
 			}
-			if v.Definition != tc.stored {
-				t.Errorf("stored form not a fixed point:\n  stored: %s\n  omni:   %s", tc.stored, v.Definition)
+			// tc.stored is what SHOW CREATE VIEW writes in a session in d.
+			if got := v.bodyInSession("d"); got != tc.stored {
+				t.Errorf("stored form not a fixed point:\n  stored: %s\n  omni:   %s", tc.stored, got)
 			}
 		})
 	}

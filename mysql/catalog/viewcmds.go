@@ -58,7 +58,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 	}
 
 	// Resolve, rewrite, and deparse the SELECT to produce canonical definition.
-	definition, derivedCols := c.deparseViewSelect(stmt.Select, stmt.SelectText, source, db)
+	definition, ownBody, derivedCols := c.deparseViewSelect(stmt.Select, stmt.SelectText, source, db)
 
 	// Use explicit column list if provided, otherwise derive from SELECT target list.
 	hasExplicit := len(stmt.Columns) > 0
@@ -89,6 +89,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 		Name:            c.storedName(stmt.Name.Name),
 		Database:        db,
 		Definition:      definition,
+		ownBody:         ownBody,
 		Algorithm:       algorithm,
 		Definer:         definer,
 		SqlSecurity:     sqlSecurity,
@@ -960,7 +961,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 	}
 
 	// Resolve, rewrite, and deparse the SELECT to produce canonical definition.
-	definition, derivedCols := c.deparseViewSelect(stmt.Select, stmt.SelectText, source, db)
+	definition, ownBody, derivedCols := c.deparseViewSelect(stmt.Select, stmt.SelectText, source, db)
 
 	// Use explicit column list if provided, otherwise derive from SELECT target list.
 	hasExplicit := len(stmt.Columns) > 0
@@ -989,6 +990,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 		Name:            c.storedName(stmt.Name.Name),
 		Database:        db,
 		Definition:      definition,
+		ownBody:         ownBody,
 		Algorithm:       algorithm,
 		Definer:         definer,
 		SqlSecurity:     sqlSecurity,
@@ -1600,16 +1602,18 @@ func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {
 
 // deparseViewSelect resolves, rewrites, and deparses the SELECT AST for a view.
 // If the AST is nil (parser didn't produce one), falls back to the raw SelectText.
-// Returns the deparsed definition and the derived column names from the resolved
-// SELECT target list (used when no explicit column list is specified).
+// Returns the deparsed definition as MySQL stores it (View.Definition), the
+// same body as SHOW CREATE VIEW prints it in a session in the view's database
+// (View.ownBody), and the derived column names from the resolved SELECT target
+// list (used when no explicit column list is specified).
 //
 // source is the text the statement was parsed from, which the AST's Loc
 // offsets index into. An unaliased select item is named after its text in
 // source, as the engine names it; with no source ("" from DefineView), the
 // name is rebuilt from the AST.
-func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source string, db *Database) (string, []string) {
+func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source string, db *Database) (string, string, []string) {
 	if sel == nil {
-		return rawText, nil
+		return rawText, rawText, nil
 	}
 
 	// Build lookups for table/view metadata: Lookup resolves unqualified names
@@ -1644,7 +1648,7 @@ func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source strin
 	deparse.RewriteSelectStmt(sel)
 
 	// Deparse: AST → canonical SQL text.
-	return deparse.DeparseSelect(sel), derivedCols
+	return resolver.DeparseStored(sel), deparse.DeparseSelect(sel), derivedCols
 }
 
 // extractViewColumns extracts column names from a resolved SELECT target list.
@@ -1730,6 +1734,7 @@ func tableLookupForDB(db *Database) deparse.TableLookup {
 			return &deparse.ResolverTable{
 				Name:    v.Name,
 				Columns: cols,
+				View:    true,
 			}
 		}
 		return nil
@@ -1779,7 +1784,8 @@ func columnDeparseScale(col *Column) int {
 	return 0
 }
 
-// ShowCreateView produces MySQL 8.0-compatible SHOW CREATE VIEW output.
+// ShowCreateView produces MySQL 8.0-compatible SHOW CREATE VIEW output, as a
+// session in the catalog's current database reads it (showCreateView).
 // Returns "" if the database or view does not exist.
 func (c *Catalog) ShowCreateView(database, name string) string {
 	db := c.GetDatabase(database)
@@ -1790,7 +1796,27 @@ func (c *Catalog) ShowCreateView(database, name string) string {
 	if v == nil {
 		return ""
 	}
-	return showCreateView(v)
+	session := c.CurrentDatabase()
+	if session != "" && c.sameDatabase(session, db.Name) {
+		session = db.Name
+	}
+	return showCreateView(v, session)
+}
+
+// bodyInSession is the view's body as SHOW CREATE VIEW prints it in a session
+// whose current database is session ("" for none): as stored, or with the
+// session database's qualifier left out of its table and column references.
+// In the view's own database that is the body as the resolver wrote it
+// (ownBody), which keeps the qualifier where a CTE or a nearer table of the
+// name would otherwise take the reference.
+func (v *View) bodyInSession(session string) string {
+	switch {
+	case session == "":
+		return v.Definition
+	case session == v.databaseName() && v.ownBody != "":
+		return v.ownBody
+	}
+	return stripViewBodyDatabaseQualifier(v.Definition, session)
 }
 
 // formatDefiner ensures the definer string is backtick-quoted per MySQL 8.0 format.
@@ -1812,12 +1838,17 @@ func formatDefiner(definer string) string {
 	return fmt.Sprintf("`%s`@`%s`", user, host)
 }
 
-// showCreateView produces the SHOW CREATE VIEW output for a view.
-// MySQL 8.0 format:
+// showCreateView produces the SHOW CREATE VIEW output for a view, as a session
+// whose current database is session ("" for none) reads it. MySQL 8.0 format:
 //
 //	CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `view_name` AS select_statement
 //	WITH CASCADED CHECK OPTION
-func showCreateView(v *View) string {
+//
+// SHOW CREATE VIEW prints the stored body again with QT_NO_DEFAULT_DB, which
+// leaves out the qualifier of the session's database, and names the view
+// without its database when the view is in that database (mysql:8.0.46
+// sql/sql_show.cc view_store_create_info).
+func showCreateView(v *View, session string) string {
 	var b strings.Builder
 
 	b.WriteString("CREATE")
@@ -1842,7 +1873,11 @@ func showCreateView(v *View) string {
 	b.WriteString(fmt.Sprintf(" SQL SECURITY %s", strings.ToUpper(sqlSecurity)))
 
 	// VIEW name
-	b.WriteString(" VIEW " + quoteIdent(v.Name))
+	b.WriteString(" VIEW ")
+	if db := v.databaseName(); db != "" && db != session {
+		b.WriteString(quoteIdent(db) + ".")
+	}
+	b.WriteString(quoteIdent(v.Name))
 
 	// Column list (only if explicitly specified by user in CREATE VIEW).
 	if v.ExplicitColumns && len(v.Columns) > 0 {
@@ -1855,7 +1890,7 @@ func showCreateView(v *View) string {
 
 	// AS select_statement
 	b.WriteString(" AS ")
-	b.WriteString(v.Definition)
+	b.WriteString(v.bodyInSession(session))
 
 	// WITH CHECK OPTION
 	if v.CheckOption != "" {

@@ -397,9 +397,9 @@ func (c *Catalog) readView(add addRow, db *Database, v *View) {
 		"DEFINER":         plainDefiner(v.Definer),
 		"SECURITY_TYPE":   security,
 	})
-	text := showCreateView(v)
-	text = strings.Replace(text, " VIEW "+quoteIdent(v.Name), " VIEW "+quoteIdent(db.Name)+"."+quoteIdent(v.Name), 1)
-	add("show create view", name, map[string]string{"text": text})
+	// The readout's session is in no database, so SHOW CREATE VIEW names
+	// the view and every table with its database.
+	add("show create view", name, map[string]string{"text": showCreateView(v, "")})
 	if !valid {
 		return
 	}

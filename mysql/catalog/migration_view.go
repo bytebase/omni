@@ -50,10 +50,11 @@ import (
 // (ALGORITHM / SQL SECURITY preamble, optional explicit column list, AS <body>, optional WITH CHECK
 // OPTION) minus DEFINER — so the readback of the emitted DDL canonicalizes equal to `to` and
 // apply-correctness holds. DEFINER is omitted on purpose (ignore-in-diff + a least-privilege apply
-// hazard; see formatCreateOrReplaceView). The body is emitted as stored (v.Definition); MySQL
-// re-qualifies a database-unqualified reference against the view's database on apply (live-verified),
-// and the diff's canonical comparison — not the emitted text — is what absorbs the db-qualifier
-// difference on the readback.
+// hazard; see formatCreateOrReplaceView). The body is emitted as SHOW CREATE VIEW prints it in a
+// session in the view's database (View.bodyInSession), the form sync stores; MySQL re-qualifies a
+// database-unqualified reference against the view's database on apply (live-verified), and the
+// diff's canonical comparison — not the emitted text — is what absorbs the db-qualifier difference
+// on the readback.
 func generateViewDDL(_, _ *Catalog, diff *SchemaDiff, _ *Normalizer) []MigrationOp {
 	if diff == nil || len(diff.Views) == 0 {
 		return nil
@@ -158,7 +159,7 @@ func formatCreateOrReplaceView(v *View) string {
 	}
 
 	b.WriteString(" AS ")
-	b.WriteString(v.Definition)
+	b.WriteString(v.bodyInSession(v.databaseName()))
 
 	if v.CheckOption != "" {
 		fmt.Fprintf(&b, " WITH %s CHECK OPTION", strings.ToUpper(v.CheckOption))

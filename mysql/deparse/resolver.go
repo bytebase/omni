@@ -4,6 +4,7 @@
 package deparse
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"sort"
@@ -54,12 +55,13 @@ type Resolver struct {
 	// rebuilt name spells it.
 	Source string
 	// DefaultSchema is the schema of the view the statement defines, or ""
-	// outside a view. When it is set, table references are written as MySQL
-	// stores a view (mysql:8.0.46 SHOW CREATE VIEW): a table of DefaultSchema
-	// loses its schema (FROM a.t in a view of a is written from `t`), an
-	// alias equal to its table's name is dropped (FROM t AS t is from `t`),
-	// and a column of an unaliased table of another schema is qualified by
-	// that schema as well (`o`.`x`.`id`).
+	// outside a view. When it is set, table references are written as
+	// mysql:8.0.46 SHOW CREATE VIEW writes them in a session whose database
+	// is DefaultSchema: a table of DefaultSchema loses its schema (FROM a.t in
+	// a view of a is written from `t`), an alias equal to its table's name is
+	// dropped (FROM t AS t is from `t`), and a column of an unaliased table of
+	// another schema is qualified by that schema as well (`o`.`x`.`id`).
+	// DeparseStored writes the body as MySQL stores it instead.
 	DefaultSchema string
 	// ExactNames compares the names a query gives its relations (aliases,
 	// table and schema qualifiers, CTE names) as written, as MySQL does under
@@ -69,6 +71,83 @@ type Resolver struct {
 	// shadowing holds the CTEs in scope while a FROM clause is read, keyed
 	// by nameKey.
 	shadowing map[string]*ResolverTable
+
+	// stored holds the qualifiers of a view's body that the resolved tree
+	// leaves out and MySQL's stored form writes (DeparseStored). Nested
+	// resolvers share it.
+	stored *storedQualifiers
+}
+
+// storedQualifiers are the schemas MySQL's stored form of a view body
+// qualifies table and column references with where the resolved tree, which
+// is written as a session in the view's database reads it (DefaultSchema),
+// has none: the view's own schema on its tables and on their columns, and an
+// aliased view's schema on its columns.
+type storedQualifiers struct {
+	tables  map[*ast.TableRef]string
+	columns map[*ast.ColumnRef]string
+}
+
+// table records that t, which the resolved tree writes with no schema, is
+// stored qualified by schema.
+func (q *storedQualifiers) table(t *ast.TableRef, schema string) {
+	if q != nil && schema != "" && t.Schema == "" {
+		q.tables[t] = schema
+	}
+}
+
+// column records that col, which the resolved tree writes with no schema, is
+// stored qualified by schema, where schema is not "".
+func (q *storedQualifiers) column(col *ast.ColumnRef, schema string) {
+	if q != nil && schema != "" && col.Schema == "" {
+		q.columns[col] = schema
+	}
+}
+
+// DeparseStored writes a view body that Resolve resolved, with DefaultSchema
+// set, as MySQL stores it (mysql:8.0.46 INFORMATION_SCHEMA.VIEWS.
+// VIEW_DEFINITION, which sql_view.cc prints with no QT_NO_DEFAULT_DB): every
+// table and view qualified by its schema (FROM t in a view of a is stored as
+// from `a`.`t`), a column of an unaliased table or view by its table's schema
+// as well (`a`.`t`.`id`), and one of an aliased view by the view's schema
+// before the alias (`a`.`x`.`id`), where a column of an aliased table is
+// qualified by the alias alone and one of a CTE or a derived table by its name
+// alone. The tree is left as Resolve left it.
+func (r *Resolver) DeparseStored(stmt *ast.SelectStmt) string {
+	if r.stored == nil {
+		return DeparseSelect(stmt)
+	}
+	for t, schema := range r.stored.tables {
+		t.Schema = schema
+	}
+	for col, schema := range r.stored.columns {
+		col.Schema = schema
+	}
+	out := DeparseSelect(stmt)
+	for t := range r.stored.tables {
+		t.Schema = ""
+	}
+	for col := range r.stored.columns {
+		col.Schema = ""
+	}
+	return out
+}
+
+// child returns a resolver for a query nested in r's (a CTE's body) that
+// looks tables up through lookup.
+func (r *Resolver) child(lookup TableLookup) *Resolver {
+	return &Resolver{
+		Lookup:              lookup,
+		SchemaLookup:        r.SchemaLookup,
+		DefaultCharset:      r.DefaultCharset,
+		DefaultWeekFormat:   r.DefaultWeekFormat,
+		NormalizeCastAsYear: r.NormalizeCastAsYear,
+		Source:              r.Source,
+		DefaultSchema:       r.DefaultSchema,
+		ExactNames:          r.ExactNames,
+		shadowing:           r.shadowing,
+		stored:              r.stored,
+	}
 }
 
 // nameKey is the key a relation's name is looked up by (ExactNames).
@@ -91,6 +170,9 @@ func (r *Resolver) sameName(a, b string) bool {
 // Resolve takes a SelectStmt and returns a new SelectStmt with all column
 // references fully qualified. The original AST is modified in-place.
 func (r *Resolver) Resolve(stmt *ast.SelectStmt) *ast.SelectStmt {
+	if r.DefaultSchema != "" && r.stored == nil {
+		r.stored = &storedQualifiers{tables: map[*ast.TableRef]string{}, columns: map[*ast.ColumnRef]string{}}
+	}
 	return r.resolveWithCTEs(stmt, nil)
 }
 
@@ -141,17 +223,7 @@ func (r *Resolver) resolveParenSource(stmt *ast.SelectStmt, cteTables map[string
 			mergedCTETables[k] = v
 		}
 		for _, cte := range stmt.CTEs {
-			cteResolver := &Resolver{
-				Lookup:              r.withCTELookup(mergedCTETables),
-				SchemaLookup:        r.SchemaLookup,
-				DefaultCharset:      r.DefaultCharset,
-				DefaultWeekFormat:   r.DefaultWeekFormat,
-				NormalizeCastAsYear: r.NormalizeCastAsYear,
-				Source:              r.Source,
-				DefaultSchema:       r.DefaultSchema,
-				ExactNames:          r.ExactNames,
-				shadowing:           r.shadowing,
-			}
+			cteResolver := r.child(r.withCTELookup(mergedCTETables))
 			cteResolver.resolveWithCTEs(cte.Select, mergedCTETables)
 			if vt := buildCTEVirtualTable(cte, cteResolver.Lookup, r.SchemaLookup); vt != nil {
 				mergedCTETables[r.nameKey(cte.Name)] = vt
@@ -190,17 +262,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 				}
 			}
 			for _, cte := range leftCTEs {
-				cteResolver := &Resolver{
-					Lookup:              r.withCTELookup(mergedCTETables),
-					SchemaLookup:        r.SchemaLookup,
-					DefaultCharset:      r.DefaultCharset,
-					DefaultWeekFormat:   r.DefaultWeekFormat,
-					NormalizeCastAsYear: r.NormalizeCastAsYear,
-					Source:              r.Source,
-					DefaultSchema:       r.DefaultSchema,
-					ExactNames:          r.ExactNames,
-					shadowing:           r.shadowing,
-				}
+				cteResolver := r.child(r.withCTELookup(mergedCTETables))
 				cteResolver.resolveWithCTEs(cte.Select, mergedCTETables)
 				vt := buildCTEVirtualTable(cte, cteResolver.Lookup, r.SchemaLookup)
 				if vt != nil {
@@ -245,17 +307,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 			sel := ast.UnwrapParenSource(cte.Select)
 
 			// Step 1: Resolve the non-recursive (left) branch
-			leftResolver := &Resolver{
-				Lookup:              r.withCTELookup(localCTETables),
-				SchemaLookup:        r.SchemaLookup,
-				DefaultCharset:      r.DefaultCharset,
-				DefaultWeekFormat:   r.DefaultWeekFormat,
-				NormalizeCastAsYear: r.NormalizeCastAsYear,
-				Source:              r.Source,
-				DefaultSchema:       r.DefaultSchema,
-				ExactNames:          r.ExactNames,
-				shadowing:           r.shadowing,
-			}
+			leftResolver := r.child(r.withCTELookup(localCTETables))
 			leftResolver.resolveWithCTEs(sel.Left, localCTETables)
 
 			// Step 2: Build virtual table from left branch's target list and add CTE to scope
@@ -265,31 +317,11 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 			}
 
 			// Step 3: Resolve the recursive (right) branch — CTE is now in scope
-			rightResolver := &Resolver{
-				Lookup:              r.withCTELookup(localCTETables),
-				SchemaLookup:        r.SchemaLookup,
-				DefaultCharset:      r.DefaultCharset,
-				DefaultWeekFormat:   r.DefaultWeekFormat,
-				NormalizeCastAsYear: r.NormalizeCastAsYear,
-				Source:              r.Source,
-				DefaultSchema:       r.DefaultSchema,
-				ExactNames:          r.ExactNames,
-				shadowing:           r.shadowing,
-			}
+			rightResolver := r.child(r.withCTELookup(localCTETables))
 			rightResolver.resolveWithCTEs(sel.Right, localCTETables)
 		} else {
 			// Non-recursive CTE: resolve entire SELECT, then build virtual table
-			cteResolver := &Resolver{
-				Lookup:              r.withCTELookup(localCTETables),
-				SchemaLookup:        r.SchemaLookup,
-				DefaultCharset:      r.DefaultCharset,
-				DefaultWeekFormat:   r.DefaultWeekFormat,
-				NormalizeCastAsYear: r.NormalizeCastAsYear,
-				Source:              r.Source,
-				DefaultSchema:       r.DefaultSchema,
-				ExactNames:          r.ExactNames,
-				shadowing:           r.shadowing,
-			}
+			cteResolver := r.child(r.withCTELookup(localCTETables))
 			cteResolver.resolveWithCTEs(cte.Select, localCTETables)
 
 			vt := buildCTEVirtualTable(cte, cteResolver.Lookup, r.SchemaLookup)
@@ -393,6 +425,7 @@ func (r *Resolver) resolveWithScope(stmt *ast.SelectStmt, cteTables map[string]*
 // shadowing by local CTEs.
 func (r *Resolver) buildScope(from []ast.TableExpr, baseLookup TableLookup) *fromScope {
 	sc := newFromScope(from, r.ExactNames)
+	sc.stored = r.stored
 	for _, tbl := range from {
 		r.addTableExprToScope(tbl, sc, baseLookup)
 	}
@@ -430,6 +463,7 @@ func (r *Resolver) addTableExprToScope(tbl ast.TableExpr, sc *fromScope, baseLoo
 		if table == nil {
 			return
 		}
+		written := t.Schema
 		schema := r.viewTableSchema(t)
 		effectiveName := t.Name
 		if t.Alias != "" {
@@ -441,8 +475,22 @@ func (r *Resolver) addTableExprToScope(tbl ast.TableExpr, sc *fromScope, baseLoo
 		}
 		// A table of the view's own schema under its own name, which no CTE
 		// takes, is the one db.t names; an alias or a CTE is not.
-		if _, shadowed := r.shadowing[r.nameKey(t.Name)]; r.DefaultSchema != "" && t.Alias == "" && t.Schema == "" && !shadowed {
+		_, shadowed := r.shadowing[r.nameKey(t.Name)]
+		if r.DefaultSchema != "" && t.Alias == "" && t.Schema == "" && !shadowed {
 			sc.markOwnSchema(len(sc.tables) - 1)
+		}
+		// A table or view, which a name with no schema that a CTE has is
+		// not, is stored with its schema, which then qualifies its columns
+		// too where no alias does, or where the alias is a view's.
+		if r.DefaultSchema != "" && !(written == "" && shadowed) {
+			stored := t.Schema
+			if stored == "" {
+				stored = cmp.Or(written, r.DefaultSchema)
+				r.stored.table(t, stored)
+			}
+			if schema == "" && (t.Alias == "" || table.View) {
+				sc.storeSchema(len(sc.tables)-1, stored)
+			}
 		}
 	case *ast.JoinClause:
 		r.addTableExprToScope(t.Left, sc, baseLookup)
@@ -556,14 +604,13 @@ func (r *Resolver) expandStar(sc *fromScope) []ast.ExprNode {
 	}
 	result := make([]ast.ExprNode, 0, len(cols))
 	for _, c := range cols {
-		result = append(result, &ast.ResTarget{
-			Name: c.name,
-			Val: &ast.ColumnRef{
-				Schema: c.schema,
-				Table:  c.qualifier,
-				Column: c.name,
-			},
-		})
+		col := &ast.ColumnRef{
+			Schema: c.schema,
+			Table:  c.qualifier,
+			Column: c.name,
+		}
+		r.stored.column(col, c.stored)
+		result = append(result, &ast.ResTarget{Name: c.name, Val: col})
 	}
 	return result
 }
@@ -580,23 +627,22 @@ func (r *Resolver) expandQualifiedStar(tableName string, sc *fromScope) []ast.Ex
 
 	// Find the effective name from scope entries (preserves alias casing)
 	effectiveName := tableName
-	schema := ""
+	schema, stored := "", ""
 	if entry, ok := sc.First(tableName); ok {
 		effectiveName = entry.Name
-		schema = sc.schemaOf(entry)
+		schema, stored = sc.schemaOf(entry), sc.storedOf(entry)
 	}
 
 	var result []ast.ExprNode
 	cols := sortedVisibleResolverColumns(table)
-	for _, col := range cols {
-		result = append(result, &ast.ResTarget{
-			Name: col.Name,
-			Val: &ast.ColumnRef{
-				Schema: schema,
-				Table:  effectiveName,
-				Column: col.Name,
-			},
-		})
+	for _, c := range cols {
+		col := &ast.ColumnRef{
+			Schema: schema,
+			Table:  effectiveName,
+			Column: c.Name,
+		}
+		r.stored.column(col, stored)
+		result = append(result, &ast.ResTarget{Name: c.Name, Val: col})
 	}
 	return result
 }
@@ -792,6 +838,7 @@ func (r *Resolver) resolveColumnRef(col *ast.ColumnRef, sc *fromScope) ast.ExprN
 					// the name could take the reference.
 					if r.DefaultSchema != "" && col.Schema == "" {
 						col.Schema = cur.schemaOf(entry)
+						r.stored.column(col, cur.storedOf(entry))
 					}
 				}
 				return col
@@ -805,6 +852,7 @@ func (r *Resolver) resolveColumnRef(col *ast.ColumnRef, sc *fromScope) ast.ExprN
 		// keeps, which comes from its right input in a RIGHT join.
 		if c, ok := cur.coalesced[strings.ToLower(col.Column)]; ok {
 			col.Schema, col.Table = c.schema, c.qualifier
+			r.stored.column(col, c.stored)
 			return col
 		}
 
@@ -813,6 +861,7 @@ func (r *Resolver) resolveColumnRef(col *ast.ColumnRef, sc *fromScope) ast.ExprN
 		// field list is ambiguous. TODO: return error
 		if entry, ok := cur.FirstWithColumn(col.Column); ok {
 			col.Schema, col.Table = cur.schemaOf(entry), entry.Name
+			r.stored.column(col, cur.storedOf(entry))
 			return col
 		}
 	}
@@ -843,7 +892,9 @@ func (r *Resolver) resolveSchemaQualifiedColumn(col *ast.ColumnRef, sc *fromScop
 			if r.sameName(cur.schemaOf(e), col.Schema) || (own && cur.ownSchema[e]) {
 				col.Table = e.Name
 				if own && nearest && unqualified == 1 && !cur.cteNamed(col.Table) {
+					written := col.Schema
 					col.Schema = ""
+					r.stored.column(col, cmp.Or(cur.storedOf(e), written))
 				}
 				return col
 			}
@@ -862,6 +913,7 @@ func (r *Resolver) resolveSchemaQualifiedColumn(col *ast.ColumnRef, sc *fromScop
 				col.Table = e.Name
 				if !cur.cteNamed(col.Table) {
 					col.Schema = ""
+					r.stored.column(col, cur.storedOf(e))
 				}
 				return col
 			}
