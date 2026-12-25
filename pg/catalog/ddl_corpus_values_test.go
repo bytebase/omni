@@ -1,0 +1,944 @@
+package catalog
+
+import (
+	"encoding/hex"
+	"strconv"
+	"strings"
+)
+
+// The values the change readout writes of each row, as the recording writes
+// them: an OID as the object's type and identity, "-" for none; a vector of
+// OIDs as one object, or a list of them in brackets; an array of another
+// type as its text ("{a,b}"); NULL as "∅"; a boolean as true or false; a
+// "char" as its character, nothing for none. Only the columns of
+// comparedColumns are written; the README says what each catalog leaves out
+// and why.
+
+// comparedColumns are, of each catalog the readout covers, the columns it
+// compares: the ones the catalog holds, or derives without doubt from what
+// it holds.
+var comparedColumns = map[string][]string{
+	"pg_class": {"relkind", "relpersistence", "reloptions", "reltoastoptions", "relnatts", "relchecks", "relispartition",
+		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident"},
+	"pg_attribute": {"atttypid", "atttypmod", "attnotnull", "atthasdef", "attidentity", "attgenerated",
+		"attislocal", "attinhcount", "attcollation", "attndims", "attnum", "attlen", "attbyval", "attalign",
+		"attstorage", "attcompression", "attfdwoptions"},
+	"pg_type": {"typtype", "typcategory", "typlen", "typbyval", "typalign", "typstorage", "typdelim",
+		"typelem", "typarray", "typrelid", "typinput", "typoutput", "typreceive", "typsend", "typmodin",
+		"typmodout", "typanalyze", "typsubscript", "typbasetype", "typtypmod", "typndims", "typnotnull",
+		"typcollation", "typisdefined", "typispreferred"},
+	"pg_proc": {"prokind", "provolatile", "proisstrict", "proretset", "prorettype", "proargtypes",
+		"proallargtypes", "proargmodes", "proargnames", "prosecdef", "proparallel", "proleakproof",
+		"prolang", "pronargs", "pronargdefaults", "proconfig", "provariadic", "procost", "prorows", "prosupport"},
+	"pg_constraint": {"contype", "condeferrable", "condeferred", "convalidated", "conrelid", "contypid",
+		"conindid", "conparentid", "confrelid", "confupdtype", "confdeltype", "confmatchtype", "conislocal",
+		"coninhcount", "connoinherit", "conkey", "confkey", "conbin_text", "confdelsetcols", "conenforced", "conperiod"},
+	"pg_index": {"indrelid", "indnatts", "indnkeyatts", "indisunique", "indnullsnotdistinct", "indisprimary",
+		"indisexclusion", "indisclustered", "indisreplident", "indkey", "indoption", "indimmediate", "indisvalid"},
+	"pg_attrdef":  {"adrelid", "adnum", "adbin_text"},
+	"pg_sequence": {"seqtypid", "seqstart", "seqincrement", "seqmax", "seqmin", "seqcache", "seqcycle"},
+	"pg_trigger": {"tgrelid", "tgfoid", "tgtype", "tgenabled", "tgisinternal", "tgconstrrelid",
+		"tgconstrindid", "tgconstraint", "tgdeferrable", "tginitdeferred", "tgnargs", "tgattr", "tgargs",
+		"tgoldtable", "tgnewtable", "tgparentid"},
+	"pg_rewrite":   {"ev_class", "ev_type", "ev_enabled", "is_instead"},
+	"pg_policy":    {"polrelid", "polcmd", "polpermissive", "polqual_text", "polwithcheck_text"},
+	"pg_inherits":  {"inhrelid", "inhparent", "inhseqno"},
+	"pg_language":  {"lanispl", "lanpltrusted", "lanplcallfoid", "laninline", "lanvalidator"},
+	"pg_extension": {"extnamespace", "extrelocatable", "extversion"},
+}
+
+func boolText(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}
+
+func charText(b byte) string {
+	if b == 0 {
+		return ""
+	}
+	return string(b)
+}
+
+func intText[I ~int | ~int16 | ~int32 | ~int64 | ~uint32](i I) string {
+	return strconv.FormatInt(int64(i), 10)
+}
+
+// textArray is a text[] as PostgreSQL writes it, "∅" for none.
+func textArray(xs []string) string {
+	if len(xs) == 0 {
+		return "∅"
+	}
+	out := make([]string, len(xs))
+	for i, x := range xs {
+		if x == "" || strings.ContainsAny(x, `{},"\ `) || strings.EqualFold(x, "null") {
+			x = `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(x) + `"`
+		}
+		out[i] = x
+	}
+	return "{" + strings.Join(out, ",") + "}"
+}
+
+// intArray is an int2[] as PostgreSQL writes it, "∅" for none.
+func intArray(xs []int16) string {
+	if len(xs) == 0 {
+		return "∅"
+	}
+	out := make([]string, len(xs))
+	for i, x := range xs {
+		out[i] = intText(x)
+	}
+	return "{" + strings.Join(out, ",") + "}"
+}
+
+// intVector is an int2vector: its numbers, a space between.
+func intVector(xs []int16) string {
+	out := make([]string, len(xs))
+	for i, x := range xs {
+		out[i] = intText(x)
+	}
+	return strings.Join(out, " ")
+}
+
+// oidList is an oidvector or oid[] of named objects, as the readout writes
+// one: the object alone, or a list in brackets.
+func oidList(names []string) string {
+	if len(names) == 1 {
+		return names[0]
+	}
+	return "[" + strings.Join(names, ", ") + "]"
+}
+
+// typeRef names a type OID column's value.
+func (n *namer) typeRef(oid uint32) string {
+	if oid == 0 {
+		return "-"
+	}
+	return "type " + n.typ(oid)
+}
+
+// relRef names a relation OID column's value.
+func (n *namer) relRef(oid uint32) string {
+	if oid == 0 {
+		return "-"
+	}
+	if s := n.object('r', oid, 0, false); s != "" {
+		return s
+	}
+	return "#" + strconv.FormatUint(uint64(oid), 10)
+}
+
+// procRef names a routine OID column's value: a user's routine, or a
+// built-in one in pg_catalog.
+func (n *namer) procRef(oid uint32) string {
+	if oid == 0 {
+		return "-"
+	}
+	if s := n.proc(oid); s != "" {
+		return s
+	}
+	for name, r := range plpgsqlRoutines {
+		if r.oid == oid {
+			return "function pg_catalog." + name + "(" + n.typeList(r.args) + ")"
+		}
+	}
+	if bp := n.c.procByOID[oid]; bp != nil {
+		kind := "function"
+		switch bp.Kind {
+		case 'a':
+			kind = "aggregate"
+		case 'p':
+			kind = "procedure"
+		}
+		return kind + " pg_catalog." + quoteIdentifier(bp.Name) + "(" + n.typeList(bp.ArgTypes) + ")"
+	}
+	return "#" + strconv.FormatUint(uint64(oid), 10)
+}
+
+func (n *namer) typeList(oids []uint32) string {
+	out := make([]string, len(oids))
+	for i, t := range oids {
+		out[i] = n.typ(t)
+	}
+	return strings.Join(out, ",")
+}
+
+// collationRef names a collation OID column's value.
+func (n *namer) collationRef(oid uint32) string {
+	switch oid {
+	case 0:
+		return "-"
+	case DEFAULT_COLLATION_OID, C_COLLATION_OID, 951:
+		return "collation pg_catalog." + quoteIdentifier(n.c.collationName(oid))
+	}
+	for _, sc := range n.c.schemas {
+		for _, uc := range sc.Collations {
+			if uc != nil && uc.OID == oid {
+				return "collation " + qualified(sc, uc.Name)
+			}
+		}
+	}
+	return "#" + strconv.FormatUint(uint64(oid), 10)
+}
+
+// classValues are a relation's pg_class row's values.
+//
+// pg: src/backend/catalog/heap.c — InsertPgClassTuple
+func (n *namer) classValues(rel *Relation) map[string]string {
+	c := n.c
+	persistence := rel.Persistence
+	if persistence == 0 {
+		persistence = 'p'
+	}
+	natts, checks := 0, 0
+	for _, col := range rel.Columns {
+		natts = max(natts, int(col.AttNum))
+	}
+	for _, con := range c.consByRel[rel.OID] {
+		if con.Type == ConstraintCheck {
+			checks++
+		}
+	}
+	am := "-"
+	switch rel.RelKind {
+	case 'r', 'm', 't':
+		am = "access method heap"
+		if rel.AccessMethod != "" {
+			am = "access method " + quoteIdentifier(rel.AccessMethod)
+		}
+	}
+	// A table's toast.* options are its TOAST table's, and a view's check
+	// option is one of its options.
+	//
+	// pg: src/backend/access/common/reloptions.c — transformRelOptions (validnsps); src/backend/commands/view.c — DefineView
+	var options, toast []string
+	for _, o := range rel.Options {
+		if t, ok := strings.CutPrefix(o, "toast."); ok {
+			toast = append(toast, t)
+			continue
+		}
+		options = append(options, o)
+	}
+	switch rel.CheckOption {
+	case 'l':
+		options = append(options, "check_option=local")
+	case 'c':
+		options = append(options, "check_option=cascaded")
+	}
+	return map[string]string{
+		"relkind":             charText(rel.RelKind),
+		"relpersistence":      charText(persistence),
+		"reloptions":          textArray(options),
+		"reltoastoptions":     textArray(toast),
+		"relnatts":            intText(natts),
+		"relchecks":           intText(checks),
+		"relispartition":      boolText(rel.PartitionOf != 0),
+		"relrowsecurity":      boolText(rel.RowSecurity),
+		"relforcerowsecurity": boolText(rel.ForceRowSecurity),
+		"reloftype":           n.typeRef(rel.OfTypeOID),
+		"reltype":             n.typeRef(rel.RowTypeOID),
+		"relam":               am,
+		"relreplident":        charText(replicaIdentity(rel.ReplicaIdentity, rel.RelKind)),
+	}
+}
+
+// replicaIdentity is a relation's relreplident: what the catalog holds, or
+// the default, which is nothing for a relation that holds no rows a
+// replica could take.
+//
+// pg: src/backend/catalog/heap.c — InsertPgClassTuple's caller, heap_create_with_catalog
+func replicaIdentity(ri, kind byte) byte {
+	if ri != 0 {
+		return ri
+	}
+	switch kind {
+	case 'r', 'p', 'm', 't':
+		return 'd'
+	}
+	return 'n'
+}
+
+// indexClassValues are an index's pg_class row's values.
+func (n *namer) indexClassValues(idx *Index) map[string]string {
+	kind := byte('i')
+	if rel := n.c.relationByOID[idx.RelOID]; rel != nil && rel.RelKind == 'p' {
+		kind = 'I'
+	}
+	persistence := byte('p')
+	if rel := n.c.relationByOID[idx.RelOID]; rel != nil && rel.Persistence != 0 {
+		persistence = rel.Persistence
+	}
+	am := idx.AccessMethod
+	if am == "" {
+		am = "btree"
+	}
+	return map[string]string{
+		"relkind":             charText(kind),
+		"relpersistence":      charText(persistence),
+		"reloptions":          textArray(idx.Options),
+		"reltoastoptions":     "∅",
+		"relnatts":            intText(len(idx.Columns)),
+		"relchecks":           "0",
+		"relispartition":      boolText(idx.ParentIndexOID != 0),
+		"relrowsecurity":      "false",
+		"relforcerowsecurity": "false",
+		"reloftype":           "-",
+		"reltype":             "-",
+		"relam":               "access method " + quoteIdentifier(am),
+		"relreplident":        "n",
+	}
+}
+
+// sequenceClassValues are a sequence's pg_class row's values.
+func (n *namer) sequenceClassValues(seq *Sequence) map[string]string {
+	persistence := seq.Persistence
+	if persistence == 0 {
+		persistence = 'p'
+	}
+	return map[string]string{
+		"relkind":             "S",
+		"relpersistence":      charText(persistence),
+		"reloptions":          "∅",
+		"reltoastoptions":     "∅",
+		"relnatts":            "3",
+		"relchecks":           "0",
+		"relispartition":      "false",
+		"relrowsecurity":      "false",
+		"relforcerowsecurity": "false",
+		"reloftype":           "-",
+		"reltype":             n.sequenceRowTypeRef(seq),
+		"relam":               "-",
+		"relreplident":        "n",
+	}
+}
+
+// sequenceRowTypeRef is a sequence's row type, which it has before 14.
+func (n *namer) sequenceRowTypeRef(seq *Sequence) string {
+	if n.c.Version() >= 14 {
+		return "-"
+	}
+	return "type " + n.rel(seq.OID)
+}
+
+// attributeValues are a column's pg_attribute row's values.
+//
+// pg: src/backend/catalog/heap.c — InsertPgAttributeTuples
+func (n *namer) attributeValues(rel *Relation, col *Column) map[string]string {
+	v := map[string]string{
+		"atttypid":      n.typeRef(col.TypeOID),
+		"atttypmod":     intText(col.TypeMod),
+		"attnotnull":    boolText(col.NotNull),
+		"atthasdef":     boolText(hasAttrdef(col)),
+		"attidentity":   charText(col.Identity),
+		"attgenerated":  charText(col.Generated),
+		"attislocal":    boolText(col.IsLocal),
+		"attinhcount":   intText(col.InhCount),
+		"attcollation":  n.collationRef(col.Collation),
+		"attndims":      intText(col.Ndims),
+		"attnum":        intText(col.AttNum),
+		"attlen":        intText(col.Len),
+		"attbyval":      boolText(col.ByVal),
+		"attalign":      charText(col.Align),
+		"attstorage":    charText(col.Storage),
+		"attfdwoptions": textArray(col.ForeignOptions),
+	}
+	if n.c.Version() >= 14 {
+		v["attcompression"] = charText(col.Compression)
+	}
+	return v
+}
+
+// builtinProc is the OID of the built-in routine of a name with nargs
+// arguments, 0 for none.
+func (n *namer) builtinProc(name string, nargs int) uint32 {
+	for _, bp := range n.c.procByName[name] {
+		if len(bp.ArgTypes) == nargs {
+			return bp.OID
+		}
+	}
+	return 0
+}
+
+// typeRoutines are the routines a type the catalog makes reads and writes
+// itself with, which the catalog does not keep: an array's, a row type's,
+// an enum's, a range's or multirange's and a domain's are the server's own,
+// and a shell's are shell_in and shell_out.
+//
+// pg: src/backend/commands/typecmds.c — DefineEnum, DefineRange, DefineDomain; src/backend/catalog/heap.c — AddNewRelationType; src/backend/catalog/pg_type.c — TypeShellMake
+func (n *namer) typeRoutines(bt *BuiltinType) (in, out, recv, send, analyze, subscript uint32) {
+	in, out, recv, send, analyze, subscript = bt.Input, bt.Output, bt.Receive, bt.Send, bt.Analyze, bt.Subscript
+	if in != 0 {
+		return
+	}
+	io := func(prefix string, nargsIn, nargsRecv int) {
+		in, out = n.builtinProc(prefix+"_in", nargsIn), n.builtinProc(prefix+"_out", 1)
+		recv, send = n.builtinProc(prefix+"_recv", nargsRecv), n.builtinProc(prefix+"_send", 1)
+	}
+	switch {
+	case bt.Elem != 0 && bt.Category == 'A' && bt.Len == -1:
+		io("array", 3, 3)
+		analyze = n.builtinProc("array_typanalyze", 1)
+		if n.c.Version() >= 14 {
+			subscript = n.builtinProc("array_subscript_handler", 1)
+		}
+	case !bt.IsDefined:
+		in, out = n.builtinProc("shell_in", 1), n.builtinProc("shell_out", 1)
+	case bt.Type == 'c':
+		io("record", 3, 3)
+	case bt.Type == 'e':
+		io("enum", 2, 2)
+	case bt.Type == 'r':
+		io("range", 3, 3)
+		analyze = n.builtinProc("range_typanalyze", 1)
+	case bt.Type == 'm':
+		io("multirange", 3, 3)
+		analyze = n.builtinProc("multirange_typanalyze", 1)
+	case bt.Type == 'd':
+		in, recv = n.builtinProc("domain_in", 3), n.builtinProc("domain_recv", 3)
+		if base := n.c.typeByOID[bt.BaseType]; base != nil {
+			_, out, _, send, analyze, _ = n.typeRoutines(base)
+		}
+	}
+	return
+}
+
+// typeAttributeValues are the values of a pg_attribute row of a type's
+// storage, for a column the catalog does not keep: an index's, a
+// sequence's.
+func (n *namer) typeAttributeValues(typ uint32, typmod int32, collation uint32, attnum int, notNull bool) map[string]string {
+	bt := n.c.typeByOID[typ]
+	var length int16
+	var byVal bool
+	var align, storage byte
+	if bt != nil {
+		length, byVal, align, storage = bt.Len, bt.ByVal, bt.Align, bt.Storage
+	}
+	v := map[string]string{
+		"atttypid": n.typeRef(typ), "atttypmod": intText(typmod), "attnotnull": boolText(notNull),
+		"atthasdef": "false", "attidentity": "", "attgenerated": "", "attislocal": "true",
+		"attinhcount": "0", "attcollation": n.collationRef(collation), "attndims": "0",
+		"attnum": intText(attnum), "attlen": intText(length), "attbyval": boolText(byVal),
+		"attalign": charText(align), "attstorage": charText(storage), "attfdwoptions": "∅",
+	}
+	if n.c.Version() >= 14 {
+		v["attcompression"] = ""
+	}
+	return v
+}
+
+// indexAttributeValues are an index column's pg_attribute row's values: a
+// table column's, as an index copies them, or an expression's.
+//
+// pg: src/backend/catalog/index.c — ConstructTupleDescriptor
+func (n *namer) indexAttributeValues(idx *Index, i int) map[string]string {
+	rel := n.c.relationByOID[idx.RelOID]
+	var collation uint32
+	if i < len(idx.UserCollationOIDs) {
+		collation = idx.UserCollationOIDs[i]
+	}
+	if a := idx.Columns[i]; a > 0 && rel != nil {
+		for _, col := range rel.Columns {
+			if col.AttNum != a {
+				continue
+			}
+			if collation == 0 {
+				collation = col.Collation
+			}
+			v := n.typeAttributeValues(col.TypeOID, col.TypeMod, collation, i+1, false)
+			v["attlen"], v["attbyval"], v["attalign"], v["attstorage"] = intText(col.Len), boolText(col.ByVal), charText(col.Align), charText(col.Storage)
+			v["attndims"] = intText(col.Ndims)
+			return v
+		}
+		return nil
+	}
+	k := 0
+	for _, a := range idx.Columns[:i] {
+		if a == 0 {
+			k++
+		}
+	}
+	if k >= len(idx.AnalyzedExprs) || idx.AnalyzedExprs[k] == nil {
+		return nil
+	}
+	e := idx.AnalyzedExprs[k]
+	if collation == 0 {
+		collation = e.exprCollation()
+	}
+	return n.typeAttributeValues(e.exprType(), e.exprTypMod(), collation, i+1, false)
+}
+
+// sequenceAttributeValues are a sequence column's pg_attribute row's values.
+//
+// pg: src/backend/commands/sequence.c — DefineSequence
+func (n *namer) sequenceAttributeValues(i int) map[string]string {
+	if i == 2 {
+		return n.typeAttributeValues(BOOLOID, -1, 0, 3, true)
+	}
+	return n.typeAttributeValues(INT8OID, -1, 0, i+1, true)
+}
+
+// typeValues are a type's pg_type row's values.
+//
+// pg: src/backend/catalog/pg_type.c — TypeCreate
+func (n *namer) typeValues(bt *BuiltinType) map[string]string {
+	in, out, recv, send, analyze, subscript := n.typeRoutines(bt)
+	v := map[string]string{
+		"typtype":        charText(bt.Type),
+		"typcategory":    charText(bt.Category),
+		"typlen":         intText(bt.Len),
+		"typbyval":       boolText(bt.ByVal),
+		"typalign":       charText(bt.Align),
+		"typstorage":     charText(bt.Storage),
+		"typdelim":       charText(bt.Delim),
+		"typelem":        n.typeRef(bt.Elem),
+		"typarray":       n.typeRef(bt.Array),
+		"typrelid":       n.relRef(bt.RelID),
+		"typinput":       n.procRef(in),
+		"typoutput":      n.procRef(out),
+		"typreceive":     n.procRef(recv),
+		"typsend":        n.procRef(send),
+		"typmodin":       n.procRef(bt.ModIn),
+		"typmodout":      n.procRef(bt.ModOut),
+		"typanalyze":     n.procRef(analyze),
+		"typbasetype":    n.typeRef(bt.BaseType),
+		"typtypmod":      intText(bt.TypeMod),
+		"typndims":       intText(bt.NDims),
+		"typnotnull":     boolText(bt.NotNull),
+		"typcollation":   n.collationRef(bt.Collation),
+		"typisdefined":   boolText(bt.IsDefined),
+		"typispreferred": boolText(bt.IsPreferred),
+	}
+	if n.c.Version() >= 14 {
+		v["typsubscript"] = n.procRef(subscript)
+	}
+	return v
+}
+
+// procValues are a routine's pg_proc row's values.
+//
+// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
+func (n *namer) procValues(up *UserProc) map[string]string {
+	kind := up.Kind
+	if kind == 0 {
+		kind = 'f'
+	}
+	if up.IsWindow {
+		kind = 'w'
+	}
+	args := make([]string, len(up.ArgTypes))
+	for i, t := range up.ArgTypes {
+		args[i] = n.typeRef(t)
+	}
+	var all []string
+	if len(up.ArgModes) > 0 {
+		for _, t := range up.AllArgTypes {
+			all = append(all, n.typeRef(t))
+		}
+	}
+	modes := "∅"
+	if len(up.ArgModes) > 0 {
+		ms := make([]string, len(up.ArgModes))
+		for i, m := range up.ArgModes {
+			ms[i] = string(m)
+		}
+		modes = "{" + strings.Join(ms, ",") + "}"
+	}
+	names := "∅"
+	for _, a := range up.ArgNames {
+		if a != "" {
+			names = textArray(up.ArgNames)
+			break
+		}
+	}
+	lang := "-"
+	var langOID uint32
+	if l := n.c.languages[up.Language]; l != nil {
+		lang, langOID = "language "+quoteIdentifier(l.Name), l.OID
+	}
+	// A routine's estimated cost is 1 in C or internal, 100 otherwise; a
+	// set-returning one's rows 1000, others' 0.
+	//
+	// pg: src/backend/commands/functioncmds.c — compute_function_attributes, interpret_function_parameter_list
+	cost := up.Cost
+	if cost == "" {
+		cost = "100"
+		if langOID == cLanguageOID || langOID == internalLanguageOID {
+			cost = "1"
+		}
+	}
+	rows := "0"
+	if up.RetSet {
+		rows = up.Rows
+		if rows == "" {
+			rows = "1000"
+		}
+	}
+	variadic := "-"
+	for i, m := range up.ArgModes {
+		if m == 'v' && i < len(up.AllArgTypes) {
+			if bt := n.c.typeByOID[up.AllArgTypes[i]]; bt != nil && bt.Elem != 0 {
+				variadic = n.typeRef(bt.Elem)
+			} else {
+				variadic = n.typeRef(up.AllArgTypes[i])
+			}
+		}
+	}
+	return map[string]string{
+		"prokind":         charText(kind),
+		"provolatile":     charText(up.Volatile),
+		"proisstrict":     boolText(up.IsStrict),
+		"proretset":       boolText(up.RetSet),
+		"prorettype":      n.typeRef(up.RetType),
+		"proargtypes":     oidList(args),
+		"proallargtypes":  "[" + strings.Join(all, ", ") + "]",
+		"proargmodes":     modes,
+		"proargnames":     names,
+		"prosecdef":       boolText(up.SecDef),
+		"proparallel":     charText(up.Parallel),
+		"proleakproof":    boolText(up.LeakProof),
+		"prolang":         lang,
+		"pronargs":        intText(len(up.ArgTypes)),
+		"pronargdefaults": intText(up.NArgDefaults),
+		"proconfig":       textArray(procConfig(up.SetConfig)),
+		"provariadic":     variadic,
+		"procost":         cost,
+		"prorows":         rows,
+		"prosupport":      n.procRef(up.SupportOID),
+	}
+}
+
+// constraintValues are a table constraint's pg_constraint row's values.
+//
+// pg: src/backend/catalog/pg_constraint.c — CreateConstraintEntry
+func (n *namer) constraintValues(con *Constraint) map[string]string {
+	fk := con.Type == ConstraintFK
+	upd, del, match := " ", " ", " "
+	if fk {
+		upd, del, match = charText(con.FKUpdAction), charText(con.FKDelAction), charText(con.FKMatchType)
+	}
+	rel := n.c.relationByOID[con.RelOID]
+	conbin := "∅"
+	if con.Type == ConstraintCheck && rel != nil {
+		conbin = "CHECK (" + con.CheckExpr + ")"
+		if con.CheckAnalyzed != nil {
+			conbin = "CHECK (" + n.c.DeparseExpr(con.CheckAnalyzed, []*RangeTableEntry{n.c.buildRelationRTE(rel)}, false) + ")"
+		}
+		if con.ConNoInherit {
+			conbin += " NO INHERIT"
+		}
+		if !con.Validated {
+			conbin += " NOT VALID"
+		}
+	}
+	// A key or an exclusion is no one's to inherit but a partition's clone
+	// of one; a foreign key the same, and a partitioned table's too; a
+	// constraint trigger's no one's.
+	//
+	// pg: src/backend/catalog/index.c — index_constraint_create; src/backend/commands/tablecmds.c — addFkConstraint; src/backend/commands/trigger.c — CreateTriggerFiringOn
+	noInherit := con.ConNoInherit
+	switch con.Type {
+	case ConstraintPK, ConstraintUnique, ConstraintExclude:
+		noInherit = con.ConParentID == 0
+	case ConstraintFK:
+		noInherit = con.ConParentID == 0 && rel != nil && rel.RelKind != 'p'
+	case ConstraintTrigger:
+		noInherit = true
+	}
+	index := con.IndexOID
+	if fk && index == 0 {
+		for _, d := range n.c.deps {
+			if d.ObjType == 'c' && d.ObjOID == con.OID && d.RefType == 'i' {
+				index = d.RefOID
+				break
+			}
+		}
+	}
+	confkey := "∅"
+	if fk {
+		confkey = intArray(con.FColumns)
+	}
+	conkey := intArray(con.Columns)
+	v := map[string]string{
+		"contype":       charText(byte(con.Type)),
+		"condeferrable": boolText(con.Deferrable),
+		"condeferred":   boolText(con.Deferred),
+		"convalidated":  boolText(con.Validated),
+		"conrelid":      n.relRef(con.RelOID),
+		"contypid":      "-",
+		"conindid":      n.relRef(index),
+		"conparentid":   n.conRef(con.ConParentID),
+		"confrelid":     n.relRef(con.FRelOID),
+		"confupdtype":   upd,
+		"confdeltype":   del,
+		"confmatchtype": match,
+		"conislocal":    boolText(con.ConIsLocal),
+		"coninhcount":   intText(con.ConInhCount),
+		"connoinherit":  boolText(noInherit),
+		"conkey":        conkey,
+		"confkey":       confkey,
+		"conbin_text":   conbin,
+	}
+	if n.c.Version() >= 15 {
+		v["confdelsetcols"] = "∅"
+		if fk && len(con.FKDelSetCols) > 0 {
+			v["confdelsetcols"] = intArray(con.FKDelSetCols)
+		}
+	}
+	if n.c.Version() >= 18 {
+		v["conenforced"], v["conperiod"] = boolText(!con.NotEnforced), boolText(con.Period)
+	}
+	return v
+}
+
+// domainConstraintValues are a domain constraint's pg_constraint row's
+// values.
+func (n *namer) domainConstraintValues(dc *DomainConstraint, domain uint32) map[string]string {
+	typ := byte(ConstraintCheck)
+	conbin := "∅"
+	switch {
+	case dc.CheckAnalyzed != nil:
+		conbin = "CHECK (" + n.c.DeparseExpr(dc.CheckAnalyzed, nil, false) + ")"
+	case dc.CheckExpr != "":
+		conbin = "CHECK (" + dc.CheckExpr + ")"
+	default:
+		typ = byte(ConstraintNotNull)
+	}
+	if typ == byte(ConstraintCheck) && !dc.ConValidated {
+		conbin += " NOT VALID"
+	}
+	v := map[string]string{
+		"contype": charText(typ), "condeferrable": "false", "condeferred": "false",
+		"convalidated": boolText(dc.ConValidated), "conrelid": "-", "contypid": n.typeRef(domain),
+		"conindid": "-", "conparentid": "-", "confrelid": "-", "confupdtype": " ", "confdeltype": " ",
+		"confmatchtype": " ", "conislocal": "true", "coninhcount": "0", "connoinherit": "false",
+		"conkey": "∅", "confkey": "∅", "conbin_text": conbin,
+	}
+	if n.c.Version() >= 15 {
+		v["confdelsetcols"] = "∅"
+	}
+	if n.c.Version() >= 18 {
+		v["conenforced"], v["conperiod"] = "true", "false"
+	}
+	return v
+}
+
+func (n *namer) conRef(oid uint32) string {
+	if oid == 0 {
+		return "-"
+	}
+	if s := n.con(oid); s != "" {
+		return s
+	}
+	return "#" + strconv.FormatUint(uint64(oid), 10)
+}
+
+// indexValues are an index's pg_index row's values.
+//
+// pg: src/backend/catalog/index.c — UpdateIndexRelation
+func (n *namer) indexValues(idx *Index) map[string]string {
+	nkey := idx.NKeyColumns
+	if nkey == 0 {
+		nkey = len(idx.Columns)
+	}
+	con := n.c.constraints[idx.ConstraintOID]
+	option := make([]int16, nkey)
+	copy(option, idx.IndOption)
+	v := map[string]string{
+		"indrelid":       n.relRef(idx.RelOID),
+		"indnatts":       intText(len(idx.Columns)),
+		"indnkeyatts":    intText(nkey),
+		"indisunique":    boolText(idx.IsUnique),
+		"indisprimary":   boolText(idx.IsPrimary),
+		"indisexclusion": boolText(con != nil && con.Type == ConstraintExclude),
+		"indisclustered": boolText(idx.IsClustered),
+		"indisreplident": boolText(idx.IsReplicaIdent),
+		"indkey":         intVector(idx.Columns),
+		"indoption":      intVector(option),
+		"indimmediate":   boolText(con == nil || !con.Deferrable),
+		"indisvalid":     "true",
+	}
+	if n.c.Version() >= 15 {
+		v["indnullsnotdistinct"] = boolText(idx.NullsNotDistinct)
+	}
+	return v
+}
+
+// sequenceValues are a sequence's pg_sequence row's values.
+func (n *namer) sequenceValues(seq *Sequence) map[string]string {
+	return map[string]string{
+		"seqtypid": n.typeRef(seq.TypeOID), "seqstart": intText(seq.Start), "seqincrement": intText(seq.Increment),
+		"seqmax": intText(seq.MaxValue), "seqmin": intText(seq.MinValue), "seqcache": intText(seq.CacheValue),
+		"seqcycle": boolText(seq.Cycle),
+	}
+}
+
+// triggerValues are a trigger's pg_trigger row's values.
+//
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn
+func (n *namer) triggerValues(trg *Trigger) map[string]string {
+	enabled := trg.Enabled
+	if enabled == 0 {
+		enabled = 'O'
+	}
+	// Before 15 a trigger cloned to a partition is internal.
+	internal := trg.ParentTriggerOID != 0 && n.c.Version() < 15
+	var args strings.Builder
+	for _, a := range trg.Args {
+		args.WriteString(a)
+		args.WriteByte(0)
+	}
+	transition := func(name string) string {
+		if name == "" {
+			return "∅"
+		}
+		return name
+	}
+	conRel, con := "-", "-"
+	if trg.IsConstraint {
+		conRel = n.relRef(trg.ConstraintRelOID)
+		con = "table constraint " + quoteIdentifier(trg.Name) + " on " + n.rel(trg.RelOID)
+	}
+	v := map[string]string{
+		"tgrelid":        n.relRef(trg.RelOID),
+		"tgfoid":         n.procRef(trg.FuncOID),
+		"tgtype":         intText(triggerType(trg)),
+		"tgenabled":      charText(enabled),
+		"tgisinternal":   boolText(internal),
+		"tgconstrrelid":  conRel,
+		"tgconstrindid":  "-",
+		"tgconstraint":   con,
+		"tgdeferrable":   boolText(trg.Deferrable),
+		"tginitdeferred": boolText(trg.Initdeferred),
+		"tgnargs":        intText(len(trg.Args)),
+		"tgattr":         intVector(trg.Columns),
+		"tgargs":         `\x` + hex.EncodeToString([]byte(args.String())),
+		"tgoldtable":     transition(trg.OldTransitionName),
+		"tgnewtable":     transition(trg.NewTransitionName),
+	}
+	if n.c.Version() >= 13 {
+		v["tgparentid"] = n.triggerRef(trg.ParentTriggerOID)
+	}
+	return v
+}
+
+func (n *namer) triggerRef(oid uint32) string {
+	if oid == 0 {
+		return "-"
+	}
+	if s := n.object('g', oid, 0, true); s != "" {
+		return s
+	}
+	return "#" + strconv.FormatUint(uint64(oid), 10)
+}
+
+// deferrableTriggerValues are the pg_trigger row's values of the internal
+// trigger that checks a deferrable constraint.
+func (n *namer) deferrableTriggerValues(con *Constraint) map[string]string {
+	v := map[string]string{
+		"tgrelid": n.relRef(con.RelOID), "tgfoid": "function pg_catalog.unique_key_recheck()", "tgtype": "21",
+		"tgenabled": "O", "tgisinternal": "true", "tgconstrrelid": "-", "tgconstrindid": n.relRef(con.IndexOID),
+		"tgconstraint": n.con(con.OID), "tgdeferrable": "true", "tginitdeferred": boolText(con.Deferred),
+		"tgnargs": "0", "tgattr": "", "tgargs": `\x`, "tgoldtable": "∅", "tgnewtable": "∅",
+	}
+	if n.c.Version() >= 13 {
+		v["tgparentid"] = "-"
+	}
+	return v
+}
+
+// ruleValues are a rule's pg_rewrite row's values.
+func (n *namer) ruleValues(rel uint32, event byte, instead bool, mode byte) map[string]string {
+	if mode == 0 {
+		mode = 'O'
+	}
+	return map[string]string{"ev_class": n.relRef(rel), "ev_type": charText(event), "ev_enabled": charText(mode), "is_instead": boolText(instead)}
+}
+
+// policyValues are a policy's pg_policy row's values.
+func (n *namer) policyValues(pol *Policy) map[string]string {
+	cmd := "*"
+	switch strings.ToUpper(pol.CmdType) {
+	case "SELECT":
+		cmd = "r"
+	case "INSERT":
+		cmd = "a"
+	case "UPDATE":
+		cmd = "w"
+	case "DELETE":
+		cmd = "d"
+	}
+	text := func(e AnalyzedExpr, raw string) string {
+		rel := n.c.relationByOID[pol.RelOID]
+		switch {
+		case e != nil && rel != nil:
+			return n.c.DeparseExpr(e, []*RangeTableEntry{n.c.buildRelationRTE(rel)}, false)
+		case raw != "":
+			return raw
+		}
+		return "∅"
+	}
+	return map[string]string{"polrelid": n.relRef(pol.RelOID), "polcmd": cmd, "polpermissive": boolText(pol.Permissive),
+		"polqual_text": text(pol.UsingAnalyzed, pol.UsingExpr), "polwithcheck_text": text(pol.CheckAnalyzed, pol.CheckExpr)}
+}
+
+// languageValues are a language's pg_language row's values.
+func (n *namer) languageValues(l *procLanguage) map[string]string {
+	return map[string]string{
+		"lanispl": boolText(!l.pinned()), "lanpltrusted": boolText(l.Trusted),
+		"lanplcallfoid": n.procRef(l.Handler), "laninline": n.procRef(l.Inline), "lanvalidator": n.procRef(l.Validator),
+	}
+}
+
+// extensionValues are an extension's pg_extension row's values.
+func (n *namer) extensionValues(ext *Extension) map[string]string {
+	ns := "-"
+	if s := n.c.schemas[ext.SchemaOID]; s != nil {
+		ns = "schema " + quoteIdentifier(s.Name)
+	}
+	return map[string]string{"extnamespace": ns, "extrelocatable": boolText(ext.Relocatable), "extversion": ext.Version}
+}
+
+// procConfig is a routine's SET clauses as pg_proc.proconfig holds them:
+// name=value, a list's items joined by ", ", a quoted item unquoted.
+//
+// pg: src/backend/utils/misc/guc.c — flatten_set_variable_args
+func procConfig(sets []string) []string {
+	var out []string
+	for _, set := range sets {
+		rest := strings.TrimPrefix(set, "SET ")
+		name, value, ok := strings.Cut(rest, " = ")
+		if !ok {
+			name, value, ok = strings.Cut(rest, " TO ")
+		}
+		if !ok {
+			out = append(out, set)
+			continue
+		}
+		if strings.HasPrefix(name, `"`) && strings.HasSuffix(name, `"`) && len(name) > 1 {
+			name = strings.ReplaceAll(name[1:len(name)-1], `""`, `"`)
+		}
+		var items []string
+		for _, item := range strings.Split(value, ", ") {
+			if len(item) > 1 && item[0] == '\'' && item[len(item)-1] == '\'' {
+				item = strings.ReplaceAll(item[1:len(item)-1], "''", "'")
+			}
+			items = append(items, item)
+		}
+		out = append(out, name+"="+strings.Join(items, ", "))
+	}
+	return out
+}
+
+// defaultText is a column's pg_attrdef.adbin as pg_get_expr writes it.
+//
+// pg: src/backend/utils/adt/ruleutils.c — pg_get_expr
+func (n *namer) defaultText(rel *Relation, col *Column) string {
+	if col.DefaultAnalyzed != nil {
+		return n.c.DeparseExpr(col.DefaultAnalyzed, []*RangeTableEntry{n.c.buildRelationRTE(rel)}, false)
+	}
+	if col.Generated != 0 && col.GenerationExpr != "" {
+		return col.GenerationExpr
+	}
+	return col.Default
+}

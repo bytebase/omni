@@ -99,6 +99,10 @@ func TestComparison(t *testing.T) {
 		{"nothing omni states changed, but omni changed something", &Comparison{Relations: compared.Relations, Unjudged: true},
 			change{{}, {"stats  s": nil}}, change{{}, {"names  n": nil}}, []string{"omni + names  n"}},
 		{"nothing changed", &Comparison{Relations: compared.Relations, Unjudged: true}, change{{}, {}}, change{{}, {}}, nil},
+		{"rows that come alone, values and all", &Comparison{Relations: compared.Relations, AddedOnly: true},
+			change{{"tables  t": {"ENGINE=InnoDB"}}, {"tables  t": {"ENGINE=MEMORY"}, "tables  u": {"ENGINE=InnoDB"}}},
+			change{{"tables  t": {"ENGINE=InnoDB"}}, {"tables  t": {"ENGINE=Aria"}, "tables  u": {"ENGINE=MEMORY"}}},
+			[]string{"db + tables  u  ENGINE = InnoDB", "omni + tables  u  ENGINE = MEMORY"}},
 	} {
 		got := differ(t, tc.p, tc.engine, tc.omni)
 		want := map[string]bool{}
