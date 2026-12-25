@@ -316,14 +316,6 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 		}
 	}
 
-	// ---------------------------------------------------------------
-	// Function body requirement.
-	// pg: src/backend/commands/functioncmds.c — interpret_AS_clause
-	// Either "as" or sql_body must be present.
-	// ---------------------------------------------------------------
-	if !hasAsClause && !hasSqlBody {
-		return errInvalidFunctionDefinition("no function body specified")
-	}
 	sqlStandardBody := hasSqlBody && !hasAsClause
 
 	// ---------------------------------------------------------------
@@ -653,6 +645,16 @@ func (c *Catalog) CreateFunctionStmt(stmt *nodes.CreateFunctionStmt) error {
 
 	if retOID == EVENTTRIGGEROID && !langIsSQL && len(allArgTypes) > 0 {
 		return errInvalidFunctionDefinition("event trigger functions cannot have declared arguments")
+	}
+
+	// The routine has one body: AS or a SQL-standard one, read once the
+	// parameters and the result type are.
+	// pg: src/backend/commands/functioncmds.c:885 (REL_18_7) — interpret_AS_clause
+	if !hasAsClause && !hasSqlBody {
+		return errInvalidFunctionDefinition("no function body specified")
+	}
+	if hasAsClause && hasSqlBody {
+		return errInvalidFunctionDefinition("duplicate function body specified")
 	}
 
 	// A SQL-standard body is parsed and analyzed now, before the routine
