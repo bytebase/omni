@@ -746,3 +746,17 @@ func (c *Catalog) typeAutoDependentsNeedCascade(bt *BuiltinType, inDrop func(obj
 	}
 	return false
 }
+
+// relationAutoDependentsNeedCascade reports whether dropping rel needs
+// CASCADE for what depends normally on a generated column the drop takes
+// along: one whose expression names rel (a regclass constant) or its row
+// type, as autoDependentColumnsNeedCascade does for each.
+func (c *Catalog) relationAutoDependentsNeedCascade(rel *Relation, inDrop func(objType byte, oid uint32) bool) bool {
+	if c.autoDependentColumnsNeedCascade('r', rel.OID, inDrop) {
+		return true
+	}
+	if bt := c.typeByOID[rel.RowTypeOID]; rel.RowTypeOID != 0 && bt != nil {
+		return c.typeAutoDependentsNeedCascade(bt, inDrop)
+	}
+	return false
+}

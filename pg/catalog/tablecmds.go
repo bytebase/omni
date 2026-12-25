@@ -1901,19 +1901,23 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 			if t.rel.RowTypeOID != 0 {
 				if bt := c.typeByOID[t.rel.RowTypeOID]; bt != nil {
 					for _, depRelOID := range c.typeRelationDependents(bt) {
-						if !dropRelOIDs[depRelOID] {
+						if !dropRelOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 							return errDependentObjects(kind, t.name)
 						}
 					}
 					for _, dep := range c.typeNormalDependents(bt) {
 						if (dep.ObjType == 'r' && dropRelOIDs[dep.ObjOID]) ||
 							(dep.ObjType == 't' && dropTypeOIDs[dep.ObjOID]) ||
-							(dep.ObjType == 'c' && c.constraints[dep.ObjOID] != nil && dropRelOIDs[c.constraints[dep.ObjOID].RelOID]) {
+							(dep.ObjType == 'c' && c.constraints[dep.ObjOID] != nil && dropRelOIDs[c.constraints[dep.ObjOID].RelOID]) ||
+							c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 							continue
 						}
 						return errDependentObjects(kind, t.name)
 					}
 				}
+			}
+			if c.relationAutoDependentsNeedCascade(t.rel, func(objType byte, oid uint32) bool { return objType == 'r' && dropRelOIDs[oid] }) {
+				return errDependentObjects(kind, t.name)
 			}
 			for _, cast := range c.castIndex {
 				if (t.rel.RowTypeOID != 0 && (cast.Source == t.rel.RowTypeOID || cast.Target == t.rel.RowTypeOID)) ||

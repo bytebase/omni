@@ -210,6 +210,9 @@ func (c *Catalog) removeIndexObjects(stmt *nodes.DropStmt) error {
 					}
 					return errDependentObjects("index", t.name)
 				}
+				if c.autoDependentColumnsNeedCascade(refClass, t.idx.OID, nil) {
+					return errDependentObjects("index", t.name)
+				}
 			}
 		}
 	}
@@ -270,6 +273,9 @@ func (c *Catalog) removeSequenceObjects(stmt *nodes.DropStmt) error {
 				if dep.ObjType == 's' && dropSeqOIDs[dep.ObjOID] {
 					continue
 				}
+				return errDependentObjects("sequence", t.name)
+			}
+			if c.autoDependentColumnsNeedCascade('s', t.seq.OID, nil) {
 				return errDependentObjects("sequence", t.name)
 			}
 		}

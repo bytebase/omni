@@ -851,16 +851,19 @@ func (c *Catalog) removeExtensionObjects(stmt *nodes.DropStmt) error {
 			if x.rel.RowTypeOID != 0 {
 				if bt := c.typeByOID[x.rel.RowTypeOID]; bt != nil {
 					for _, depRelOID := range c.typeRelationDependents(bt) {
-						if !relOIDs[depRelOID] {
+						if !relOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 							return errDependentObjects("extension", extLabel)
 						}
 					}
 					for _, dep := range c.typeNormalDependents(bt) {
-						if !inDropSet(dep.ObjType, dep.ObjOID) {
+						if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 							return errDependentObjects("extension", extLabel)
 						}
 					}
 				}
+			}
+			if c.relationAutoDependentsNeedCascade(x.rel, inDropSet) {
+				return errDependentObjects("extension", extLabel)
 			}
 		}
 		for _, x := range idxs {

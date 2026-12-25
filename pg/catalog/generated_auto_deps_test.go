@@ -152,11 +152,13 @@ func generationState(c *Catalog) string {
 // as PostgreSQL 12.22, 14.25, 15.20 and 18.7 answer it, with the columns
 // and constraints each drop leaves as PostgreSQL leaves them. Before 15 the
 // column depends automatically on the functions, operators, types,
-// collations and text search configurations the expression uses, so a drop
-// of one takes the column along, with its indexes and constraints, unless
-// something depends normally on it: a view, a trigger's or a policy's
-// column, a foreign key referencing it. From 15 the expression depends
-// normally on them (2BP01). A column whose type or collation the
+// collations and text search configurations the expression uses, and on
+// the relations, sequences and indexes whose row type or regclass it
+// names, so a drop of one (DROP of the object, of its extension, of what
+// its role owns, or a cascade) takes the column along, with its indexes
+// and constraints, unless something depends normally on it: a view, a
+// trigger's or a policy's column, a foreign key referencing it. From 15 the expression
+// depends normally on them (2BP01). A column whose type or collation the
 // expression names too is taken along, though the column depends on them
 // normally as well.
 func TestGeneratedColumnDependsOnObjects(t *testing.T) {
@@ -298,6 +300,40 @@ func TestGeneratedColumnDependsOnObjects(t *testing.T) {
 			`DROP TYPE ct`, auto, "cols=t.a cons=-"},
 		{"drop_enum_const", `CREATE TYPE e AS ENUM ('x', 'y'); CREATE TABLE t (a int, g bool GENERATED ALWAYS AS ('x'::e < 'y'::e AND a > 0) STORED);`,
 			`DROP TYPE e`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"row_type", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED);`,
+			`DROP TABLE rt`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"row_type_view", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TABLE rt`, answers{{PG12, "2BP01"}}, ""},
+		{"row_type_view_cascade", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TABLE rt CASCADE`, answers{{PG12, "ok"}}, "cols=ct.x,ct.y,t.a cons=-"},
+		{"own_row_type", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g rt GENERATED ALWAYS AS (ROW(a)::rt) STORED);`,
+			`DROP TABLE rt`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"regclass", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('rt'::regclass)::oid::int + a) STORED);`,
+			`DROP TABLE rt`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"regclass_view", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('rt'::regclass)::oid::int + a) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TABLE rt`, answers{{PG12, "2BP01"}}, ""},
+		{"view_row_type", `CREATE VIEW rv AS SELECT 1 AS x; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rv).x) STORED);`,
+			`DROP VIEW rv`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"view_row_type_view", `CREATE VIEW rv AS SELECT 1 AS x; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rv).x) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP VIEW rv`, answers{{PG12, "2BP01"}}, ""},
+		{"row_type_both_dropped", `CREATE TABLE rt (x int); CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP TABLE rt, t`, answers{{PG12, "2BP01"}}, ""},
+		{"owned_row_type_view", `CREATE ROLE r2; CREATE TABLE rt (x int); ALTER TABLE rt OWNER TO r2; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP OWNED BY r2`, answers{{PG12, "2BP01"}}, ""},
+		{"owned_row_type", `CREATE ROLE r3; CREATE TABLE rt (x int); ALTER TABLE rt OWNER TO r3; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED);`,
+			`DROP OWNED BY r3`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"ext_row_type_view", `CREATE EXTENSION hstore; CREATE TABLE rt (x int); ALTER EXTENSION hstore ADD TABLE rt; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP EXTENSION hstore`, answers{{PG12, "2BP01"}}, ""},
+		{"ext_row_type", `CREATE EXTENSION hstore; CREATE TABLE rt (x int); ALTER EXTENSION hstore ADD TABLE rt; CREATE TABLE t (a int, g int GENERATED ALWAYS AS ((ROW(a)::rt).x) STORED);`,
+			`DROP EXTENSION hstore`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"seq_regclass", `CREATE SEQUENCE sq; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('sq'::regclass)::oid::int + a) STORED);`,
+			`DROP SEQUENCE sq`, auto, "cols=ct.x,ct.y,t.a cons=-"},
+		{"seq_regclass_view", `CREATE SEQUENCE sq; CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('sq'::regclass)::oid::int + a) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP SEQUENCE sq`, answers{{PG12, "2BP01"}}, ""},
+		{"index_regclass", `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED);`,
+			`DROP INDEX ui`, auto, "cols=ct.x,ct.y,t.a,u.z cons=-"},
+		{"index_regclass_view", `CREATE TABLE u (z int); CREATE INDEX ui ON u (z); CREATE TABLE t (a int, g int GENERATED ALWAYS AS (('ui'::regclass)::oid::int + a) STORED); CREATE VIEW v AS SELECT g FROM t;`,
+			`DROP INDEX ui`, answers{{PG12, "2BP01"}}, ""},
 	} {
 		for v := PG12; v <= PG18; v++ {
 			c := NewWithVersion(v)

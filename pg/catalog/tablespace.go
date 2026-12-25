@@ -1671,16 +1671,19 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			if x.rel.RowTypeOID != 0 {
 				if bt := c.typeByOID[x.rel.RowTypeOID]; bt != nil {
 					for _, depRelOID := range c.typeRelationDependents(bt) {
-						if !ownedRelOIDs[depRelOID] {
+						if !ownedRelOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 							return errDependentObjects(dropRelKindLabel(x.rel.RelKind), x.rel.Name)
 						}
 					}
 					for _, dep := range c.typeNormalDependents(bt) {
-						if !inDropSet(dep.ObjType, dep.ObjOID) {
+						if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 							return errDependentObjects(dropRelKindLabel(x.rel.RelKind), x.rel.Name)
 						}
 					}
 				}
+			}
+			if c.relationAutoDependentsNeedCascade(x.rel, inDropSet) {
+				return errDependentObjects(dropRelKindLabel(x.rel.RelKind), x.rel.Name)
 			}
 		}
 		for _, x := range indexes {
