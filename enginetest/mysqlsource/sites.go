@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/enginetest/ddlcorpus"
 )
 
 // A Site is a place in the server's source that raises an error.
@@ -34,20 +36,30 @@ type Site struct {
 	// Frames are the trace frames an answer names the site by: the
 	// function's own when it opens one, else those of the functions that
 	// call it, through callers that open none (frame (file.cc), as a
-	// recording writes it). AnyFrame alone when more than MaxFrames do, or
+	// recording writes it). ddlcorpus.AnyFrame alone when more than MaxFrames do, or
 	// none: a function no traced caller calls by name is reached through
 	// what a text search cannot follow (an object a standard algorithm
 	// calls, as std::any_of calls a checker's operator()) or not at all.
 	Frames []string
 }
 
+// Row is the site as a sites file lists it: a grammar action's under its
+// rule, and one whose code is no constant with the code's expression.
+func (s Site) Row() ddlcorpus.SiteRow {
+	r := ddlcorpus.SiteRow{File: s.File, Func: s.Func, Errno: s.Errno, Error: s.Name, Frames: s.Frames, Warns: s.Warns}
+	if s.Rule != "" {
+		r.Func = "rule:" + s.Rule
+	}
+	if s.Errno == 0 {
+		r.Error = s.Code
+	}
+	return r
+}
+
 // MaxFrames is the most frames a site lists. A function no trace frame
 // opens that many functions call, through callers as plain, is one a text
 // search cannot place: its errors could come from anywhere.
 const MaxFrames = 16
-
-// AnyFrame stands for every frame.
-const AnyFrame = "*"
 
 // raisers are the calls that raise an error, and which argument holds the
 // error's code: the server's, InnoDB's (an error at IB_LOG_LEVEL_ERROR, a
@@ -216,7 +228,7 @@ func Inventory(root string, files func(string) bool) ([]Site, error) {
 			queue = next
 		}
 		if len(set) > MaxFrames || len(set) == 0 {
-			return []string{AnyFrame}
+			return []string{ddlcorpus.AnyFrame}
 		}
 		out := make([]string, 0, len(set))
 		for s := range set {
@@ -256,7 +268,7 @@ func Inventory(root string, files func(string) bool) ([]Site, error) {
 				if fr == nil {
 					fr = frames(all[i].path, f)
 					if reRaisers[bare(f.Name)] {
-						fr = []string{AnyFrame}
+						fr = []string{ddlcorpus.AnyFrame}
 					}
 				}
 				at := fr
@@ -264,7 +276,7 @@ func Inventory(root string, files func(string) bool) ([]Site, error) {
 					// A lambda runs where it is called, which may be after
 					// the function that made it returns (get_viability's
 					// error reporters run in its callers).
-					at = []string{AnyFrame}
+					at = []string{ddlcorpus.AnyFrame}
 				}
 				for _, n := range errnos(code, f, codes) {
 					sites = append(sites, Site{File: all[i].path, Func: f.Name, Rule: f.Rule, Errno: n, Name: names[n], Warns: warns, Code: code, Line: f.body[k].line, Frames: at})
