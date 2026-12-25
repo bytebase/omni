@@ -25,7 +25,8 @@ func (c *Catalog) makeArrayTypeName(typeName string, nsOID uint32, unseen, seen 
 		if slices.Contains(unseen, name) {
 			return false
 		}
-		return c.typeByName[typeKey{ns: nsOID, name: name}] != nil || slices.Contains(seen, name)
+		return c.typeByName[typeKey{ns: nsOID, name: name}] != nil || slices.Contains(seen, name) ||
+			c.sequenceRowTypeIn(nsOID, name)
 	}
 	if c.release.arrayNameSuffixes {
 		name := makePGObjectName("", typeName, "")

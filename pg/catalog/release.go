@@ -884,6 +884,15 @@ type release struct {
 	// pg: src/backend/commands/tablecmds.c:16034 (REL_12_22) — ComputePartitionAttrs
 	partitionKeyWholeRow bool
 
+	// sequenceRowTypes (before 14): a sequence has a row type of its name,
+	// as a table does. A type name finds it, and ALTER TYPE and OF refuse it
+	// as a table's row type (42809); renaming or moving the sequence moves
+	// it, which a type of the name refuses (42710). From 14 a sequence has
+	// none.
+	//
+	// pg: src/backend/catalog/heap.c (REL_13_23) — heap_create_with_catalog (reltype)
+	sequenceRowTypes bool
+
 	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
 	// holds makes that template's language, ignoring what the statement
 	// says, and one without HANDLER of any other name is refused (42704).
@@ -1104,6 +1113,7 @@ func newRelease(v Version) release {
 		languageTemplates:                 v < PG13,
 		dictOptionNumbersKept:             v >= PG13,
 		partitionKeyWholeRow:              v >= PG13,
+		sequenceRowTypes:                  v < PG14,
 		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
