@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/enginetest/ddlcorpus"
-	"github.com/bytebase/omni/mysql/internal/mysqlsource"
+	"github.com/bytebase/omni/enginetest/mysqlsource"
 )
 
 // A SiteRow is a row of sites/<release>.tsv: the places in one function
