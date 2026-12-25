@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -14,10 +15,21 @@ import (
 type rebuildObjects struct {
 	constraints []*Constraint
 	indexes     []*Index
+	// domainChecks are the CHECK constraints of domains over a table's row
+	// type that read a column the statement changes as a field of it, with
+	// the table whose work-queue entry builds them again.
+	domainChecks []domainCheckRebuild
+}
+
+// domainCheckRebuild is a domain's CHECK constraint ALTER COLUMN TYPE
+// builds again in the work-queue entry of the table relOID.
+type domainCheckRebuild struct {
+	check  *DomainConstraint
+	relOID uint32
 }
 
 func (r rebuildObjects) empty() bool {
-	return len(r.constraints) == 0 && len(r.indexes) == 0
+	return len(r.constraints) == 0 && len(r.indexes) == 0 && len(r.domainChecks) == 0
 }
 
 // rebuildDefinition is a definition ALTER COLUMN TYPE or SET EXPRESSION runs
@@ -194,6 +206,15 @@ func (c *Catalog) rebuildsAlone(d rebuildDefinition) bool {
 			obj.indexes = append(obj.indexes, idx)
 		}
 	}
+	for _, dcr := range d.obj.domainChecks {
+		if dt := s.domainTypes[dcr.check.DomainOID]; dt != nil {
+			for _, dc := range dt.Constraints {
+				if dc.OID == dcr.check.OID {
+					obj.domainChecks = append(obj.domainChecks, domainCheckRebuild{check: dc, relOID: dcr.relOID})
+				}
+			}
+		}
+	}
 	if obj.empty() {
 		return false
 	}
@@ -207,11 +228,12 @@ func (c *Catalog) rebuildsAlone(d rebuildDefinition) bool {
 // changes on tab and that PostgreSQL builds again. A NOT NULL constraint
 // stays. An object loaded from synced metadata whose expressions the
 // catalog could not analyze stays too, as nothing could judge it again. A
-// domain's CHECK that reads the column as a field of the table's row type
-// is built again too, but the catalog records no dependency on the field
-// (find_expr_references_walker's FieldSelect) to find it by.
+// domain's CHECK that reads a column ALTER COLUMN TYPE changes as a field of
+// the table's row type is built again too: the expression depends on the
+// column (find_expr_references_walker's FieldSelect).
 //
 // pg: src/backend/commands/tablecmds.c — RememberAllDependentForRebuilding, RememberConstraintForRebuilding, RememberIndexForRebuilding
+// pg: src/backend/catalog/dependency.c — find_expr_references_walker (FieldSelect)
 func (c *Catalog) rememberForRebuilding(tab *Relation, pending []pendingATCmd, kind nodes.AlterTableType) rebuildObjects {
 	var out rebuildObjects
 	seen := map[uint32]bool{}
@@ -255,6 +277,58 @@ func (c *Catalog) rememberForRebuilding(tab *Relation, pending []pendingATCmd, k
 				if con := c.constraints[d.ObjOID]; con != nil && con.Type != ConstraintNotNull {
 					rememberConstraint(con)
 				}
+			}
+		}
+	}
+	if kind == nodes.AT_AlterColumnType {
+		out.domainChecks = c.rememberDomainChecks(tab, pending)
+	}
+	return out
+}
+
+// rememberDomainChecks returns the analyzed CHECK constraints of domains
+// whose base type is tab's row type that select, as a field of a value of
+// that type, a column an ALTER COLUMN TYPE in pending changes, in the order
+// of the domains' OIDs.
+func (c *Catalog) rememberDomainChecks(tab *Relation, pending []pendingATCmd) []domainCheckRebuild {
+	changed := map[int16]bool{}
+	for _, p := range pending {
+		if nodes.AlterTableType(p.cmd.Subtype) != nodes.AT_AlterColumnType {
+			continue
+		}
+		if ci, ok := tab.colByName[p.cmd.Name]; ok {
+			changed[tab.Columns[ci].AttNum] = true
+		}
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	ofTable := func(t uint32) bool {
+		bt := c.typeByOID[c.getBaseType(t)]
+		return bt != nil && bt.Type == 'c' && bt.RelID == tab.OID
+	}
+	var domains []uint32
+	for oid := range c.domainTypes {
+		if ofTable(oid) {
+			domains = append(domains, oid)
+		}
+	}
+	slices.Sort(domains)
+	var out []domainCheckRebuild
+	for _, oid := range domains {
+		for _, dc := range c.domainTypes[oid].Constraints {
+			if dc.CheckAnalyzed == nil {
+				continue
+			}
+			reads := false
+			WalkAnalyzedExpr(dc.CheckAnalyzed, func(e AnalyzedExpr) bool {
+				if f, ok := e.(*FieldSelectExprQ); ok && changed[f.FieldNum] && f.Arg != nil && ofTable(f.Arg.exprType()) {
+					reads = true
+				}
+				return !reads
+			})
+			if reads {
+				out = append(out, domainCheckRebuild{check: dc, relOID: tab.OID})
 			}
 		}
 	}
@@ -368,6 +442,24 @@ func (c *Catalog) dropForRebuilding(objs rebuildObjects) []rebuildDefinition {
 			index:  true,
 			obj:    rebuildObjects{indexes: []*Index{idx}},
 		})
+	}
+	for _, d := range objs.domainChecks {
+		bt := c.typeByOID[d.check.DomainOID]
+		if bt == nil || c.schemas[bt.Namespace] == nil {
+			continue
+		}
+		s := c.schemas[bt.Namespace]
+		sql := fmt.Sprintf("ALTER DOMAIN %s.%s ADD CONSTRAINT %s CHECK (%s)", quoteIdent(s.Name), quoteIdent(bt.TypeName),
+			quoteIdent(d.check.Name), c.DeparseExpr(d.check.CheckAnalyzed, nil, true))
+		if !d.check.ConValidated {
+			sql += " NOT VALID"
+		}
+		defs = append(defs, rebuildDefinition{relOID: d.relOID, sql: sql, obj: rebuildObjects{domainChecks: []domainCheckRebuild{d}}})
+	}
+	for _, d := range objs.domainChecks {
+		if dt := c.domainTypes[d.check.DomainOID]; dt != nil {
+			c.dropDomainConstraint(dt, d.check)
+		}
 	}
 	for _, con := range objs.constraints {
 		if c.constraints[con.OID] != con {
