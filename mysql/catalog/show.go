@@ -457,8 +457,10 @@ func showIndex(idx *Index) string {
 	b.WriteString(strings.Join(cols, ","))
 	b.WriteString(")")
 
-	// USING clause: shown when explicitly specified, not for PRIMARY/FULLTEXT/SPATIAL.
-	if !idx.Primary && !idx.Fulltext && !idx.Spatial && idx.IndexType != "" {
+	// USING clause: shown when the statement named one, a primary key's too
+	// (store_key_options writes it where the key's algorithm is explicit);
+	// a FULLTEXT or SPATIAL key's IndexType names its kind.
+	if !idx.Fulltext && !idx.Spatial && idx.IndexType != "" {
 		b.WriteString(fmt.Sprintf(" USING %s", strings.ToUpper(idx.IndexType)))
 	}
 
@@ -543,6 +545,13 @@ func showConstraint(con *Constraint) string {
 	return b.String()
 }
 
+// showTableOptions writes a table's options as SHOW CREATE TABLE does, in
+// the order MySQL writes them: the recorded answers of the DDL corpus
+// (testdata/exec) list them so on every release from 5.7.16 to 9.7.4.
+//
+// mysql: sql/sql_show.cc — store_create_info (8.0.46), the table options after
+// the closing parenthesis; storage/myisammrg/ha_myisammrg.cc —
+// append_create_info, a MERGE table's INSERT_METHOD and UNION
 func showTableOptions(tbl *Table) string {
 	var parts []string
 
@@ -550,12 +559,23 @@ func showTableOptions(tbl *Table) string {
 	if engine == "" {
 		engine = "InnoDB"
 	}
+	// TABLESPACE, which MySQL writes only where the statement named it, and
+	// STORAGE share one versioned comment.
+	if tbl.Tablespace != "" || tbl.StorageMedia != "" {
+		ts := "/*!50100"
+		if tbl.Tablespace != "" {
+			ts += " TABLESPACE " + showTablespaceIdent(tbl.Tablespace)
+		}
+		switch tbl.StorageMedia {
+		case "DISK", "MEMORY":
+			ts += " STORAGE " + tbl.StorageMedia
+		}
+		parts = append(parts, ts+" */")
+	}
 	if tbl.AutoExtendSize > 0 && isInnoDBEngine(engine) {
 		parts = append(parts, fmt.Sprintf("/*!80023 AUTOEXTEND_SIZE=%d */", tbl.AutoExtendSize))
 	}
-	if engine != "" {
-		parts = append(parts, fmt.Sprintf("ENGINE=%s", engine))
-	}
+	parts = append(parts, fmt.Sprintf("ENGINE=%s", engine))
 
 	// AUTO_INCREMENT — shown only when > 1.
 	if tbl.AutoIncrement > 1 {
@@ -585,27 +605,17 @@ func showTableOptions(tbl *Table) string {
 		}
 	}
 
-	// KEY_BLOCK_SIZE — shown when non-zero.
-	if tbl.KeyBlockSize > 0 {
-		parts = append(parts, fmt.Sprintf("KEY_BLOCK_SIZE=%d", tbl.KeyBlockSize))
+	if tbl.MinRows != "" && tbl.MinRows != "0" {
+		parts = append(parts, fmt.Sprintf("MIN_ROWS=%s", tbl.MinRows))
 	}
-
-	// ROW_FORMAT — shown when explicitly set.
-	if tbl.RowFormat != "" {
-		parts = append(parts, fmt.Sprintf("ROW_FORMAT=%s", strings.ToUpper(tbl.RowFormat)))
+	if tbl.MaxRows != "" && tbl.MaxRows != "0" {
+		parts = append(parts, fmt.Sprintf("MAX_ROWS=%s", tbl.MaxRows))
 	}
-
-	if tbl.Comment != "" {
-		parts = append(parts, fmt.Sprintf("COMMENT='%s'", escapeComment(tbl.Comment)))
+	if tbl.AvgRowLength != "" && tbl.AvgRowLength != "0" {
+		parts = append(parts, fmt.Sprintf("AVG_ROW_LENGTH=%s", tbl.AvgRowLength))
 	}
-
-	if tbl.Compression != "" {
-		parts = append(parts, fmt.Sprintf("COMPRESSION='%s'", escapeComment(unquoteTableOption(tbl.Compression))))
-	}
-	// mysql:8.0.46 echoes ENCRYPTION='Y' and leaves out an explicit
-	// ENCRYPTION='N', the default.
-	if canonicalTableEncryption(tbl) == "Y" {
-		parts = append(parts, "ENCRYPTION='Y'")
+	if tbl.PackKeys != "" && !eqFoldStr(tbl.PackKeys, "DEFAULT") {
+		parts = append(parts, fmt.Sprintf("PACK_KEYS=%s", tbl.PackKeys))
 	}
 	if tbl.StatsPersistent != "" && !eqFoldStr(tbl.StatsPersistent, "DEFAULT") {
 		parts = append(parts, fmt.Sprintf("STATS_PERSISTENT=%s", tbl.StatsPersistent))
@@ -616,32 +626,72 @@ func showTableOptions(tbl *Table) string {
 	if tbl.StatsSamplePages != "" && !eqFoldStr(tbl.StatsSamplePages, "DEFAULT") {
 		parts = append(parts, fmt.Sprintf("STATS_SAMPLE_PAGES=%s", tbl.StatsSamplePages))
 	}
-	if tbl.MinRows != "" && tbl.MinRows != "0" {
-		parts = append(parts, fmt.Sprintf("MIN_ROWS=%s", tbl.MinRows))
-	}
-	if tbl.MaxRows != "" && tbl.MaxRows != "0" {
-		parts = append(parts, fmt.Sprintf("MAX_ROWS=%s", tbl.MaxRows))
-	}
-	if tbl.AvgRowLength != "" && tbl.AvgRowLength != "0" {
-		parts = append(parts, fmt.Sprintf("AVG_ROW_LENGTH=%s", tbl.AvgRowLength))
-	}
-	if tbl.Tablespace != "" {
-		parts = append(parts, fmt.Sprintf("/*!50100 TABLESPACE %s */", showTablespaceIdent(tbl.Tablespace)))
-	}
-	if tbl.PackKeys != "" && !eqFoldStr(tbl.PackKeys, "DEFAULT") {
-		parts = append(parts, fmt.Sprintf("PACK_KEYS=%s", tbl.PackKeys))
-	}
 	if tbl.Checksum != "" && tbl.Checksum != "0" {
 		parts = append(parts, fmt.Sprintf("CHECKSUM=%s", tbl.Checksum))
 	}
 	if tbl.DelayKeyWrite != "" && tbl.DelayKeyWrite != "0" {
 		parts = append(parts, fmt.Sprintf("DELAY_KEY_WRITE=%s", tbl.DelayKeyWrite))
 	}
+
+	// ROW_FORMAT — shown when the statement named one other than DEFAULT:
+	// MySQL writes it where the row type is not ROW_TYPE_DEFAULT.
+	if tbl.RowFormat != "" && !eqFoldStr(tbl.RowFormat, "DEFAULT") {
+		parts = append(parts, fmt.Sprintf("ROW_FORMAT=%s", strings.ToUpper(tbl.RowFormat)))
+	}
+	// KEY_BLOCK_SIZE — shown when non-zero.
+	if tbl.KeyBlockSize > 0 {
+		parts = append(parts, fmt.Sprintf("KEY_BLOCK_SIZE=%d", tbl.KeyBlockSize))
+	}
+	if tbl.Compression != "" {
+		parts = append(parts, fmt.Sprintf("COMPRESSION='%s'", escapeComment(unquoteTableOption(tbl.Compression))))
+	}
+	// mysql:8.0.46 echoes ENCRYPTION='Y' and leaves out an explicit
+	// ENCRYPTION='N', the default.
+	if canonicalTableEncryption(tbl) == "Y" {
+		parts = append(parts, "ENCRYPTION='Y'")
+	}
+	if isMergeEngine(engine) {
+		switch tbl.InsertMethod {
+		case "FIRST", "LAST":
+			parts = append(parts, "INSERT_METHOD="+tbl.InsertMethod)
+		}
+		if len(tbl.MergeTables) > 0 {
+			parts = append(parts, "UNION=("+showMergeTables(tbl)+")")
+		}
+	}
+	if tbl.Comment != "" {
+		parts = append(parts, fmt.Sprintf("COMMENT='%s'", escapeComment(tbl.Comment)))
+	}
+	if tbl.Connection != "" {
+		parts = append(parts, fmt.Sprintf("CONNECTION='%s'", escapeComment(tbl.Connection)))
+	}
 	if tbl.SecondaryEngine != "" {
 		parts = append(parts, fmt.Sprintf("SECONDARY_ENGINE=%s", tbl.SecondaryEngine))
 	}
+	if tbl.SecondaryEngineAttribute != "" {
+		parts = append(parts, fmt.Sprintf("/*!80021 SECONDARY_ENGINE_ATTRIBUTE='%s' */", escapeComment(tbl.SecondaryEngineAttribute)))
+	}
 
 	return strings.Join(parts, " ")
+}
+
+// showMergeTables writes the tables of a MERGE table's UNION, each with its
+// database where that is not the MERGE table's own, compared byte for byte
+// (ha_myisammrg::append_create_info uses strncmp).
+func showMergeTables(tbl *Table) string {
+	own := ""
+	if tbl.Database != nil {
+		own = tbl.Database.Name
+	}
+	names := make([]string, 0, len(tbl.MergeTables))
+	for _, t := range tbl.MergeTables {
+		name := quoteIdent(t.Name)
+		if t.Database != "" && t.Database != own {
+			name = quoteIdent(t.Database) + "." + name
+		}
+		names = append(names, name)
+	}
+	return strings.Join(names, ",")
 }
 
 func unquoteTableOption(s string) string {
