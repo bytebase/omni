@@ -823,11 +823,16 @@ func (c *Catalog) renameForeignServer(stmt *nodes.RenameStmt) error {
 }
 
 func (c *Catalog) alterFdwOwner(stmt *nodes.AlterOwnerStmt) error {
+	// The new owner is looked up before the wrapper.
+	// pg: src/backend/commands/alter.c — ExecAlterOwnerStmt (get_rolespec_oid)
+	if err := c.checkNewOwner(stmt); err != nil {
+		return err
+	}
 	name := extractSimpleObjectName(stmt.Object)
 	fdw := c.fdws[name]
 	if fdw == nil {
 		if c.snapshotMayHoldExtensionMember() {
-			return c.checkNewOwner(stmt)
+			return nil
 		}
 		return errUndefinedObject("foreign-data wrapper", name)
 	}
@@ -835,8 +840,11 @@ func (c *Catalog) alterFdwOwner(stmt *nodes.AlterOwnerStmt) error {
 		return nil
 	}
 	owner := c.ownerRoleName(stmt.Newowner)
-	if err := c.checkRole(owner); err != nil {
-		return err
+	// The new owner must be a superuser, even the one it has.
+	// pg: src/backend/commands/foreigncmds.c — AlterForeignDataWrapperOwner_internal
+	if c.nonSuperusers[owner] {
+		return &Error{Code: CodeInsufficientPrivilege, Message: fmt.Sprintf(
+			"permission denied to change owner of foreign-data wrapper %q\nHint: The owner of a foreign-data wrapper must be a superuser.", name)}
 	}
 	fdw.OwnerName = owner
 	return nil

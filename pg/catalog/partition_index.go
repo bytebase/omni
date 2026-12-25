@@ -1493,14 +1493,14 @@ func (c *Catalog) truncateReferencedBy(targets map[uint32]bool) (referencing, re
 }
 
 // mergePartitionColumnOptions merges the options a partition's column list
-// gives its parent's column pcol into cd, which names no type. The column
+// gives column pcol of its parent into cd, which names no type. The column
 // keeps pcol's type and collation, whatever COLLATE it is given, and a
 // default or generation expression of its own replaces pcol's. A generated
 // column takes no default or identity, and a generation expression only of
 // its own kind; another column takes none.
 //
 // pg: src/backend/commands/tablecmds.c:3051 (REL_18_7) — MergeAttributes
-func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error {
+func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, parent *Relation, pcol *Column) error {
 	cd.Type = c.typeNameForOID(pcol.TypeOID, pcol.TypeMod)
 	cd.CollClause = nil
 	cd.CollationSchema = columnCollationSchema(c, pcol)
@@ -1517,7 +1517,7 @@ func (c *Catalog) mergePartitionColumnOptions(cd *ColumnDef, pcol *Column) error
 		cd.RawDefault, cd.Default = nil, ""
 		return nil
 	}
-	return c.mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, ownDefault)
+	return c.mergeChildGeneration(cd, pcol.Generated, pcol.GenerationExpr, generationSource(parent, pcol), ownDefault)
 }
 
 // attachesPartition reports whether an ALTER TABLE attaches a partition,

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -386,13 +387,13 @@ func TestEngineComplete_BrokenTrailingStatementScalesLinearly(t *testing.T) {
 		},
 	}
 
-	started := time.Now()
-	got := Engine.Complete(context.Background(), request, sheet.String(), 1, 10)
-	elapsed := time.Since(started)
+	var got []analysis.Candidate
+	cputime.Within(t, 2*time.Second, "completion", func() {
+		got = Engine.Complete(context.Background(), request, sheet.String(), 1, 10)
+	})
 
 	require.True(t, containsCandidate(got, "c1", analysis.CandidateColumn))
 	require.True(t, containsCandidate(got, "c2", analysis.CandidateColumn))
-	require.Less(t, elapsed, 2*time.Second)
 }
 
 func TestDatabaseQualifiersInStatement(t *testing.T) {
