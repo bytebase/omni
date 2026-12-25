@@ -561,6 +561,9 @@ func (c *Catalog) AlterTableStmt(stmt *nodes.AlterTableStmt) error {
 	// Whether an earlier subcommand changes the table's persistence or
 	// access method, which a later one may not change again.
 	changesPersistence, changesAccessMethod := false, false
+	if err := c.transformAlterColumnUsing(rel, stmt.Cmds); err != nil {
+		return err
+	}
 	for i, item := range stmt.Cmds.Items {
 		atc, ok := item.(*nodes.AlterTableCmd)
 		if !ok {
@@ -1352,6 +1355,30 @@ func (c *Catalog) relationHasCommandTarget(rel *Relation, atc *nodes.AlterTableC
 	return false
 }
 
+// transformAlterColumnUsing analyzes, before 13, the USING expression of
+// each ALTER COLUMN TYPE of an ALTER TABLE against rel, as
+// transformAlterTableStmt does before any subcommand's relation kind is
+// checked.
+//
+// pg: src/backend/parser/parse_utilcmd.c:3302 (REL_12_22) — transformAlterTableStmt (AT_AlterColumnType)
+func (c *Catalog) transformAlterColumnUsing(rel *Relation, cmds *nodes.List) error {
+	if !c.release.alterTableTransformedFirst || cmds == nil {
+		return nil
+	}
+	for _, item := range cmds.Items {
+		atc, ok := item.(*nodes.AlterTableCmd)
+		if !ok || nodes.AlterTableType(atc.Subtype) != nodes.AT_AlterColumnType {
+			continue
+		}
+		if cd, ok := atc.Def.(*nodes.ColumnDef); ok && cd.RawDefault != nil {
+			if _, err := c.analyzeAlterColumnTransform(cd.RawDefault, rel, rel); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // checkAlterTableCmdRelKind refuses a subcommand on a kind of relation
 // ATPrepCmd does not let it alter.
 //
@@ -1362,7 +1389,7 @@ func (c *Catalog) checkAlterTableCmdRelKind(relName string, relkind byte, subtyp
 		// 12 transforms the subcommand first, refusing what is not
 		// partitioned, and what is no table with an internal error.
 		// pg: src/backend/parser/parse_utilcmd.c — transformPartitionCmd (12)
-		if c.release.partitionCmdTransformedFirst {
+		if c.release.alterTableTransformedFirst {
 			if relkind != 'r' && relkind != 'p' {
 				return &Error{Code: CodeInternalError, Message: fmt.Sprintf("%q is not a partitioned table or index", relName)}
 			}
@@ -1757,7 +1784,7 @@ func (c *Catalog) validateIndexSetStatistics(idx *Index, atc *nodes.AlterTableCm
 func (c *Catalog) checkIndexPartitionCmd(idx *Index, subtype nodes.AlterTableType, alterIndex bool) error {
 	rel := c.findRelByOID(idx.RelOID)
 	partitioned := rel != nil && rel.RelKind == 'p'
-	if c.release.partitionCmdTransformedFirst {
+	if c.release.alterTableTransformedFirst {
 		if !partitioned {
 			return errInvalidObjectDefinition(fmt.Sprintf("index %q is not partitioned", idx.Name))
 		}

@@ -88,7 +88,7 @@ func TestCheckSites(t *testing.T) {
 			"sql/handler.cc\t*\t*\t5.7\tfault\tnot this release\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	waivers, err := LoadWaivers(dir)
+	waivers, err := ddlcorpus.LoadWaivers(dir, WaiverClasses)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestCheckSites(t *testing.T) {
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("problems (-want +got):\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{"waivers.tsv:2: waives no unreached site (sql/sql_base.cc open_table 1146)", "waivers.tsv:3: waives no unreached site (sql/handler.cc * *)"}, UnusedWaivers(waivers, took)); diff != "" {
+	if diff := cmp.Diff([]string{"waivers.tsv:2: waives no unreached site (sql/sql_base.cc open_table 1146)", "waivers.tsv:3: waives no unreached site (sql/handler.cc * *)"}, ddlcorpus.UnusedWaivers(waivers, took)); diff != "" {
 		t.Errorf("unused (-want +got):\n%s", diff)
 	}
 }
