@@ -324,6 +324,49 @@ func TestGeneratedColumnDependsOnObjects(t *testing.T) {
 	}
 }
 
+// TestGeneratedColumnUnderPlainParent holds a drop that takes a generated
+// column a child or partition gives under a plain parent column, which
+// PostgreSQL 12 to 15 allow, as 12.22, 14.25 and 15.20 answer it: the
+// child's column depends on the object itself, and goes, inherited or not,
+// though its parent's stays. From 16 such a child is refused.
+func TestGeneratedColumnUnderPlainParent(t *testing.T) {
+	const plain = `CREATE TABLE p (a int, g int); `
+	auto := answers{{PG12, "ok"}, {PG15, "2BP01"}}
+	for _, tc := range []struct {
+		name, setup, sql string
+		want             answers
+		state            string
+	}{
+		{"inherit", plain + `CREATE TABLE c (a int, g int GENERATED ALWAYS AS (f(a)) STORED); ALTER TABLE c INHERIT p;`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,p.a,p.g cons=-"},
+		{"inherits", plain + `CREATE TABLE c (a int, g int GENERATED ALWAYS AS (f(a)) STORED) INHERITS (p);`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,p.a,p.g cons=-"},
+		{"inherits_cascade", plain + `CREATE TABLE c (a int, g int GENERATED ALWAYS AS (f(a)) STORED) INHERITS (p);`,
+			`DROP FUNCTION f(int) CASCADE`, answers{{PG12, "ok"}}, "cols=c.a,ct.x,ct.y,p.a,p.g cons=-"},
+		{"inherits_parent_view", plain + `CREATE TABLE c (a int, g int GENERATED ALWAYS AS (f(a)) STORED) INHERITS (p); CREATE VIEW v AS SELECT g FROM p;`,
+			`DROP FUNCTION f(int)`, auto, "cols=c.a,ct.x,ct.y,p.a,p.g,v.g cons=-"},
+		{"partition", `CREATE TABLE p (a int, g int) PARTITION BY RANGE (a); CREATE TABLE p1 (a int, g int GENERATED ALWAYS AS (f(a)) STORED); ALTER TABLE p ATTACH PARTITION p1 FOR VALUES FROM (0) TO (10);`,
+			`DROP FUNCTION f(int)`, auto, "cols=ct.x,ct.y,p.a,p.g,p1.a cons=-"},
+	} {
+		for v := PG12; v <= PG15; v++ {
+			c := NewWithVersion(v)
+			execSQL(t, c, generationObjects)
+			execSQL(t, c, tc.setup)
+			got := "ok"
+			if err := execSQLErr(c, tc.sql); err != nil {
+				got = errorVerdict(err)
+			}
+			if want := tc.want.at(v); got != want {
+				t.Errorf("%s on %d: got %s, want %s", tc.name, v, got, want)
+				continue
+			}
+			if state := generationState(c); got == "ok" && state != tc.state {
+				t.Errorf("%s on %d: leaves %s, want %s", tc.name, v, state, tc.state)
+			}
+		}
+	}
+}
+
 // TestGeneratedColumnDropChanges holds the catalog rows a drop that takes a
 // generated column along removes, as the DDL corpus reads them
 // (changeReadout), to the rows PostgreSQL 12.22 and 18.7 remove: the
