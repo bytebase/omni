@@ -342,8 +342,11 @@ func (c *Catalog) findExprReferences(expr AnalyzedExpr) []depRef {
 	return refs
 }
 
-// removeDepsOn removes all dependency entries where the given object is the referent (Ref).
+// removeDepsOn removes all dependency entries where the given object is the
+// referent (Ref), which is being dropped. A generated column that depends on
+// it automatically goes first (dropAutoDependentColumns).
 func (c *Catalog) removeDepsOn(refType byte, refOID uint32) {
+	c.dropAutoDependentColumns(refType, refOID)
 	n := 0
 	for _, d := range c.deps {
 		if d.RefType == refType && d.RefOID == refOID {
@@ -611,4 +614,165 @@ func (c *Catalog) partitionForeignKeys(rel *Relation) []*Constraint {
 		tops[top.OID] = top
 	}
 	return slices.SortedFunc(maps.Values(tops), func(a, b *Constraint) int { return cmp.Compare(a.OID, b.OID) })
+}
+
+// autoDependentColumns returns, in the order their entries were recorded,
+// the generated columns that depend automatically on the object refType
+// refOID through what their expressions use, before 15 (recordGenerationDeps),
+// leaving out those of a relation being dropped whole. A column's entries
+// on its own table, which DROP COLUMN follows, are not these.
+//
+// pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
+func (c *Catalog) autoDependentColumns(refType byte, refOID uint32) []dependentObject {
+	if c.release.generationExpressionsInternal {
+		return nil
+	}
+	var out []dependentObject
+	seen := map[dependentObject]bool{}
+	for _, d := range c.deps {
+		if d.DepType != DepAuto || d.ObjType != 'r' || d.ObjSubID <= 0 || d.RefType != refType || d.RefOID != refOID ||
+			d.RefType == 'r' && d.RefOID == d.ObjOID {
+			continue
+		}
+		rel := c.relationByOID[d.ObjOID]
+		if rel == nil || c.droppingObjects[depKey{objType: 'r', objOID: rel.OID}] ||
+			!slices.ContainsFunc(rel.Columns, func(col *Column) bool { return int32(col.AttNum) == d.ObjSubID && col.Generated != 0 }) {
+			continue
+		}
+		col := dependentObject{ObjType: 'r', ObjOID: rel.OID, ObjSubID: d.ObjSubID}
+		if !seen[col] {
+			seen[col] = true
+			out = append(out, col)
+		}
+	}
+	return out
+}
+
+// takenAlong reports whether dep, an entry on the object refType refOID, is
+// one of a generated column that a drop of the object takes along anyway,
+// through what its expression uses (autoDependentColumns): PostgreSQL
+// refuses a drop only for an object every path to which is a normal
+// dependency, such as the column's type or collation when the expression
+// names them too.
+//
+// pg: src/backend/catalog/dependency.c — reportDependentObjects (DEPFLAG_AUTO)
+func (c *Catalog) takenAlong(dep DepEntry, refType byte, refOIDs ...uint32) bool {
+	if dep.ObjType != 'r' || dep.ObjSubID <= 0 {
+		return false
+	}
+	for _, oid := range refOIDs {
+		for _, col := range c.autoDependentColumns(refType, oid) {
+			if col.ObjOID == dep.ObjOID && col.ObjSubID == dep.ObjSubID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// autoDependentColumnsNeedCascade reports whether dropping the object
+// refType refOID needs CASCADE for what depends normally on a generated
+// column the drop takes along (autoDependentColumns), or on an index or
+// constraint that goes with the column: a view, a policy, a trigger or a
+// routine body reading the column, a foreign key referencing it, or
+// anything naming its index. inDrop, when not nil, names the objects the
+// statement drops too.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects, reportDependentObjects
+func (c *Catalog) autoDependentColumnsNeedCascade(refType byte, refOID uint32, inDrop func(objType byte, oid uint32) bool) bool {
+	outside := func(dep DepEntry) bool { return inDrop == nil || !inDrop(dep.ObjType, dep.ObjOID) }
+	for _, col := range c.autoDependentColumns(refType, refOID) {
+		if inDrop != nil && inDrop('r', col.ObjOID) {
+			continue
+		}
+		for _, dep := range c.relationDependents(col.ObjOID, int16(col.ObjSubID)) {
+			if dep.Normal {
+				if outside(DepEntry{ObjType: dep.ObjType, ObjOID: dep.ObjOID}) {
+					return true
+				}
+				continue
+			}
+			var refs []depKey
+			switch dep.ObjType {
+			case 'i':
+				refs = []depKey{{'i', dep.ObjOID}, {'r', dep.ObjOID}}
+			case 'c':
+				refs = []depKey{{'c', dep.ObjOID}}
+				if con := c.constraints[dep.ObjOID]; con != nil && con.IndexOID != 0 {
+					refs = append(refs, depKey{'i', con.IndexOID}, depKey{'r', con.IndexOID})
+				}
+			}
+			for _, r := range refs {
+				if slices.ContainsFunc(c.findNormalDependents(r.objType, r.objOID), outside) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// dropAutoDependentColumns drops the generated columns that depend
+// automatically on the object refType refOID, which is being dropped
+// (autoDependentColumns), each with the copies its children inherit and
+// with what goes with it: its indexes and constraints, and under CASCADE
+// what depends on it normally, which a drop without checks
+// autoDependentColumnsNeedCascade for first.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_AUTO), doDeletion (RemoveAttributeById)
+func (c *Catalog) dropAutoDependentColumns(refType byte, refOID uint32) {
+	var cols []columnRef
+	for _, d := range c.autoDependentColumns(refType, refOID) {
+		rel := c.relationByOID[d.ObjOID]
+		for _, col := range rel.Columns {
+			if int32(col.AttNum) == d.ObjSubID {
+				cols = append(cols, columnRef{relOID: rel.OID, name: col.Name})
+			}
+		}
+	}
+	c.cascadeDropColumns(cols)
+}
+
+// typeColumnsTakenAlong reports whether every column of the relation relOID
+// holding a value of bt's family is a generated column that a drop of the
+// type takes along anyway (takenAlong), its expression naming the type, as
+// the coercion of one to its column's type does.
+func (c *Catalog) typeColumnsTakenAlong(relOID uint32, bt *BuiltinType) bool {
+	rel := c.relationByOID[relOID]
+	if rel == nil || !hasDroppableColumns(rel) {
+		return false
+	}
+	family := c.typeFamilyOIDs(bt)
+	held := false
+	for _, col := range rel.Columns {
+		if !slices.Contains(family, col.TypeOID) {
+			continue
+		}
+		if !c.takenAlong(DepEntry{ObjType: 'r', ObjOID: rel.OID, ObjSubID: int32(col.AttNum)}, 't', family...) {
+			return false
+		}
+		held = true
+	}
+	return held
+}
+
+// typeAutoDependentsNeedCascade reports whether dropping bt needs CASCADE
+// for what depends normally on a generated column the drop takes along, as
+// autoDependentColumnsNeedCascade does for each type of its family.
+func (c *Catalog) typeAutoDependentsNeedCascade(bt *BuiltinType, inDrop func(objType byte, oid uint32) bool) bool {
+	for _, oid := range c.typeFamilyOIDs(bt) {
+		if c.autoDependentColumnsNeedCascade('t', oid, inDrop) {
+			return true
+		}
+	}
+	return false
+}
+
+// relationAutoDependentsNeedCascade reports whether dropping rel needs
+// CASCADE for what depends normally on a generated column the drop takes
+// along, one whose expression names rel's row type, as
+// typeAutoDependentsNeedCascade does.
+func (c *Catalog) relationAutoDependentsNeedCascade(rel *Relation, inDrop func(objType byte, oid uint32) bool) bool {
+	bt := c.typeByOID[rel.RowTypeOID]
+	return rel.RowTypeOID != 0 && bt != nil && c.typeAutoDependentsNeedCascade(bt, inDrop)
 }

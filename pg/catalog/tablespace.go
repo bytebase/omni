@@ -1671,16 +1671,19 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			if x.rel.RowTypeOID != 0 {
 				if bt := c.typeByOID[x.rel.RowTypeOID]; bt != nil {
 					for _, depRelOID := range c.typeRelationDependents(bt) {
-						if !ownedRelOIDs[depRelOID] {
+						if !ownedRelOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 							return errDependentObjects(dropRelKindLabel(x.rel.RelKind), x.rel.Name)
 						}
 					}
 					for _, dep := range c.typeNormalDependents(bt) {
-						if !inDropSet(dep.ObjType, dep.ObjOID) {
+						if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 							return errDependentObjects(dropRelKindLabel(x.rel.RelKind), x.rel.Name)
 						}
 					}
 				}
+			}
+			if c.relationAutoDependentsNeedCascade(x.rel, inDropSet) {
+				return errDependentObjects(dropRelKindLabel(x.rel.RelKind), x.rel.Name)
 			}
 		}
 		for _, x := range indexes {
@@ -1740,25 +1743,31 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 			}
 		}
 		for _, proc := range procs {
+			kind := "function"
+			if proc.Kind == 'p' {
+				kind = "procedure"
+			}
 			for _, dep := range c.findNormalDependents('f', proc.OID) {
 				if !inDropSet(dep.ObjType, dep.ObjOID) {
-					kind := "function"
-					if proc.Kind == 'p' {
-						kind = "procedure"
-					}
 					return errDependentObjects(kind, proc.Name)
 				}
 			}
+			if c.autoDependentColumnsNeedCascade('f', proc.OID, inDropSet) {
+				return errDependentObjects(kind, proc.Name)
+			}
 		}
 		for _, opOID := range ownedOperators {
+			opName := ""
+			if op := c.operByOID[opOID]; op != nil {
+				opName = op.Name
+			}
 			for _, dep := range c.findNormalDependents('O', opOID) {
 				if !inDropSet(dep.ObjType, dep.ObjOID) {
-					opName := ""
-					if op := c.operByOID[opOID]; op != nil {
-						opName = op.Name
-					}
 					return errDependentObjects("operator", opName)
 				}
+			}
+			if c.autoDependentColumnsNeedCascade('O', opOID, inDropSet) {
+				return errDependentObjects("operator", opName)
 			}
 		}
 		for _, opc := range ownedOpClasses {
@@ -1779,9 +1788,12 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		}
 		for _, x := range ownedCollations {
 			for _, dep := range c.findNormalDependents('L', x.uc.OID) {
-				if !inDropSet(dep.ObjType, dep.ObjOID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 'L', x.uc.OID) {
 					return errDependentObjects("collation", x.uc.Name)
 				}
+			}
+			if c.autoDependentColumnsNeedCascade('L', x.uc.OID, inDropSet) {
+				return errDependentObjects("collation", x.uc.Name)
 			}
 		}
 		// Revoking a grant option the dropped role holds abandons the grants it
@@ -1808,14 +1820,17 @@ func (c *Catalog) DropOwned(stmt *nodes.DropOwnedStmt) error {
 		}
 		for _, bt := range types {
 			for _, depRelOID := range c.typeRelationDependents(bt) {
-				if !ownedRelOIDs[depRelOID] {
+				if !ownedRelOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 					return errDependentObjects("type", bt.TypeName)
 				}
 			}
 			for _, dep := range c.typeNormalDependents(bt) {
-				if !inDropSet(dep.ObjType, dep.ObjOID) {
+				if !inDropSet(dep.ObjType, dep.ObjOID) && !c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 					return errDependentObjects("type", bt.TypeName)
 				}
+			}
+			if c.typeAutoDependentsNeedCascade(bt, inDropSet) {
+				return errDependentObjects("type", bt.TypeName)
 			}
 		}
 	}

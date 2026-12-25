@@ -61,6 +61,9 @@ type ColumnDef struct {
 	// likeExpr marks a default or generation expression LIKE copied, which
 	// PostgreSQL stores once the table exists.
 	likeExpr bool
+	// generationFrom is the generated column of a parent or a LIKE source
+	// whose generation expression GenerationExpr copies, if one is.
+	generationFrom columnRef
 	// defaultText is RawDefault as the statement writes it.
 	defaultText string
 	// Ndims is attndims: the array bounds the definition writes, none for
