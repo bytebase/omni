@@ -3,7 +3,9 @@
 # tidb/parser/testdata/compat.tsv at the same pingcap/tidb:v8.5.5 release so
 # a judge revision bump rejudges compat.tsv without touching the default-pinned
 # tapes. tidb50 is v5.0.0, the first release of 5.0, the oldest major Bytebase
-# supports: TestOutputsOnTiDB50 runs what omni writes for TiDB on it.
+# supports: TestOutputsOnTiDB50 runs what omni writes for TiDB on it. tidb6512
+# and tidb858 are releases the DDL corpus records (tidb/catalog/testdata/exec):
+# the last patch of the 6.5 and 8.5 lines.
 #
 # parser judge revision 2 re-asks 1273 (Unknown collation) from CollationName's
 # parse-time lookup using TiDB's built-in 'utf8mb4_bin' stand-in so trailing
@@ -12,3 +14,5 @@
 default	pingcap/tidb:v8.5.5	sha256:f2178ff6cd26f190c64a92cf867148ec6ee6fa31e214cc402bfbbb6bf5f70f26	v8.5.5
 parser	pingcap/tidb:v8.5.5	sha256:f2178ff6cd26f190c64a92cf867148ec6ee6fa31e214cc402bfbbb6bf5f70f26	v8.5.5	2
 tidb50	pingcap/tidb:v5.0.0	sha256:1f7859486664aeffbeea424d9c3c8c68d935ea325a99bca177facb65cd392032	v5.0.0
+tidb6512	pingcap/tidb:v6.5.12	sha256:41b805be324b4cf855528f0f4d918ac43e798d5b72dfe2a25df112cd98ea0a90	v6.5.12
+tidb858	pingcap/tidb:v8.5.8	sha256:df168c764bf2dfdb166dc37a5c3b0e210d29d5f3ab2d33317fd0fdf7b32037f5	v8.5.8

@@ -1,0 +1,231 @@
+package catalog
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/bytebase/omni/enginetest"
+	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
+	"github.com/bytebase/omni/tidb/internal/ddlcorpus"
+	"github.com/bytebase/omni/tidb/internal/testcontainer"
+)
+
+// ddlCorpus is the DDL corpus: what each statement of testdata/exec/cases
+// does to a TiDB server's schema on each release it answers for
+// (testdata/exec/README.md).
+var ddlCorpus = filepath.Join("testdata", "exec")
+
+var tidbSources = filepath.Join("..", "testdata", "sources.tsv")
+
+const ddlCorpusBy = "tidb/catalog's TestDDLCorpus"
+
+// TestDDLCorpus holds the corpus's answers to its cases. With no server it
+// writes every case again from the templates and each release's committed
+// objects, and fails unless the answer files answer exactly those statements
+// as the cases mean, each release's on the fixture it builds now. A recording
+// (OMNI_RECORD=1) records the releases OMNI_DDL_TARGETS names, one at a time
+// (every one when unset), each case twice on servers of its own, and writes
+// the answers; OMNI_RECORD=verify records and writes nothing.
+// OMNI_DDL_WORKERS sets how many servers each of the two runs has (2). Every
+// recording runs under a guard of the machine's memory (README.md,
+// "Recording").
+//
+// OMNI_DDL_TRY=<regexp>, in a recording, is a trial: only the cases whose ids
+// match run, and nothing is written. OMNI_DDL_SWEEP=1 makes a trial a sweep:
+// the answers alone, once, on releases the corpus does not record too, by
+// their image's tag. OMNI_DDL_REPORT=<dir> writes what a recording saw that no
+// answer keeps: each answer with the line of its site, its forms and how long
+// it took.
+func TestDDLCorpus(t *testing.T) {
+	c, err := ddlcorpus.Load(ddlCorpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := enginecorpus.ReadAnswers(ddlCorpus, ddlcorpus.TargetNames(), ddlCorpusBy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.Noun = "release"
+	recordedOn := func(tg enginecorpus.Target) enginecorpus.RecordedOn {
+		return enginecorpus.RecordedOn{Fixture: c.FixtureHash(tg.Release), Readout: ddlcorpus.ReadoutRevision}
+	}
+	if !enginetest.Recording(t) {
+		for _, tg := range ddlcorpus.Targets {
+			if on := old.On[tg.String()]; on != recordedOn(tg) {
+				t.Errorf("%s was recorded on fixture %q and readout %d, not on fixture %s and readout %d: record it again (OMNI_DDL_TARGETS=%s)",
+					tg, on.Fixture, on.Readout, recordedOn(tg).Fixture, ddlcorpus.ReadoutRevision, tg)
+			}
+		}
+		for _, p := range enginecorpus.CheckCases(c, old) {
+			t.Error(p)
+		}
+		return
+	}
+	targets := ddlcorpus.Targets
+	if v := os.Getenv("OMNI_DDL_TARGETS"); v != "" {
+		targets = nil
+		for _, f := range strings.Split(v, ",") {
+			tg, err := enginecorpus.ParseTarget(strings.TrimSpace(f))
+			if err != nil {
+				t.Fatal(err)
+			}
+			targets = append(targets, tg)
+		}
+	}
+	workers := 2
+	if v := os.Getenv("OMNI_DDL_WORKERS"); v != "" {
+		if _, err := fmt.Sscanf(v, "%d", &workers); err != nil || workers < 1 {
+			t.Fatalf("OMNI_DDL_WORKERS=%q: want a positive number", v)
+		}
+	}
+	var only func(string) bool
+	if v := os.Getenv("OMNI_DDL_TRY"); v != "" {
+		re, err := regexp.Compile(v)
+		if err != nil {
+			t.Fatalf("OMNI_DDL_TRY=%q: %v", v, err)
+		}
+		only = re.MatchString
+	}
+	sweep := os.Getenv("OMNI_DDL_SWEEP") != ""
+	if sweep && only == nil {
+		t.Fatalf("OMNI_DDL_SWEEP is a trial: set OMNI_DDL_TRY")
+	}
+	for _, tg := range targets {
+		rec, err := recordDDL(t, c, tg, enginecorpus.Options{Workers: workers, Only: only, Sweep: sweep, Log: t.Logf})
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		for _, p := range enginecorpus.CheckRecording(rec) {
+			t.Error(p)
+		}
+		if dir := os.Getenv("OMNI_DDL_REPORT"); dir != "" {
+			if err := writeDDLReport(dir, rec); err != nil {
+				t.Error(err)
+			}
+		}
+		// A recording that does not hold (two runs that disagree, a setup that
+		// failed) writes nothing; one whose answers miss an intent writes them,
+		// and the intent check fails on them until the case or its intent is
+		// fixed.
+		if len(rec.Problems) > 0 {
+			t.Errorf("%s: not written, since the recording does not hold", tg)
+			continue
+		}
+		if sweep {
+			continue
+		}
+		name := tg.String()
+		if enginetest.Verifying(t) {
+			if old.On[name] != recordedOn(tg) {
+				t.Errorf("%s: index.tsv names another fixture or readout than the recording's: record it again (OMNI_DDL_TARGETS=%s)", name, name)
+			}
+			for _, p := range enginecorpus.VerifyRecording(ddlCorpus, old, rec, only) {
+				t.Error(p)
+			}
+			continue
+		}
+		if only != nil {
+			continue
+		}
+		if err := writeDDLTarget(old, rec); err != nil {
+			t.Fatal(err)
+		}
+		old.On[name] = recordedOn(tg)
+		if err := old.Write(ddlCorpus); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// recordDDL records a target on servers of its pin.
+func recordDDL(t *testing.T, c *enginecorpus.Corpus, tg enginecorpus.Target, o enginecorpus.Options) (*enginecorpus.Recording, error) {
+	opts := ddlcorpus.Options{Options: o, LogDir: t.TempDir()}
+	var pin enginetest.Pin
+	role, err := ddlcorpus.PinRole(tg.Release)
+	switch {
+	case err != nil && o.Sweep:
+		// A release the corpus does not record: its image by tag.
+		pin = enginetest.Pin{Role: "sweep", Image: "pingcap/tidb:v" + tg.Release.String(), Tag: "v" + tg.Release.String()}
+	case err != nil:
+		return nil, err
+	default:
+		if pin, err = enginetest.LoadPin(testcontainer.Pins, role); err != nil {
+			return nil, err
+		}
+		if !o.Sweep {
+			source, err := ddlcorpus.Source(tg.Release)
+			if err != nil {
+				return nil, err
+			}
+			opts.Source = enginetest.Fetched(t, tidbSources, source)
+		}
+	}
+	start := time.Now()
+	rec, err := ddlcorpus.Record(context.Background(), c, pin, tg, opts)
+	t.Logf("%s: recorded in %s", tg, time.Since(start).Round(time.Second))
+	return rec, err
+}
+
+// writeDDLTarget writes a target's answers into the corpus's, and the files
+// that are its own.
+func writeDDLTarget(answers *enginecorpus.Answers, rec *enginecorpus.Recording) error {
+	name := rec.Target.String()
+	var cases []enginecorpus.Recorded
+	for _, g := range rec.Cases {
+		cases = append(cases, enginecorpus.Recorded{ID: g.ID, Family: g.Family, Setup: g.Setup, Answer: rec.Answers[g.ID]})
+	}
+	if err := answers.Merge(name, cases); err != nil {
+		return err
+	}
+	for _, f := range []struct{ kind, header, text string }{
+		{"baseline", fmt.Sprintf("# TiDB %s (%s): every row the readout reads of the fixture, before any case.\n", rec.Target, rec.Pin), rec.Baseline},
+		{"objects", fmt.Sprintf("# TiDB %s: the fixture's tables and columns, which the cases are written from.\n", rec.Target), rec.Objects.Text()},
+		{"forms", fmt.Sprintf("# TiDB %s: each form of parser.y the release's parser reduced reading a case, and the first case that reached it.\n", rec.Target), enginecorpus.FormsText(rec)},
+	} {
+		if err := enginecorpus.WriteTargetFile(ddlCorpus, f.kind, name, f.header, f.text); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// writeDDLReport writes what a recording saw that no answer keeps, and each
+// answer and the baseline, for a trial to read.
+func writeDDLReport(dir string, rec *enginecorpus.Recording) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	var b strings.Builder
+	ids := make([]string, 0, len(rec.Cases))
+	for _, g := range rec.Cases {
+		ids = append(ids, g.ID)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		fmt.Fprintf(&b, "== %s  %s\n", id, rec.Took[id].Round(time.Millisecond))
+		a := rec.Answers[id]
+		if a == nil {
+			continue
+		}
+		if a.Line > 0 {
+			fmt.Fprintf(&b, "at: %s (%s:%d)\n", a.Site, a.File, a.Line)
+		}
+		for _, f := range rec.Forms[id] {
+			fmt.Fprintf(&b, "form: %s\n", f)
+		}
+		b.WriteString("| " + enginecorpus.IndentLines(strings.TrimSuffix(a.Text(), "\n"), "| ") + "\n")
+	}
+	name := rec.Target.String()
+	if err := os.WriteFile(filepath.Join(dir, name+"-baseline.txt"), []byte(rec.Baseline), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, name+".txt"), []byte(b.String()), 0o644)
+}
