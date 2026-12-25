@@ -1673,8 +1673,24 @@ func (c *Catalog) checkExclusionOpFamilyMember(am *AccessMethod, ref opClassRef,
 		}
 		return nil
 	}
-	if am.OID >= FirstNormalObjectId || op.OID >= FirstNormalObjectId {
+	if am.OID >= FirstNormalObjectId {
 		return nil
+	}
+	if op.OID >= FirstNormalObjectId {
+		// An operator a statement made is a member of a family of
+		// pg_catalog's once ALTER OPERATOR FAMILY adds it, which the
+		// catalog records, or once a class a statement made in the family
+		// binds it, whose members the catalog does not keep.
+		key := builtinFamilyKey{am.OID, c.builtinOpClassFamily(am, ref)}
+		if slices.ContainsFunc(c.builtinFamilyMembers[key], func(m OpFamilyMember) bool { return !m.IsFunction && m.Object == op.OID }) {
+			return nil
+		}
+		for _, opc := range c.opClasses {
+			if opc.AMOID == am.OID && opc.FamilyOID == 0 {
+				return nil
+			}
+		}
+		return notMember(key.name)
 	}
 	if op.Result == BOOLOID && slices.Contains(builtinExclusionOperators[am.Name], op.Name) {
 		return nil
