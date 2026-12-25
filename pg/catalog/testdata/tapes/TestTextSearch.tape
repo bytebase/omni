@@ -2126,6 +2126,22 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -4729,6 +4745,22 @@
 < ok 0 -
 > exec
 | DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
@@ -7354,6 +7386,22 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -9961,6 +10009,22 @@
 < ok 0 -
 > exec
 | DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
@@ -12586,6 +12650,22 @@
 | BEGIN
 < ok 0 -
 > exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
 | CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)
 < ok 0 -
 > exec
@@ -15193,6 +15273,22 @@
 < ok 0 -
 > exec
 | DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec
@@ -17813,6 +17909,22 @@
 < ok 0 -
 > exec
 | DROP EXTENSION hstore CASCADE
+< error
+| 2BP01 cannot drop text search configuration simple because it is required by the database system
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)
+< ok 0 -
+> exec
+| ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt
+< ok 0 -
+> exec
+| DISCARD TEMP
 < error
 | 2BP01 cannot drop text search configuration simple because it is required by the database system
 > exec

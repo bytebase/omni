@@ -483,6 +483,11 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 		// CHECKPOINT: no-op for pgddl
 		return nil
 	case *nodes.DiscardStmt:
+		if s.Target == nodes.DISCARD_TEMP || s.Target == nodes.DISCARD_ALL {
+			if err := c.checkDiscardTemp(); err != nil {
+				return err
+			}
+		}
 		switch s.Target {
 		case nodes.DISCARD_TEMP:
 			c.discardTempObjects()

@@ -256,6 +256,7 @@ var tsearchCases = []tsearchCase{
 	{name: "drop.function_cascade_pinned", setup: []string{`ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2`}, sql: `DROP FUNCTION tss.ini(internal) CASCADE`},
 	{name: "owner.drop_owned_cascade_pinned", setup: []string{`ALTER TEXT SEARCH DICTIONARY tss.d2 OWNER TO tsr_r`, `ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2`}, sql: `DROP OWNED BY tsr_r CASCADE`},
 	{name: "extension.cascade_pinned", setup: []string{`CREATE EXTENSION hstore`, `ALTER EXTENSION hstore ADD TEXT SEARCH DICTIONARY tss.d2`, `ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH tss.d2`}, sql: `DROP EXTENSION hstore CASCADE`},
+	{name: "discard.pinned", setup: []string{`CREATE TEXT SEARCH DICTIONARY pg_temp.dt (TEMPLATE = simple)`, `ALTER TEXT SEARCH CONFIGURATION pg_catalog.simple ALTER MAPPING FOR word WITH pg_temp.dt`}, sql: `DISCARD TEMP`},
 	{name: "drop_schema.cascade_reaches", setup: []string{`CREATE TEXT SEARCH CONFIGURATION tss2.cn (PARSER = tss.p)`, `DROP SCHEMA tss CASCADE`}, sql: `COMMENT ON TEXT SEARCH CONFIGURATION tss2.cn IS 'x'`},
 
 	// ALTER EXTENSION and extensions' text search objects.
