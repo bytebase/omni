@@ -845,6 +845,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Select != nil {
 			Walk(v, n.Select)
 		}
+	case *TableOption:
+		for _, item := range n.Tables {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 	case *TableRef:
 		for _, item := range n.IndexHints {
 			if item != nil {

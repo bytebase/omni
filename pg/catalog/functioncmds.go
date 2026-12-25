@@ -1730,7 +1730,9 @@ func (c *Catalog) typeShellMake(name string, namespace uint32) uint32 {
 		Namespace: namespace,
 		IsDefined: false,
 		Type:      'p', // pseudo until defined
-		Category:  'U', // user-defined
+		Category:  'P', // TYPCATEGORY_PSEUDOTYPE
+		Len:       4,
+		ByVal:     true,
 		Delim:     ',',
 		Align:     'i',
 		Storage:   'p',
@@ -1748,7 +1750,9 @@ func (c *Catalog) typeShellMake(name string, namespace uint32) uint32 {
 	// compression a column may set: variable length, extended storage.
 	if c.installingSnapshot {
 		bt.Type = TYPTYPE_BASE
+		bt.Category = 'U'
 		bt.Len = -1
+		bt.ByVal = false
 		bt.Storage = 'x'
 		if c.snapshotShells == nil {
 			c.snapshotShells = make(map[uint32]bool)

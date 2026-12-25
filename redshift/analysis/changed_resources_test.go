@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/enginetest/cputime"
 )
 
 func TestExtractChangedResources(t *testing.T) {
@@ -266,9 +268,9 @@ func timeExtractChangedResources(t *testing.T, count int) time.Duration {
 	t.Helper()
 	statement := strings.Repeat("UPDATE t SET c = 1;\n", count)
 	runtime.GC()
-	start := time.Now()
+	start := cputime.Now()
 	changes, err := extractChangedResources(statement, "db", "public")
-	elapsed := time.Since(start)
+	elapsed := cputime.Now() - start
 	require.NoError(t, err)
 	require.Len(t, changes.DMLStatements, count)
 	return elapsed

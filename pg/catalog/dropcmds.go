@@ -432,16 +432,20 @@ func (c *Catalog) removeTypeObjects(stmt *nodes.DropStmt) error {
 				}
 			}
 			for _, relOID := range c.typeRelationDependents(t.bt) {
-				if !dropRelOIDs[relOID] {
+				if !dropRelOIDs[relOID] && !c.typeColumnsTakenAlong(relOID, t.bt) {
 					return errDependentObjects("type", t.typeName)
 				}
 			}
 			for _, dep := range c.typeNormalDependents(t.bt) {
 				if (dep.ObjType == 't' && dropTypeOIDs[dep.ObjOID]) ||
 					(dep.ObjType == 'r' && dropRelOIDs[dep.ObjOID]) ||
-					(dep.ObjType == 'c' && dropDomainConOIDs[dep.ObjOID]) {
+					(dep.ObjType == 'c' && dropDomainConOIDs[dep.ObjOID]) ||
+					c.takenAlong(dep, 't', c.typeFamilyOIDs(t.bt)...) {
 					continue
 				}
+				return errDependentObjects("type", t.typeName)
+			}
+			if c.typeAutoDependentsNeedCascade(t.bt, func(objType byte, oid uint32) bool { return objType == 'r' && dropRelOIDs[oid] }) {
 				return errDependentObjects("type", t.typeName)
 			}
 			famOIDs := map[uint32]bool{}
@@ -702,6 +706,9 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 					return errDependentObjects(dropKindStr, t.name)
 				}
 			}
+			if c.autoDependentColumnsNeedCascade('f', t.bp.OID, func(objType byte, oid uint32) bool { return objType == 'f' && dropProcOIDs[oid] }) {
+				return errDependentObjects(dropKindStr, t.name)
+			}
 		}
 	}
 
@@ -953,7 +960,8 @@ func (c *Catalog) removeCollationObjects(stmt *nodes.DropStmt) error {
 
 	if !cascade {
 		for _, t := range targets {
-			if len(c.findNormalDependents('L', t.oid)) > 0 {
+			if slices.ContainsFunc(c.findNormalDependents('L', t.oid), func(dep DepEntry) bool { return !c.takenAlong(dep, 'L', t.oid) }) ||
+				c.autoDependentColumnsNeedCascade('L', t.oid, nil) {
 				return errDependentObjects("collation", t.name)
 			}
 		}
@@ -1303,6 +1311,9 @@ func (c *Catalog) removeOperatorObjects(stmt *nodes.DropStmt) error {
 				if !(dep.ObjType == 'O' && dropOpOIDs[dep.ObjOID]) {
 					return errDependentObjects("operator", op.Name)
 				}
+			}
+			if c.autoDependentColumnsNeedCascade('O', op.OID, nil) {
+				return errDependentObjects("operator", op.Name)
 			}
 		}
 	}

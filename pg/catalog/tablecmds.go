@@ -115,7 +115,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					return err
 				}
 				if cdef, ok := convertConstraintNode(n); ok {
-					constraintDefs = append(constraintDefs, cdef)
+					constraintDefs = append(constraintDefs, c.createdValid(cdef, relkind))
 				}
 			case *nodes.TableLikeClause:
 				// pg: src/backend/parser/parse_utilcmd.c:968 (REL_12_22) — transformTableLikeClause
@@ -125,7 +125,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				// LIKE clause: copy columns (and optionally constraints/indexes/defaults)
 				// from the source table.
 				// pg: src/backend/commands/tablecmds.c — expandTableLikeClause
-				likeDefs, likeCons, likeSrc, likeOpts, err := c.expandTableLikeClause(n)
+				likeDefs, likeCons, likeSrc, likeOpts, err := c.expandTableLikeClause(n, relkind == 'f')
 				if err != nil {
 					return err
 				}
@@ -146,7 +146,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					return err
 				}
 				if cdef, ok := convertConstraintNode(n); ok {
-					constraintDefs = append(constraintDefs, cdef)
+					constraintDefs = append(constraintDefs, c.createdValid(cdef, relkind))
 				}
 			}
 		}
@@ -255,13 +255,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		constraintDefs = nil
 		childColMap = make(map[string]int)
 
-		// First, add all columns from the type.
+		// First, add all columns from the type. A typed table's columns
+		// are its own, as transformOfType makes them: attislocal is true.
+		// pg: src/backend/parser/parse_utilcmd.c — transformOfType (n->is_local = true)
 		for _, pcol := range typeRel.Columns {
 			childColMap[pcol.Name] = len(colDefs)
 			colDefs = append(colDefs, ColumnDef{
 				Name:       pcol.Name,
 				Type:       c.typeNameForOID(pcol.TypeOID, pcol.TypeMod),
-				IsLocal:    false,
+				IsLocal:    true,
 				IsFromType: true,
 			})
 		}
@@ -293,7 +295,6 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			tcd.GenerationExpr = ucd.GenerationExpr
 			tcd.RawGenExpr = ucd.RawGenExpr
 			tcd.IsFromType = false
-			tcd.IsLocal = true
 		}
 		// Restore user-level constraints.
 		constraintDefs = userConstraints
@@ -343,6 +344,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	inhDefault := make(map[string]string)
 	inhGenerated := make(map[string]byte)
 	inhGenerationExpr := make(map[string]string)
+	inhGenerationFrom := make(map[string]columnRef)
 	ownDefault := make(map[string]bool)
 	// The collation and storage the first parent gives each column, which
 	// every other parent's must equal.
@@ -430,7 +432,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					// type and collation, and a generated column stays one.
 					// pg: src/backend/commands/tablecmds.c:3051 (REL_18_7) — MergeAttributes
 					if isPartition {
-						if err := c.mergePartitionColumnOptions(existCD, pcol); err != nil {
+						if err := c.mergePartitionColumnOptions(existCD, parent, pcol); err != nil {
 							return err
 						}
 					}
@@ -532,6 +534,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					}
 					if existCD.InhCount == 0 {
 						inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
+						inhGenerationFrom[pcol.Name] = generationSource(parent, pcol)
 					}
 					// Merge NOT NULL from parent (skip NO INHERIT NOT NULL constraints).
 					if pcol.NotNull && !c.isNotNullNoInherit(parent, pcol.AttNum) {
@@ -604,6 +607,8 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 					}
 					inhDefault[pcol.Name] = pcol.Default
 					inhGenerated[pcol.Name], inhGenerationExpr[pcol.Name] = pcol.Generated, pcol.GenerationExpr
+					inhGenerationFrom[pcol.Name] = generationSource(parent, pcol)
+					newCD.generationFrom = inhGenerationFrom[pcol.Name]
 					childColMap[pcol.Name] = len(colDefs)
 					colDefs = append(colDefs, newCD)
 				}
@@ -687,13 +692,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				continue
 			}
 			if cd.likeExpr && inhGenerated[cd.Name] != 0 {
-				if err := c.mergeLikeExprIntoGenerated(cd, schema, relName, inhGenerated[cd.Name], inhGenerationExpr[cd.Name]); err != nil {
+				if err := c.mergeLikeExprIntoGenerated(cd, schema, relName, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], inhGenerationFrom[cd.Name]); err != nil {
 					return err
 				}
 				continue
 			}
 			plainDefault := ownDefault[cd.Name] && cd.Generated == 0
-			if err := c.mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], plainDefault); err != nil {
+			if err := c.mergeChildGeneration(cd, inhGenerated[cd.Name], inhGenerationExpr[cd.Name], inhGenerationFrom[cd.Name], plainDefault); err != nil {
 				return err
 			}
 		}
@@ -865,6 +870,13 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			CollationName:    cd.CollationName,
 			UserCollationOID: colUserCollOIDs[i],
 			ForeignOptions:   slices.Clone(cd.ForeignOptions),
+		}
+		// An inherited column is its parent's, made from the type's OID,
+		// which writes no array bounds, even where the statement declares it
+		// too: MergeAttributes keeps the inherited definition.
+		// pg: src/backend/commands/tablecmds.c — MergeAttributes, BuildDescForRelation
+		if cd.InhCount == 0 {
+			columns[i].Ndims = cd.Ndims
 		}
 	}
 
@@ -1635,13 +1647,25 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 				columns[i].Default = genExpr
 			}
 		} else if columns[i].Generated != 0 && columns[i].GenerationExpr != "" {
-			c.recordCopiedGenerationDeps(rel, columns[i])
+			c.recordCopiedGenerationDeps(rel, columns[i], cd.generationFrom)
 		}
 	}
 
 	if err := c.checkLikePartitionIndexes(rel, likeSources); err != nil {
 		rollbackRelation()
 		return err
+	}
+	// A column's OPTIONS are set by an ALTER FOREIGN TABLE that runs once
+	// the table, its indexes, its LIKE clauses and its foreign keys are
+	// made, which only a foreign table takes.
+	// pg: src/backend/parser/parse_utilcmd.c — transformCreateStmt, transformColumnDefinition (fdwoptions)
+	// pg: src/backend/commands/tablecmds.c — RangeVarCallbackForAlterRelation
+	if relkind != 'f' && stmt.TableElts != nil && slices.ContainsFunc(stmt.TableElts.Items, func(n nodes.Node) bool {
+		cd, ok := n.(*nodes.ColumnDef)
+		return ok && cd.Fdwoptions != nil && len(cd.Fdwoptions.Items) > 0
+	}) {
+		rollbackRelation()
+		return errWrongObjectType(relName, "a foreign table")
 	}
 	// Clone indexes and comments from LIKE sources.
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (like_defined indexes)
@@ -1897,19 +1921,23 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 			if t.rel.RowTypeOID != 0 {
 				if bt := c.typeByOID[t.rel.RowTypeOID]; bt != nil {
 					for _, depRelOID := range c.typeRelationDependents(bt) {
-						if !dropRelOIDs[depRelOID] {
+						if !dropRelOIDs[depRelOID] && !c.typeColumnsTakenAlong(depRelOID, bt) {
 							return errDependentObjects(kind, t.name)
 						}
 					}
 					for _, dep := range c.typeNormalDependents(bt) {
 						if (dep.ObjType == 'r' && dropRelOIDs[dep.ObjOID]) ||
 							(dep.ObjType == 't' && dropTypeOIDs[dep.ObjOID]) ||
-							(dep.ObjType == 'c' && c.constraints[dep.ObjOID] != nil && dropRelOIDs[c.constraints[dep.ObjOID].RelOID]) {
+							(dep.ObjType == 'c' && c.constraints[dep.ObjOID] != nil && dropRelOIDs[c.constraints[dep.ObjOID].RelOID]) ||
+							c.takenAlong(dep, 't', c.typeFamilyOIDs(bt)...) {
 							continue
 						}
 						return errDependentObjects(kind, t.name)
 					}
 				}
+			}
+			if c.relationAutoDependentsNeedCascade(t.rel, func(objType byte, oid uint32) bool { return objType == 'r' && dropRelOIDs[oid] }) {
+				return errDependentObjects(kind, t.name)
 			}
 			for _, cast := range c.castIndex {
 				if (t.rel.RowTypeOID != 0 && (cast.Source == t.rel.RowTypeOID || cast.Target == t.rel.RowTypeOID)) ||
@@ -1940,6 +1968,20 @@ func (c *Catalog) RemoveRelations(stmt *nodes.DropStmt) error {
 		c.removeRelation(t.schema, t.name, t.rel)
 	}
 	return nil
+}
+
+// createdValid is a table constraint of CREATE TABLE as parse analysis
+// leaves it: a new table holds no rows, so its foreign keys, and the CHECK
+// constraints of a table that is not foreign, are valid, whatever NOT VALID
+// says; from 18 a NOT ENFORCED one is not valid all the same. An SDL keeps a
+// CHECK it declares NOT VALID so (sdlKeepsNotValid).
+//
+// pg: src/backend/parser/parse_utilcmd.c — transformCreateStmt, transformCheckConstraints, transformFKConstraints (skipValidation)
+func (c *Catalog) createdValid(def ConstraintDef, relkind byte) ConstraintDef {
+	if def.Type == ConstraintFK || def.Type == ConstraintCheck && relkind != 'f' && !c.sdlKeepsNotValid {
+		def.SkipValidation = false
+	}
+	return def
 }
 
 // convertColumnDef converts a pgparser ColumnDef to a catalog ColumnDef and
@@ -1998,6 +2040,7 @@ func (c *Catalog) convertColumnDef(cd *nodes.ColumnDef, relName string, schema *
 			TypeMod: typmod,
 			IsArray: isArray,
 		}
+		result.Ndims = typeNameNdims(cd.TypeName)
 	}
 
 	// Handle explicit COLLATE, STORAGE, and COMPRESSION clauses.
@@ -2291,11 +2334,12 @@ func (c *Catalog) typeNameForOID(typeOID uint32, typmod int32) TypeName {
 	return TypeName{Schema: schemaName, Name: typ.TypeName, TypeMod: typmod}
 }
 
-// expandTableLikeClause copies columns and optionally constraints from a source table.
+// expandTableLikeClause copies columns and optionally constraints from a source table
+// into a new table, a foreign one when foreign is set.
 // Returns the source relation and options for deferred index/comment cloning.
 //
 // pg: src/backend/commands/tablecmds.c — expandTableLikeClause
-func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]ColumnDef, []ConstraintDef, *Relation, uint32, error) {
+func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause, foreign bool) ([]ColumnDef, []ConstraintDef, *Relation, uint32, error) {
 	if clause.Relation == nil {
 		return nil, nil, nil, 0, errInvalidParameterValue("LIKE requires a table name")
 	}
@@ -2348,6 +2392,7 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		if opts&tableLikeGenerated != 0 && col.Generated != 0 {
 			cd.Generated = col.Generated
 			cd.GenerationExpr = col.GenerationExpr
+			cd.generationFrom = generationSource(srcRel, col)
 			cd.likeExpr = true
 		}
 
@@ -2363,6 +2408,15 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause (CREATE_TABLE_LIKE_STORAGE)
 		if opts&tableLikeStorage != 0 {
 			cd.storage = col.Storage
+		}
+
+		// INCLUDING COMPRESSION copies the column's compression method,
+		// which a release before 14 has none of, into a table that is not
+		// foreign.
+		// pg: src/backend/parser/parse_utilcmd.c:1094 (REL_14_25) — transformTableLikeClause (CREATE_TABLE_LIKE_COMPRESSION)
+		// pg: src/backend/parser/parse_utilcmd.c:1243 (REL_18_7) — transformTableLikeClause (!cxt->isforeign)
+		if opts&tableLikeCompression != 0 && !foreign {
+			cd.Compression = columnExplicitCompression(col)
 		}
 
 		colDefs = append(colDefs, cd)

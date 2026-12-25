@@ -1692,8 +1692,24 @@ func (c *Catalog) checkExclusionOpFamilyMember(am *AccessMethod, ref opClassRef,
 		}
 		return nil
 	}
-	if am.OID >= FirstNormalObjectId || op.OID >= FirstNormalObjectId {
+	if am.OID >= FirstNormalObjectId {
 		return nil
+	}
+	if op.OID >= FirstNormalObjectId {
+		// An operator a statement made is a member of a family of
+		// pg_catalog's once ALTER OPERATOR FAMILY adds it, which the
+		// catalog records, or once a class a statement made in the family
+		// binds it, whose members the catalog does not keep.
+		key := builtinFamilyKey{am.OID, c.builtinOpClassFamily(am, ref)}
+		if slices.ContainsFunc(c.builtinFamilyMembers[key], func(m OpFamilyMember) bool { return !m.IsFunction && m.Object == op.OID }) {
+			return nil
+		}
+		for _, opc := range c.opClasses {
+			if opc.AMOID == am.OID && opc.FamilyOID == 0 {
+				return nil
+			}
+		}
+		return notMember(key.name)
 	}
 	if op.Result == BOOLOID && slices.Contains(builtinExclusionOperators[am.Name], op.Name) {
 		return nil
@@ -2549,7 +2565,11 @@ func hasDroppableColumns(rel *Relation) bool {
 // pg: src/backend/catalog/dependency.c — doDeletion (RemoveAttributeById)
 func (c *Catalog) cascadeDropColumns(cols []columnRef) {
 	// A parent's column goes first and takes its children's copies; the
-	// second pass takes the rest, such as a child's local copy.
+	// second pass takes the rest, such as a child's local copy. A column
+	// still inherited then has a parent column the drop leaves, as a child
+	// generates one under a plain parent's before 16: the column itself
+	// depends on the object, and RemoveAttributeById removes it all the
+	// same, inherited or not.
 	for _, rootsOnly := range []bool{true, false} {
 		for _, ref := range cols {
 			rel := c.relationByOID[ref.relOID]
@@ -2560,6 +2580,7 @@ func (c *Catalog) cascadeDropColumns(cols []columnRef) {
 			if !ok || rootsOnly && rel.Columns[idx].InhCount != 0 {
 				continue
 			}
+			rel.Columns[idx].InhCount = 0
 			if !c.dropPartitionedBy(rel, ref.name) {
 				_ = c.atDropColumn(rel.Schema, rel, ref.name, true, true, true)
 			}

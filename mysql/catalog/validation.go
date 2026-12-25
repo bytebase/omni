@@ -448,13 +448,24 @@ func validateStorageEngine(name string, refuseUnknown bool) error {
 // performanceSchemaEngine is the engine the performance schema's own tables use.
 const performanceSchemaEngine = "performance_schema"
 
-// canonicalEngineNames are the engines whose aliases MySQL stores and reports
-// under another name: `ENGINE = HEAP` reads back MEMORY, `ENGINE = MERGE`
-// MRG_MyISAM and `ENGINE = INNOBASE` InnoDB (measured on mysql:8.0.46).
+// canonicalEngineNames are the names MySQL stores and reports an engine by,
+// whatever name and case the statement gives it: SHOW CREATE TABLE writes the
+// handler's table_type(). `ENGINE = HEAP` reads back MEMORY, `ENGINE = MERGE`
+// and `ENGINE = MRG_MYISAM` MRG_MyISAM and `ENGINE = INNOBASE` InnoDB
+// (measured on mysql:8.0.46; the DDL corpus's opt.engine.merge.rows).
+//
+// mysql: storage/*/ha_*.h — table_type()
 var canonicalEngineNames = map[string]string{
-	"heap":     "MEMORY",
-	"merge":    "MRG_MyISAM",
-	"innobase": "InnoDB",
+	"innodb":     "InnoDB",
+	"innobase":   "InnoDB",
+	"myisam":     "MyISAM",
+	"memory":     "MEMORY",
+	"heap":       "MEMORY",
+	"mrg_myisam": "MRG_MyISAM",
+	"merge":      "MRG_MyISAM",
+	"blackhole":  "BLACKHOLE",
+	"csv":        "CSV",
+	"archive":    "ARCHIVE",
 }
 
 // engineSubstituted reports whether MySQL substitutes another engine for an

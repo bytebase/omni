@@ -56,6 +56,10 @@ type Index struct {
 	// Options holds the index's storage parameters as pg_class.reloptions
 	// states them, "name=value".
 	Options []string
+	// Invalid is indisvalid false: an index made ON ONLY a partitioned table
+	// that has partitions, until each partition has a valid index attached
+	// to it (validatePartitionedIndex).
+	Invalid bool
 }
 
 // DefineIndex creates a new index on a relation.
@@ -605,10 +609,14 @@ func (c *Catalog) DefineIndex(stmt *nodes.IndexStmt) error {
 		c.recordDependency('i', idx.OID, 0, 'm', am.OID, 0, DepNormal)
 	}
 
-	// Propagate index to existing partitions unless ON ONLY was specified.
-	// pg: src/backend/commands/indexcmds.c — DefineIndex (partition recursion)
+	// Propagate index to existing partitions unless ON ONLY was specified;
+	// then, if the table has partitions, the index is invalid.
+	// pg: src/backend/commands/indexcmds.c — DefineIndex (partition recursion, INDEX_CREATE_INVALID)
 	if rel.RelKind == 'p' && alterTableRecurse(rv) {
 		return c.cloneIndexToPartitionTree(rel, idx)
+	}
+	if rel.RelKind == 'p' && len(c.findPartitionChildRelations(rel.OID)) > 0 {
+		idx.Invalid = true
 	}
 
 	return nil
