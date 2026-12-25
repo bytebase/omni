@@ -479,6 +479,9 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = args.names, args.modes, args.allTypes()
 		up.Parallel = parallel
 		up.ArgNames, up.ArgModes, up.AllArgTypes = args.names, args.modes, args.allTypes()
+		if finalKnown {
+			up.resultStandIn = 0
+		}
 		c.removeDepsOf('f', existing.OID)
 		// The aggregate keeps its result, which a final function that is a
 		// stand-in built from a signature does not tell.
@@ -525,6 +528,9 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 		AllArgTypes:      args.allTypes(),
 		AggKind:          aggKind,
 		AggNumDirectArgs: int16(numDirectArgs),
+	}
+	if !finalKnown {
+		up.resultStandIn = finalfn.OID
 	}
 	c.userProcs[procOID] = up
 	c.recordAggregateDependencies(procOID, argTypes, finalType, support, sortop)

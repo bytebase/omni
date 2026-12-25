@@ -74,6 +74,10 @@ type UserProc struct {
 	// whose volatility or strictness ALTER FUNCTION has set since, which
 	// the catalog then knows (volatilityUnknown, strictnessUnknown).
 	alteredVolatility, alteredStrictness bool
+	// resultStandIn is, for an aggregate whose result a final function
+	// that is a signature stand-in gave it, that function, until CREATE
+	// OR REPLACE defines it (refreshStandInResults).
+	resultStandIn uint32
 }
 
 // isSignatureStandIn reports whether fn is a function a snapshot's load
@@ -107,15 +111,33 @@ func (c *Catalog) mayReturn(proc *BuiltinProc, typ uint32) bool {
 	return proc.RetType == typ || c.isSignatureStandIn(proc.OID)
 }
 
-// refreshOperatorResults gives the operators that call fn, a stand-in built
-// from a signature that CREATE OR REPLACE has just defined, the result fn
-// now returns, which each took from the stand-in's.
-func (c *Catalog) refreshOperatorResults(fn, result uint32) {
+// refreshStandInResults gives what took its result from fn, a stand-in
+// built from a signature that CREATE OR REPLACE has just defined, the result
+// fn now returns: the operators that call it, and the aggregates whose final
+// function it is (UserProc.resultStandIn), but for a polymorphic result,
+// which an aggregate settles from its own arguments.
+func (c *Catalog) refreshStandInResults(fn, result uint32) {
 	for _, op := range c.operByOID {
 		if op.Code == fn && op.Result != result {
 			op.Result = result
 			c.removeDepsOf('O', op.OID)
 			c.recordOperatorDependencies(op)
+		}
+	}
+	for _, up := range c.userProcs {
+		if up.resultStandIn != fn {
+			continue
+		}
+		up.resultStandIn = 0
+		if isPolymorphicType(result) {
+			continue
+		}
+		up.RetType = result
+		if bp := c.procByOID[up.OID]; bp != nil {
+			bp.RetType = result
+		}
+		if result >= FirstNormalObjectId {
+			c.recordDependency('f', up.OID, 0, 't', result, 0, DepNormal)
 		}
 	}
 }
@@ -996,7 +1018,7 @@ func (c *Catalog) createFunction(stmt *nodes.CreateFunctionStmt) error {
 		existing.ArgNames, existing.ArgModes, existing.AllArgTypes = allArgNames, storedArgModes, storedAllArgTypes
 		existing.RetType, existing.RetSet = retOID, returnSet
 		if standIn {
-			c.refreshOperatorResults(existing.OID, retOID)
+			c.refreshStandInResults(existing.OID, retOID)
 		}
 		existing.Volatile = volatile
 		existing.Parallel = parallel
