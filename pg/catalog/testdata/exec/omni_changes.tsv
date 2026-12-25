@@ -630,45 +630,6 @@ ct.create.identity_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → se
 ct.create.identity_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
 ct.create.identity_unlogged_table	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
 ct.create.identity_unlogged_table	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column a
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column b
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_depend  table rel.t_ct_new → table nameres.pg_class (n)
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column oid
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relacl
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	18	pg	+ pg_attribute  table rel.t_ct_new column relallfrozen
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relallvisible
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relam
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relchecks
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relfilenode
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relforcerowsecurity
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relfrozenxid
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhasindex
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhasrules
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhassubclass
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhastriggers
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relispartition
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relispopulated
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relisshared
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relkind
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relminmxid
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relname
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relnamespace
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relnatts
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloftype
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relowner
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpages
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpersistence
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relreplident
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relrewrite
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relrowsecurity
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltablespace
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltoastrelid
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltuples
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltype
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	18	pg	+ pg_constraint  table constraint pg_class_oid_not_null on rel.t_ct_new
-ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	18	pg	+ pg_depend  table constraint pg_class_oid_not_null on rel.t_ct_new → table column rel.t_ct_new.oid (a)
 ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_check_merge	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
@@ -679,44 +640,6 @@ ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint
 ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.inherits_identity	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
 ct.create.inherits_identity	12-18	omni	+ pg_depend  default value for rel.t_ct_new.a → table column rel.t_ct_new.a (a)
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column a
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	omni	+ pg_attribute  table rel.t_ct_new column b
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column oid
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relacl
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	18	pg	+ pg_attribute  table rel.t_ct_new column relallfrozen
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relallvisible
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relam
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relchecks
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relfilenode
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relforcerowsecurity
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relfrozenxid
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhasindex
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhasrules
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhassubclass
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relhastriggers
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relispartition
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relispopulated
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relisshared
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relkind
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relminmxid
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relname
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relnamespace
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relnatts
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloftype
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reloptions
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relowner
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpages
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpartbound
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relpersistence
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relreplident
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relrewrite
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column relrowsecurity
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltablespace
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltoastrelid
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltuples
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_attribute  table rel.t_ct_new column reltype
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	18	pg	+ pg_constraint  table constraint pg_class_oid_not_null on rel.t_ct_new
-ct.create.like/nameres:rel.t_plain=catalog_pg_class	18	pg	+ pg_depend  table constraint pg_class_oid_not_null on rel.t_ct_new → table column rel.t_ct_new.oid (a)
 ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_defaults	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a

@@ -62,11 +62,22 @@ func (c *Catalog) collectNotNullSpecs(stmt *nodes.CreateStmt) ([]notNullSpec, er
 			if n.Relation == nil {
 				continue
 			}
-			_, src, err := c.findRelation(n.Relation.Schemaname, n.Relation.Relname)
-			if err != nil {
-				continue
+			src := c.systemRelationNamed(n.Relation.Schemaname, n.Relation.Relname)
+			if src == nil {
+				var err error
+				if _, src, err = c.findRelation(n.Relation.Schemaname, n.Relation.Relname); err != nil {
+					continue
+				}
 			}
 			var copied []notNullSpec
+			// A system catalog's are its primary key's (notNullConstraintName).
+			if c.isSystemRelation(src) {
+				for _, col := range src.Columns {
+					if col.NotNull {
+						copied = append(copied, notNullSpec{column: col.Name, name: c.notNullConstraintName(src, col.AttNum)})
+					}
+				}
+			}
 			for _, con := range c.consByRel[src.OID] {
 				if con.Type == ConstraintNotNull && len(con.Columns) == 1 && int(con.Columns[0]) <= len(src.Columns) {
 					copied = append(copied, notNullSpec{column: src.Columns[con.Columns[0]-1].Name, name: con.Name, noInherit: con.ConNoInherit})

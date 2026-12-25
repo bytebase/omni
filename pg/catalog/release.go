@@ -841,6 +841,14 @@ type release struct {
 	// pg: src/backend/commands/extension.c:989 (REL_14_25) — extension_search_path_element_check
 	extensionSchemaNamesChecked bool
 
+	// extensionControlPath (18): CREATE EXTENSION and ALTER EXTENSION read
+	// a control file through extension_control_path, whose directories must
+	// be absolute. Before, the control file is in the installation's
+	// directory.
+	//
+	// pg: src/backend/commands/extension.c:4169 (REL_18_7) — find_in_paths
+	extensionControlPath bool
+
 	// identitySequenceByDependency (13): an identity column's sequence is
 	// the one its internal dependency names (getIdentitySequence). Before,
 	// getOwnedSequence takes every sequence the column owns, so another one
@@ -1045,6 +1053,7 @@ func newRelease(v Version) release {
 		partitionedRelOptionsRefused:      v >= PG16,
 		binaryCastRefusesRanges:           v >= PG17,
 		extensionSchemaNamesChecked:       v >= PG14,
+		extensionControlPath:              v >= PG18,
 		languageTemplates:                 v < PG13,
 		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
