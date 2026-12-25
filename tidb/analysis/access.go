@@ -26,7 +26,7 @@ func resolveAccess(statement string, opts resolveOptions) (*analysis.StatementAc
 	if err != nil {
 		return nil, "", err
 	}
-	if sel, ok := node.(*ast.SelectStmt); ok && access.Type == analysis.Select && hasSelectInto(sel) {
+	if sel, ok := node.(*ast.SelectStmt); ok && hasSelectInto(sel) {
 		return nil, "", errors.New("SELECT ... INTO sends its rows to a file, where they are not masked")
 	}
 	return access, q.use, nil

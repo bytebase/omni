@@ -45,11 +45,12 @@ type AccessResolver interface {
 	// following the session between them as QuerySpans does. A statement whose
 	// lineage cannot be resolved is no error. A statement is refused with
 	//   - a *SyntaxError positioned from its Start, for one the engine rejects;
-	//   - ErrMixUserSystemTables, for one naming user and system tables;
+	//   - ErrMixUserSystemTables, for one naming user and system tables, which
+	//     one naming a view over both does not do;
 	//   - another error, for a query whose rows no check of this instance's
 	//     tables or masking of its result covers: one that reads another
-	//     server, or sends its rows to a variable or a file, as SELECT ...
-	//     INTO @v does.
+	//     server, or sends its rows to a file, or, unless it reads system
+	//     tables alone, to a variable, as SELECT ... INTO @v does.
 	// The error ends the script.
 	Accesses(ctx context.Context, request QuerySpanRequest, statements []QuerySpanStatement) ([]*StatementAccess, error)
 }

@@ -144,8 +144,8 @@ var builtinTableFunctions = map[string]bool{
 // from, as resources named like its tables. What one reads is not known here.
 func (q *querySpanExtractor) userTableFunctions(root ast.Node) analysis.ColumnSet {
 	functions := analysis.ColumnSet{}
-	inspectTableFunctions(root, func(fn *ast.FuncCallExpr) {
-		if fn.Name == nil || isXMLNodes(fn) || fn.Name.Schema == "" && builtinTableFunctions[strings.ToUpper(fn.Name.Object)] {
+	inspectTableFunctions(root, func(fn *ast.FuncCallExpr, xmlNodes bool) {
+		if fn.Name == nil || xmlNodes || fn.Name.Schema == "" && builtinTableFunctions[strings.ToUpper(fn.Name.Object)] {
 			return
 		}
 		addAccessTable(fn.Name, q.defaultDatabase, q.defaultSchema, functions)
@@ -153,21 +153,20 @@ func (q *querySpanExtractor) userTableFunctions(root ast.Node) analysis.ColumnSe
 	return functions
 }
 
-// isXMLNodes reports whether fn is the nodes() method of an xml column, the
-// one method that is a table source. The parser reads its receiver as the
-// qualifier of a function.
+// inspectTableFunctions calls f for each function call root reads rows from,
+// as against one that returns a value in an expression. xmlNodes is set for
+// the nodes() method of an xml column, the one method that is a table source.
+// The parser reads its receiver as the qualifier of a function, and SQL Server
+// tells the two apart by the text alone, whatever schemas, columns and
+// functions exist: x.nodes('/r') AS n(c) is the method, since a method needs a
+// column alias, and x.nodes('/r') AS n is the function nodes of schema x. The
+// method's name is case-sensitive.
 //
 // https://learn.microsoft.com/en-us/sql/t-sql/xml/nodes-method-xml-data-type
-func isXMLNodes(fn *ast.FuncCallExpr) bool {
-	return fn.Name != nil && fn.Name.Schema != "" && fn.Name.Object == "nodes"
-}
-
-// inspectTableFunctions calls f for each function call root reads rows from,
-// as against one that returns a value in an expression.
-func inspectTableFunctions(root ast.Node, f func(*ast.FuncCallExpr)) {
+func inspectTableFunctions(root ast.Node, f func(fn *ast.FuncCallExpr, xmlNodes bool)) {
 	source := func(n ast.Node) {
 		if fn, ok := n.(*ast.FuncCallExpr); ok {
-			f(fn)
+			f(fn, false)
 		}
 	}
 	list := func(from *ast.List) {
@@ -191,7 +190,9 @@ func inspectTableFunctions(root ast.Node, f func(*ast.FuncCallExpr)) {
 			source(n.Left)
 			source(n.Right)
 		case *ast.AliasedTableRef:
-			source(n.Table)
+			if fn, ok := n.Table.(*ast.FuncCallExpr); ok {
+				f(fn, n.Columns != nil && fn.Name != nil && fn.Name.Schema != "" && fn.Name.Object == "nodes")
+			}
 		case *ast.PivotExpr:
 			source(n.Source)
 		case *ast.UnpivotExpr:
@@ -226,8 +227,8 @@ func hasConditions(root ast.Node) bool {
 	})
 	// A table function's arguments, and the document of nodes(), decide how
 	// many rows it returns.
-	inspectTableFunctions(root, func(fn *ast.FuncCallExpr) {
-		found = found || isXMLNodes(fn) || fn.Args != nil && !constant(fn.Args)
+	inspectTableFunctions(root, func(fn *ast.FuncCallExpr, xmlNodes bool) {
+		found = found || xmlNodes || fn.Args != nil && !constant(fn.Args)
 	})
 	return found
 }

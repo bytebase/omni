@@ -81,6 +81,11 @@ func TestResolveAccessTables(t *testing.T) {
 		{statement: "SELECT * FROM t CROSS APPLY fn(t.a) AS f", tables: set(table("db", "t"), table("db", "fn")), unexpanded: set(table("db", "fn")), conditions: true},
 		{statement: "SELECT * FROM t CROSS APPLY STRING_SPLIT(t.b, ',') AS s", tables: set(table("db", "t")), conditions: true},
 		{statement: "SELECT * FROM t CROSS APPLY t.b.nodes('/r') AS n(c)", tables: set(table("db", "t")), conditions: true},
+		// Without a column alias, and in another case, it is a function named
+		// nodes.
+		{statement: "SELECT * FROM dbo.nodes('/r') AS n", tables: set(table("db", "nodes")), unexpanded: set(table("db", "nodes"))},
+		{statement: "SELECT * FROM dbo.nodes(1)", tables: set(table("db", "nodes")), unexpanded: set(table("db", "nodes"))},
+		{statement: "SELECT * FROM t CROSS APPLY dbo.NODES('/r') AS n(c)", tables: set(table("db", "t"), table("db", "NODES")), unexpanded: set(table("db", "NODES"))},
 		{statement: "SELECT dbo.f(a) FROM t", tables: set(table("db", "t"))},
 		// The table sources no span models.
 		{statement: "SELECT * FROM CONTAINSTABLE(t, a, 'x') AS k", tables: set(table("db", "t")), conditions: true},

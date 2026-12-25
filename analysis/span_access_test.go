@@ -34,8 +34,9 @@ var accessResolvers = map[string]struct {
 
 // accessCatalog has table t in databases db and db2, and in db: view v over
 // t, view cut whose definition does not parse, view hidden whose definition is
-// the comment a sync stores for one the server does not show, and view outerv,
-// which reads t, cut and a table gone that no longer exists.
+// the comment a sync stores for one the server does not show, view outerv,
+// which reads t, cut and a table gone that no longer exists, and view mixedv
+// over t and a system table.
 func accessCatalog(schema string) analysis.Catalog {
 	columns := []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "name", Type: "text"}}
 	view := func(name, query string) *metadata.ViewMetadata {
@@ -51,6 +52,7 @@ func accessCatalog(schema string) analysis.Catalog {
 			view("cut", "SELECT id, name FROM WHERE"),
 			{Name: "hidden", Definition: "/* the definition is not visible */", Columns: columns},
 			view("outerv", "SELECT t.id, cut.name FROM t, cut, gone"),
+			view("mixedv", "SELECT t.id FROM t, INFORMATION_SCHEMA.TABLES"),
 		}}}},
 		"db2": {Name: "db2", Schemas: []*metadata.SchemaMetadata{{Name: schema, Tables: tables}}},
 	}
@@ -232,6 +234,7 @@ func TestAccessesRefuse(t *testing.T) {
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT name FROM cut INTO @x", "SELECT ... INTO"},
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT name FROM cut INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT id FROM t UNION SELECT name FROM cut INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
+		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT table_name FROM information_schema.tables INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
 		{[]string{"mssql"}, "SELECT * FROM srv.db.dbo.t", `linked server "srv"`},
 		{[]string{"mssql"}, "SELECT * FROM OPENQUERY(srv, 'SELECT id FROM t')", `linked server "srv"`},
 	} {
@@ -240,6 +243,30 @@ func TestAccessesRefuse(t *testing.T) {
 				e := accessResolvers[name]
 				_, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
 				require.ErrorContains(t, err, tc.want)
+			})
+		}
+	}
+}
+
+// TestAccessesAllowSystemTables holds Accesses to allowing a statement that
+// reads system tables without naming a user table beside them.
+func TestAccessesAllowSystemTables(t *testing.T) {
+	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql"}
+	for _, tc := range []struct {
+		engines   []string
+		statement string
+		want      analysis.QueryType
+	}{
+		{all, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
+		{all, "SELECT * FROM mixedv", analysis.Select},
+		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
+	} {
+		for _, name := range tc.engines {
+			t.Run(name+"/"+tc.statement, func(t *testing.T) {
+				e := accessResolvers[name]
+				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
+				require.NoError(t, err)
+				require.Equal(t, tc.want, accesses[0].Type)
 			})
 		}
 	}

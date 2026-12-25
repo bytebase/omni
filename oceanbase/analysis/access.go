@@ -28,9 +28,9 @@ func resolveAccess(statement string, opts resolveOptions) (*analysis.StatementAc
 	if err != nil {
 		return nil, "", err
 	}
-	// QuerySpans refuses the same statement, as one without lineage.
-	if sel, ok := root.(*ast.SelectStmt); ok && access.Type == analysis.Select {
-		if writesFile, assignsVariables := selectIntoTargets(sel); writesFile || assignsVariables {
+	if sel, ok := root.(*ast.SelectStmt); ok {
+		writesFile, assignsVariables := selectIntoTargets(sel)
+		if writesFile || assignsVariables && access.Type == analysis.Select {
 			return nil, "", errors.New("SELECT ... INTO sends its rows to a variable or a file, where they are not masked")
 		}
 	}
