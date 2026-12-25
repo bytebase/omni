@@ -324,6 +324,12 @@ func (c *Catalog) aggregateCreate(schema *Schema, aggName string, replace bool, 
 			if minvtransfn.IsStrict != mtransfn.IsStrict && !c.strictnessUnknown(minvtransfn.OID) && !c.strictnessUnknown(mtransfn.OID) {
 				return errInvalidFunctionDefinition("strictness of aggregate's forward and inverse transition functions must match")
 			}
+			// A forward transition function whose strictness a stand-in
+			// does not know has the inverse's, which it must match.
+			if c.strictnessUnknown(mtransfn.OID) && !c.strictnessUnknown(minvtransfn.OID) && minvtransfn.IsStrict &&
+				def.minitval == nil && (numArgs < 1 || !c.IsBinaryCoercible(argTypes[0], mtransType)) {
+				return errInvalidFunctionDefinition("must not omit initial value when transition function is strict and transition type is not compatible with input type")
+			}
 		}
 	}
 
