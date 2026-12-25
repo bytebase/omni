@@ -1967,8 +1967,10 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 // the session's collation through a view or a derived table; a string
 // function over a column of its literal's collation is implicit, as the
 // column is; arithmetic, bit and logical operators and BINARY carry no
-// collation into a comparison; and a view over a UNION's column reads the
-// collation the UNION combines.
+// collation into a comparison; a view over a UNION's column reads the
+// collation the UNION combines; and CHARSET(), COLLATION(), USER(),
+// DATABASE() and VERSION() return utf8mb3_general_ci whatever their
+// arguments, USER() and the like as system constants.
 func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	c := New()
 	results, err := c.Exec(`
@@ -2029,6 +2031,16 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW nb2 AS SELECT BINARY t.c AS b FROM t;
 		CREATE VIEW nu2 AS SELECT CONCAT(c, 'y') AS k FROM u1;
 		CREATE VIEW nu3 AS SELECT k FROM nu2 WHERE k = 'z';
+		CREATE TABLE tl (l VARCHAR(5) CHARACTER SET latin1);
+		CREATE VIEW f1 AS SELECT CHARSET(c) AS cs, COLLATION(c) AS co, USER() AS us, CURRENT_USER() AS cu, DATABASE() AS db, VERSION() AS ve FROM v;
+		CREATE VIEW f2 AS SELECT CONCAT(CHARSET(v.c), 'x') AS k1, CONCAT(DATABASE(), t.c) AS k2, CONCAT(USER(), tl.l) AS k3, CONCAT(DATABASE(), _latin1'x') AS k4, CONCAT(DATABASE(), 'x') AS k5 FROM v, t, tl;
+		CREATE VIEW p1 AS SELECT 1 AS n FROM v WHERE CHARSET(c) = 'utf8mb4' COLLATE utf8mb4_general_ci;
+		CREATE VIEW p2 AS SELECT 1 AS n FROM v WHERE COLLATION(c) = 'x' COLLATE utf8mb4_general_ci;
+		CREATE VIEW p3 AS SELECT 1 AS n FROM v WHERE USER() = 'x' COLLATE utf8mb4_bin;
+		CREATE VIEW p4 AS SELECT 1 AS n FROM v WHERE DATABASE() = c;
+		CREATE VIEW p5 AS SELECT 1 AS n FROM tl WHERE DATABASE() = tl.l;
+		CREATE VIEW p6 AS SELECT 1 AS n FROM v WHERE CHARSET(c) = c;
+		CREATE VIEW p7 AS SELECT 1 AS n FROM t, tl WHERE CHARSET(t.c) = tl.l;
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
@@ -2047,6 +2059,7 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 
 	want := map[string]string{
 		"t.c":    "utf8mb4 utf8mb4_0900_ai_ci",
+		"tl.l":   "latin1 latin1_swedish_ci",
 		"v.c":    "utf8mb4 utf8mb4_bin",
 		"w1c.k":  "utf8mb4 utf8mb4_general_ci",
 		"n1.n":   " ",
@@ -2078,6 +2091,17 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"wc8.s":  " ",
 		"nb1.b":  " ",
 		"nb2.b":  " ",
+		"f1.cs":  "utf8mb3 utf8mb3_general_ci",
+		"f1.co":  "utf8mb3 utf8mb3_general_ci",
+		"f1.us":  "utf8mb3 utf8mb3_general_ci",
+		"f1.cu":  "utf8mb3 utf8mb3_general_ci",
+		"f1.db":  "utf8mb3 utf8mb3_general_ci",
+		"f1.ve":  "utf8mb3 utf8mb3_general_ci",
+		"f2.k1":  "utf8mb4 utf8mb4_general_ci",
+		"f2.k2":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"f2.k3":  "latin1 latin1_swedish_ci",
+		"f2.k4":  "utf8mb3 utf8mb3_general_ci",
+		"f2.k5":  "utf8mb3 utf8mb3_general_ci",
 		"dv.k":   "utf8mb4 utf8mb4_0900_ai_ci",
 		"dw.k":   "utf8mb4 utf8mb4_0900_ai_ci",
 		"dw2.k2": "utf8mb4 utf8mb4_0900_ai_ci",

@@ -1049,6 +1049,9 @@ type viewCollationDerivation int
 const (
 	viewDerivationExplicit viewCollationDerivation = iota
 	viewDerivationImplicit
+	// viewDerivationSysconst is a system constant's, such as USER()'s:
+	// weaker than a column's, stronger than a literal's.
+	viewDerivationSysconst
 	viewDerivationCoercible
 )
 
@@ -1423,8 +1426,25 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 		if viewFuncReturnsNoCollation(name) {
 			return viewCollationInfo{}, nil
 		}
+		if ci, ok := viewFuncFixedCollation(name); ok {
+			return ci, nil
+		}
 		return out, nil
 	}
+}
+
+// viewFuncFixedCollation is the collation of a function whose string result
+// takes none from its arguments: mysql:8.0.46 types CHARSET(c), COLLATION(c),
+// USER(), DATABASE() and VERSION() utf8mb3_general_ci whatever c is, CHARSET
+// and COLLATION coercible and the others a system constant's.
+func viewFuncFixedCollation(name string) (viewCollationInfo, bool) {
+	switch strings.ToLower(name) {
+	case "charset", "collation":
+		return newViewCollation("utf8mb3", "utf8mb3_general_ci", viewDerivationCoercible), true
+	case "user", "current_user", "session_user", "system_user", "database", "schema", "version":
+		return newViewCollation("utf8mb3", "utf8mb3_general_ci", viewDerivationSysconst), true
+	}
+	return viewCollationInfo{}, false
 }
 
 // viewFuncReturnsNoCollation reports whether a function returns a number or
@@ -1672,6 +1692,8 @@ func viewDerivationName(derivation viewCollationDerivation) string {
 		return "EXPLICIT"
 	case viewDerivationImplicit:
 		return "IMPLICIT"
+	case viewDerivationSysconst:
+		return "SYSCONST"
 	case viewDerivationCoercible:
 		return "COERCIBLE"
 	default:

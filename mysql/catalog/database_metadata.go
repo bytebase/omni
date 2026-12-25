@@ -1060,6 +1060,9 @@ func analyzedExprCollation(c *Catalog, db *Database, q *Query, expr AnalyzedExpr
 		if viewFuncReturnsNoCollation(e.Name) {
 			return viewCollationInfo{}
 		}
+		if ci, ok := viewFuncFixedCollation(e.Name); ok {
+			return ci
+		}
 		args := e.Args
 		switch e.Name {
 		case "repeat", "lpad", "rpad":
