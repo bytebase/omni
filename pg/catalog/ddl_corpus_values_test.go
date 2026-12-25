@@ -3,6 +3,7 @@ package catalog
 import (
 	"encoding/hex"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -19,20 +20,20 @@ import (
 // compares: the ones the catalog holds, or derives without doubt from what
 // it holds.
 var comparedColumns = map[string][]string{
-	"pg_namespace":   {"nspname"},
+	"pg_namespace":   {"nspname", "nspowner", "nspacl"},
 	"pg_description": {"description"},
 	"pg_class": {"relname", "relnamespace", "relkind", "relpersistence", "reloptions", "reltoastoptions", "relnatts", "relchecks", "relispartition",
-		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident"},
+		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident", "relowner", "relacl"},
 	"pg_attribute": {"attname", "atttypid", "atttypmod", "attnotnull", "atthasdef", "attidentity", "attgenerated",
 		"attislocal", "attinhcount", "attcollation", "attndims", "attnum", "attlen", "attbyval", "attalign",
-		"attstorage", "attcompression", "attfdwoptions"},
+		"attstorage", "attcompression", "attfdwoptions", "attacl"},
 	"pg_type": {"typname", "typnamespace", "typtype", "typcategory", "typlen", "typbyval", "typalign", "typstorage", "typdelim",
 		"typelem", "typarray", "typrelid", "typinput", "typoutput", "typreceive", "typsend", "typmodin",
 		"typmodout", "typanalyze", "typsubscript", "typbasetype", "typtypmod", "typndims", "typnotnull",
-		"typcollation", "typisdefined", "typispreferred"},
+		"typcollation", "typisdefined", "typispreferred", "typowner", "typacl"},
 	"pg_proc": {"proname", "pronamespace", "prokind", "provolatile", "proisstrict", "proretset", "prorettype", "proargtypes",
 		"proallargtypes", "proargmodes", "proargnames", "prosecdef", "proparallel", "proleakproof",
-		"prolang", "pronargs", "pronargdefaults", "proconfig", "provariadic", "procost", "prorows", "prosupport"},
+		"prolang", "pronargs", "pronargdefaults", "proconfig", "provariadic", "procost", "prorows", "prosupport", "proowner", "proacl"},
 	"pg_constraint": {"conname", "connamespace", "contype", "condeferrable", "condeferred", "convalidated", "conrelid", "contypid",
 		"conindid", "conparentid", "confrelid", "confupdtype", "confdeltype", "confmatchtype", "conislocal",
 		"coninhcount", "connoinherit", "conkey", "confkey", "conbin_text", "confdelsetcols", "conenforced", "conperiod"},
@@ -44,10 +45,10 @@ var comparedColumns = map[string][]string{
 		"tgconstrindid", "tgconstraint", "tgdeferrable", "tginitdeferred", "tgnargs", "tgattr", "tgargs",
 		"tgoldtable", "tgnewtable", "tgparentid"},
 	"pg_rewrite":   {"rulename", "ev_class", "ev_type", "ev_enabled", "is_instead"},
-	"pg_policy":    {"polname", "polrelid", "polcmd", "polpermissive", "polqual_text", "polwithcheck_text"},
+	"pg_policy":    {"polname", "polrelid", "polcmd", "polpermissive", "polqual_text", "polwithcheck_text", "polroles"},
 	"pg_inherits":  {"inhrelid", "inhparent", "inhseqno"},
-	"pg_language":  {"lanname", "lanispl", "lanpltrusted", "lanplcallfoid", "laninline", "lanvalidator"},
-	"pg_extension": {"extname", "extnamespace", "extrelocatable", "extversion"},
+	"pg_language":  {"lanname", "lanispl", "lanpltrusted", "lanplcallfoid", "laninline", "lanvalidator", "lanowner"},
+	"pg_extension": {"extname", "extnamespace", "extrelocatable", "extversion", "extowner"},
 }
 
 func boolText(b bool) string {
@@ -304,6 +305,8 @@ func (n *namer) classValues(rel *Relation) map[string]string {
 		"reltype":             n.typeRef(rel.RowTypeOID),
 		"relam":               am,
 		"relreplident":        charText(replicaIdentity(rel.ReplicaIdentity, rel.RelKind)),
+		"relowner":            ownerRef(rel.OwnerName),
+		"relacl":              n.aclText('r', rel.OID, "", rel.OwnerName),
 	}
 }
 
@@ -353,6 +356,8 @@ func (n *namer) indexClassValues(idx *Index) map[string]string {
 		"reltype":             "-",
 		"relam":               "access method " + quoteIdentifier(am),
 		"relreplident":        "n",
+		"relowner":            ownerRef(idx.OwnerName),
+		"relacl":              "∅",
 	}
 }
 
@@ -378,6 +383,8 @@ func (n *namer) sequenceClassValues(seq *Sequence) map[string]string {
 		"reltype":             n.sequenceRowTypeRef(seq),
 		"relam":               "-",
 		"relreplident":        "n",
+		"relowner":            ownerRef(seq.OwnerName),
+		"relacl":              n.aclText('s', seq.OID, "", seq.OwnerName),
 	}
 }
 
@@ -411,6 +418,7 @@ func (n *namer) attributeValues(rel *Relation, col *Column) map[string]string {
 		"attalign":      charText(col.Align),
 		"attstorage":    charText(col.Storage),
 		"attfdwoptions": textArray(col.ForeignOptions),
+		"attacl":        n.aclText('r', rel.OID, col.Name, rel.OwnerName),
 	}
 	if n.c.Version() >= 14 {
 		v["attcompression"] = charText(col.Compression)
@@ -489,7 +497,7 @@ func (n *namer) typeAttributeValues(name string, typ uint32, typmod int32, colla
 		"atthasdef": "false", "attidentity": "", "attgenerated": "", "attislocal": "true",
 		"attinhcount": "0", "attcollation": n.collationRef(collation), "attndims": "0",
 		"attnum": intText(attnum), "attlen": intText(length), "attbyval": boolText(byVal),
-		"attalign": charText(align), "attstorage": charText(storage), "attfdwoptions": "∅",
+		"attalign": charText(align), "attstorage": charText(storage), "attfdwoptions": "∅", "attacl": "∅",
 	}
 	if n.c.Version() >= 14 {
 		v["attcompression"] = ""
@@ -598,6 +606,8 @@ func (n *namer) typeValues(bt *BuiltinType) map[string]string {
 		"typcollation":   n.collationRef(bt.Collation),
 		"typisdefined":   boolText(bt.IsDefined),
 		"typispreferred": boolText(bt.IsPreferred),
+		"typowner":       ownerRef(n.typeOwner(bt)),
+		"typacl":         n.aclText('T', bt.OID, "", n.typeOwner(bt)),
 	}
 	if n.c.Version() >= 14 {
 		v["typsubscript"] = n.procRef(subscript)
@@ -697,6 +707,8 @@ func (n *namer) procValues(up *UserProc) map[string]string {
 		"procost":         cost,
 		"prorows":         rows,
 		"prosupport":      n.procRef(up.SupportOID),
+		"proowner":        ownerRef(up.OwnerName),
+		"proacl":          n.aclText('f', up.OID, "", up.OwnerName),
 	}
 }
 
@@ -988,13 +1000,14 @@ func (n *namer) policyValues(pol *Policy) map[string]string {
 		return "∅"
 	}
 	return map[string]string{"polname": pol.Name, "polrelid": n.relRef(pol.RelOID), "polcmd": cmd, "polpermissive": boolText(pol.Permissive),
-		"polqual_text": text(pol.UsingAnalyzed, pol.UsingExpr), "polwithcheck_text": text(pol.CheckAnalyzed, pol.CheckExpr)}
+		"polqual_text": text(pol.UsingAnalyzed, pol.UsingExpr), "polwithcheck_text": text(pol.CheckAnalyzed, pol.CheckExpr),
+		"polroles": policyRoles(pol.Roles)}
 }
 
 // languageValues are a language's pg_language row's values.
 func (n *namer) languageValues(l *procLanguage) map[string]string {
 	return map[string]string{
-		"lanname": l.Name, "lanispl": boolText(!l.pinned()), "lanpltrusted": boolText(l.Trusted),
+		"lanname": l.Name, "lanispl": boolText(!l.pinned()), "lanowner": ownerRef(l.OwnerName), "lanpltrusted": boolText(l.Trusted),
 		"lanplcallfoid": n.procRef(l.Handler), "laninline": n.procRef(l.Inline), "lanvalidator": n.procRef(l.Validator),
 	}
 }
@@ -1002,7 +1015,7 @@ func (n *namer) languageValues(l *procLanguage) map[string]string {
 // extensionValues are an extension's pg_extension row's values.
 func (n *namer) extensionValues(ext *Extension) map[string]string {
 	ns := n.schemaRef(n.c.schemas[ext.SchemaOID])
-	return map[string]string{"extname": ext.Name, "extnamespace": ns, "extrelocatable": boolText(ext.Relocatable), "extversion": ext.Version}
+	return map[string]string{"extname": ext.Name, "extnamespace": ns, "extowner": ownerRef(ext.OwnerName), "extrelocatable": boolText(ext.Relocatable), "extversion": ext.Version}
 }
 
 // procConfig is a routine's SET clauses as pg_proc.proconfig holds them:
@@ -1103,4 +1116,201 @@ func (n *namer) commentObject(k commentKey) string {
 		return n.con(k.ObjOID)
 	}
 	return ""
+}
+
+// ownerRef names an owner column's value: the role, the bootstrap superuser
+// for one the catalog leaves unnamed.
+func ownerRef(owner string) string {
+	if owner == "" {
+		owner = "postgres"
+	}
+	return "role " + quoteIdentifier(owner)
+}
+
+// aclKind is what acldefault and ALL grant an object of a kind.
+type aclKind struct {
+	world, owner string // the default privileges of PUBLIC and of the owner
+	all          string // what ALL grants
+}
+
+// aclKindOf is the aclKind of a grant code; ok is false for a code whose
+// ACL the readout does not write.
+//
+// pg: src/backend/utils/adt/acl.c — acldefault
+func (n *namer) aclKindOf(code byte) (aclKind, bool) {
+	table := "arwdDxt"
+	if n.c.Version() >= 17 {
+		table += "m"
+	}
+	switch code {
+	case 'r':
+		return aclKind{owner: table, all: table}, true
+	case 's':
+		return aclKind{owner: "rwU", all: "rwU"}, true
+	case 'f':
+		return aclKind{world: "X", owner: "X", all: "X"}, true
+	case 'T':
+		return aclKind{world: "U", owner: "U", all: "U"}, true
+	case 'n':
+		return aclKind{owner: "UC", all: "UC"}, true
+	}
+	return aclKind{}, false
+}
+
+// privilegeLetters are the letters aclitemout writes for a privilege.
+var privilegeLetters = map[string]string{
+	"SELECT": "r", "INSERT": "a", "UPDATE": "w", "DELETE": "d", "TRUNCATE": "D", "REFERENCES": "x",
+	"TRIGGER": "t", "MAINTAIN": "m", "EXECUTE": "X", "USAGE": "U", "CREATE": "C",
+}
+
+// aclRightsOrder is the order aclitemout writes privileges in.
+//
+// pg: src/include/utils/acl.h — ACL_ALL_RIGHTS_STR
+const aclRightsOrder = "arwdDxtXUCTcsAm"
+
+type aclEntry struct {
+	grantee, grantor string
+	rights, options  map[byte]bool
+}
+
+// aclText is an object's ACL, or a column's, as aclitemout writes it: none
+// while no grant was made; else the default privileges (none of a
+// column's), then each grantee's, in the order the grants came, a grant to
+// a grantee from a grantor that already has an entry added to it.
+//
+// pg: src/backend/utils/adt/acl.c — aclupdate, aclitemout
+func (n *namer) aclText(code byte, oid uint32, column string, owner string) string {
+	kind, ok := n.aclKindOf(code)
+	if !ok {
+		return "∅"
+	}
+	if owner == "" {
+		owner = "postgres"
+	}
+	var entries []*aclEntry
+	entry := func(grantee, grantor string) *aclEntry {
+		for _, e := range entries {
+			if e.grantee == grantee && e.grantor == grantor {
+				return e
+			}
+		}
+		e := &aclEntry{grantee: grantee, grantor: grantor, rights: map[byte]bool{}, options: map[byte]bool{}}
+		entries = append(entries, e)
+		return e
+	}
+	granted := false
+	for _, g := range n.c.grants {
+		if g.ObjType != code || g.ObjOID != oid {
+			continue
+		}
+		if column == "" && len(g.Columns) > 0 || column != "" && !slices.Contains(g.Columns, column) {
+			continue
+		}
+		if !granted && column == "" {
+			if kind.world != "" {
+				e := entry("", owner)
+				for i := range len(kind.world) {
+					e.rights[kind.world[i]] = true
+				}
+			}
+			e := entry(owner, owner)
+			for i := range len(kind.owner) {
+				e.rights[kind.owner[i]] = true
+			}
+		}
+		granted = true
+		letters := privilegeLetters[strings.ToUpper(g.Privilege)]
+		if strings.EqualFold(g.Privilege, "ALL") || strings.EqualFold(g.Privilege, "ALL PRIVILEGES") {
+			letters = kind.all
+		}
+		grantor := g.Grantor
+		if grantor == "" {
+			grantor = owner
+		}
+		e := entry(g.Grantee, grantor)
+		for i := range len(letters) {
+			e.rights[letters[i]] = true
+			if g.WithGrant {
+				e.options[letters[i]] = true
+			}
+		}
+	}
+	if !granted {
+		return "∅"
+	}
+	var items []string
+	for _, e := range entries {
+		var b strings.Builder
+		if e.grantee != "" {
+			b.WriteString(quoteIdentifier(e.grantee))
+		}
+		b.WriteByte('=')
+		for i := range len(aclRightsOrder) {
+			r := aclRightsOrder[i]
+			if e.rights[r] {
+				b.WriteByte(r)
+				if e.options[r] {
+					b.WriteByte('*')
+				}
+			}
+		}
+		b.WriteByte('/')
+		b.WriteString(quoteIdentifier(e.grantor))
+		items = append(items, b.String())
+	}
+	return "{" + strings.Join(items, ",") + "}"
+}
+
+// aclRoles are the roles an ACL names other than its owner and PUBLIC, each
+// of which PostgreSQL records a shared dependency on.
+//
+// pg: src/backend/catalog/pg_shdepend.c — updateAclDependencies
+func (n *namer) aclRoles(code byte, oid uint32, column string, owner string) []string {
+	if owner == "" {
+		owner = "postgres"
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, g := range n.c.grants {
+		if g.ObjType != code || g.ObjOID != oid || column == "" && len(g.Columns) > 0 || column != "" && !slices.Contains(g.Columns, column) {
+			continue
+		}
+		for _, r := range []string{g.Grantee, g.Grantor} {
+			if r != "" && r != owner && r != "postgres" && !seen[r] {
+				seen[r] = true
+				out = append(out, r)
+			}
+		}
+	}
+	return out
+}
+
+// typeOwner is a type's owner: its own, or its relation's for a row type,
+// or its element's for an array.
+func (n *namer) typeOwner(bt *BuiltinType) string {
+	if owner := n.c.objectOwnerName('T', bt.OID); owner != "" {
+		return owner
+	}
+	if bt.Elem != 0 && bt.Category == 'A' {
+		if elem := n.c.typeByOID[bt.Elem]; elem != nil && elem.OID != bt.OID {
+			return n.typeOwner(elem)
+		}
+	}
+	return ""
+}
+
+// policyRoles is pg_policy.polroles: its roles, "-" for PUBLIC.
+func policyRoles(roles []string) string {
+	if len(roles) == 0 {
+		return "[-]"
+	}
+	out := make([]string, len(roles))
+	for i, r := range roles {
+		if r == "" || strings.EqualFold(r, "public") {
+			out[i] = "-"
+			continue
+		}
+		out[i] = "role " + quoteIdentifier(r)
+	}
+	return "[" + strings.Join(out, ", ") + "]"
 }

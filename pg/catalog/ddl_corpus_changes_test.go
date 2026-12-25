@@ -34,12 +34,13 @@ var comparedChanges = &enginecorpus.Comparison{
 		"pg_trigger": comparedColumns["pg_trigger"], "pg_rewrite": comparedColumns["pg_rewrite"],
 		"pg_policy": comparedColumns["pg_policy"], "pg_extension": comparedColumns["pg_extension"],
 		"pg_inherits": comparedColumns["pg_inherits"], "pg_language": comparedColumns["pg_language"],
-		"pg_depend": nil, "pg_description": comparedColumns["pg_description"],
+		"pg_depend": nil, "pg_description": comparedColumns["pg_description"], "pg_shdepend": nil,
 	},
 	SkipRebuilt: true,
 	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
 		c.Name = timesSuffix.ReplaceAllString(c.Name, "")
-		if c.Relation == "pg_depend" && !readoutDependency(c.Name) || c.Relation == "pg_description" && !readoutKind(c.Name) {
+		if c.Relation == "pg_depend" && !readoutDependency(c.Name) || c.Relation == "pg_description" && !readoutKind(c.Name) ||
+			c.Relation == "pg_shdepend" && !readoutSharedDependency(c.Name) {
 			return false
 		}
 		// A comment is compared by the text an object is left with: a
@@ -143,10 +144,12 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 		if sch.OID == PGCatalogNamespace || sch.OID == PGToastNamespace || sch.Name == "information_schema" {
 			continue
 		}
-		put('n', 'n', sch.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(sch.Name))).Cols = map[string]string{"nspname": normalTempSchema(sch.Name)}
+		put('n', 'n', sch.OID, 0, "pg_namespace", "schema "+quoteIdentifier(normalTempSchema(sch.Name))).Cols = map[string]string{
+			"nspname": normalTempSchema(sch.Name), "nspowner": ownerRef(sch.effectiveOwner()), "nspacl": n.aclText('n', sch.OID, "", sch.effectiveOwner())}
 		// A session's temporary schema comes with its TOAST schema.
 		if tempSchemaNumber.MatchString(sch.Name) || sch.Name == "pg_temp" {
-			put('N', 'n', sch.OID, 0, "pg_namespace", "schema pg_toast_temp").Cols = map[string]string{"nspname": "pg_toast_temp"}
+			put('N', 'n', sch.OID, 0, "pg_namespace", "schema pg_toast_temp").Cols = map[string]string{
+				"nspname": "pg_toast_temp", "nspowner": ownerRef(""), "nspacl": "∅"}
 		}
 	}
 	for _, rel := range c.relationByOID {
@@ -265,8 +268,96 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 			put('C', k.ObjType, k.ObjOID, int32(k.SubID), "pg_description", obj).Cols = map[string]string{"description": text}
 		}
 	}
+	n.sharedDepends(s.Rows["pg_shdepend"])
 	n.depends(s.Rows["pg_depend"])
 	return s
+}
+
+// readoutSharedDependency reports whether a recorded pg_shdepend row,
+// "object → role (type)", is on an object of a kind the readout covers.
+func readoutSharedDependency(row string) bool {
+	obj, rest, ok := strings.Cut(row, " → ")
+	return ok && strings.HasPrefix(rest, "role ") && readoutKind(obj)
+}
+
+// sharedDepends adds the pg_shdepend rows the catalog implies: an object's
+// owner but the bootstrap superuser, which is pinned (o); each role its ACL
+// names but its owner (a); a policy's roles (r).
+//
+// pg: src/backend/catalog/pg_shdepend.c — recordDependencyOnOwner, updateAclDependencies, recordDependencyOnPolicy's caller
+func (n *namer) sharedDepends(rows map[string]*enginecorpus.Row) {
+	c := n.c
+	add := func(typ byte, oid uint32, sub int32, obj, role string, t byte) {
+		if obj == "" || role == "" || role == "postgres" {
+			return
+		}
+		key := rkey{cat: 'H', typ: typ, oid: oid, sub: sub, dt: DepType(t)}.text() + "\x00" + role
+		rows[key] = &enginecorpus.Row{Name: obj + " → role " + quoteIdentifier(role) + " (" + string(t) + ")"}
+	}
+	owned := func(typ byte, oid uint32, obj, owner string, code byte) {
+		add(typ, oid, 0, obj, owner, 'o')
+		if code != 0 {
+			for _, r := range n.aclRoles(code, oid, "", owner) {
+				add(typ, oid, 0, obj, r, 'a')
+			}
+		}
+	}
+	for _, rel := range c.relationByOID {
+		if rel.OID < FirstNormalObjectId {
+			continue
+		}
+		// A composite type's owner is its type's, not its relation's.
+		if rel.RelKind == 'c' {
+			if rel.RowTypeOID != 0 {
+				owned('t', rel.RowTypeOID, "type "+n.typ(rel.RowTypeOID), rel.OwnerName, 'T')
+			}
+			continue
+		}
+		owned('r', rel.OID, n.object('r', rel.OID, 0, false), rel.OwnerName, 'r')
+		for _, col := range rel.Columns {
+			if col.AttNum > 0 {
+				for _, r := range n.aclRoles('r', rel.OID, col.Name, rel.OwnerName) {
+					add('r', rel.OID, int32(col.AttNum), n.object('r', rel.OID, int32(col.AttNum), false), r, 'a')
+				}
+			}
+		}
+	}
+	for _, seq := range c.sequenceByOID {
+		owned('s', seq.OID, "sequence "+n.rel(seq.OID), seq.OwnerName, 's')
+	}
+	for oid, up := range c.userProcs {
+		if oid >= FirstNormalObjectId {
+			owned('f', oid, n.proc(oid), up.OwnerName, 'f')
+		}
+	}
+	for oid, bt := range c.typeByOID {
+		if oid < FirstNormalObjectId || bt.RelID != 0 || bt.Elem != 0 && bt.Category == 'A' {
+			continue
+		}
+		owned('t', oid, "type "+n.typ(oid), n.typeOwner(bt), 'T')
+	}
+	for _, sch := range c.schemas {
+		if sch.OID >= FirstNormalObjectId || sch.OID == PublicNamespace {
+			owned('n', sch.OID, "schema "+quoteIdentifier(normalTempSchema(sch.Name)), sch.effectiveOwner(), 'n')
+		}
+	}
+	for _, l := range c.languages {
+		if !c.pinnedForReadout('l', l.OID) {
+			owned('l', l.OID, "language "+quoteIdentifier(l.Name), l.OwnerName, 0)
+		}
+	}
+	for _, ext := range c.extensions {
+		if ext.OID >= FirstNormalObjectId {
+			owned('e', ext.OID, "extension "+quoteIdentifier(ext.Name), ext.OwnerName, 0)
+		}
+	}
+	for _, pol := range c.policies {
+		for _, r := range pol.Roles {
+			if r != "" && !strings.EqualFold(r, "public") {
+				add('p', pol.OID, 0, n.object('p', pol.OID, 0, true), r, 'r')
+			}
+		}
+	}
 }
 
 // hasAttrdef reports whether a column has a pg_attrdef row: a default, but
