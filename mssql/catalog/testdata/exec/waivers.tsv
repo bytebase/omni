@@ -1,0 +1,5 @@
+# Expected pairs no case reaches, and why. columns: operation (* for any), codes, releases, class, note
+*	1055		gap	A name with a NUL character, which a case file does not hold
+(any expression)	104 116 130 144 174 178 189 209 216 227 261 313 326 403 412 446 451 456 457 468 512 1023 4103 4104 4105 4113 4195 8116 8117 8120 8133 8144 10753 10760 10761 10762		gap	The queries of views and bodies ask these, and no family so far has one
+ALTER TABLE ADD COLUMN	11431 11438	2019	other	RESUMABLE and MAX_DURATION come to a constraint with 2022
+ALTER TABLE ADD KEY	574 11431	2019	other	RESUMABLE and MAX_DURATION come to a constraint with 2022

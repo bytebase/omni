@@ -1,0 +1,13 @@
+# The operations a case may be of, and the kinds of element the grammar lets each hold. columns: operation, takes, releases, note
+# inventory.tsv's kinds are these. Two kinds of one thing tell where it stands: a
+# column being added or altered, a key's options where it is built or dropped, a column's own constraints or the table's.
+ALTER TABLE ADD COLUMN	table name newcol type collate identity rowguid sparse colset mask period default newdefault computed persisted check colcons key keyopt storage fk index columnstore several		
+ALTER TABLE ALTER COLUMN	table column altercol type collate rowguid-flag sparse mask persisted colonline used columnstore		
+ALTER TABLE DROP COLUMN	table column dropcol used		
+ALTER TABLE ADD KEY	table name key keycols keyopt keyonline storage		
+ALTER TABLE ADD FOREIGN KEY	table name fk fkcols		
+ALTER TABLE ADD CHECK	table name check		
+ALTER TABLE ADD DEFAULT	table name column default addefault		
+ALTER TABLE ADD CONSTRAINT	table several		Several constraints in one statement: what a check of one constraint raises is the operation's of its kind
+ALTER TABLE DROP CONSTRAINT	table constraint dropcons dropopt		
+ALTER TABLE CHECK CONSTRAINT	table constraint enable		

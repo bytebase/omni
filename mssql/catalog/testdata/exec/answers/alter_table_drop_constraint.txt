@@ -1,0 +1,1787 @@
+# alter_table_drop_constraint: what each target did with each case. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== drop.con
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+
+== drop.con.all
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ALL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'ALL'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.bound-default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.bound DROP CONSTRAINT dflt
+result: ERROR 3728
+message: 'dflt' is not a constraint.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.case
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.cons DROP CONSTRAINT CK_B
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT CK_B
+result: ERROR 3728
+message: 'CK_B' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.check.low-priority
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF))
+result: ERROR 3759
+message: Check constraint 'ck_b' cannot be dropped when WAIT_AT_LOW_PRIORITY clause is used.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.column-name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP CONSTRAINT a
+result: ERROR 3728
+message: 'a' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.commented
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: EXEC sp_addextendedproperty 'MS_Description', 'c', 'SCHEMA', 'dbo', 'TABLE', 'cons', 'CONSTRAINT', 'uq_u'
+   ALTER TABLE dbo.cons DROP CONSTRAINT uq_u
+result: ok
+changes: 7 rows
+- extended_properties  dbo.uq_u.MS_Description
+- index_columns  dbo.cons.uq_u.u
+- indexes  dbo.cons.uq_u
+- key_constraints  dbo.uq_u
+- objects  dbo.uq_u
+- partitions  dbo.cons.uq_u.1
+- stats  dbo.cons.uq_u
+
+== drop.con.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT df_a
+result: ok
+changes: 3 rows
+~ columns  dbo.cons.a
+      default_object: dbo.df_a → ∅
+- default_constraints  dbo.df_a
+- objects  dbo.df_a
+
+== drop.con.default.used
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT df_z DEFAULT 1 FOR id, CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id) ON DELETE SET DEFAULT
+   ALTER TABLE dbo.empty DROP CONSTRAINT df_z
+result: ERROR 3730
+message: Cannot drop the default constraint 'df_z' while it is being used by a foreign key as SET DEFAULT referential action.
+level: 16
+state: 0
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.foreign-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT fk_child
+result: ok
+changes: 3 rows
+- foreign_key_columns  dbo.fk_child.1
+- foreign_keys  dbo.fk_child
+- objects  dbo.fk_child
+
+== drop.con.foreign-key.disabled
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT fk_off
+result: ok
+changes: 3 rows
+- foreign_key_columns  dbo.fk_off.1
+- foreign_keys  dbo.fk_off
+- objects  dbo.fk_off
+
+== drop.con.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix DROP CONSTRAINT ix_k
+result: ERROR 3728
+message: 'ix_k' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.key-and-foreign-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.par ADD CONSTRAINT fk_z FOREIGN KEY (n) REFERENCES dbo.par (id)
+   setup: ALTER TABLE dbo.child DROP CONSTRAINT fk_child
+   setup: ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off
+   ALTER TABLE dbo.par DROP CONSTRAINT fk_z, pk_par
+result: ok
+changes: 12 rows
+- foreign_key_columns  dbo.fk_z.1
+- foreign_keys  dbo.fk_z
+- index_columns  dbo.par.pk_par.id
++ indexes  dbo.par.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par.pk_par
+- key_constraints  dbo.pk_par
+- objects  dbo.fk_z
+- objects  dbo.pk_par
++ partitions  dbo.par.<heap>.1
+      data_compression_desc = NONE
+      rows = 2
+- partitions  dbo.par.pk_par.1
+~ partitions  dbo.par.uq_par.1
+      new storage
+- stats  dbo.par.pk_par
+
+== drop.con.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP CONSTRAINT nope
+result: ERROR 3728
+message: 'nope' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.missing.no-keyword
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP nope
+result: ERROR 3728
+message: 'nope' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.no-keyword
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP ck_b
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+
+== drop.con.option.check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b WITH (ONLINE = ON)
+result: ERROR 3745
+message: Only a clustered index can be dropped online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.option.check/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b WITH (ONLINE = ON)
+result: ERROR 3745
+message: Only a clustered index can be dropped online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== drop.con.option.unique
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT uq_u WITH (ONLINE = ON)
+result: ERROR 3745
+message: Only a clustered index can be dropped online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.option.unique/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT uq_u WITH (ONLINE = ON)
+result: ERROR 3745
+message: Only a clustered index can be dropped online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== drop.con.other-table
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain DROP CONSTRAINT ck_b
+result: ERROR 3733
+message: Constraint 'ck_b' does not belong to table 'plain'.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child
+result: ok
+changes: 8 rows
+- index_columns  dbo.child.pk_child.id
++ indexes  dbo.child.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.pk_child
++ partitions  dbo.child.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+
+== drop.con.primary-key.change-tracking
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON
+   setup: ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2
+result: ERROR 3735
+message: The primary key constraint 'pk_par2' on table 'par2' cannot be dropped because change tracking is enabled on the table. Change tracking requires a primary key constraint on the table. Disable change tracking before dropping the constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.disabled.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER INDEX pk_child ON dbo.child DISABLE
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON)
+result: ERROR 316
+message: The index ID 1 on table "dbo.child" (specified in the FROM clause) is disabled or resides in a filegroup which is not online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+warning: 1970 Warning: Online index operation on table 'child' will proceed but concurrent access to the table may be limited due to residual lock on the table from a previous operation in the same transaction.
+changes: none
+
+== drop.con.primary-key.disabled.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER INDEX pk_child ON dbo.child DISABLE
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON)
+result: ERROR 316
+message: The index ID 1 on table "dbo.child" (specified in the FROM clause) is disabled or resides in a filegroup which is not online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== drop.con.primary-key.move
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MOVE TO ps(id))
+result: ok
+changes: 11 rows
++ index_columns  dbo.child.<heap>.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 0
+      partition_ordinal = 1
+- index_columns  dbo.child.pk_child.id
++ indexes  dbo.child.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = ps
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.pk_child
++ partitions  dbo.child.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ partitions  dbo.child.<heap>.2
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.child.<heap>.3
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+
+== drop.con.primary-key.move.filestream
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MOVE TO [PRIMARY], MOVE TO ps(id))
+result: ERROR 153
+message: Invalid usage of the option MOVE in the DROP INDEX statement.
+level: 15
+state: 1
+changes: none
+
+== drop.con.primary-key.move.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MOVE TO nofg)
+result: ERROR 1921
+message: Invalid filegroup 'nofg' specified.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.move.nonclustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par DROP CONSTRAINT uq_par WITH (MOVE TO [PRIMARY])
+result: ERROR 3748
+message: Cannot drop non-clustered index 'uq_par' using drop clustered index clause.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.move.partitioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.pt ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(id)
+   ALTER TABLE dbo.pt DROP CONSTRAINT pk_z WITH (MOVE TO [PRIMARY])
+result: ok
+changes: 10 rows
+- index_columns  dbo.pt.pk_z.id
++ indexes  dbo.pt.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.pt.pk_z
+- key_constraints  dbo.pk_z
+- objects  dbo.pk_z
++ partitions  dbo.pt.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.pt.pk_z.1
+- partitions  dbo.pt.pk_z.2
+- partitions  dbo.pt.pk_z.3
+- stats  dbo.pt.pk_z
+
+== drop.con.primary-key.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON)
+result: ok
+changes: 8 rows
+- index_columns  dbo.child.pk_child.id
++ indexes  dbo.child.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.pk_child
++ partitions  dbo.child.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+
+== drop.con.primary-key.online.lob.updated
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id)
+   setup: INSERT dbo.empty (id, c, f) VALUES (1, 'x', REPLICATE(CAST('x' AS VARCHAR(MAX)), 9000))
+   ALTER TABLE dbo.empty DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ok
+warning: 1970 Warning: Online index operation on table 'empty' will proceed but concurrent access to the table may be limited due to residual lock on the table from a previous operation in the same transaction.
+changes: 8 rows
+- index_columns  dbo.empty.pk_z.id
++ indexes  dbo.empty.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.empty.pk_z
+- key_constraints  dbo.pk_z
+- objects  dbo.pk_z
++ partitions  dbo.empty.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.empty.pk_z.1
+- stats  dbo.empty.pk_z
+
+== drop.con.primary-key.online.lob.updated/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id)
+   setup: INSERT dbo.empty (id, c, f) VALUES (1, 'x', REPLICATE(CAST('x' AS VARCHAR(MAX)), 9000))
+   ALTER TABLE dbo.empty DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ok
+changes: 8 rows
+- index_columns  dbo.empty.pk_z.id
++ indexes  dbo.empty.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.empty.pk_z
+- key_constraints  dbo.pk_z
+- objects  dbo.pk_z
++ partitions  dbo.empty.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.empty.pk_z.1
+- stats  dbo.empty.pk_z
+
+== drop.con.primary-key.online.low-priority
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+result: ERROR 102
+message: Incorrect syntax near '('.
+level: 15
+state: 1
+changes: none
+
+== drop.con.primary-key.online.low-priority/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+result: ERROR 102
+message: Incorrect syntax near '('.
+level: 15
+state: 1
+changes: none
+
+== drop.con.primary-key.online.nonclustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)
+   ALTER TABLE dbo.cci DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ERROR 3745
+message: Only a clustered index can be dropped online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.online.nonclustered/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)
+   ALTER TABLE dbo.cci DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ERROR 3745
+message: Only a clustered index can be dropped online.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== drop.con.primary-key.online.text
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_z PRIMARY KEY, t TEXT NULL)
+   ALTER TABLE dbo.one DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ERROR 2725
+message: An online operation cannot be performed for table 'one' because the index contains column 't' of data type text, ntext, image or FILESTREAM. For a non-clustered index, the column could be an include column of the index. For a clustered index, the column could be any column of the table. If DROP_EXISTING is used, the column could be part of a new or old index. The operation must be performed offline.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+warning: 1970 Warning: Online index operation on table 'one' will proceed but concurrent access to the table may be limited due to residual lock on the table from a previous operation in the same transaction.
+changes: none
+
+== drop.con.primary-key.online.text/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_z PRIMARY KEY, t TEXT NULL)
+   ALTER TABLE dbo.one DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ERROR 2725
+message: An online operation cannot be performed for table 'one' because the index contains column 't' of data type text, ntext, image or FILESTREAM. For a non-clustered index, the column could be an include column of the index. For a clustered index, the column could be any column of the table. If DROP_EXISTING is used, the column could be part of a new or old index. The operation must be performed offline.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== drop.con.primary-key.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON)
+result: ok
+changes: 8 rows
+- index_columns  dbo.child.pk_child.id
++ indexes  dbo.child.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.pk_child
++ partitions  dbo.child.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+
+== drop.con.primary-key.options
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MAXDOP = 1, ONLINE = OFF)
+result: ok
+changes: 8 rows
+- index_columns  dbo.child.pk_child.id
++ indexes  dbo.child.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.pk_child
++ partitions  dbo.child.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+
+== drop.con.primary-key.options/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MAXDOP = 1, ONLINE = OFF)
+result: ok
+changes: 8 rows
+- index_columns  dbo.child.pk_child.id
++ indexes  dbo.child.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.pk_child
++ partitions  dbo.child.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+
+== drop.con.primary-key.partitioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.pt ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(id)
+   ALTER TABLE dbo.pt DROP CONSTRAINT pk_z
+result: ok
+changes: 13 rows
++ index_columns  dbo.pt.<heap>.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 0
+      partition_ordinal = 1
+- index_columns  dbo.pt.pk_z.id
++ indexes  dbo.pt.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = ps
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.pt.pk_z
+- key_constraints  dbo.pk_z
+- objects  dbo.pk_z
++ partitions  dbo.pt.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.pt.<heap>.2
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.pt.<heap>.3
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.pt.pk_z.1
+- partitions  dbo.pt.pk_z.2
+- partitions  dbo.pt.pk_z.3
+- stats  dbo.pt.pk_z
+
+== drop.con.primary-key.spatial-index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.geo DROP CONSTRAINT pk_geo
+result: ERROR 3734
+message: Could not drop the primary key constraint 'pk_geo' because the table has an XML or spatial index.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.temporal
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp DROP CONSTRAINT pk_tmp
+result: ERROR 13557
+message: Cannot drop PRIMARY KEY constraint from a system-versioned temporal table 'ddl_self.dbo.tmp'.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.temporary.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #n (a INT NOT NULL CONSTRAINT pk_z PRIMARY KEY)
+   ALTER TABLE #n DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ERROR 1917
+message: Cannot create, rebuild or drop an index on a local temporary table online. Perform the index operation offline.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+warning: 1970 Warning: Online index operation on table '#n' will proceed but concurrent access to the table may be limited due to residual lock on the table from a previous operation in the same transaction.
+changes: none
+
+== drop.con.primary-key.temporary.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #n (a INT NOT NULL CONSTRAINT pk_z PRIMARY KEY)
+   ALTER TABLE #n DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+result: ERROR 1917
+message: Cannot create, rebuild or drop an index on a local temporary table online. Perform the index operation offline.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== drop.con.primary-key.used
+-- 2019/ci 2019/cs 2022/ci 2022/cs
+   ALTER TABLE dbo.par DROP CONSTRAINT pk_par
+result: ERROR 3725
+message: The constraint 'pk_par' is being referenced by table 'cons', foreign key constraint 'fk_off'.
+level: 16
+state: 0
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.par DROP CONSTRAINT pk_par
+result: ERROR 3725
+message: The constraint 'pk_par' is being referenced by table 'cons', foreign key constraint 'fk_pid'.
+level: 16
+state: 0
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.primary-key.xml-index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.xmlt DROP CONSTRAINT pk_xmlt
+result: ERROR 3734
+message: Could not drop the primary key constraint 'pk_xmlt' because the table has an XML or spatial index.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.qualified
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT dbo.ck_b
+result: ERROR 102
+message: Incorrect syntax near '.'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.settings.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.comp ADD CONSTRAINT ck_z CHECK (p > 0); SET QUOTED_IDENTIFIER OFF
+   ALTER TABLE dbo.comp DROP CONSTRAINT ck_z
+result: ok
+changes: 3 rows
+- check_constraints  dbo.ck_z
+- objects  dbo.ck_z
+- sql_expression_dependencies  dbo.ck_z on dbo.comp.p
+
+== drop.con.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, uq_u, CONSTRAINT df_a
+result: ok
+changes: 13 rows
+- check_constraints  dbo.ck_b
+~ columns  dbo.cons.a
+      default_object: dbo.df_a → ∅
+- default_constraints  dbo.df_a
+- extended_properties  dbo.ck_b.MS_Description
+- index_columns  dbo.cons.uq_u.u
+- indexes  dbo.cons.uq_u
+- key_constraints  dbo.uq_u
+- objects  dbo.ck_b
+- objects  dbo.df_a
+- objects  dbo.uq_u
+- partitions  dbo.cons.uq_u.1
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+- stats  dbo.cons.uq_u
+
+== drop.con.several.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT IF EXISTS nope, ck_b
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+
+== drop.con.several.one-missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, nope
+result: ERROR 3728
+message: 'nope' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.several.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON), CONSTRAINT fk_child
+result: ERROR 1758
+message: Only a single constraint can be added or dropped online with no other operations in the same statement.
+level: 16
+state: 1
+changes: none
+
+== drop.con.several.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON), CONSTRAINT fk_child
+result: ERROR 1758
+message: Only a single constraint can be added or dropped online with no other operations in the same statement.
+level: 16
+state: 1
+changes: none
+
+== drop.con.table.database.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE nodb.dbo.cons DROP CONSTRAINT ck_b
+result: ERROR 2702
+message: Database 'nodb' does not exist.
+level: 16
+state: 2
+changes: none
+
+== drop.con.table.server
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE srv.ddl_self.dbo.cons DROP CONSTRAINT ck_b
+result: ERROR 117
+message: The object name 'srv.ddl_self.dbo.cons' contains more than the maximum number of prefixes. The maximum is 2.
+level: 15
+state: 1
+changes: none
+
+== drop.con.trigger
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.trig DROP CONSTRAINT tr_ins
+result: ERROR 3728
+message: 'tr_ins' is not a constraint.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, ck_b
+result: ERROR 8168
+message: Cannot create, drop, enable, or disable more than one constraint, column, index, or trigger named 'ck_b' in this context. Duplicate names are not allowed.
+level: 16
+state: 0
+changes: none
+
+== drop.con.unique
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT uq_u
+result: ok
+changes: 6 rows
+- index_columns  dbo.cons.uq_u.u
+- indexes  dbo.cons.uq_u
+- key_constraints  dbo.uq_u
+- objects  dbo.uq_u
+- partitions  dbo.cons.uq_u.1
+- stats  dbo.cons.uq_u
+
+== drop.con.unique.used
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD z VARCHAR(10) NULL CONSTRAINT fk_z REFERENCES dbo.par (code)
+   ALTER TABLE dbo.par DROP CONSTRAINT uq_par
+result: ERROR 3725
+message: The constraint 'uq_par' is being referenced by table 'empty', foreign key constraint 'fk_z'.
+level: 16
+state: 0
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.value.option
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (MAXDOP = 1)
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:bucket-count
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (BUCKET_COUNT = 8)
+result: ERROR 102
+message: Incorrect syntax near 'BUCKET_COUNT'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:compression-delay
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (COMPRESSION_DELAY = 5)
+result: ERROR 102
+message: Incorrect syntax near 'COMPRESSION_DELAY'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:compression-delay.minutes
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (COMPRESSION_DELAY = 5 MINUTES)
+result: ERROR 102
+message: Incorrect syntax near 'COMPRESSION_DELAY'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:compression.archive
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE)
+result: ERROR 10798
+message: This is not a valid data compression setting for this object. It can only be used with columnstore indexes. Please choose NONE, PAGE, or ROW compression.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:compression.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DATA_COMPRESSION = COLUMNSTORE)
+result: ERROR 10798
+message: This is not a valid data compression setting for this object. It can only be used with columnstore indexes. Please choose NONE, PAGE, or ROW compression.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:compression.partition
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (2))
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:compression.partitions
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2))
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:compression.row
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DATA_COMPRESSION = ROW)
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:compression.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DATA_COMPRESSION = PAGE, DATA_COMPRESSION = ROW)
+result: ERROR 153
+message: Invalid usage of the option data_compression in the DROP INDEX statement.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:drop-existing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (DROP_EXISTING = ON)
+result: ERROR 102
+message: Incorrect syntax near 'DROP_EXISTING'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:fillfactor
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (FILLFACTOR = 101)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'FILLFACTOR'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:fillfactor.name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (FILLFACTOR = x)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'FILLFACTOR'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:ignore-dup-key.off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (IGNORE_DUP_KEY = OFF)
+result: ERROR 102
+message: Incorrect syntax near 'IGNORE_DUP_KEY'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:ignore-dup-key.suppress
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+result: ERROR 102
+message: Incorrect syntax near 'IGNORE_DUP_KEY'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:ignore-dup-key.suppress.on
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = ON))
+result: ERROR 102
+message: Incorrect syntax near 'IGNORE_DUP_KEY'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:max-duration
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (MAX_DURATION = 5)
+result: ERROR 155
+message: 'MAX_DURATION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:max-duration.zero
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 0)
+result: ERROR 11432
+message: MAX_DURATION = 0 is not a valid value; The rowset uses integrated indexes and there is no current index. must be greater than 0 and less than <a number>.
+level: 15
+state: 1
+transaction: ended
+changes: none
+
+== drop.con.value.option/option:max-duration.zero/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 0)
+result: ERROR 11432
+message: MAX_DURATION = 0 is not a valid value; The rowset uses integrated indexes and there is no current index. must be greater than 0 and less than <a number>.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:maxdop.negative
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (MAXDOP = -1)
+result: ERROR 102
+message: Incorrect syntax near '-'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:move-to
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (MOVE TO [PRIMARY])
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON)
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:online.low-priority
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+result: ERROR 102
+message: Incorrect syntax near '('.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:online.low-priority/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+result: ERROR 102
+message: Incorrect syntax near '('.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:online.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON, ONLINE = OFF)
+result: ERROR 153
+message: Invalid usage of the option ONLINE in the DROP INDEX statement.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:online.twice/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON, ONLINE = OFF)
+result: ERROR 153
+message: Invalid usage of the option ONLINE in the DROP INDEX statement.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON)
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:resumable
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (RESUMABLE = ON)
+result: ERROR 155
+message: 'RESUMABLE' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:resumable.low-priority
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE))
+result: ERROR 3757
+message: WAIT_AT_LOW_PRIORITY clause is not permitted without ONLINE = ON option, for drop clustered constraint 'pk_par2' on Table 'par2'.
+level: 16
+state: 2
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con.value.option/option:resumable.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES)
+result: ERROR 155
+message: 'RESUMABLE' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:resumable.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES)
+result: ERROR 155
+message: 'RESUMABLE' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:resumable/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (RESUMABLE = ON)
+result: ERROR 155
+message: 'RESUMABLE' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:sequential-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON)
+result: ERROR 102
+message: Incorrect syntax near 'OPTIMIZE_FOR_SEQUENTIAL_KEY'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:sort-in-tempdb
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (SORT_IN_TEMPDB = ON)
+result: ERROR 102
+message: Incorrect syntax near 'SORT_IN_TEMPDB'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:statistics-incremental
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (STATISTICS_INCREMENTAL = ON)
+result: ERROR 102
+message: Incorrect syntax near 'STATISTICS_INCREMENTAL'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (PAD_INDEX = ON, PAD_INDEX = OFF)
+result: ERROR 102
+message: Incorrect syntax near 'PAD_INDEX'.
+level: 15
+state: 1
+changes: none
+
+== drop.con.value.option/option:unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (NOPE = ON)
+result: ERROR 155
+message: 'NOPE' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'NOPE'.
+  level: 15
+  state: 1
+changes: none
+
+== drop.con.value.option/option:xml-compression
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (XML_COMPRESSION = ON)
+result: ERROR 155
+message: 'XML_COMPRESSION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'XML_COMPRESSION'.
+  level: 15
+  state: 1
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (XML_COMPRESSION = ON)
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:xml-compression.off
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (XML_COMPRESSION = OFF)
+result: ERROR 155
+message: 'XML_COMPRESSION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'XML_COMPRESSION'.
+  level: 15
+  state: 1
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (XML_COMPRESSION = OFF)
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.value.option/option:xml-compression.partitions
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (XML_COMPRESSION = ON ON PARTITIONS (1 TO 2))
+result: ERROR 155
+message: 'XML_COMPRESSION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'XML_COMPRESSION'.
+  level: 15
+  state: 1
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH (XML_COMPRESSION = ON ON PARTITIONS (1 TO 2))
+result: ok
+changes: 9 rows
+- index_columns  dbo.par2.pk_par2.x
+- index_columns  dbo.par2.pk_par2.y
++ indexes  dbo.par2.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
+- indexes  dbo.par2.pk_par2
+- key_constraints  dbo.pk_par2
+- objects  dbo.pk_par2
++ partitions  dbo.par2.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.par2.pk_par2.1
+- stats  dbo.par2.pk_par2
+
+== drop.con.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.v DROP CONSTRAINT ck_b
+result: ERROR 4909
+message: Cannot alter 'dbo.v' because it is not a table.
+level: 16
+state: 1
+changes: none
+
+== drop.con.with-column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, COLUMN b
+result: ok
+changes: 5 rows
+- check_constraints  dbo.ck_b
+- columns  dbo.cons.b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+
+== drop.con/case-schema:dbo.cons
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE DBO.cons DROP CONSTRAINT ck_b
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE DBO.cons DROP CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "DBO.cons" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.con/case:dbo.cons
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.CONS DROP CONSTRAINT ck_b
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.CONS DROP CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "dbo.CONS" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.con/clauses-on
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT IF EXISTS ck_b
+result: ok
+changes: 4 rows
+- check_constraints  dbo.ck_b
+- extended_properties  dbo.ck_b.MS_Description
+- objects  dbo.ck_b
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+
+== drop.con/missing-schema:dbo.cons
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s_missing.cons DROP CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "s_missing.cons" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.con/missing:dbo.cons
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing DROP CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== drop.con/missing:dbo.cons.ck_b
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT zz_missing
+result: ERROR 3728
+message: 'zz_missing' is not a constraint.
+level: 16
+state: 1
+then: ERROR 3727
+  message: Could not drop constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== drop.con/missing:dbo.cons.ck_b+if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons DROP CONSTRAINT IF EXISTS zz_missing
+result: ok
+changes: none

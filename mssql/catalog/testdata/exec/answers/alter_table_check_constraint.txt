@@ -1,0 +1,372 @@
+# alter_table_check_constraint: what each target did with each case. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== check.con
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+
+== check.con.all
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT ALL
+result: ok
+changes: 3 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ check_constraints  dbo.ck_untrusted
+      is_disabled: false → true
+~ foreign_keys  dbo.fk_pid
+      is_disabled: false → true
+      is_not_trusted: false → true
+
+== check.con.all.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain NOCHECK CONSTRAINT ALL
+result: ok
+changes: none
+
+== check.con.case
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT CK_B
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT CK_B
+result: ERROR 4917
+message: Constraint 'CK_B' does not exist.
+level: 16
+state: 0
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT df_a
+result: ERROR 11415
+message: Object 'df_a' cannot be disabled or enabled. This action applies only to foreign key and check constraints.
+level: 16
+state: 1
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.disable.already
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT fk_off
+result: ok
+changes: none
+
+== check.con.disable.with-check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons WITH CHECK NOCHECK CONSTRAINT ck_b
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+
+== check.con.enable
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons CHECK CONSTRAINT fk_off
+result: ok
+changes: 1 rows
+~ foreign_keys  dbo.fk_off
+      is_disabled: true → false
+
+== check.con.enable.all
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons CHECK CONSTRAINT ALL
+result: ok
+changes: 1 rows
+~ foreign_keys  dbo.fk_off
+      is_disabled: true → false
+
+== check.con.enable.all.with-check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT ALL
+result: ERROR 547
+message: The ALTER TABLE statement conflicted with the CHECK constraint "ck_untrusted". The conflict occurred in database "ddl_self", table "dbo.cons", column 'v'.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== check.con.enable.already
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons CHECK CONSTRAINT ck_b
+result: ok
+changes: none
+
+== check.con.enable.key-disabled
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER INDEX pk_par ON dbo.par DISABLE
+   ALTER TABLE dbo.cons CHECK CONSTRAINT fk_pid
+result: ERROR 1989
+message: Cannot enable foreign key constraint 'fk_pid' as index 'pk_par' on referenced key is disabled.
+level: 16
+state: 1
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.enable.untrusted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT ck_untrusted
+result: ERROR 547
+message: The ALTER TABLE statement conflicted with the CHECK constraint "ck_untrusted". The conflict occurred in database "ddl_self", table "dbo.cons", column 'v'.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== check.con.enable.with-check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT fk_off
+result: ERROR 547
+message: The ALTER TABLE statement conflicted with the FOREIGN KEY constraint "fk_off". The conflict occurred in database "ddl_self", table "dbo.par", column 'id'.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== check.con.enable.with-check.trusted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b
+   ALTER TABLE dbo.cons WITH CHECK CHECK CONSTRAINT ck_b
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: true → false
+      is_not_trusted: true → false
+
+== check.con.enable.with-nocheck
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons WITH NOCHECK CHECK CONSTRAINT fk_off
+result: ok
+changes: 1 rows
+~ foreign_keys  dbo.fk_off
+      is_disabled: true → false
+
+== check.con.foreign-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT fk_pid
+result: ok
+changes: 1 rows
+~ foreign_keys  dbo.fk_pid
+      is_disabled: false → true
+      is_not_trusted: false → true
+
+== check.con.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT nope
+result: ERROR 4917
+message: Constraint 'nope' does not exist.
+level: 16
+state: 0
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.not-for-replication
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK NOT FOR REPLICATION (a > 0)
+   ALTER TABLE dbo.plain WITH CHECK CHECK CONSTRAINT ck_z
+result: ok
+changes: none
+
+== check.con.other-table
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain NOCHECK CONSTRAINT ck_b
+result: ERROR 3733
+message: Constraint 'ck_b' does not belong to table 'plain'.
+level: 16
+state: 1
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.primary-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT pk_cons
+result: ERROR 11415
+message: Object 'pk_cons' cannot be disabled or enabled. This action applies only to foreign key and check constraints.
+level: 16
+state: 1
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.settings.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.comp WITH NOCHECK ADD CONSTRAINT ck_z CHECK (p > 0); SET QUOTED_IDENTIFIER OFF
+   ALTER TABLE dbo.comp WITH CHECK CHECK CONSTRAINT ck_z
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_z
+      is_not_trusted: true → false
+
+== check.con.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b, fk_pid
+result: ok
+changes: 2 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ foreign_keys  dbo.fk_pid
+      is_disabled: false → true
+      is_not_trusted: false → true
+
+== check.con.several.one-missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT ck_b, nope
+result: ERROR 4917
+message: Constraint 'nope' does not exist.
+level: 16
+state: 0
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.table.database.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE nodb.dbo.cons NOCHECK CONSTRAINT ck_b
+result: ERROR 2702
+message: Database 'nodb' does not exist.
+level: 16
+state: 2
+changes: none
+
+== check.con.table.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing NOCHECK CONSTRAINT ALL
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== check.con.table.server
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE srv.ddl_self.dbo.cons NOCHECK CONSTRAINT ck_b
+result: ERROR 117
+message: The object name 'srv.ddl_self.dbo.cons' contains more than the maximum number of prefixes. The maximum is 2.
+level: 15
+state: 1
+changes: none
+
+== check.con.unique
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT uq_u
+result: ERROR 11415
+message: Object 'uq_u' cannot be disabled or enabled. This action applies only to foreign key and check constraints.
+level: 16
+state: 1
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none
+
+== check.con.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.v NOCHECK CONSTRAINT ALL
+result: ERROR 4909
+message: Cannot alter 'dbo.v' because it is not a table.
+level: 16
+state: 1
+changes: none
+
+== check.con/case-schema:dbo.cons
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE DBO.cons NOCHECK CONSTRAINT ck_b
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE DBO.cons NOCHECK CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "DBO.cons" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== check.con/case:dbo.cons
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.CONS NOCHECK CONSTRAINT ck_b
+result: ok
+changes: 1 rows
+~ check_constraints  dbo.ck_b
+      is_disabled: false → true
+      is_not_trusted: false → true
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.CONS NOCHECK CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "dbo.CONS" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== check.con/missing-schema:dbo.cons
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s_missing.cons NOCHECK CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "s_missing.cons" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== check.con/missing:dbo.cons
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing NOCHECK CONSTRAINT ck_b
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== check.con/missing:dbo.cons.ck_b
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons NOCHECK CONSTRAINT zz_missing
+result: ERROR 4917
+message: Constraint 'zz_missing' does not exist.
+level: 16
+state: 0
+then: ERROR 4916
+  message: Could not enable or disable the constraint. See previous errors.
+  level: 16
+  state: 0
+transaction: ended
+changes: none

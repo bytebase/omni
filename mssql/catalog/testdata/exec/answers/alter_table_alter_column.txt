@@ -1,0 +1,3913 @@
+# alter_table_alter_column: what each target did with each case. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== alter.col
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.add.hidden
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN vf ADD HIDDEN
+result: ok
+changes: 1 rows
+~ columns  dbo.tmp.vf
+      is_hidden: false → true
+
+== alter.col.add.hidden.last
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (vf DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))
+   ALTER TABLE dbo.one ALTER COLUMN vt ADD HIDDEN
+result: ERROR 11437
+message: Cannot alter table 'ddl_self.dbo.one' because at least one column must be declared as non-hidden.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.hidden.not-period
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a ADD HIDDEN
+result: ERROR 13735
+message: Cannot alter HIDDEN attribute on column 'a' in table 'plain' because this column is not a generated always column.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.masked
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b ADD MASKED WITH (FUNCTION = 'default()')
+result: ok
+changes: 2 rows
+~ columns  dbo.plain.b
+      is_masked: false → true
++ masked_columns  dbo.plain.b
+      masking_function = default()
+
+== alter.col.add.masked.again
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.mask ALTER COLUMN a ADD MASKED WITH (FUNCTION = 'random(1,5)')
+result: ok
+changes: 1 rows
+~ masked_columns  dbo.mask.a
+      masking_function: default() → random(1, 5)
+
+== alter.col.add.not-for-replication
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN id ADD NOT FOR REPLICATION
+result: ok
+changes: 1 rows
+~ identity_columns  dbo.idt.id
+      is_not_for_replication: false → true
+
+== alter.col.add.not-for-replication.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a ADD NOT FOR REPLICATION
+result: ERROR 4991
+message: Cannot alter NOT FOR REPLICATION attribute on column 'a' in table 'plain' because this column is not an identity column.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.persisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN c ADD PERSISTED
+result: ok
+changes: 1 rows
+~ computed_columns  dbo.comp.c
+      is_persisted: false → true
+
+== alter.col.add.persisted.function.reads
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END
+   setup: ALTER TABLE dbo.empty ADD z AS dbo.fd(a)
+   ALTER TABLE dbo.empty ALTER COLUMN z ADD PERSISTED
+result: ERROR 4934
+message: Computed column 'z' in table 'empty' cannot be persisted because the column does user or system data access.
+level: 16
+state: 3
+transaction: ended
+changes: none
+
+== alter.col.add.persisted.function.unbound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD z AS dbo.fn(a)
+   ALTER TABLE dbo.empty ALTER COLUMN z ADD PERSISTED
+result: ERROR 4936
+message: Computed column 'z' in table 'empty' cannot be persisted because the column is non-deterministic.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.persisted.nondeterministic
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ADD z AS GETDATE()
+   ALTER TABLE dbo.plain ALTER COLUMN z ADD PERSISTED
+result: ERROR 4936
+message: Computed column 'z' in table 'plain' cannot be persisted because the column is non-deterministic.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.persisted.not-computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a ADD PERSISTED
+result: ERROR 4919
+message: PERSISTED attribute cannot be altered on column 'a' because this column is not computed.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== alter.col.add.rowguidcol
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ADD z UNIQUEIDENTIFIER
+   ALTER TABLE dbo.plain ALTER COLUMN z ADD ROWGUIDCOL
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.z
+      is_rowguidcol: false → true
+
+== alter.col.add.rowguidcol.again
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN g ADD ROWGUIDCOL
+result: ERROR 4925
+message: ALTER TABLE ALTER COLUMN ADD ROWGUIDCOL failed because a column already exists in table 'idt' with ROWGUIDCOL property.
+level: 16
+state: 0
+then: ERROR 1750
+  message: Could not create constraint or index. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== alter.col.add.rowguidcol.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a ADD ROWGUIDCOL
+result: ERROR 2761
+message: The ROWGUIDCOL property can only be specified on the uniqueidentifier data type.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.sparse
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a ADD SPARSE
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      is_sparse: false → true
+
+== alter.col.add.sparse.column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset ALTER COLUMN id INT SPARSE NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.cset.id
+      is_nullable: false → true
+      is_sparse: false → true
+
+== alter.col.add.sparse.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ADD z INT DEFAULT 1
+   ALTER TABLE dbo.plain ALTER COLUMN z ADD SPARSE
+result: ERROR 11410
+message: Cannot modify the column 'z' in the table 'plain' to a sparse column because the column has a default or rule bound to it. Unbind the rule or default from the column before designating the column as sparse.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.add.sparse.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN h ADD SPARSE
+result: ERROR 5074
+message: The index 'ix_off' is dependent on column 'h'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN h failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.add.sparse.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN id ADD SPARSE
+result: ERROR 1731
+message: Cannot create the sparse column 'id' in the table 'plain' because an option or data type specified is not valid. A sparse column must be nullable and cannot have the ROWGUIDCOL, IDENTITY, or FILESTREAM properties. A sparse column cannot be of the following data types: text, ntext, image, geometry, geography, or user-defined type.
+level: 16
+state: 1
+changes: none
+
+== alter.col.add.sparse.rule
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.bound ALTER COLUMN b ADD SPARSE
+result: ERROR 11410
+message: Cannot modify the column 'b' in the table 'bound' to a sparse column because the column has a default or rule bound to it. Unbind the rule or default from the column before designating the column as sparse.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.alias
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a dbo.tyn
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      type: int → dbo.tyn
+
+== alter.col.alias.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b dbo.ty
+result: ERROR 515
+message: Cannot insert the value NULL into column 'b', table 'ddl_self.dbo.plain'; column does not allow nulls. UPDATE fails.
+level: 16
+state: 2
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.ansi-null-default-off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: SET ANSI_NULL_DFLT_OFF ON
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.beside-json-index
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.js ALTER COLUMN b NVARCHAR(MAX)
+result: ok
+changes: 1 rows
+~ columns  dbo.js.b
+      max_length: 20 → -1
+      type: varchar → nvarchar
+
+== alter.col.bound.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.bound ALTER COLUMN a BIGINT
+result: ERROR 5074
+message: The object 'dflt' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.bound.rule
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.bound ALTER COLUMN b BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.bound.b
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.collate
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.b
+      collation_name: (the database's) → Latin1_General_CS_AS
+
+== alter.col.collate.kept
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(30)
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.b
+      collation_name: Latin1_General_CS_AS → (the database's)
+      max_length: 20 → 30
+
+== alter.col.collate.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT COLLATE Latin1_General_CS_AS
+result: ERROR 447
+message: Expression type int is invalid for COLLATE clause.
+level: 16
+state: 1
+changes: none
+
+== alter.col.collate.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE nosuch
+result: ERROR 448
+message: Invalid collation 'nosuch'.
+level: 16
+state: 2
+changes: none
+
+== alter.col.collate.used.check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+result: ERROR 5074
+message: The object 'ck_b' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.collate.used.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD z AS b + 'x'
+   ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+result: ERROR 5074
+message: The column 'z' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.collate.used.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(10) COLLATE Latin1_General_CS_AS NOT NULL
+result: ERROR 5074
+message: The object 'uq_par' is dependent on column 'code'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN code failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.collate.used.statistics
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+result: ERROR 5074
+message: The statistics 'st_b' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset ALTER COLUMN cs NVARCHAR(MAX)
+result: ERROR 11408
+message: Cannot modify the column 'cs' in the table 'cset' to add or remove the COLUMN_SET attribute. To change a COLUMN_SET attribute of a column, either modify the table to remove the column and then add the column again, or drop and re-create the table.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cci ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.cci.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.columnstore.nonclustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ncci ALTER COLUMN a BIGINT
+result: ERROR 5074
+message: The index 'ix_ncci' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.columnstore.sparse
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cci ALTER COLUMN a INT SPARSE NULL
+result: ERROR 35309
+message: The statement failed because a columnstore index cannot be created on a sparse column. Consider creating a nonclustered columnstore index on a subset of columns that does not include any sparse columns.
+level: 16
+state: 1
+changes: none
+
+== alter.col.columnstore.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cci ALTER COLUMN b XML
+result: ERROR 35343
+message: The statement failed. Column 'b' has a data type that cannot participate in a columnstore index.
+level: 16
+state: 1
+changes: none
+
+== alter.col.compatibility-100
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 100
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(1)
+result: ERROR 8152
+message: String or binary data would be truncated.
+level: 16
+state: 30
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN c INT
+result: ERROR 4928
+message: Cannot alter column 'c' because it is 'COMPUTED'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.date
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN e DATE
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.e
+      max_length: 8 → 3
+      precision: 27 → 10
+      scale: 7 → 0
+      type: datetime2 → date
+
+== alter.col.date.from-number
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DATE
+result: ERROR 206
+message: Operand type clash: int is incompatible with date
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT DEFAULT 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'DEFAULT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.drop.hidden
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.tmp ALTER COLUMN vf ADD HIDDEN
+   ALTER TABLE dbo.tmp ALTER COLUMN vf DROP HIDDEN
+result: ok
+changes: 1 rows
+~ columns  dbo.tmp.vf
+      is_hidden: true → false
+
+== alter.col.drop.masked
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.mask ALTER COLUMN a DROP MASKED
+result: ok
+changes: 2 rows
+~ columns  dbo.mask.a
+      is_masked: true → false
+- masked_columns  dbo.mask.a
+
+== alter.col.drop.masked.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b DROP MASKED
+result: ERROR 16007
+message: The column 'b' does not have a data masking function.
+level: 16
+state: 0
+changes: none
+
+== alter.col.drop.missing-column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN nope DROP SPARSE
+result: ERROR 4924
+message: ALTER TABLE ALTER COLUMN failed because column 'nope' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.drop.not-for-replication
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) NOT FOR REPLICATION
+   ALTER TABLE dbo.plain ALTER COLUMN z DROP NOT FOR REPLICATION
+result: ok
+changes: 1 rows
+~ identity_columns  dbo.plain.z
+      is_not_for_replication: true → false
+
+== alter.col.drop.persisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN p DROP PERSISTED
+result: ok
+changes: 1 rows
+~ computed_columns  dbo.comp.p
+      is_persisted: true → false
+
+== alter.col.drop.persisted.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN c DROP PERSISTED
+result: ok
+changes: none
+
+== alter.col.drop.rowguidcol
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN g DROP ROWGUIDCOL
+result: ok
+changes: 1 rows
+~ columns  dbo.idt.g
+      is_rowguidcol: true → false
+
+== alter.col.drop.rowguidcol.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a DROP ROWGUIDCOL
+result: ERROR 4926
+message: ALTER TABLE ALTER COLUMN DROP ROWGUIDCOL failed because a column does not exist in table 'plain' with ROWGUIDCOL property.
+level: 16
+state: 0
+then: ERROR 1750
+  message: Could not create constraint or index. See previous errors.
+  level: 16
+  state: 0
+changes: none
+
+== alter.col.drop.rowguidcol.other
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN a DROP ROWGUIDCOL
+result: ERROR 2761
+message: The ROWGUIDCOL property can only be specified on the uniqueidentifier data type.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.drop.rowguidcol/case-schema:dbo.idt
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE DBO.idt ALTER COLUMN g DROP ROWGUIDCOL
+result: ok
+changes: 1 rows
+~ columns  dbo.idt.g
+      is_rowguidcol: true → false
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE DBO.idt ALTER COLUMN g DROP ROWGUIDCOL
+result: ERROR 4902
+message: Cannot find the object "DBO.idt" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col.drop.rowguidcol/case:dbo.idt
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.IDT ALTER COLUMN g DROP ROWGUIDCOL
+result: ok
+changes: 1 rows
+~ columns  dbo.idt.g
+      is_rowguidcol: true → false
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.IDT ALTER COLUMN g DROP ROWGUIDCOL
+result: ERROR 4902
+message: Cannot find the object "dbo.IDT" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col.drop.rowguidcol/case:dbo.idt.g
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.idt ALTER COLUMN G DROP ROWGUIDCOL
+result: ok
+changes: 1 rows
+~ columns  dbo.idt.g
+      is_rowguidcol: true → false
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN G DROP ROWGUIDCOL
+result: ERROR 4924
+message: ALTER TABLE ALTER COLUMN failed because column 'G' does not exist in table 'idt'.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== alter.col.drop.rowguidcol/missing-schema:dbo.idt
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s_missing.idt ALTER COLUMN g DROP ROWGUIDCOL
+result: ERROR 4902
+message: Cannot find the object "s_missing.idt" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col.drop.rowguidcol/missing:dbo.idt
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing ALTER COLUMN g DROP ROWGUIDCOL
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col.drop.rowguidcol/missing:dbo.idt.g
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN zz_missing DROP ROWGUIDCOL
+result: ERROR 4924
+message: ALTER TABLE ALTER COLUMN failed because column 'zz_missing' does not exist in table 'idt'.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== alter.col.drop.sparse
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.spar ALTER COLUMN a DROP SPARSE
+result: ok
+changes: 1 rows
+~ columns  dbo.spar.a
+      is_sparse: true → false
+
+== alter.col.drop.sparse.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a DROP SPARSE
+result: ok
+changes: none
+
+== alter.col.encrypted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k, ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256')
+result: ERROR 33293
+message: Cannot find the column encryption key "k" because it does not exist or you do not have permissions.
+level: 16
+state: 8
+changes: none
+
+== alter.col.from.alias
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_ty VARCHAR(5) NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_ty
+      is_nullable: false → true
+      max_length: 20 → 5
+      type: dbo.ty → varchar
+
+== alter.col.from.date.to-int
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_date INT
+result: ERROR 206
+message: Operand type clash: date is incompatible with int
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.from.geometry
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_geom GEOGRAPHY
+result: ERROR 206
+message: Operand type clash: geometry is incompatible with geography
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.from.image
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_image VARBINARY(MAX)
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_image
+      is_ansi_padded: false → true
+      max_length: 16 → -1
+      type: image → varbinary
+
+== alter.col.from.rowversion
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_rv BINARY(8)
+result: ERROR 4928
+message: Cannot alter column 'c_rv' because it is 'timestamp'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.from.text
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_text VARCHAR(MAX)
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_text
+      is_ansi_padded: false → true
+      max_length: 16 → -1
+      type: text → varchar
+
+== alter.col.from.text.to-ntext
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_text NTEXT
+result: ERROR 4927
+message: Cannot alter column 'c_text' to be data type ntext.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.from.time.to-datetime2
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_time DATETIME2
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_time
+      max_length: 4 → 8
+      precision: 12 → 27
+      scale: 3 → 7
+      type: time → datetime2
+
+== alter.col.from.uid
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_uid CHAR(36)
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_uid
+      collation_name: ∅ → (the database's)
+      is_ansi_padded: false → true
+      max_length: 16 → 36
+      type: uniqueidentifier → char
+
+== alter.col.from.uid.to-int
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_uid INT
+result: ERROR 206
+message: Operand type clash: uniqueidentifier is incompatible with int
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.from.variant
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_variant INT
+result: ERROR 257
+message: Implicit conversion from data type sql_variant to int is not allowed. Use the CONVERT function to run this query.
+level: 16
+state: 3
+transaction: ended
+changes: none
+
+== alter.col.from.xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_xml NVARCHAR(MAX)
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_xml
+      collation_name: ∅ → (the database's)
+      is_ansi_padded: false → true
+      type: xml → nvarchar
+
+== alter.col.from.xml.typed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_xml XML(dbo.xs)
+result: ok
+changes: 1 rows
+~ columns  dbo.types.c_xml
+      xml_collection: ∅ → dbo.xs
+
+== alter.col.generated
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN e DATETIME2 GENERATED ALWAYS AS ROW START
+result: ERROR 13589
+message: Column 'e' in table 'ddl_self.dbo.empty' cannot be specified as 'GENERATED ALWAYS' in ALTER COLUMN statement.
+level: 16
+state: 1
+changes: none
+
+== alter.col.generated.transaction
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD z BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL
+   ALTER TABLE dbo.empty ALTER COLUMN z BIGINT NOT NULL
+result: ERROR 13729
+message: Temporal 'GENERATED ALWAYS' column 'z' cannot be altered.
+level: 16
+state: 1
+changes: none
+
+== alter.col.identity
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN id BIGINT NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.idt.id
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.identity.add
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT IDENTITY(1,1)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.identity.null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN id INT NULL
+result: ERROR 8147
+message: Could not create IDENTITY attribute on nullable column 'id', table 'idt'.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.identity.persisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.idt ADD z AS a + 1 PERSISTED
+   ALTER TABLE dbo.idt ALTER COLUMN id BIGINT NOT NULL
+result: ERROR 11424
+message: Cannot alter the identity column 'id' in the table 'idt' because this operation requires data modification and the table contains a persisted computed column. Remove the persisted computed column before modifying the identity column.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.identity.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN id VARCHAR(10) NOT NULL
+result: ERROR 2749
+message: Identity column 'id' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+level: 16
+state: 3
+transaction: ended
+changes: none
+
+== alter.col.json-to-text
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.js ALTER COLUMN j NVARCHAR(MAX)
+result: ERROR 5074
+message: The index 'ji_j' is dependent on column 'j'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN j failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.longer
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(50)
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.b
+      max_length: 20 → 50
+
+== alter.col.longer.max
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(MAX)
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.b
+      max_length: 20 → -1
+
+== alter.col.masked.column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset ALTER COLUMN cs ADD MASKED WITH (FUNCTION = 'default()')
+result: ERROR 11408
+message: Cannot modify the column 'cs' in the table 'cset' to add or remove the COLUMN_SET attribute. To change a COLUMN_SET attribute of a column, either modify the table to remove the column and then add the column again, or drop and re-create the table.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.masked.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN c ADD MASKED WITH (FUNCTION = 'default()')
+result: ERROR 4928
+message: Cannot alter column 'c' because it is 'COMPUTED'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.masked.function.format
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN b ADD MASKED WITH (FUNCTION = 'partial(a,b,c)')
+result: ERROR 16005
+message: Invalid argument for data masking function 'partial' for column 'b'.
+level: 16
+state: 0
+changes: none
+
+== alter.col.masked.function.long
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN b ADD MASKED WITH (FUNCTION = 'partial(1,"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1)')
+result: ERROR 16011
+message: The data masking function for column 'b' is too long.
+level: 16
+state: 0
+changes: none
+
+== alter.col.masked.kept
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.mask ALTER COLUMN b VARCHAR(30)
+result: ok
+changes: 2 rows
+~ columns  dbo.mask.b
+      is_masked: true → false
+      max_length: 20 → 30
+- masked_columns  dbo.mask.b
+
+== alter.col.masked.set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL
+result: ok
+changes: 2 rows
+~ columns  dbo.plain.b
+      is_masked: false → true
++ masked_columns  dbo.plain.b
+      masking_function = default()
+
+== alter.col.masked.sparse-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset ALTER COLUMN a ADD MASKED WITH (FUNCTION = 'default()')
+result: ERROR 16016
+message: Cannot add a masking function to a column used in a sparse column set.
+level: 16
+state: 0
+transaction: ended
+changes: none
+
+== alter.col.masked.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_rv ADD MASKED WITH (FUNCTION = 'default()')
+result: ERROR 4928
+message: Cannot alter column 'c_rv' because it is 'timestamp'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN nope INT
+result: ERROR 4924
+message: ALTER TABLE ALTER COLUMN failed because column 'nope' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.no-column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER a INT
+result: ERROR 102
+message: Incorrect syntax near 'a'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.no-type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a
+result: ERROR 102
+message: Incorrect syntax near 'a'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      is_nullable: true → false
+
+== alter.col.notnull.null-rows
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT NOT NULL
+result: ERROR 515
+message: Cannot insert the value NULL into column 'a', table 'ddl_self.dbo.plain'; column does not allow nulls. UPDATE fails.
+level: 16
+state: 2
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.notnull.only
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a NOT NULL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'NOT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN id INT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.id
+      is_nullable: false → true
+
+== alter.col.null-and-notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NULL NOT NULL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'NOT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.null.primary-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN id INT NULL
+result: ERROR 5074
+message: The object 'pk_par' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.nullable-by-default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN id INT
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.id
+      is_nullable: false → true
+
+== alter.col.number.float.overflow
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: INSERT dbo.types (c_float, c_sysname, c_ty) VALUES (1e10, 'x', 'x')
+   ALTER TABLE dbo.types ALTER COLUMN c_float INT
+result: ERROR 232
+message: Arithmetic overflow error for type int, value = 10000000000.000000.
+level: 16
+state: 3
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.number.from-text
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b INT
+result: ERROR 245
+message: Conversion failed when converting the varchar value 'x' to data type int.
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.number.narrower
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a TINYINT
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      max_length: 4 → 1
+      precision: 10 → 3
+      type: int → tinyint
+
+== alter.col.number.narrower.overflow
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: UPDATE dbo.plain SET a = 300
+   ALTER TABLE dbo.plain ALTER COLUMN a TINYINT
+result: ERROR 220
+message: Arithmetic overflow error for data type tinyint, value = 300.
+level: 16
+state: 2
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.number.overflow
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN d DECIMAL(5,1)
+result: ERROR 8115
+message: Arithmetic overflow error converting numeric to data type numeric.
+level: 16
+state: 8
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.number.scale
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN d DECIMAL(12,4)
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.d
+      precision: 10 → 12
+      scale: 2 → 4
+
+== alter.col.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) NULL WITH (ONLINE = ON)
+result: ok
+changes: none
+
+== alter.col.online.change-tracking
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON
+   setup: ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING
+   ALTER TABLE dbo.par2 ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ERROR 11429
+message: The online ALTER COLUMN statement failed for table 'par2' because the table has change tracking enabled or is marked for merge replication. Disable change tracking and merge replication before using online ALTER COLUMN or perform the operation offline.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.online.change-tracking/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON
+   setup: ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING
+   ALTER TABLE dbo.par2 ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ERROR 11429
+message: The online ALTER COLUMN statement failed for table 'par2' because the table has change tracking enabled or is marked for merge replication. Disable change tracking and merge replication before using online ALTER COLUMN or perform the operation offline.
+level: 16
+state: 1
+changes: none
+
+== alter.col.online.check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (d > 0)
+   ALTER TABLE dbo.empty ALTER COLUMN d DECIMAL(5,2) WITH (ONLINE = ON)
+result: ERROR 10635
+message: An online operation cannot be performed for 'empty' because the index contains column of large object type, and in the same transaction there are update operations before this online operation. Put the online operation outside the transaction or put it before any updates in the transaction.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.online.check/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (d > 0)
+   ALTER TABLE dbo.empty ALTER COLUMN d DECIMAL(5,2) WITH (ONLINE = ON)
+result: ERROR 5074
+message: The object 'ck_z' is dependent on column 'd'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN d failed because one or more objects access this column.
+  level: 16
+  state: 9
+changes: none
+
+== alter.col.online.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cci ALTER COLUMN b VARCHAR(30) WITH (ONLINE = ON)
+result: ERROR 35352
+message: alter statement failed because the operation cannot be performed online on a table with a columnstore index. Perform the operation without specifying the ONLINE option or drop (or disable) the columnstore index before performing the operation using the ONLINE option.
+level: 16
+state: 2
+changes: none
+
+== alter.col.online.columnstore/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cci ALTER COLUMN b VARCHAR(30) WITH (ONLINE = ON)
+result: ERROR 35352
+message: alter statement failed because the operation cannot be performed online on a table with a columnstore index. Perform the operation without specifying the ONLINE option or drop (or disable) the columnstore index before performing the operation using the ONLINE option.
+level: 16
+state: 2
+changes: none
+
+== alter.col.online.low-priority
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+result: ERROR 102
+message: Incorrect syntax near '('.
+level: 15
+state: 1
+changes: none
+
+== alter.col.online.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL WITH (ONLINE = ON)
+result: ok
+changes: 2 rows
+~ columns  dbo.empty.a
+      is_nullable: true → false
+~ partitions  dbo.empty.<heap>.1
+      new storage
+
+== alter.col.online.notnull/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL WITH (ONLINE = ON)
+result: ok
+changes: 2 rows
+~ columns  dbo.empty.a
+      is_nullable: true → false
+~ partitions  dbo.empty.<heap>.1
+      new storage
+
+== alter.col.online.null.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN id INT NULL WITH (ONLINE = ON)
+result: ERROR 5074
+message: The index 'ux_id' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The index 'ix_f' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.online.null.index/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN id INT NULL WITH (ONLINE = ON)
+result: ERROR 5074
+message: The index 'ux_id' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The index 'ix_f' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+changes: none
+
+== alter.col.online.off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) NULL WITH (ONLINE = OFF)
+result: ok
+changes: none
+
+== alter.col.online.off/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) NULL WITH (ONLINE = OFF)
+result: ok
+changes: none
+
+== alter.col.online.persisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN c ADD PERSISTED WITH (ONLINE = ON)
+result: ERROR 153
+message: Invalid usage of the option ONLINE in the ALTER TABLE statement.
+level: 15
+state: 1
+changes: none
+
+== alter.col.online.persisted/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN c ADD PERSISTED WITH (ONLINE = ON)
+result: ERROR 153
+message: Invalid usage of the option ONLINE in the ALTER TABLE statement.
+level: 15
+state: 1
+changes: none
+
+== alter.col.online.text
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_int BIGINT WITH (ONLINE = ON)
+result: ERROR 11427
+message: The online ALTER COLUMN operation cannot be performed for table 'types' because column 'c_image' currently has or is getting altered into an unsupported datatype: text, ntext, image, CLR type or FILESTREAM. The operation must be performed offline.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.online.text/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.types ALTER COLUMN c_int BIGINT WITH (ONLINE = ON)
+result: ERROR 11427
+message: The online ALTER COLUMN operation cannot be performed for table 'types' because column 'c_image' currently has or is getting altered into an unsupported datatype: text, ntext, image, CLR type or FILESTREAM. The operation must be performed offline.
+level: 16
+state: 1
+changes: none
+
+== alter.col.online.xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN f XML(dbo.xs) WITH (ONLINE = ON)
+result: ERROR 11428
+message: Column 'f' cannot be altered online to an XML type that has a schema collection. The operation must be performed offline.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.online.xml/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN f XML(dbo.xs) WITH (ONLINE = ON)
+result: ERROR 11428
+message: Column 'f' cannot be altered online to an XML type that has a schema collection. The operation must be performed offline.
+level: 16
+state: 1
+changes: none
+
+== alter.col.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) NULL WITH (ONLINE = ON)
+result: ok
+changes: none
+
+== alter.col.partition-column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.pt ALTER COLUMN id BIGINT NOT NULL
+result: ERROR 5074
+message: The object 'pt' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.partitioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.pt ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.pt.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.partitioned.length
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.pt ALTER COLUMN b VARCHAR(30)
+result: ok
+changes: 1 rows
+~ columns  dbo.pt.b
+      max_length: 20 → 30
+
+== alter.col.replicated-identity.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN id DECIMAL(10,2) NOT NULL
+result: ERROR 2749
+message: Identity column 'id' must be of data type int, bigint, smallint, tinyint, or decimal or numeric with a scale of 0, unencrypted, and constrained to be nonnullable.
+level: 16
+state: 3
+transaction: ended
+changes: none
+
+== alter.col.row-size
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD y CHAR(5000)
+   ALTER TABLE dbo.empty ALTER COLUMN a CHAR(5000)
+result: ERROR 1701
+message: Creating or altering table 'empty' failed because the minimum row size would be 10033, including 8 bytes of internal overhead. This exceeds the maximum allowable table row size of 8060 bytes.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.row-size.compressed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.page ALTER COLUMN b CHAR(8000)
+result: ok
+changes: 1 rows
+~ columns  dbo.page.b
+      max_length: 20 → 8000
+      type: varchar → char
+
+== alter.col.row-size.data
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (id INT NOT NULL, y VARCHAR(8000))
+   setup: INSERT dbo.one VALUES (1, REPLICATE('x', 8000))
+   ALTER TABLE dbo.one ALTER COLUMN id CHAR(200) NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.one.id
+      collation_name: ∅ → (the database's)
+      is_ansi_padded: false → true
+      max_length: 4 → 200
+      precision: 10 → 0
+      type: int → char
+
+== alter.col.row-size.fixed.data
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7900) NOT NULL, z XML NULL, w VARCHAR(100) NULL)
+   setup: INSERT dbo.one VALUES (1, 'x', '<a/>', REPLICATE('x', 100))
+   ALTER TABLE dbo.one ALTER COLUMN id CHAR(120) NOT NULL
+result: ERROR 511
+message: Cannot create a row of size 8077 which is greater than the allowable maximum row size of 8060.
+level: 16
+state: 1
+transaction: ended
+warning: 1708 Warning: The table "one" has been created, but its maximum row size exceeds the allowed maximum of 8060 bytes. INSERT or UPDATE to this table will fail if the resulting row exceeds the size limit.
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.rowguidcol
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.idt ALTER COLUMN g CHAR(36) NOT NULL
+result: ERROR 5074
+message: The object 'df_g' is dependent on column 'g'.
+level: 16
+state: 1
+then: ERROR 4928
+  message: Cannot alter column 'g' because it is 'ROWGUIDCOL'.
+  level: 16
+  state: 1
+transaction: ended
+changes: none
+
+== alter.col.same
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT
+result: ok
+changes: none
+
+== alter.col.settings.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: SET QUOTED_IDENTIFIER OFF
+   ALTER TABLE dbo.comp ALTER COLUMN b VARCHAR(30)
+result: ok
+changes: 1 rows
+~ columns  dbo.comp.b
+      max_length: 20 → 30
+
+== alter.col.settings.quoted-identifier-off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: SET QUOTED_IDENTIFIER OFF
+   ALTER TABLE dbo.vb ALTER COLUMN b VARCHAR(30)
+result: ERROR 5074
+message: The object 'vix' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.shorter
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(2)
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.b
+      max_length: 20 → 2
+
+== alter.col.shorter.empty
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(1)
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.b
+      max_length: 20 → 1
+
+== alter.col.shorter.truncates
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(1)
+result: ERROR 2628
+message: String or binary data would be truncated in table 'ddl_self.dbo.plain', column 'b'. Truncated value: ''.
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.sparse.default.bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'
+   ALTER TABLE dbo.empty ALTER COLUMN a dbo.tyn SPARSE NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      is_sparse: false → true
+      type: int → dbo.tyn
+
+== alter.col.sparse.kept
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.spar ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.spar.a
+      is_sparse: true → false
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.sparse.row-size
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7980) SPARSE NULL, z CHAR(40) NULL)
+   setup: INSERT dbo.one VALUES (1, 'x', 'x')
+   ALTER TABLE dbo.one ALTER COLUMN z CHAR(40) SPARSE NULL
+result: ERROR 511
+message: Cannot create a row of size 8087 which is greater than the allowable maximum row size of 8060.
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.sparse.set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT SPARSE NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      is_sparse: false → true
+
+== alter.col.sparse.written
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.spar ALTER COLUMN a BIGINT SPARSE NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.spar.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.table.database.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE nodb.dbo.plain ALTER COLUMN a BIGINT
+result: ERROR 2702
+message: Database 'nodb' does not exist.
+level: 16
+state: 2
+changes: none
+
+== alter.col.table.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing ALTER COLUMN a INT
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col.table.server
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE srv.ddl_self.dbo.plain ALTER COLUMN a BIGINT
+result: ERROR 117
+message: The object name 'srv.ddl_self.dbo.plain' contains more than the maximum number of prefixes. The maximum is 2.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'a'.
+  level: 15
+  state: 1
+changes: none
+
+== alter.col.temporal
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN a BIGINT
+result: ok
+changes: 2 rows
+~ columns  dbo.tmp.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+~ columns  dbo.tmp_h.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.temporal.history
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.tmp_h ALTER COLUMN a BIGINT
+result: ERROR 13548
+message: Cannot alter column 'a' on table 'ddl_self.dbo.tmp_h' because it is not a supported operation on system-versioned temporal tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp_h ALTER COLUMN a BIGINT
+result: ERROR 13548
+message: Cannot alter column 'a' on table 'ddl_self.dbo.tmp_h' because it is not a supported operation on system-versioned temporal or ledger tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.temporal.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN a INT NOT NULL
+result: ok
+changes: 2 rows
+~ columns  dbo.tmp.a
+      is_nullable: true → false
+~ columns  dbo.tmp_h.a
+      is_nullable: true → false
+
+== alter.col.temporal.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ERROR 13764
+message: Online alter column is not supported for system-versioned temporal table 'ddl_self.dbo.tmp'.
+level: 16
+state: 1
+changes: none
+
+== alter.col.temporal.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ERROR 13764
+message: Online alter column is not supported for system-versioned temporal table 'ddl_self.dbo.tmp'.
+level: 16
+state: 1
+changes: none
+
+== alter.col.temporal.period
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN vf DATETIME2(3) NOT NULL
+result: ERROR 13599
+message: Period column 'vf' in a system-versioned temporal table cannot be altered.
+level: 16
+state: 1
+changes: none
+
+== alter.col.temporal.rowguidcol
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.tmp ADD z UNIQUEIDENTIFIER NULL
+   ALTER TABLE dbo.tmp ALTER COLUMN z ADD ROWGUIDCOL
+result: ok
+changes: 1 rows
+~ columns  dbo.tmp.z
+      is_rowguidcol: false → true
+
+== alter.col.temporal.sparse
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.tmp ALTER COLUMN a ADD SPARSE
+result: ERROR 11418
+message: Cannot alter table 'tmp_h' because the table either contains sparse columns or a column set column which are incompatible with compression.
+level: 16
+state: 2
+changes: none
+
+== alter.col.temporary.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #n (a INT)
+   ALTER TABLE #n ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ERROR 11426
+message: Cannot alter a column on a local temporary table online. Perform the alter operation offline.
+level: 16
+state: 1
+changes: none
+
+== alter.col.temporary.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #n (a INT)
+   ALTER TABLE #n ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ERROR 11426
+message: Cannot alter a column on a local temporary table online. Perform the alter operation offline.
+level: 16
+state: 1
+changes: none
+
+== alter.col.text-to-xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN f XML
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.f
+      collation_name: (the database's) → ∅
+      is_ansi_padded: true → false
+      type: varchar → xml
+
+== alter.col.text.to-binary
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN b VARBINARY(20)
+result: ERROR 257
+message: Implicit conversion from data type varchar to varbinary is not allowed. Use the CONVERT function to run this query.
+level: 16
+state: 3
+transaction: ended
+changes: none
+
+== alter.col.text.to-date
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b DATE
+result: ERROR 241
+message: Conversion failed when converting date and/or time from character string.
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-datetime.range
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: UPDATE dbo.par SET b = '2020-13-45'
+   ALTER TABLE dbo.par ALTER COLUMN b DATETIME
+result: ERROR 242
+message: The conversion of a varchar data type to a datetime data type resulted in an out-of-range value.
+level: 16
+state: 3
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-decimal
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b DECIMAL(5,2)
+result: ERROR 8114
+message: Error converting data type varchar to numeric.
+level: 16
+state: 5
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-int.overflow
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: UPDATE dbo.par SET b = '99999999999'
+   ALTER TABLE dbo.par ALTER COLUMN b INT
+result: ERROR 248
+message: The conversion of the varchar value '99999999999' overflowed an int column.
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-money
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b MONEY
+result: ERROR 235
+message: Cannot convert a char value to money. The char value has incorrect syntax.
+level: 16
+state: 0
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-money.overflow
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: UPDATE dbo.par SET b = '9999999999999999999'
+   ALTER TABLE dbo.par ALTER COLUMN b MONEY
+result: ERROR 8115
+message: Arithmetic overflow error converting expression to data type money.
+level: 16
+state: 2
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-smalldatetime
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b SMALLDATETIME
+result: ERROR 295
+message: Conversion failed when converting character string to smalldatetime data type.
+level: 16
+state: 3
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-smallint.overflow
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: UPDATE dbo.par SET b = '99999'
+   ALTER TABLE dbo.par ALTER COLUMN b SMALLINT
+result: ERROR 244
+message: The conversion of the varchar value '99999' overflowed an INT2 column. Use a larger integer column.
+level: 16
+state: 2
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-uniqueidentifier
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b UNIQUEIDENTIFIER
+result: ERROR 8169
+message: Conversion failed when converting from a character string to uniqueidentifier.
+level: 16
+state: 2
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.text.to-xml.invalid
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: UPDATE dbo.par SET b = '<a>'
+   ALTER TABLE dbo.par ALTER COLUMN b XML
+result: ERROR 9400
+message: XML parsing: line 1, character 3, unexpected end of input
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.to-json
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN f JSON
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.f
+      collation_name: (the database's) → ∅
+      is_ansi_padded: true → false
+      type: varchar → json
+
+== alter.col.to-rowversion
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a ROWVERSION
+result: ERROR 4927
+message: Cannot alter column 'a' to be data type timestamp.
+level: 16
+state: 1
+changes: none
+
+== alter.col.to-text
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN f TEXT
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.f
+      is_ansi_padded: true → false
+      max_length: -1 → 16
+      type: varchar → text
+
+== alter.col.to-text.utf8
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.empty ADD z VARCHAR(MAX) COLLATE Latin1_General_100_CI_AS_SC_UTF8
+   ALTER TABLE dbo.empty ALTER COLUMN z TEXT
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.z
+      collation_name: Latin1_General_100_CI_AS_SC_UTF8 → (the database's)
+      is_ansi_padded: true → false
+      max_length: -1 → 16
+      type: varchar → text
+
+== alter.col.to-vector
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN f VECTOR(3)
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.f
+      collation_name: (the database's) → ∅
+      max_length: -1 → 20
+      type: varchar → vector
+      vector_base_type_desc: (no column) → float32
+      vector_dimensions: (no column) → 3
+
+== alter.col.to-xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a XML
+result: ERROR 206
+message: Operand type clash: int is incompatible with xml
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a BIGINT, b VARCHAR(30)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.type.default-length
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR
+result: ERROR 2628
+message: String or binary data would be truncated in table 'ddl_self.dbo.plain', column 'b'. Truncated value: ''.
+level: 16
+state: 1
+transaction: ended
+warning: 3621 The statement has been terminated.
+changes: none
+
+== alter.col.type.length
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a INT(5)
+result: ERROR 2716
+message: Column, parameter, or variable #7: Cannot specify a column width on data type int.
+level: 16
+state: 1
+changes: none
+
+== alter.col.type.table-type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a dbo.tt
+result: ERROR 206
+message: Operand type clash: int is incompatible with tt
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.type.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN a nosuchtype
+result: ERROR 2715
+message: Column, parameter, or variable #7: Cannot find data type nosuchtype.
+level: 16
+state: 6
+changes: none
+
+== alter.col.unicode
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN b NVARCHAR(20)
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.b
+      max_length: 20 → 40
+      type: varchar → nvarchar
+
+== alter.col.used.check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons ALTER COLUMN b VARCHAR(30)
+result: ok
+changes: 1 rows
+~ columns  dbo.cons.b
+      max_length: 20 → 30
+
+== alter.col.used.check.shorter
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons ALTER COLUMN b VARCHAR(10)
+result: ok
+changes: 1 rows
+~ columns  dbo.cons.b
+      max_length: 20 → 10
+
+== alter.col.used.check.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons ALTER COLUMN v BIGINT
+result: ERROR 5074
+message: The object 'ck_untrusted' is dependent on column 'v'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN v failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.clustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.clus ALTER COLUMN id BIGINT NOT NULL
+result: ERROR 5074
+message: The index 'cx_clus' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN a BIGINT
+result: ERROR 5074
+message: The column 'c' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The column 'p' is dependent on column 'a'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.computed.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.comp ALTER COLUMN a INT NOT NULL
+result: ERROR 5074
+message: The column 'c' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The column 'p' is dependent on column 'a'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons ALTER COLUMN a BIGINT NOT NULL
+result: ERROR 5074
+message: The object 'df_a' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.default.null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cons ALTER COLUMN a INT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.cons.a
+      is_nullable: false → true
+
+== alter.col.used.foreign-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child ALTER COLUMN pid BIGINT
+result: ERROR 5074
+message: The object 'fk_child' is dependent on column 'pid'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN pid failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.foreign-key.notnull
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child ALTER COLUMN pid INT NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.child.pid
+      is_nullable: true → false
+
+== alter.col.used.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN k BIGINT
+result: ERROR 5074
+message: The index 'ix_k' is dependent on column 'k'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN k failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.index.disabled
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN h BIGINT
+result: ERROR 5074
+message: The index 'ix_off' is dependent on column 'h'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN h failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.index.filter
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN g BIGINT
+result: ERROR 5074
+message: The index 'ix_f' is dependent on column 'g'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN g failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.index.included
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN a BIGINT
+result: ERROR 5074
+message: The index 'ix_k' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.primary-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs
+   ALTER TABLE dbo.par ALTER COLUMN id BIGINT NOT NULL
+result: ERROR 5074
+message: The object 'pk_par' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The object 'fk_off' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_pid' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_child' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN id BIGINT NOT NULL
+result: ERROR 5074
+message: The object 'pk_par' is dependent on column 'id'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The object 'fk_pid' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_child' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 5074
+  message: The object 'fk_off' is dependent on column 'id'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN id failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.primary-key.same
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN id INT NOT NULL
+result: ok
+changes: none
+
+== alter.col.used.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE INDEX i2 ON dbo.cons(v)
+   ALTER TABLE dbo.cons ALTER COLUMN v BIGINT
+result: ERROR 5074
+message: The object 'ck_untrusted' is dependent on column 'v'.
+level: 16
+state: 1
+then: ERROR 5074
+  message: The index 'i2' is dependent on column 'v'.
+  level: 16
+  state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN v failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.statistics
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN b VARCHAR(30)
+result: ok
+changes: 1 rows
+~ columns  dbo.ix.b
+      max_length: 20 → 30
+
+== alter.col.used.statistics.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.ix ALTER COLUMN b INT
+result: ERROR 5074
+message: The statistics 'st_b' is dependent on column 'b'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN b failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.unique.longer
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(20) NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.par.code
+      max_length: 10 → 20
+
+== alter.col.used.unique.null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(10) NULL
+result: ok
+changes: 2 rows
+~ columns  dbo.par.code
+      is_nullable: false → true
+~ partitions  dbo.par.uq_par.1
+      new storage
+
+== alter.col.used.unique.shorter
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(5) NOT NULL
+result: ERROR 5074
+message: The object 'uq_par' is dependent on column 'code'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN code failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.used.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.sb ALTER COLUMN b VARCHAR(40)
+result: ok
+changes: 1 rows
+~ columns  dbo.sb.b
+      max_length: 20 → 40
+
+== alter.col.used.view-bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.sb ALTER COLUMN a BIGINT
+result: ERROR 5074
+message: The object 'vsb' is dependent on column 'a'.
+level: 16
+state: 1
+then: ERROR 4922
+  message: ALTER TABLE ALTER COLUMN a failed because one or more objects access this column.
+  level: 16
+  state: 9
+transaction: ended
+changes: none
+
+== alter.col.value
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.value.column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT
+result: ok
+changes: none
+
+== alter.col.value.column/column:check
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT CHECK (z > 1)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CHECK'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:check.other
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT CHECK (a > 1)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CHECK'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:check.taken
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT CONSTRAINT ck_z CHECK (z > 1) CONSTRAINT ck_z CHECK (z > 2)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CONSTRAINT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:check.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT CHECK (nope > 1)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CHECK'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:coll.alias
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a dbo.ty COLLATE Latin1_General_CS_AS
+result: ERROR 452
+message: COLLATE clause cannot be used on user-defined data types.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value.column/column:coll.lob.utf8
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TEXT COLLATE Latin1_General_100_CI_AS_SC_UTF8
+result: ERROR 4188
+message: Column or parameter 'a' has type 'text' and collation 'Latin1_General_100_CI_AS_SC_UTF8'. The legacy LOB types do not support UTF-8 or UTF-16 encodings. Use types varchar(max), nvarchar(max) or a collation which does not have the _SC or _UTF8 flags.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.value.column/column:coll.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT COLLATE Latin1_General_CS_AS
+result: ERROR 447
+message: Expression type int is invalid for COLLATE clause.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value.column/column:coll.unicode-only
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(5) COLLATE Indic_General_100_CI_AS
+result: ERROR 459
+message: Collation 'Indic_General_100_CI_AS' is supported on Unicode data types only and cannot be applied to char, varchar or text data types.
+level: 16
+state: 2
+changes: none
+
+== alter.col.value.column/column:coll.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(5) COLLATE nosuch
+result: ERROR 448
+message: Invalid collation 'nosuch'.
+level: 16
+state: 2
+changes: none
+
+== alter.col.value.column/column:colset
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+result: ERROR 11408
+message: Cannot modify the column 'a' in the table 'empty' to add or remove the COLUMN_SET attribute. To change a COLUMN_SET attribute of a column, either modify the table to remove the column and then add the column again, or drop and re-create the table.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col.value.column/column:colset.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a XML COLUMN_SET FOR ALL_SPARSE_COLUMNS, z2 XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:colset.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT COLUMN_SET FOR ALL_SPARSE_COLUMNS
+result: ERROR 1733
+message: Cannot create the sparse column set 'a' in the table 'empty' because a sparse column set must be a nullable xml column. Modify the column definition to allow null values.
+level: 16
+state: 3
+changes: none
+
+== alter.col.value.column/column:computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.aggregate
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS SUM(a)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.computed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1, z2 AS z + 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1 DEFAULT 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.key.unpersisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1 PRIMARY KEY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.not-null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1 NOT NULL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.persisted
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1 PERSISTED
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.sequence
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS NEXT VALUE FOR dbo.sq
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.subquery
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS (SELECT 1)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.unbound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS dbo.fn(a) PERSISTED
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS nope + 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.unstable
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS GETDATE() PERSISTED
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.window
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS ROW_NUMBER() OVER (ORDER BY a)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:computed.xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS CAST('<a/>' AS XML).value('(/a)[1]', 'INT')
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT DEFAULT 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'DEFAULT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:default.convert
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT DEFAULT CAST('x' AS XML)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'DEFAULT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:default.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT DEFAULT 1 DEFAULT 2
+result: ERROR 156
+message: Incorrect syntax near the keyword 'DEFAULT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.par(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.collation
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(10) COLLATE Latin1_General_CS_AS REFERENCES dbo.par(code)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.columns
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.par2
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.computed.cascade
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a AS a + 1 PERSISTED REFERENCES dbo.par(id) ON UPDATE CASCADE
+result: ERROR 156
+message: Incorrect syntax near the keyword 'AS'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.database
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES other.dbo.plain(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.history
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.tmp_h(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.length
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(5) REFERENCES dbo.par(code)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.t_missing(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.no-column
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.par(nope)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.no-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.par(n)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.not-null.set-default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL REFERENCES dbo.par(id) ON DELETE SET DEFAULT
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.not-null.set-null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL REFERENCES dbo.par(id) ON DELETE SET NULL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.rowversion
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a ROWVERSION REFERENCES dbo.par(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT REFERENCES dbo.par(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:fk.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT REFERENCES dbo.v(id)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'REFERENCES'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:generated.row-end.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT GENERATED ALWAYS AS ROW END NOT NULL
+result: ERROR 13589
+message: Column 'a' in table 'ddl_self.dbo.empty' cannot be specified as 'GENERATED ALWAYS' in ALTER COLUMN statement.
+level: 16
+state: 2
+changes: none
+
+== alter.col.value.column/column:generated.sequence
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT GENERATED ALWAYS AS SEQUENCE_NUMBER START NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      is_nullable: true → false
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.value.column/column:generated.sequence.end
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT GENERATED ALWAYS AS SEQUENCE_NUMBER END NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      is_nullable: true → false
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.value.column/column:generated.transaction.end
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT GENERATED ALWAYS AS TRANSACTION_ID END NOT NULL
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      is_nullable: true → false
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.value.column/column:identity
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT IDENTITY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT IDENTITY DEFAULT 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT IDENTITY NULL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.scale
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DECIMAL(5,2) IDENTITY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.seed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TINYINT IDENTITY(300,1)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT IDENTITY, z2 INT IDENTITY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(5) IDENTITY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:identity.zero
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT IDENTITY(1,0)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IDENTITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT INDEX ix_z
+result: ERROR 1018
+message: Incorrect syntax near 'INDEX'. If this is intended as a part of a table hint, A WITH keyword and parenthesis are now required. See SQL Server Books Online for proper syntax.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:index.key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT INDEX ix_z PRIMARY KEY
+result: ERROR 1018
+message: Incorrect syntax near 'INDEX'. If this is intended as a part of a table hint, A WITH keyword and parenthesis are now required. See SQL Server Books Online for proper syntax.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:index.lob
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(MAX) INDEX ix_z
+result: ERROR 1018
+message: Incorrect syntax near 'INDEX'. If this is intended as a part of a table hint, A WITH keyword and parenthesis are now required. See SQL Server Books Online for proper syntax.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:index.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT INDEX ix_z INDEX ix_z
+result: ERROR 1018
+message: Incorrect syntax near 'INDEX'. If this is intended as a part of a table hint, A WITH keyword and parenthesis are now required. See SQL Server Books Online for proper syntax.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT PRIMARY KEY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'PRIMARY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.both
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT PRIMARY KEY UNIQUE
+result: ERROR 156
+message: Incorrect syntax near the keyword 'PRIMARY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.clustered.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT UNIQUE CLUSTERED, z2 INT UNIQUE CLUSTERED
+result: ERROR 156
+message: Incorrect syntax near the keyword 'UNIQUE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.fillfactor
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT UNIQUE WITH (FILLFACTOR = 101)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'UNIQUE'.
+level: 15
+state: 1
+then: ERROR 319
+  message: Incorrect syntax near the keyword 'with'. If this statement is a common table expression, an xmlnamespaces clause or a change tracking context clause, the previous statement must be terminated with a semicolon.
+  level: 15
+  state: 1
+changes: none
+
+== alter.col.value.column/column:key.lob
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(MAX) UNIQUE
+result: ERROR 156
+message: Incorrect syntax near the keyword 'UNIQUE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.long
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a CHAR(1000) NOT NULL PRIMARY KEY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'PRIMARY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT NULL PRIMARY KEY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'PRIMARY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.storage
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT UNIQUE ON nosuch
+result: ERROR 156
+message: Incorrect syntax near the keyword 'UNIQUE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT PRIMARY KEY, z2 INT PRIMARY KEY
+result: ERROR 156
+message: Incorrect syntax near the keyword 'PRIMARY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:key.xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a XML UNIQUE
+result: ERROR 156
+message: Incorrect syntax near the keyword 'UNIQUE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:mask
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT MASKED WITH (FUNCTION = 'default()')
+result: ok
+changes: 2 rows
+~ columns  dbo.empty.a
+      is_masked: false → true
++ masked_columns  dbo.empty.a
+      masking_function = default()
+
+== alter.col.value.column/column:mask.argument
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT MASKED WITH (FUNCTION = 'random(5,1)')
+result: ERROR 16005
+message: Invalid argument for data masking function 'random' for column 'a'.
+level: 16
+state: 0
+changes: none
+
+== alter.col.value.column/column:mask.arguments
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1)')
+result: ERROR 16004
+message: Incorrect number of parameters for data masking function 'partial' for column 'a'.
+level: 16
+state: 0
+changes: none
+
+== alter.col.value.column/column:mask.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT MASKED WITH (FUNCTION = 'email()')
+result: ERROR 16003
+message: The data type of column 'a' does not support data masking function 'email'.
+level: 16
+state: 0
+changes: none
+
+== alter.col.value.column/column:mask.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT MASKED WITH (FUNCTION = 'nope()')
+result: ERROR 16002
+message: Invalid data masking function in column 'a'.
+level: 16
+state: 0
+changes: none
+
+== alter.col.value.column/column:mask.unmaskable
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a XML MASKED WITH (FUNCTION = 'random(1,2)')
+result: ERROR 16003
+message: The data type of column 'a' does not support data masking function 'random'.
+level: 16
+state: 0
+changes: none
+
+== alter.col.value.column/column:null.named
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT CONSTRAINT n_z NULL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CONSTRAINT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:period
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL
+result: ERROR 13589
+message: Column 'a' in table 'ddl_self.dbo.empty' cannot be specified as 'GENERATED ALWAYS' in ALTER COLUMN statement.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value.column/column:period.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, z2 DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:period.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT GENERATED ALWAYS AS ROW START NOT NULL
+result: ERROR 13589
+message: Column 'a' in table 'ddl_self.dbo.empty' cannot be specified as 'GENERATED ALWAYS' in ALTER COLUMN statement.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value.column/column:rowguid.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a UNIQUEIDENTIFIER ROWGUIDCOL, z2 UNIQUEIDENTIFIER ROWGUIDCOL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'ROWGUIDCOL'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:rowguid.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT ROWGUIDCOL
+result: ERROR 156
+message: Incorrect syntax near the keyword 'ROWGUIDCOL'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:rowversion.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a ROWVERSION DEFAULT 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'DEFAULT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:rowversion.two
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TIMESTAMP, z2 ROWVERSION
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:same
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT, z INT
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:sparse
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT SPARSE
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      is_sparse: false → true
+
+== alter.col.value.column/column:sparse.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT SPARSE DEFAULT 1
+result: ERROR 156
+message: Incorrect syntax near the keyword 'DEFAULT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.column/column:sparse.not-null
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT SPARSE NOT NULL
+result: ERROR 1731
+message: Cannot create the sparse column 'a' in the table 'empty' because an option or data type specified is not valid. A sparse column must be nullable and cannot have the ROWGUIDCOL, IDENTITY, or FILESTREAM properties. A sparse column cannot be of the following data types: text, ntext, image, geometry, geography, or user-defined type.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value.column/column:sparse.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TEXT SPARSE
+result: ERROR 1731
+message: Cannot create the sparse column 'a' in the table 'empty' because an option or data type specified is not valid. A sparse column must be nullable and cannot have the ROWGUIDCOL, IDENTITY, or FILESTREAM properties. A sparse column cannot be of the following data types: text, ntext, image, geometry, geography, or user-defined type.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value.column/column:type.alias
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a dbo.ty
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      collation_name: ∅ → (the database's)
+      is_ansi_padded: false → true
+      is_nullable: true → false
+      max_length: 4 → 20
+      precision: 10 → 0
+      type: int → dbo.ty
+
+== alter.col.value.column/column:type.size
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(9000)
+result: ERROR 131
+message: The size (9000) given to the column 'a' exceeds the maximum allowed for any data type (8000).
+level: 15
+state: 2
+changes: none
+
+== alter.col.value.option
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = OFF)
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.value.option/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = OFF)
+result: ok
+changes: 1 rows
+~ columns  dbo.empty.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col.value.option/option:bucket-count
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (BUCKET_COUNT = 8)
+result: ERROR 102
+message: Incorrect syntax near 'BUCKET_COUNT'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression-delay
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (COMPRESSION_DELAY = 5)
+result: ERROR 102
+message: Incorrect syntax near 'COMPRESSION_DELAY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression-delay.minutes
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (COMPRESSION_DELAY = 5 MINUTES)
+result: ERROR 102
+message: Incorrect syntax near 'COMPRESSION_DELAY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression.archive
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE)
+result: ERROR 102
+message: Incorrect syntax near 'DATA_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DATA_COMPRESSION = COLUMNSTORE)
+result: ERROR 102
+message: Incorrect syntax near 'DATA_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression.partition
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (2))
+result: ERROR 102
+message: Incorrect syntax near 'DATA_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression.partitions
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2))
+result: ERROR 102
+message: Incorrect syntax near 'DATA_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression.row
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DATA_COMPRESSION = ROW)
+result: ERROR 102
+message: Incorrect syntax near 'DATA_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:compression.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DATA_COMPRESSION = PAGE, DATA_COMPRESSION = ROW)
+result: ERROR 102
+message: Incorrect syntax near 'DATA_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:drop-existing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (DROP_EXISTING = ON)
+result: ERROR 102
+message: Incorrect syntax near 'DROP_EXISTING'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:fillfactor
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (FILLFACTOR = 101)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'FILLFACTOR'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:fillfactor.name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (FILLFACTOR = x)
+result: ERROR 156
+message: Incorrect syntax near the keyword 'FILLFACTOR'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:ignore-dup-key.off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (IGNORE_DUP_KEY = OFF)
+result: ERROR 102
+message: Incorrect syntax near 'IGNORE_DUP_KEY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:ignore-dup-key.suppress
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+result: ERROR 102
+message: Incorrect syntax near 'IGNORE_DUP_KEY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:ignore-dup-key.suppress.on
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = ON))
+result: ERROR 102
+message: Incorrect syntax near 'IGNORE_DUP_KEY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:max-duration
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (MAX_DURATION = 5)
+result: ERROR 102
+message: Incorrect syntax near 'MAX_DURATION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:max-duration.zero
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 0)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:max-duration.zero/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 0)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:maxdop.negative
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (MAXDOP = -1)
+result: ERROR 102
+message: Incorrect syntax near 'MAXDOP'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:move-to
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (MOVE TO [PRIMARY])
+result: ERROR 102
+message: Incorrect syntax near 'MOVE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ok
+changes: 2 rows
+~ columns  dbo.empty.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+~ partitions  dbo.empty.<heap>.1
+      new storage
+
+== alter.col.value.option/option:online.low-priority/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+result: ERROR 102
+message: Incorrect syntax near '('.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:online.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON, ONLINE = OFF)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:online.twice/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON, ONLINE = OFF)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+result: ok
+changes: 2 rows
+~ columns  dbo.empty.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+~ partitions  dbo.empty.<heap>.1
+      new storage
+
+== alter.col.value.option/option:resumable
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (RESUMABLE = ON)
+result: ERROR 102
+message: Incorrect syntax near 'RESUMABLE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:resumable.low-priority
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE))
+result: ERROR 102
+message: Incorrect syntax near 'WAIT_AT_LOW_PRIORITY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:resumable.online
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:resumable.online/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES)
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:resumable/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (RESUMABLE = ON)
+result: ERROR 102
+message: Incorrect syntax near 'RESUMABLE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:sequential-key
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON)
+result: ERROR 102
+message: Incorrect syntax near 'OPTIMIZE_FOR_SEQUENTIAL_KEY'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:sort-in-tempdb
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (SORT_IN_TEMPDB = ON)
+result: ERROR 102
+message: Incorrect syntax near 'SORT_IN_TEMPDB'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:statistics-incremental
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (STATISTICS_INCREMENTAL = ON)
+result: ERROR 102
+message: Incorrect syntax near 'STATISTICS_INCREMENTAL'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (PAD_INDEX = ON, PAD_INDEX = OFF)
+result: ERROR 102
+message: Incorrect syntax near 'PAD_INDEX'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (NOPE = ON)
+result: ERROR 155
+message: 'NOPE' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'NOPE'.
+  level: 15
+  state: 1
+changes: none
+
+== alter.col.value.option/option:xml-compression
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (XML_COMPRESSION = ON)
+result: ERROR 155
+message: 'XML_COMPRESSION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'XML_COMPRESSION'.
+  level: 15
+  state: 1
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (XML_COMPRESSION = ON)
+result: ERROR 102
+message: Incorrect syntax near 'XML_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:xml-compression.off
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (XML_COMPRESSION = OFF)
+result: ERROR 155
+message: 'XML_COMPRESSION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'XML_COMPRESSION'.
+  level: 15
+  state: 1
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (XML_COMPRESSION = OFF)
+result: ERROR 102
+message: Incorrect syntax near 'XML_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value.option/option:xml-compression.partitions
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (XML_COMPRESSION = ON ON PARTITIONS (1 TO 2))
+result: ERROR 155
+message: 'XML_COMPRESSION' is not a recognized ALTER TABLE option.
+level: 15
+state: 1
+then: ERROR 102
+  message: Incorrect syntax near 'XML_COMPRESSION'.
+  level: 15
+  state: 1
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (XML_COMPRESSION = ON ON PARTITIONS (1 TO 2))
+result: ERROR 102
+message: Incorrect syntax near 'XML_COMPRESSION'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value/type:clr
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a HIERARCHYID
+result: ERROR 206
+message: Operand type clash: int is incompatible with hierarchyid
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.value/type:cursor
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a CURSOR
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CURSOR'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value/type:json
+-- 2019/ci 2019/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a JSON
+result: ERROR 2715
+message: Column, parameter, or variable #7: Cannot find data type JSON.
+level: 16
+state: 6
+changes: none
+-- 2022/ci 2022/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a JSON
+result: ERROR 2715
+message: Column, parameter, or variable #7: Cannot find data type json.
+level: 16
+state: 6
+changes: none
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a JSON
+result: ERROR 206
+message: Operand type clash: int is incompatible with json
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.value/type:length.char
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a CHAR(9000)
+result: ERROR 131
+message: The size (9000) given to the column 'a' exceeds the maximum allowed for any data type (8000).
+level: 15
+state: 2
+changes: none
+
+== alter.col.value/type:length.int
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a INT(5)
+result: ERROR 2716
+message: Column, parameter, or variable #7: Cannot specify a column width on data type int.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value/type:length.nchar
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a NCHAR(5000)
+result: ERROR 2717
+message: The size (5000) given to the parameter 'a' exceeds the maximum allowed (4000).
+level: 16
+state: 2
+changes: none
+
+== alter.col.value/type:length.zero
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VARCHAR(0)
+result: ERROR 1001
+message: Line 1: Length or precision specification 0 is invalid.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value/type:precision
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DECIMAL(40,2)
+result: ERROR 2750
+message: Column or parameter #7: Specified column precision 40 is greater than the maximum precision of 38.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value/type:precision.float
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a FLOAT(60)
+result: ERROR 2750
+message: Column or parameter #7: Specified column precision 60 is greater than the maximum precision of 53.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value/type:precision.time
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DATETIME2(8)
+result: ERROR 1002
+message: Line 1: Specified scale 8 is invalid.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value/type:rowversion
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a ROWVERSION
+result: ERROR 4927
+message: Cannot alter column 'a' to be data type timestamp.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value/type:scale
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a DECIMAL(5,9)
+result: ERROR 183
+message: The scale (9) for column 'a' must be within the range 0 to 5.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value/type:table
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a dbo.tt
+result: ERROR 206
+message: Operand type clash: int is incompatible with tt
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.value/type:table-valued
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TABLE
+result: ERROR 156
+message: Incorrect syntax near the keyword 'TABLE'.
+level: 15
+state: 1
+changes: none
+
+== alter.col.value/type:text
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TEXT
+result: ERROR 206
+message: Operand type clash: int is incompatible with text
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.value/type:timestamp
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a TIMESTAMP
+result: ERROR 4927
+message: Cannot alter column 'a' to be data type timestamp.
+level: 16
+state: 1
+changes: none
+
+== alter.col.value/type:unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a nosuchtype
+result: ERROR 2715
+message: Column, parameter, or variable #7: Cannot find data type nosuchtype.
+level: 16
+state: 6
+changes: none
+
+== alter.col.value/type:unknown.schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a s_missing.ty
+result: ERROR 2715
+message: Column, parameter, or variable #7: Cannot find data type s_missing.ty.
+level: 16
+state: 6
+changes: none
+
+== alter.col.value/type:vector
+-- 2019/ci 2019/cs 2022/ci 2022/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VECTOR(3)
+result: ERROR 2715
+message: Column, parameter, or variable #7: Cannot find data type VECTOR.
+level: 16
+state: 6
+changes: none
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VECTOR(3)
+result: ERROR 206
+message: Operand type clash: int is incompatible with vector
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== alter.col.value/type:vector.size
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a VECTOR(2000)
+result: ERROR 2717
+message: The size (2000) given to the column 'a' exceeds the maximum allowed (1998).
+level: 15
+state: 4
+changes: none
+
+== alter.col.value/type:xml.collection
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.empty ALTER COLUMN a XML(dbo.nosuch)
+result: ERROR 6314
+message: Collection specified does not exist in metadata : 'dbo.nosuch'
+level: 16
+state: 1
+changes: none
+
+== alter.col.vector.dimensions
+-- 2025/ci 2025/cs
+   ALTER TABLE dbo.js ALTER COLUMN ve VECTOR(4)
+result: ERROR 42204
+message: The vector dimensions 3 and 4 do not match.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col/case-schema:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE DBO.plain ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE DBO.plain ALTER COLUMN a BIGINT
+result: ERROR 4902
+message: Cannot find the object "DBO.plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col/case:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.PLAIN ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.PLAIN ALTER COLUMN a BIGINT
+result: ERROR 4902
+message: Cannot find the object "dbo.PLAIN" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col/case:dbo.plain.a
+-- 2019/ci 2022/ci 2025/ci
+   ALTER TABLE dbo.plain ALTER COLUMN A BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.plain.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+-- 2019/cs 2022/cs 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN A BIGINT
+result: ERROR 4924
+message: ALTER TABLE ALTER COLUMN failed because column 'A' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== alter.col/kind:dbo.plain=clustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.clus ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.clus.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col/kind:dbo.plain=column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.cset ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.cset.a
+      is_sparse: true → false
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col/kind:dbo.plain=fk-child
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.child ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.child.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col/kind:dbo.plain=fk-parent
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.par ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  dbo.par.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col/kind:dbo.plain=indexed-view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.vix ALTER COLUMN a BIGINT
+result: ERROR 4909
+message: Cannot alter 'dbo.vix' because it is not a table.
+level: 16
+state: 1
+changes: none
+
+== alter.col/kind:dbo.plain=other-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s2.plain ALTER COLUMN a BIGINT
+result: ok
+changes: 1 rows
+~ columns  s2.plain.a
+      max_length: 4 → 8
+      precision: 10 → 19
+      type: int → bigint
+
+== alter.col/kind:dbo.plain=view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.v ALTER COLUMN a BIGINT
+result: ERROR 4909
+message: Cannot alter 'dbo.v' because it is not a table.
+level: 16
+state: 1
+changes: none
+
+== alter.col/missing-schema:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE s_missing.plain ALTER COLUMN a BIGINT
+result: ERROR 4902
+message: Cannot find the object "s_missing.plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col/missing:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.t_missing ALTER COLUMN a BIGINT
+result: ERROR 4902
+message: Cannot find the object "dbo.t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+changes: none
+
+== alter.col/missing:dbo.plain.a
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   ALTER TABLE dbo.plain ALTER COLUMN zz_missing BIGINT
+result: ERROR 4924
+message: ALTER TABLE ALTER COLUMN failed because column 'zz_missing' does not exist in table 'plain'.
+level: 16
+state: 1
+transaction: ended
+changes: none

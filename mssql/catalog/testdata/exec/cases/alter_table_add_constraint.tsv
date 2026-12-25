@@ -1,0 +1,240 @@
+# id, operation, intent, releases, setup, statement
+# PRIMARY KEY and UNIQUE.
+add.pk	ALTER TABLE ADD KEY	success			ALTER TABLE {dbo.plain} ADD CONSTRAINT {new.constraint:pk_z} PRIMARY KEY ({dbo.plain.id})
+add.pk.unnamed	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD PRIMARY KEY (id)
+add.pk.nonclustered	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY NONCLUSTERED (id DESC)
+add.pk.several	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id, c ASC)
+add.pk.options	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (FILLFACTOR = 80, PAD_INDEX = ON, IGNORE_DUP_KEY = ON, STATISTICS_NORECOMPUTE = ON, ALLOW_ROW_LOCKS = OFF, ALLOW_PAGE_LOCKS = OFF, DATA_COMPRESSION = PAGE, MAXDOP = 1, SORT_IN_TEMPDB = ON) ON [PRIMARY]
+add.pk.option.fillfactor	ALTER TABLE ADD KEY	error 129			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (FILLFACTOR = 101)
+add.pk.option.unknown	ALTER TABLE ADD KEY	error 155			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (NOPE = ON)
+add.pk.option.drop-existing	ALTER TABLE ADD KEY	error 155			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (DROP_EXISTING = ON)
+add.pk.online	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (ONLINE = ON)
+add.pk.resumable	ALTER TABLE ADD KEY	2022+ error 574 | error 155			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (ONLINE = ON, RESUMABLE = ON)
+add.pk.filegroup.missing	ALTER TABLE ADD KEY	error 1921			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) ON nofg
+add.pk.partition-scheme	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(id)
+add.pk.partition-scheme.column	ALTER TABLE ADD KEY	error 1908			ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(a)
+add.pk.nullable	ALTER TABLE ADD KEY	error 8111			ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (a)
+add.pk.duplicate-rows	ALTER TABLE ADD KEY	error 1505			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (c)
+add.pk.second	ALTER TABLE ADD KEY	error 1779			ALTER TABLE dbo.cons ADD CONSTRAINT pk_z PRIMARY KEY (a)
+add.pk.clustered-exists	ALTER TABLE ADD KEY	error 1902			ALTER TABLE dbo.clus ADD CONSTRAINT pk_z PRIMARY KEY CLUSTERED (id)
+add.pk.clustered-exists.default	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.clus ADD CONSTRAINT pk_z PRIMARY KEY (id)
+add.pk.column.missing	ALTER TABLE ADD KEY	error 1911			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (nope)
+add.pk.column.twice	ALTER TABLE ADD KEY	error 1909			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id, id)
+add.pk.column.type	ALTER TABLE ADD KEY	error 1919		ALTER TABLE dbo.empty ALTER COLUMN f VARCHAR(MAX) NOT NULL	ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (f)
+add.pk.column.size	ALTER TABLE ADD KEY	success warning 1945		ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(1000) NOT NULL	ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (b)
+add.pk.column.size.fixed	ALTER TABLE ADD KEY	error 1944		ALTER TABLE dbo.empty ALTER COLUMN b CHAR(1000) NOT NULL	ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (b)
+add.pk.columns.too-many	ALTER TABLE ADD KEY	error 1904		CREATE TABLE dbo.wide (c1 INT NOT NULL, c2 INT NOT NULL, c3 INT NOT NULL, c4 INT NOT NULL, c5 INT NOT NULL, c6 INT NOT NULL, c7 INT NOT NULL, c8 INT NOT NULL, c9 INT NOT NULL, c10 INT NOT NULL, c11 INT NOT NULL, c12 INT NOT NULL, c13 INT NOT NULL, c14 INT NOT NULL, c15 INT NOT NULL, c16 INT NOT NULL, c17 INT NOT NULL, c18 INT NOT NULL, c19 INT NOT NULL, c20 INT NOT NULL, c21 INT NOT NULL, c22 INT NOT NULL, c23 INT NOT NULL, c24 INT NOT NULL, c25 INT NOT NULL, c26 INT NOT NULL, c27 INT NOT NULL, c28 INT NOT NULL, c29 INT NOT NULL, c30 INT NOT NULL, c31 INT NOT NULL, c32 INT NOT NULL, c33 INT NOT NULL)	ALTER TABLE dbo.wide ADD CONSTRAINT pk_z PRIMARY KEY (c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31, c32, c33)
+add.pk.computed	ALTER TABLE ADD KEY	success		ALTER TABLE dbo.empty ADD z AS id * 2 PERSISTED NOT NULL	ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (z)
+add.pk.computed.not-persisted	ALTER TABLE ADD KEY	success		ALTER TABLE dbo.empty ADD z AS ISNULL(id * 2, 0)	ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (z)
+add.pk.sparse	ALTER TABLE ADD KEY	error 1919			ALTER TABLE dbo.spar ADD CONSTRAINT uq_z UNIQUE CLUSTERED (a)
+add.pk.partitioned	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.pt ADD CONSTRAINT pk_z PRIMARY KEY (id)
+add.uq.partitioned.without-column	ALTER TABLE ADD KEY	error 1908			ALTER TABLE dbo.pt ADD CONSTRAINT uq_z UNIQUE (a)
+add.pk.columnstore	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)
+add.pk.columnstore.clustered	ALTER TABLE ADD KEY	error 1902			ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY CLUSTERED (id)
+add.pk.temporal.history	ALTER TABLE ADD KEY	error 13558			ALTER TABLE dbo.tmp_h ADD CONSTRAINT pk_z PRIMARY KEY (id)
+add.pk.include	ALTER TABLE ADD KEY	error 102			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) INCLUDE (a)
+add.pk.no-columns	ALTER TABLE ADD KEY	error 102			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY ()
+add.pk.not-enforced	ALTER TABLE ADD KEY	2025+ error 40514 | error 156			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY NONCLUSTERED (id) NOT ENFORCED
+add.uq	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT uq_z UNIQUE (id)
+add.uq.unnamed.two	ALTER TABLE ADD KEY	success		ALTER TABLE dbo.empty ADD UNIQUE (a)	ALTER TABLE dbo.empty ADD UNIQUE (b)
+add.uq.clustered	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE CLUSTERED (a, b DESC)
+add.uq.duplicate-rows	ALTER TABLE ADD KEY	error 1505			ALTER TABLE dbo.plain ADD CONSTRAINT uq_z UNIQUE (a)
+add.uq.nullable	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (a)
+add.uq.same-columns	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.par ADD CONSTRAINT uq_z UNIQUE (code)
+add.key.name.taken.index	ALTER TABLE ADD KEY	error 1913			ALTER TABLE dbo.ix ADD CONSTRAINT ix_k UNIQUE (id)
+add.key.name.taken.table	ALTER TABLE ADD KEY	error 2714			ALTER TABLE dbo.plain ADD CONSTRAINT par UNIQUE (id)
+add.key.name.other-schema	ALTER TABLE ADD KEY	success			ALTER TABLE s2.plain ADD CONSTRAINT pk_par PRIMARY KEY (id)
+add.key.name.qualified	ALTER TABLE ADD KEY	error 102			ALTER TABLE dbo.plain ADD CONSTRAINT dbo.pk_z PRIMARY KEY (id)
+add.key.settings.computed	ALTER TABLE ADD KEY	error 1934		ALTER TABLE dbo.empty ADD z AS a * 2 PERSISTED GO SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (z)
+# FOREIGN KEY.
+add.fk	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE {dbo.plain} ADD CONSTRAINT {new.constraint:fk_z} FOREIGN KEY ({dbo.plain.a}) REFERENCES dbo.par (id)
+add.fk.parent	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES {dbo.par} ({dbo.par.id})
+add.fk.unnamed	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.plain ADD FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.fk.implied-key	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par
+add.fk.implied-key.count	ALTER TABLE ADD FOREIGN KEY	error 1774			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par2
+add.fk.implied-key.none	ALTER TABLE ADD FOREIGN KEY	error 1773			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.empty
+add.fk.composite	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (id, a) REFERENCES dbo.par2 (x, y)
+add.fk.composite.order	ALTER TABLE ADD FOREIGN KEY	error 1776			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (id, a) REFERENCES dbo.par2 (y, x)
+add.fk.composite.count	ALTER TABLE ADD FOREIGN KEY	error 8139			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a, id) REFERENCES dbo.par (id)
+add.fk.composite.partial	ALTER TABLE ADD FOREIGN KEY	error 1776			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par2 (x)
+add.fk.unique-parent	ALTER TABLE ADD FOREIGN KEY	error 1753			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (b) REFERENCES dbo.par (code)
+add.fk.unique-index-parent	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.ix (id)
+add.fk.unique-index-parent.filtered	ALTER TABLE ADD FOREIGN KEY	error 1776		CREATE UNIQUE INDEX ux2 ON dbo.empty(a) WHERE a > 0	ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.empty (a)
+add.fk.no-key	ALTER TABLE ADD FOREIGN KEY	error 1776			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (n)
+add.fk.type	ALTER TABLE ADD FOREIGN KEY	error 1778			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (b) REFERENCES dbo.par (id)
+add.fk.type.length	ALTER TABLE ADD FOREIGN KEY	error 1778		ALTER TABLE dbo.par ADD CONSTRAINT uq_z UNIQUE (b)	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (c) REFERENCES dbo.par (b)
+add.fk.type.collation	ALTER TABLE ADD FOREIGN KEY	error 1757		ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(10) COLLATE Latin1_General_100_BIN2	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (b) REFERENCES dbo.par (code)
+add.fk.column.missing	ALTER TABLE ADD FOREIGN KEY	error 1769			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (nope) REFERENCES dbo.par (id)
+add.fk.column.twice	ALTER TABLE ADD FOREIGN KEY	error 8136			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a, a) REFERENCES dbo.par2 (x, y)
+add.fk.parent.missing	ALTER TABLE ADD FOREIGN KEY	error 1767			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.t_missing (id)
+add.fk.parent.column.missing	ALTER TABLE ADD FOREIGN KEY	error 1770			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (nope)
+add.fk.parent.view	ALTER TABLE ADD FOREIGN KEY	error 1768			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.v (id)
+add.fk.parent.other-database	ALTER TABLE ADD FOREIGN KEY	error 1763			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES other.dbo.plain (id)
+add.fk.parent.temporary	ALTER TABLE ADD FOREIGN KEY	error 1766		CREATE TABLE #n (id INT PRIMARY KEY)	ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES #n (id)
+add.fk.temporary	ALTER TABLE ADD FOREIGN KEY	success warning 1756		CREATE TABLE #n (a INT)	ALTER TABLE #n ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.fk.self	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.par ADD CONSTRAINT fk_z FOREIGN KEY (n) REFERENCES dbo.par (id)
+add.fk.self.same-column	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.par ADD CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id)
+add.fk.self.cascade	ALTER TABLE ADD FOREIGN KEY	error 1785			ALTER TABLE dbo.par ADD CONSTRAINT fk_z FOREIGN KEY (n) REFERENCES dbo.par (id) ON DELETE CASCADE
+add.fk.actions	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON DELETE CASCADE ON UPDATE SET NULL
+add.fk.action.set-null.notnull	ALTER TABLE ADD FOREIGN KEY	error 1761			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id) ON DELETE SET NULL
+add.fk.action.set-default	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON UPDATE SET DEFAULT
+add.fk.action.set-default.notnull	ALTER TABLE ADD FOREIGN KEY	error 1762			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id) ON UPDATE SET DEFAULT
+add.fk.action.several-paths	ALTER TABLE ADD FOREIGN KEY	error 1785		ALTER TABLE dbo.empty ADD CONSTRAINT fk_y FOREIGN KEY (id) REFERENCES dbo.par (id) ON DELETE CASCADE	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.child (id) ON DELETE CASCADE
+add.fk.action.instead-of-trigger	ALTER TABLE ADD FOREIGN KEY	error 1787		CREATE TRIGGER dbo.tr2 ON dbo.trig INSTEAD OF DELETE AS SET NOCOUNT ON	ALTER TABLE dbo.trig ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON DELETE CASCADE
+add.fk.action.restrict	ALTER TABLE ADD FOREIGN KEY	error 156			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON DELETE RESTRICT
+add.fk.violated	ALTER TABLE ADD FOREIGN KEY	error 547			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id)
+add.fk.violated.nocheck	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.plain WITH NOCHECK ADD CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id)
+add.fk.not-for-replication	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) NOT FOR REPLICATION
+add.fk.computed	ALTER TABLE ADD FOREIGN KEY	error 1764			ALTER TABLE dbo.comp ADD CONSTRAINT fk_z FOREIGN KEY (c) REFERENCES dbo.par (id)
+add.fk.computed.persisted.cascade	ALTER TABLE ADD FOREIGN KEY	error 1715			ALTER TABLE dbo.comp ADD CONSTRAINT fk_z FOREIGN KEY (p) REFERENCES dbo.par (id) ON UPDATE CASCADE
+add.fk.computed.persisted.set-null	ALTER TABLE ADD FOREIGN KEY	error 1765			ALTER TABLE dbo.comp ADD CONSTRAINT fk_z FOREIGN KEY (p) REFERENCES dbo.par (id) ON DELETE SET NULL
+add.fk.computed.persisted.delete-cascade	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.comp ADD CONSTRAINT fk_z FOREIGN KEY (p) REFERENCES dbo.par (id) ON DELETE CASCADE
+add.fk.temporal.cascade	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.tmp ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON DELETE CASCADE
+add.fk.duplicate	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.child ADD CONSTRAINT fk_z FOREIGN KEY (pid) REFERENCES dbo.par (id)
+add.fk.name.taken	ALTER TABLE ADD FOREIGN KEY	error 2714			ALTER TABLE dbo.plain ADD CONSTRAINT fk_child FOREIGN KEY (a) REFERENCES dbo.par (id)
+# CHECK.
+add.ck	ALTER TABLE ADD CHECK	success			ALTER TABLE {dbo.plain} ADD CONSTRAINT {new.constraint:ck_z} CHECK ({dbo.plain.a} > 0)
+add.ck.unnamed	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.plain ADD CHECK (a > 0), CHECK (id > 0)
+add.ck.violated	ALTER TABLE ADD CHECK	error 547			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (a > 100)
+add.ck.violated.nocheck	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.plain WITH NOCHECK ADD CONSTRAINT ck_z CHECK (a > 100)
+add.ck.with-check	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.plain WITH CHECK ADD CONSTRAINT ck_z CHECK (a > 0)
+add.ck.rewritten	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (a > 1 AND b IN ('a','v') OR id BETWEEN 1 AND 2 AND NOT (c LIKE N'x%' OR d IS NULL) OR e <> '2020-01-01')
+add.ck.function	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (dbo.fn(a) > 0 AND LEN(b) > 1 AND CAST(a AS BIGINT) > 0)
+add.ck.not-for-replication	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK NOT FOR REPLICATION (a > 0)
+add.ck.column.missing	ALTER TABLE ADD CHECK	error 207			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (nope > 0)
+add.ck.column.qualified	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (plain.a > 0)
+add.ck.subquery	ALTER TABLE ADD CHECK	error 1046			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK ((SELECT 1) = 1)
+add.ck.aggregate	ALTER TABLE ADD CHECK	error 175			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (MAX(a) > 0)
+add.ck.not-boolean	ALTER TABLE ADD CHECK	error 4145			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (a)
+add.ck.type-clash	ALTER TABLE ADD CHECK	error 245			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (b > 1)
+add.ck.variable	ALTER TABLE ADD CHECK	error 137			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (a > @v)
+add.ck.unknown-function	ALTER TABLE ADD CHECK	error 195			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (nosuch(a) > 0)
+add.ck.sequence	ALTER TABLE ADD CHECK	error 11719			ALTER TABLE dbo.plain ADD CONSTRAINT ck_z CHECK (NEXT VALUE FOR dbo.sq > 0)
+add.ck.computed	ALTER TABLE ADD CHECK	error 1764			ALTER TABLE dbo.comp ADD CONSTRAINT ck_z CHECK (c > 0)
+add.ck.computed.persisted	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.comp ADD CONSTRAINT ck_z CHECK (p > 0)
+add.ck.text	ALTER TABLE ADD CHECK	error 402			ALTER TABLE dbo.types ADD CONSTRAINT ck_z CHECK (c_text = 'x')
+add.ck.temporal.history	ALTER TABLE ADD CHECK	error 13564			ALTER TABLE dbo.tmp_h ADD CONSTRAINT ck_z CHECK (a > 0)
+add.ck.name.taken	ALTER TABLE ADD CHECK	error 2714			ALTER TABLE dbo.plain ADD CONSTRAINT ck_b CHECK (a > 0)
+# DEFAULT.
+add.df	ALTER TABLE ADD DEFAULT	success			ALTER TABLE {dbo.plain} ADD CONSTRAINT {new.constraint:df_z} DEFAULT 1 FOR {dbo.plain.a}
+add.df.unnamed	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.plain ADD DEFAULT 'x' FOR b
+add.df.with-values	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT 1 FOR a WITH VALUES
+add.df.second	ALTER TABLE ADD DEFAULT	error 1781			ALTER TABLE dbo.cons ADD CONSTRAINT df_z DEFAULT 2 FOR a
+add.df.column.missing	ALTER TABLE ADD DEFAULT	error 1752			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT 2 FOR nope
+add.df.identity	ALTER TABLE ADD DEFAULT	error 1754			ALTER TABLE dbo.idt ADD CONSTRAINT df_z DEFAULT 2 FOR id
+add.df.computed	ALTER TABLE ADD DEFAULT	error 1752			ALTER TABLE dbo.comp ADD CONSTRAINT df_z DEFAULT 2 FOR c
+add.df.rowversion	ALTER TABLE ADD DEFAULT	error 1755			ALTER TABLE dbo.types ADD CONSTRAINT df_z DEFAULT 2 FOR c_rv
+add.df.sparse	ALTER TABLE ADD DEFAULT	error 1791			ALTER TABLE dbo.spar ADD CONSTRAINT df_z DEFAULT 2 FOR a
+add.df.bound	ALTER TABLE ADD DEFAULT	error 1781			ALTER TABLE dbo.bound ADD CONSTRAINT df_z DEFAULT 2 FOR a
+add.df.generated	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.tmp ADD CONSTRAINT df_z DEFAULT GETDATE() FOR vf
+add.df.convert	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT 'x' FOR a
+add.df.type-clash	ALTER TABLE ADD DEFAULT	error 206			ALTER TABLE dbo.types ADD CONSTRAINT df_z DEFAULT 1 FOR c_uid
+add.df.column-reference	ALTER TABLE ADD DEFAULT	error 128			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT (id) FOR a
+add.df.expression	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT (CONVERT(VARCHAR(20), GETDATE(), 112) + USER) FOR b
+add.df.no-column	ALTER TABLE ADD DEFAULT	error 142			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT 1
+add.df.name.taken	ALTER TABLE ADD DEFAULT	error 2714			ALTER TABLE dbo.plain ADD CONSTRAINT df_a DEFAULT 1 FOR a
+add.df.name.table	ALTER TABLE ADD DEFAULT	error 2714			ALTER TABLE dbo.plain ADD CONSTRAINT plain DEFAULT 1 FOR a
+# Several.
+add.constraints.several	ALTER TABLE ADD CONSTRAINT	success			ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id), CONSTRAINT ck_z CHECK (a > 0), CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id), CONSTRAINT df_z DEFAULT 1 FOR a
+add.constraints.several.self-key	ALTER TABLE ADD CONSTRAINT	success			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.empty (id), CONSTRAINT pk_z PRIMARY KEY (id)
+# What a transplant is written into.
+add.pk.value	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD {key:UNIQUE (id)}
+add.pk.value.name	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT {name:uq_z} UNIQUE (id)
+add.pk.value.option	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD UNIQUE (id) WITH ({option:PAD_INDEX = ON})
+add.fk.value	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.empty ADD {fk:FOREIGN KEY (a) REFERENCES dbo.par(id)}
+add.fk.value.name	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT {name:fk_z} FOREIGN KEY (a) REFERENCES dbo.par(id)
+add.ck.value	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.empty ADD {check:CHECK (a > 0)}
+add.ck.value.name	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.empty ADD CONSTRAINT {name:ck_z} CHECK (a > 0)
+add.df.value	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.empty ADD DEFAULT {default:1} FOR a
+add.df.value.name	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.empty ADD CONSTRAINT {name:df_z} DEFAULT 1 FOR a
+# What the documentation says of WITH NOCHECK, histories and online builds.
+add.uq.duplicate-rows.nocheck	ALTER TABLE ADD KEY	error 1505			ALTER TABLE dbo.plain WITH NOCHECK ADD CONSTRAINT uq_z UNIQUE (a)
+add.pk.online.low-priority	ALTER TABLE ADD KEY	error 155			ALTER TABLE dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+add.pk.online.columnstore	ALTER TABLE ADD KEY	error 35352			ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (ONLINE = ON)
+add.pk.online.text	ALTER TABLE ADD KEY	error 2725			ALTER TABLE dbo.types ADD CONSTRAINT uq_z UNIQUE CLUSTERED (c_int) WITH (ONLINE = ON)
+add.pk.temporary.online	ALTER TABLE ADD KEY	error 1917		CREATE TABLE #n (a INT NOT NULL)	ALTER TABLE #n ADD CONSTRAINT pk_z PRIMARY KEY (a) WITH (ONLINE = ON)
+add.pk.partition-scheme.compression	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (DATA_COMPRESSION = ROW ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3)) ON ps(id)
+add.pk.filestream-on	ALTER TABLE ADD KEY	success			ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id) ON [PRIMARY] FILESTREAM_ON [PRIMARY]
+add.df.temporal.history	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.tmp_h ADD CONSTRAINT df_z DEFAULT 1 FOR a
+add.fk.temporal.history	ALTER TABLE ADD FOREIGN KEY	error 13565			ALTER TABLE dbo.tmp_h ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.fk.parent.disabled	ALTER TABLE ADD FOREIGN KEY	error 1776		ALTER INDEX ux_id ON dbo.ix DISABLE	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.ix (id)
+add.ck.cset	ALTER TABLE ADD CHECK	error 1736			ALTER TABLE dbo.cset ADD CONSTRAINT ck_z CHECK (cs IS NOT NULL)
+add.fk.action.instead-of-update.on-update	ALTER TABLE ADD FOREIGN KEY	error 1787		CREATE TRIGGER dbo.tr2 ON dbo.trig INSTEAD OF UPDATE AS SET NOCOUNT ON	ALTER TABLE dbo.trig ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON UPDATE SET NULL
+add.fk.action.instead-of-update.on-delete	ALTER TABLE ADD FOREIGN KEY	error 1787		CREATE TRIGGER dbo.tr2 ON dbo.trig INSTEAD OF UPDATE AS SET NOCOUNT ON	ALTER TABLE dbo.trig ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id) ON DELETE SET NULL
+# Each aimed at a code no case of its operation had reached.
+add.pk.table.server	ALTER TABLE ADD KEY	error 117			ALTER TABLE srv.ddl_self.dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id)
+add.fk.table.server	ALTER TABLE ADD FOREIGN KEY	error 117			ALTER TABLE srv.ddl_self.dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.ck.table.server	ALTER TABLE ADD CHECK	error 117			ALTER TABLE srv.ddl_self.dbo.plain ADD CONSTRAINT ck_z CHECK (a > 0)
+add.df.table.server	ALTER TABLE ADD DEFAULT	error 117			ALTER TABLE srv.ddl_self.dbo.plain ADD CONSTRAINT df_z DEFAULT 1 FOR a
+add.constraints.table.server	ALTER TABLE ADD CONSTRAINT	error 117			ALTER TABLE srv.ddl_self.dbo.plain ADD CHECK (a > 0), CHECK (id > 0)
+add.fk.no-reference	ALTER TABLE ADD FOREIGN KEY	error 102			ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a)
+add.df.overflow	ALTER TABLE ADD DEFAULT	success		INSERT dbo.types (c_int, c_sysname, c_ty) VALUES (1, 'x', 'x')	ALTER TABLE dbo.types ADD CONSTRAINT df_z DEFAULT 300 FOR c_tinyint WITH VALUES
+add.df.convert.rows	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT 'x' FOR a WITH VALUES
+add.df.truncated	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.par ADD CONSTRAINT df_z DEFAULT 'longer than ten' FOR code WITH VALUES
+add.df.convert.variant	ALTER TABLE ADD DEFAULT	error 257			ALTER TABLE dbo.plain ADD CONSTRAINT df_z DEFAULT CAST(1 AS SQL_VARIANT) FOR a
+add.pk.computed.nullable	ALTER TABLE ADD KEY	error 8111		ALTER TABLE dbo.empty ADD z AS a + 1	ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (z)
+add.constraints.several.online	ALTER TABLE ADD CONSTRAINT	error 1758			ALTER TABLE dbo.empty ADD CONSTRAINT uq_y UNIQUE (id) WITH (ONLINE = ON), CONSTRAINT uq_z UNIQUE (a) WITH (ONLINE = ON)
+add.ck.name.taken.index	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.ix ADD CONSTRAINT ix_k CHECK (a > 0)
+add.df.name.taken.index	ALTER TABLE ADD DEFAULT	success			ALTER TABLE dbo.ix ADD CONSTRAINT ix_k DEFAULT 1 FOR a
+add.fk.name.taken.index	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.ix ADD CONSTRAINT ix_k FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.fk.settings.computed	ALTER TABLE ADD FOREIGN KEY	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.ck.settings.computed	ALTER TABLE ADD CHECK	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp ADD CONSTRAINT ck_z CHECK (p > 0)
+add.df.settings.computed	ALTER TABLE ADD DEFAULT	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp ADD CONSTRAINT df_z DEFAULT 1 FOR a
+add.constraints.settings.computed	ALTER TABLE ADD CONSTRAINT	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp ADD CHECK (p > 0), DEFAULT 1 FOR a
+add.constraints.table.missing	ALTER TABLE ADD CONSTRAINT	error 4902			ALTER TABLE dbo.t_missing ADD CHECK (a > 0), CHECK (id > 0)
+add.constraints.view	ALTER TABLE ADD CONSTRAINT	error 4909			ALTER TABLE dbo.v ADD CHECK (a > 0), CHECK (id > 0)
+add.pk.partition-scheme.type	ALTER TABLE ADD KEY	error 7726			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (d) ON ps(d)
+add.constraints.several.primary-keys	ALTER TABLE ADD CONSTRAINT	error 8110			ALTER TABLE dbo.empty ADD PRIMARY KEY (id), PRIMARY KEY (c)
+add.constraints.several.clustered	ALTER TABLE ADD CONSTRAINT	error 8112			ALTER TABLE dbo.empty ADD UNIQUE CLUSTERED (id), UNIQUE CLUSTERED (a)
+add.constraints.several.name-twice	ALTER TABLE ADD CONSTRAINT	error 8168			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (a > 0), CONSTRAINT ck_z CHECK (id > 0)
+add.ck.type.unknown	ALTER TABLE ADD CHECK	error 243			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (CAST(a AS nosuchtype) > 0)
+add.df.type.unknown	ALTER TABLE ADD DEFAULT	error 243			ALTER TABLE dbo.empty ADD CONSTRAINT df_z DEFAULT CAST(1 AS nosuchtype) FOR a
+add.ck.xml-method	ALTER TABLE ADD CHECK	error 423			ALTER TABLE dbo.xmlt ADD CONSTRAINT ck_z CHECK (x.exist('/a') = 1)
+add.pk.xml	ALTER TABLE ADD KEY	error 1919			ALTER TABLE dbo.xmlt ADD CONSTRAINT uq_z UNIQUE (x)
+add.fk.xml	ALTER TABLE ADD FOREIGN KEY	error 1778			ALTER TABLE dbo.xmlt ADD CONSTRAINT fk_z FOREIGN KEY (x) REFERENCES dbo.par (id)
+add.fk.parent.primary-key.disabled	ALTER TABLE ADD FOREIGN KEY	error 1771		ALTER INDEX pk_par ON dbo.par DISABLE	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.fk.parent.primary-key.nonclustered.disabled	ALTER TABLE ADD FOREIGN KEY	error 1776		CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_one PRIMARY KEY NONCLUSTERED); ALTER INDEX pk_one ON dbo.one DISABLE	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.one (id)
+add.fk.parent.computed	ALTER TABLE ADD FOREIGN KEY	error 1784		ALTER TABLE dbo.empty ADD z AS a * 2 GO CREATE UNIQUE INDEX ux2 ON dbo.empty(z)	ALTER TABLE dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.empty (z)
+add.fk.rowversion.cascade	ALTER TABLE ADD FOREIGN KEY	error 1786		ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE	ALTER TABLE dbo.types ADD CONSTRAINT fk_z FOREIGN KEY (c_rv) REFERENCES dbo.empty (rv) ON DELETE CASCADE
+add.fk.identity.cascade	ALTER TABLE ADD FOREIGN KEY	error 1788			ALTER TABLE dbo.idt ADD CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id) ON UPDATE CASCADE
+add.key.name.taken.statistics	ALTER TABLE ADD KEY	error 1913			ALTER TABLE dbo.ix ADD CONSTRAINT st_b UNIQUE (id)
+add.key.settings.table	ALTER TABLE ADD KEY	error 1935		SET ANSI_NULLS OFF GO CREATE TABLE dbo.one (id INT NOT NULL, z AS id + 1) GO SET ANSI_NULLS ON	ALTER TABLE dbo.one ADD CONSTRAINT uq_z UNIQUE (z)
+add.uq.size.rows	ALTER TABLE ADD KEY	error 1946		CREATE TABLE dbo.one (id INT NOT NULL, y VARCHAR(2000)) GO INSERT dbo.one VALUES (1, REPLICATE('x', 1900))	ALTER TABLE dbo.one ADD CONSTRAINT uq_z UNIQUE CLUSTERED (y)
+add.uq.geometry	ALTER TABLE ADD KEY	error 1919			ALTER TABLE dbo.geo ADD CONSTRAINT uq_z UNIQUE (g)
+add.uq.partition-scheme.missing	ALTER TABLE ADD KEY	error 1921			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (id) ON nops(id)
+add.uq.filegroup.with-column	ALTER TABLE ADD KEY	error 2704			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (id) ON [PRIMARY](id)
+add.uq.computed.function.unbound	ALTER TABLE ADD KEY	error 2729		ALTER TABLE dbo.empty ADD z AS dbo.fn(a)	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (z)
+add.uq.computed.function.reads	ALTER TABLE ADD KEY	error 2709		CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END GO ALTER TABLE dbo.empty ADD z AS dbo.fd(a)	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (z)
+add.uq.partition-scheme.columns	ALTER TABLE ADD KEY	error 2726			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (id, a) ON ps(id, a)
+add.uq.computed.nondeterministic	ALTER TABLE ADD KEY	error 2729		ALTER TABLE dbo.empty ADD z AS GETDATE()	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (z)
+add.uq.computed.imprecise	ALTER TABLE ADD KEY	error 2799		ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (z)
+add.uq.computed.clr	ALTER TABLE ADD KEY	error 2799		ALTER TABLE dbo.geo ADD z AS g.STArea()	ALTER TABLE dbo.geo ADD CONSTRAINT uq_z UNIQUE (z)
+add.ck.synonym	ALTER TABLE ADD CHECK	error 2788		CREATE SYNONYM dbo.syf FOR dbo.fs	ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (dbo.syf(a) > 0)
+add.ck.text.null	ALTER TABLE ADD CHECK	error 1760			ALTER TABLE dbo.types ADD CONSTRAINT ck_z CHECK (c_text IS NOT NULL)
+add.ck.clr	ALTER TABLE ADD CHECK	success			ALTER TABLE dbo.types ADD CONSTRAINT ck_z CHECK (c_hier IS NOT NULL)
+add.ck.partition.database	ALTER TABLE ADD CHECK	error 208			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (other.$PARTITION.pf(a) = 1)
+add.pk.partition-scheme.compression.range	ALTER TABLE ADD KEY	error 7722			ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (9)) ON ps(id)
+add.uq.partition-scheme.computed	ALTER TABLE ADD KEY	error 7724		ALTER TABLE dbo.empty ADD z AS a + 1	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (z) ON ps(z)
+add.uq.partition-scheme.collation	ALTER TABLE ADD KEY	error 7727		CREATE PARTITION FUNCTION pfv (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('m') GO CREATE PARTITION SCHEME psv AS PARTITION pfv ALL TO ([PRIMARY]) GO ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_BIN	ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (b) ON psv(b)
+add.fk.columns.too-many	ALTER TABLE ADD FOREIGN KEY	error 1776			ALTER TABLE dbo.types ADD CONSTRAINT fk_z FOREIGN KEY (c_bit, c_tinyint, c_smallint, c_int, c_bigint, c_decimal, c_numeric, c_smallmoney, c_money, c_real, c_float, c_date, c_time, c_smalldatetime, c_datetime, c_datetime2, c_dto) REFERENCES dbo.types (c_bit, c_tinyint, c_smallint, c_int, c_bigint, c_decimal, c_numeric, c_smallmoney, c_money, c_real, c_float, c_date, c_time, c_smalldatetime, c_datetime, c_datetime2, c_dto)
+add.uq.sparse.compression	ALTER TABLE ADD KEY	error 10622			ALTER TABLE dbo.spar ADD CONSTRAINT uq_z UNIQUE (id) WITH (DATA_COMPRESSION = PAGE)
+add.uq.resumable.rowversion	ALTER TABLE ADD KEY	2022+ error 574 | error 155			ALTER TABLE dbo.types ADD CONSTRAINT uq_z UNIQUE (c_rv) WITH (ONLINE = ON, RESUMABLE = ON)
+add.uq.resumable.computed	ALTER TABLE ADD KEY	2022+ error 574 | error 155			ALTER TABLE dbo.comp ADD CONSTRAINT uq_z UNIQUE (p) WITH (ONLINE = ON, RESUMABLE = ON)
+add.uq.resumable.lob	ALTER TABLE ADD KEY	2022+ error 574 | error 155			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE CLUSTERED (id) WITH (ONLINE = ON, RESUMABLE = ON)
+add.pk.resumable.columnstore	ALTER TABLE ADD KEY	2022+ error 574 | error 155			ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id) WITH (ONLINE = ON, RESUMABLE = ON)
+add.uq.resumable.sort	ALTER TABLE ADD KEY	2022+ error 11438 | error 155			ALTER TABLE dbo.empty ADD CONSTRAINT uq_z UNIQUE (id) WITH (ONLINE = ON, RESUMABLE = ON, SORT_IN_TEMPDB = ON)
+add.df.sequence.over-constant	ALTER TABLE ADD DEFAULT	error 11717			ALTER TABLE dbo.empty ADD CONSTRAINT df_z DEFAULT (NEXT VALUE FOR dbo.sq OVER (ORDER BY 1)) FOR a
+add.ck.catalog-default	ALTER TABLE ADD CHECK	error 12842			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (b COLLATE CATALOG_DEFAULT > 'a')
+add.uq.temporal.history	ALTER TABLE ADD KEY	error 13583			ALTER TABLE dbo.tmp_h ADD CONSTRAINT uq_z UNIQUE (id)
+add.fk.parent.columnstore	ALTER TABLE ADD FOREIGN KEY	success		ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	ALTER TABLE dbo.empty ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.cci (id)
+add.fk.columnstore	ALTER TABLE ADD FOREIGN KEY	success			ALTER TABLE dbo.cci ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+# Written to reach a pair that no case above reaches (aims.tsv).
+add.pk.table.database.missing	ALTER TABLE ADD KEY	error 2702			ALTER TABLE nodb.dbo.plain ADD CONSTRAINT pk_z PRIMARY KEY (id)
+add.fk.table.database.missing	ALTER TABLE ADD FOREIGN KEY	error 2702			ALTER TABLE nodb.dbo.plain ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par (id)
+add.ck.table.database.missing	ALTER TABLE ADD CHECK	error 2702			ALTER TABLE nodb.dbo.plain ADD CONSTRAINT ck_z CHECK (a > 0)
+add.df.table.database.missing	ALTER TABLE ADD DEFAULT	error 2702			ALTER TABLE nodb.dbo.plain ADD CONSTRAINT df_z DEFAULT 1 FOR a
+add.constraints.table.database.missing	ALTER TABLE ADD CONSTRAINT	error 2702			ALTER TABLE nodb.dbo.plain ADD CHECK (a > 0), CHECK (id > 0)
+add.ck.function.other-database	ALTER TABLE ADD CHECK	error 4120			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (ddl_self.dbo.fs(a) > 0)
+add.constraints.no-columns	ALTER TABLE ADD CONSTRAINT	error 8135			ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (a > 0), CONSTRAINT pk_z PRIMARY KEY
+add.uq.online.lob.updated	ALTER TABLE ADD KEY	error 10635		UPDATE dbo.plain SET f = REPLICATE(CAST(b AS VARCHAR(MAX)), 9000)	ALTER TABLE dbo.plain ADD CONSTRAINT uq_z UNIQUE CLUSTERED (id) WITH (ONLINE = ON)
+add.df.sequence.partition	ALTER TABLE ADD DEFAULT	error 11717			ALTER TABLE dbo.empty ADD CONSTRAINT df_z DEFAULT (NEXT VALUE FOR dbo.sq OVER (PARTITION BY 1 ORDER BY 1)) FOR a

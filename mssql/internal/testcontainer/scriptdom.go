@@ -147,23 +147,12 @@ func startHarness(pin enginetest.Pin) error {
 	if err := harnessVersions(pin); err != nil {
 		return err
 	}
-	// --user keeps bin/, obj/ and the NuGet cache owned by the invoking user;
-	// the cache persists across runs, per uid, since runners and developers
-	// share a host's /tmp. The SDK's first-run NuGet mutex needs a HOME it
-	// can write as that uid.
-	cache := filepath.Join(os.TempDir(), fmt.Sprintf("omni-scriptdom-nuget-%d", os.Getuid()))
-	if err := os.MkdirAll(cache, 0o755); err != nil {
-		return err
-	}
 	harness.pin = pin
 	harness.name = fmt.Sprintf("omni-scriptdom-%d", os.Getpid())
-	cmd := exec.Command("docker", "run", "-i", "--rm", "--name", harness.name,
-		"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
-		"-v", harnessDir+":/src", "-v", cache+":/nuget", "-w", "/src",
-		"-e", "HOME=/tmp", "-e", "DOTNET_CLI_HOME=/tmp", "-e", "NUGET_PACKAGES=/nuget",
-		"-e", "DOTNET_CLI_TELEMETRY_OPTOUT=1", "-e", "DOTNET_NOLOGO=1", "-e", "MSSQL_HARNESS_LINE=1",
-		pin.ImageRef(), "sh", "-c",
-		"dotnet build -c Release -v quiet --nologo 1>&2 && exec dotnet bin/Release/net8.0/mssql-scriptdom-harness.dll")
+	cmd, err := harnessCommand(pin, harness.name, "MSSQL_HARNESS_LINE=1")
+	if err != nil {
+		return err
+	}
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -178,6 +167,27 @@ func startHarness(pin enginetest.Pin) error {
 	}
 	harness.cmd, harness.in, harness.out = cmd, in, bufio.NewReader(out)
 	return nil
+}
+
+// harnessCommand is the command that builds the harness and runs it in the
+// pinned SDK image, in the mode env sets, with args for docker run.
+func harnessCommand(pin enginetest.Pin, name, env string, args ...string) (*exec.Cmd, error) {
+	// --user keeps bin/, obj/ and the NuGet cache owned by the invoking user;
+	// the cache persists across runs, per uid, since runners and developers
+	// share a host's /tmp. The SDK's first-run NuGet mutex needs a HOME it
+	// can write as that uid.
+	cache := filepath.Join(os.TempDir(), fmt.Sprintf("omni-scriptdom-nuget-%d", os.Getuid()))
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		return nil, err
+	}
+	run := append([]string{"run", "-i", "--rm", "--name", name}, args...)
+	return exec.Command("docker", append(run,
+		"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
+		"-v", harnessDir+":/src", "-v", cache+":/nuget", "-w", "/src",
+		"-e", "HOME=/tmp", "-e", "DOTNET_CLI_HOME=/tmp", "-e", "NUGET_PACKAGES=/nuget",
+		"-e", "DOTNET_CLI_TELEMETRY_OPTOUT=1", "-e", "DOTNET_NOLOGO=1", "-e", env,
+		pin.ImageRef(), "sh", "-c",
+		"dotnet build -c Release -v quiet --nologo 1>&2 && exec dotnet bin/Release/net8.0/mssql-scriptdom-harness.dll")...), nil
 }
 
 // stopHarness ends the harness process and removes its container.

@@ -1,0 +1,130 @@
+id	targets	side	change
+(baseline)	2025/ci,cs	mssql	+ columns  dbo.js.a
+(baseline)	2025/ci,cs	mssql	+ columns  dbo.js.b
+(baseline)	2025/ci,cs	mssql	+ columns  dbo.js.id
+(baseline)	2025/ci,cs	mssql	+ columns  dbo.js.j
+(baseline)	2025/ci,cs	mssql	+ columns  dbo.js.ve
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.a
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.b
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.id
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.vf
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.vt
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.types.c_rv  is_nullable = false
+(baseline)	2019-2025/ci,cs	mssql	+ columns  dbo.types.c_sysname  is_nullable = false
+(baseline)	2025/ci,cs	mssql	+ index_columns  dbo.js.pk_js.id
+(baseline)	2019-2025/ci,cs	mssql	+ index_columns  dbo.tmp_h.ix_tmp_h.vf
+(baseline)	2019-2025/ci,cs	mssql	+ index_columns  dbo.tmp_h.ix_tmp_h.vt
+(baseline)	2025/ci,cs	mssql	+ indexes  dbo.js.ji_j
+(baseline)	2025/ci,cs	mssql	+ indexes  dbo.js.pk_js
+(baseline)	2019-2025/ci,cs	mssql	+ indexes  dbo.tmp_h.ix_tmp_h
+(baseline)	2025/ci,cs	mssql	+ key_constraints  dbo.pk_js
+(baseline)	2025/ci,cs	mssql	+ objects  dbo.js
+(baseline)	2025/ci,cs	mssql	+ objects  dbo.pk_js
+(baseline)	2019-2025/ci,cs	mssql	+ objects  dbo.tmp_h
+(baseline)	2025/ci,cs	mssql	+ partitions  dbo.js.pk_js.1
+(baseline)	2019-2025/ci,cs	mssql	+ partitions  dbo.tmp_h.ix_tmp_h.1
+(baseline)	2025/ci,cs	mssql	+ tables  dbo.js
+(baseline)	2019-2025/ci,cs	mssql	+ tables  dbo.tmp_h
+(baseline)	2019-2025/ci,cs	omni	+ columns  dbo.types.c_rv  is_nullable = true
+(baseline)	2019-2025/ci,cs	omni	+ columns  dbo.types.c_sysname  is_nullable = true
+(baseline)	2019-2025/ci,cs	omni	+ partitions  dbo.ix.ix_off.1
+(setup) ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON; ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+(setup) ALTER INDEX pk_par ON dbo.par DISABLE	2019-2025/ci,cs	mssql	- partitions  dbo.par.uq_par.1
+(setup) ALTER INDEX ux_id ON dbo.ix DISABLE	2019-2025/ci,cs	mssql	- partitions  dbo.ix.ux_id.1
+(setup) ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	2019-2025/ci,cs	mssql	+ indexes  dbo.cci.pk_z  type_desc = NONCLUSTERED
+(setup) ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	2019-2025/ci,cs	omni	+ indexes  dbo.cci.pk_z  type_desc = CLUSTERED
+(setup) ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE	2019-2025/ci,cs	mssql	+ columns  dbo.empty.rv  is_nullable = false
+(setup) ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE	2019-2025/ci,cs	omni	+ columns  dbo.empty.rv  is_nullable = true
+(setup) ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	2019-2025/ci,cs	mssql	+ computed_columns  dbo.empty.z  definition = convert(float, a)
+(setup) ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	2019-2025/ci,cs	omni	+ computed_columns  dbo.empty.z  definition = cast(a as float)
+(setup) ALTER TABLE dbo.empty ADD z AS GETDATE()	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
+(setup) ALTER TABLE dbo.empty ADD z AS GETDATE()	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
+(setup) ALTER TABLE dbo.empty ADD z AS ISNULL(id * 2, 0)	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
+(setup) ALTER TABLE dbo.empty ADD z AS ISNULL(id * 2, 0)	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
+(setup) ALTER TABLE dbo.plain ADD z AS GETDATE()	2019-2025/ci,cs	mssql	+ columns  dbo.plain.z  is_nullable = false
+(setup) ALTER TABLE dbo.plain ADD z AS GETDATE()	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  is_nullable = true
+(setup) ALTER TABLE dbo.tmp ADD z UNIQUEIDENTIFIER NULL	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+(setup) ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	2019-2025/ci,cs	mssql	~ tables  dbo.tmp_h  temporal_type_desc = NON_TEMPORAL_TABLE
+(setup) CREATE PARTITION FUNCTION pfv (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('m'); CREATE PARTITION SCHEME psv AS PARTITION pfv ALL TO ([PRIMARY])	2019-2025/ci,cs	unjudged	destination_data_spaces, partition_functions, partition_parameters, partition_range_values, partition_schemes
+(setup) CREATE TABLE dbo.one (a INT, b AS 1)	2019-2025/ci,cs	mssql	+ columns  dbo.one.b  is_nullable = false
+(setup) CREATE TABLE dbo.one (a INT, b AS 1)	2019-2025/ci,cs	omni	+ columns  dbo.one.b  is_nullable = true
+(setup) CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_one PRIMARY KEY NONCLUSTERED); ALTER INDEX pk_one ON dbo.one DISABLE	2019-2025/ci,cs	omni	+ partitions  dbo.one.pk_one.1
+(setup) EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	2019-2025/ci,cs	unjudged	columns, types
+(setup) INSERT dbo.types (c_int, c_sysname, c_ty) VALUES (1, 'x', 'x')	2019-2025/ci,cs	unjudged	partitions
+add.ck.function	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = dbo.fn(a) > 0 and len(b) > 1 and convert(bigint, a) > 0
+add.ck.function	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = dbo.fn(a) > 0 and len(b) > 1 and cast(a as bigint) > 0
+add.ck.rewritten	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = a > 1 and (b = 'v' or b = 'a') or id >= 1 and id <= 2 and not (c like N'x%' or d is null) or e <> '2020-01-01'
+add.ck.rewritten	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = a > 1 and b in ('a', 'v') or id between 1 and 2 and not (c like N'x%' or d is null) or e <> '2020-01-01'
+add.col.check.named	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_y  definition = y = 2 or y = 1
+add.col.check.named	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = z >= 1 and z <= 9
+add.col.check.named	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_y  definition = y in (1, 2)
+add.col.check.named	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = z between 1 and 9
+add.col.collate.database-default	2019-2025/ci,cs	mssql	+ columns  dbo.plain.z  collation_name = (the database's)
+add.col.collate.database-default	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  collation_name = DATABASE_DEFAULT
+add.col.columnstore.primary-key	2019-2025/ci,cs	mssql	+ indexes  dbo.cci.PK__cci__<generated>  type_desc = NONCLUSTERED
+add.col.columnstore.primary-key	2019-2025/ci,cs	omni	+ indexes  dbo.cci.PK__cci__<generated>  type_desc = CLUSTERED
+add.col.computed.nondeterministic	2019-2025/ci,cs	mssql	+ columns  dbo.plain.z  is_nullable = false
+add.col.computed.nondeterministic	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  is_nullable = true
+add.col.computed.partition	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
+add.col.computed.partition	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
+add.col.computed.rewritten	2019-2025/ci,cs	mssql	+ computed_columns  dbo.plain.z  definition = case when (a = 2 or a = 1) and b like 'x%' then convert(bigint, a) else - 1 end
+add.col.computed.rewritten	2019-2025/ci,cs	omni	+ computed_columns  dbo.plain.z  definition = case when a in (1, 2) and b like 'x%' then cast(a as bigint) else - 1 end
+add.col.default.named/kind:dbo.plain=temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+add.col.references.temporal.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+add.col.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.y
+add.col.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+add.col.temporal.lob.default	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+add.col.temporal.primary-key	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+add.col.type.quoted	2019-2025/ci,cs	mssql	+ columns  dbo.plain.x  max_length = 4
+add.col.type.quoted	2019-2025/ci,cs	mssql	+ columns  dbo.plain.x  precision = 10
+add.col.type.quoted	2019-2025/ci,cs	mssql	+ columns  dbo.plain.x  type = int
+add.col.type.quoted	2019-2025/ci,cs	mssql	+ columns  dbo.plain.y  collation_name = (the database's)
+add.col.type.quoted	2019-2025/ci,cs	mssql	+ columns  dbo.plain.y  max_length = 10
+add.col.type.quoted	2019-2025/ci,cs	mssql	+ columns  dbo.plain.y  type = varchar
+add.col.type.quoted	2019-2025/ci,cs	omni	+ columns  dbo.plain.x  max_length = -2
+add.col.type.quoted	2019-2025/ci,cs	omni	+ columns  dbo.plain.x  precision = 0
+add.col.type.quoted	2019-2025/ci,cs	omni	+ columns  dbo.plain.x  type = sys.int
+add.col.type.quoted	2019-2025/ci,cs	omni	+ columns  dbo.plain.y  collation_name = ∅
+add.col.type.quoted	2019-2025/ci,cs	omni	+ columns  dbo.plain.y  max_length = -2
+add.col.type.quoted	2019-2025/ci,cs	omni	+ columns  dbo.plain.y  type = "varchar"
+add.col.type.rowversion	2019-2025/ci,cs	mssql	+ columns  dbo.plain.z  is_nullable = false
+add.col.type.rowversion	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  is_nullable = true
+add.col.type.timestamp.unnamed	2019-2025/ci	mssql	+ columns  dbo.plain.TIMESTAMP  is_nullable = false
+add.col.type.timestamp.unnamed	2019-2025/ci	omni	+ columns  dbo.plain.TIMESTAMP  is_nullable = true
+add.col.value.type/type:rowversion	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
+add.col.value.type/type:rowversion	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
+add.col.value.type/type:timestamp	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
+add.col.value.type/type:timestamp	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
+add.col/kind:dbo.plain=temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+add.df.expression	2019-2025/ci,cs	mssql	+ default_constraints  dbo.df_z  definition = convert(varchar(20), getdate(), 112) + user_name()
+add.df.expression	2019-2025/ci,cs	omni	+ default_constraints  dbo.df_z  definition = convert(varchar(20), getdate(), 112) + user
+add.fk.parent/case-schema:dbo.par	2019-2025/ci	mssql	+ foreign_keys  dbo.fk_z  referenced_object = dbo.par
+add.fk.parent/case-schema:dbo.par	2019-2025/ci	omni	+ foreign_keys  dbo.fk_z  referenced_object = DBO.par
+add.fk.parent/case:dbo.par	2019-2025/ci	mssql	+ foreign_keys  dbo.fk_z  referenced_object = dbo.par
+add.fk.parent/case:dbo.par	2019-2025/ci	omni	+ foreign_keys  dbo.fk_z  referenced_object = dbo.PAR
+add.fk.parent/case:dbo.par.id	2019-2025/ci	mssql	+ foreign_key_columns  dbo.fk_z.1  referenced_column = id
+add.fk.parent/case:dbo.par.id	2019-2025/ci	omni	+ foreign_key_columns  dbo.fk_z.1  referenced_column = ID
+add.fk/case:dbo.plain.a	2019-2025/ci	mssql	+ foreign_key_columns  dbo.fk_z.1  parent_column = a
+add.fk/case:dbo.plain.a	2019-2025/ci	omni	+ foreign_key_columns  dbo.fk_z.1  parent_column = A
+add.pk.clustered-exists.default	2019-2025/ci,cs	mssql	+ indexes  dbo.clus.pk_z  type_desc = NONCLUSTERED
+add.pk.clustered-exists.default	2019-2025/ci,cs	omni	+ indexes  dbo.clus.pk_z  type_desc = CLUSTERED
+add.pk.columnstore	2019-2025/ci,cs	mssql	+ indexes  dbo.cci.pk_z  type_desc = NONCLUSTERED
+add.pk.columnstore	2019-2025/ci,cs	omni	+ indexes  dbo.cci.pk_z  type_desc = CLUSTERED
+add.pk.computed.not-persisted	2019-2025/ci,cs	omni	~ columns  dbo.empty.z  is_nullable = false
+add.pk/case:dbo.plain.id	2019-2025/ci	mssql	+ index_columns  dbo.plain.pk_z.id
+add.pk/case:dbo.plain.id	2019-2025/ci	omni	+ index_columns  dbo.plain.pk_z.ID
+alter.col.add.masked	2019-2025/ci,cs	unjudged	columns, masked_columns
+alter.col.add.masked.again	2019-2025/ci,cs	unjudged	masked_columns
+alter.col.add.not-for-replication	2019-2025/ci,cs	unjudged	identity_columns
+alter.col.collate.kept	2019-2025/ci,cs	mssql	~ columns  dbo.plain.b  collation_name = (the database's)
+alter.col.drop.masked	2019-2025/ci,cs	unjudged	columns, masked_columns
+alter.col.drop.not-for-replication	2019-2025/ci,cs	unjudged	identity_columns
+alter.col.from.xml.typed	2019-2025/ci,cs	unjudged	columns
+alter.col.masked.set	2019-2025/ci,cs	unjudged	columns, masked_columns
+alter.col.temporal	2019-2025/ci,cs	mssql	~ columns  dbo.tmp_h.a  max_length = 8
+alter.col.temporal	2019-2025/ci,cs	mssql	~ columns  dbo.tmp_h.a  precision = 19
+alter.col.temporal	2019-2025/ci,cs	mssql	~ columns  dbo.tmp_h.a  type = bigint
+alter.col.temporal.notnull	2019-2025/ci,cs	mssql	~ columns  dbo.tmp_h.a  is_nullable = false
+alter.col.to-text.utf8	2019-2025/ci,cs	mssql	~ columns  dbo.empty.z  collation_name = (the database's)
+alter.col.value.column/column:mask	2019-2025/ci,cs	unjudged	columns, masked_columns
+drop.col.temporal	2019-2025/ci,cs	mssql	- columns  dbo.tmp_h.a
