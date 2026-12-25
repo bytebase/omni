@@ -163,6 +163,31 @@ func domainConstraintNames(c *Catalog, name string) []string {
 // migration, run on its source, leaves no difference. (A schema a sync
 // gives states no such name, so names alone make no difference.)
 func TestDomainNotNullConstraintMigration(t *testing.T) {
+	// A table's SET NOT NULL names its constraint past a domain's.
+	{
+		const both = `CREATE DOMAIN d AS int CONSTRAINT t_a_not_null NOT NULL; CREATE TABLE t (a int);`
+		from, to := NewWithVersion(PG18), NewWithVersion(PG18)
+		execSQL(t, from, both)
+		execSQL(t, to, both+` ALTER TABLE t ALTER COLUMN a SET NOT NULL`)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if want := `ALTER TABLE public.t ALTER COLUMN a SET NOT NULL`; sql != want {
+			t.Errorf("on 18, a table's NOT NULL beside a domain's: migration\n%s\nwant\n%s", sql, want)
+		}
+		execSQL(t, from, sql)
+		if again := GenerateMigration(from, to, Diff(from, to)).SQL(); again != "" {
+			t.Errorf("on 18, a table's NOT NULL beside a domain's: after the migration:\n%s", again)
+		}
+	}
+	// 17 makes both NOT NULLs, and a migration does too.
+	{
+		from, to := NewWithVersion(PG17), NewWithVersion(PG17)
+		execSQL(t, to, `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL CONSTRAINT nn2 NOT NULL; COMMENT ON CONSTRAINT nn2 ON DOMAIN d IS 'r'`)
+		sql := GenerateMigration(from, to, Diff(from, to)).SQL()
+		if want := "CREATE DOMAIN \"public\".\"d\" AS integer CONSTRAINT \"nn\" NOT NULL CONSTRAINT \"nn2\" NOT NULL;\nCOMMENT ON CONSTRAINT \"nn2\" ON DOMAIN \"public\".\"d\" IS 'r'"; sql != want {
+			t.Errorf("on 17, two NOT NULLs: migration\n%s\nwant\n%s", sql, want)
+		}
+		execSQL(t, from, sql)
+	}
 	for _, v := range []Version{PG17, PG18} {
 		for _, tc := range []struct{ from, to, want string }{
 			{"", `CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL; COMMENT ON CONSTRAINT nn ON DOMAIN d IS 'required'`,
@@ -181,6 +206,12 @@ func TestDomainNotNullConstraintMigration(t *testing.T) {
 			{`CREATE TABLE t (a int CONSTRAINT d_not_null CHECK (a > 0))`,
 				`CREATE TABLE t (a int CONSTRAINT d_not_null CHECK (a > 0)); CREATE DOMAIN d AS int CONSTRAINT d_not_null NOT NULL; COMMENT ON CONSTRAINT d_not_null ON DOMAIN d IS 'required'`,
 				"CREATE DOMAIN \"public\".\"d\" AS integer CONSTRAINT \"d_not_null\" NOT NULL;\nCOMMENT ON CONSTRAINT \"d_not_null\" ON DOMAIN \"public\".\"d\" IS 'required'"},
+			// A CHECK the migration drops does not keep the name from it.
+			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL CONSTRAINT nn2 CHECK (VALUE > 0)`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL; COMMENT ON CONSTRAINT nn2 ON DOMAIN d IS 'r'`,
+				"ALTER DOMAIN \"public\".\"d\" DROP CONSTRAINT \"nn2\";\nALTER DOMAIN \"public\".\"d\" RENAME CONSTRAINT \"nn\" TO \"nn2\";\nCOMMENT ON CONSTRAINT \"nn2\" ON DOMAIN \"public\".\"d\" IS 'r'"},
+			// A domain made again takes its names from the target.
+			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS text CONSTRAINT nn2 NOT NULL; COMMENT ON CONSTRAINT nn2 ON DOMAIN d IS 'r'`,
+				"-- cannot ALTER DOMAIN base type; must DROP and recreate\nDROP DOMAIN \"public\".\"d\";\nCREATE DOMAIN \"public\".\"d\" AS text CONSTRAINT \"nn2\" NOT NULL;\nCOMMENT ON CONSTRAINT \"nn2\" ON DOMAIN \"public\".\"d\" IS 'r'"},
 			// A comment under another name renames the constraint first.
 			{`CREATE DOMAIN d AS int CONSTRAINT nn NOT NULL`, `CREATE DOMAIN d AS int CONSTRAINT nn2 NOT NULL; COMMENT ON CONSTRAINT nn2 ON DOMAIN d IS 'z'`,
 				"ALTER DOMAIN \"public\".\"d\" RENAME CONSTRAINT \"nn\" TO \"nn2\";\nCOMMENT ON CONSTRAINT \"nn2\" ON DOMAIN \"public\".\"d\" IS 'z'"},

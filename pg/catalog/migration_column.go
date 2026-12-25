@@ -1279,17 +1279,17 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 				droppedDomainCons[bt.Namespace] = make(map[string]bool)
 			}
 			if de.Action == DiffDrop {
-				for _, dc := range de.From.Constraints {
+				for _, dc := range de.From.allConstraints() {
 					droppedDomainCons[bt.Namespace][dc.Name] = true
 				}
 				continue
 			}
 			if de.Action == DiffModify && de.To != nil {
 				kept := make(map[string]bool, len(de.To.Constraints))
-				for _, dc := range de.To.Constraints {
+				for _, dc := range de.To.allConstraints() {
 					kept[dc.Name] = true
 				}
-				for _, dc := range de.From.Constraints {
+				for _, dc := range de.From.allConstraints() {
 					if !kept[dc.Name] {
 						droppedDomainCons[bt.Namespace][dc.Name] = true
 					}
@@ -1317,7 +1317,7 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 		if bt == nil {
 			continue
 		}
-		for _, dc := range dt.Constraints {
+		for _, dc := range dt.allConstraints() {
 			if droppedDomainCons[bt.Namespace][dc.Name] {
 				continue
 			}
@@ -1344,18 +1344,18 @@ func newNNMigrationNameTracker(from, to *Catalog, diff *SchemaDiff) *nnMigration
 			}
 			switch de.Action {
 			case DiffAdd:
-				for _, dc := range de.To.Constraints {
+				for _, dc := range de.To.allConstraints() {
 					t.add(nsOID, dc.Name)
 				}
 			case DiffModify:
 				var had map[string]bool
 				if de.From != nil {
 					had = make(map[string]bool, len(de.From.Constraints))
-					for _, dc := range de.From.Constraints {
+					for _, dc := range de.From.allConstraints() {
 						had[dc.Name] = true
 					}
 				}
-				for _, dc := range de.To.Constraints {
+				for _, dc := range de.To.allConstraints() {
 					if !had[dc.Name] {
 						t.add(nsOID, dc.Name)
 					}

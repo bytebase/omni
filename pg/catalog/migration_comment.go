@@ -368,7 +368,7 @@ func renameDomainNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (M
 	}
 	_, toDT := domainOf(to)
 	_, fromDT := domainOf(from)
-	if toDT == nil || fromDT == nil {
+	if toDT == nil || fromDT == nil || domainRecreated(from, to, fromDT, toDT) {
 		return MigrationOp{}, false
 	}
 	if dc, notNull := toDT.constraintNamed(conName); dc == nil || !notNull || toDT.writtenNotNullName() != conName {
@@ -378,7 +378,14 @@ func renameDomainNotNullForComment(from, to *Catalog, entry CommentDiffEntry) (M
 	if fromName == "" || fromName == conName {
 		return MigrationOp{}, false
 	}
-	if dc, _ := fromDT.constraintNamed(conName); dc != nil || domainNotNullRenamedForCheck(fromDT, toDT) {
+	// A CHECK of the name the migration keeps blocks it; one it drops,
+	// before the comments run, does not.
+	if dc, _ := fromDT.constraintNamed(conName); dc != nil {
+		if kept, notNull := toDT.constraintNamed(conName); kept != nil && !notNull {
+			return MigrationOp{}, false
+		}
+	}
+	if domainNotNullRenamedForCheck(fromDT, toDT) {
 		return MigrationOp{}, false
 	}
 	qn := migrationQualifiedName(schemaName, domainName)

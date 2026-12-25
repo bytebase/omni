@@ -162,11 +162,17 @@ func formatCreateDomain(cat *Catalog, schemaName, name string, d *DomainType) st
 	}
 
 	if d.NotNull {
-		// From 17 the NOT NULL is a constraint, created under its name.
+		// From 17 the NOT NULL is a constraint, created under its name; 17
+		// takes a second, which comes under its own.
 		if nn := cat.customDomainNotNullName(d); nn != "" {
 			buf.WriteString(" CONSTRAINT " + quoteIdentAlways(nn))
 		}
 		buf.WriteString(" NOT NULL")
+		for _, dc := range d.notNullConstraints[min(1, len(d.notNullConstraints)):] {
+			if !dc.nameGuessed {
+				buf.WriteString(" CONSTRAINT " + quoteIdentAlways(dc.Name) + " NOT NULL")
+			}
+		}
 	}
 
 	// Sort constraints by name for determinism.
@@ -201,6 +207,13 @@ func addDomainConstraintSQL(qn string, c *DomainConstraint) string {
 }
 
 // generateDomainAlterOps produces ALTER DOMAIN statements for a modified domain.
+// domainRecreated reports whether a migration drops and creates the domain
+// again, as it does for a new base type or collation.
+func domainRecreated(from, to *Catalog, d0, d1 *DomainType) bool {
+	return from.FormatType(d0.BaseTypeOID, d0.BaseTypMod) != to.FormatType(d1.BaseTypeOID, d1.BaseTypMod) ||
+		domainCollationKey(d0, from) != domainCollationKey(d1, to)
+}
+
 func generateDomainAlterOps(from, to *Catalog, entry DomainDiffEntry) []MigrationOp {
 	var ops []MigrationOp
 	qn := migrationQualifiedName(entry.SchemaName, entry.Name)
