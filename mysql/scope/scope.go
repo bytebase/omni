@@ -24,6 +24,9 @@ type Column struct {
 type Table struct {
 	Name    string
 	Columns []Column
+	// View is true for a view of the catalog, which a stored view body
+	// qualifies otherwise than a table (see deparse.Resolver.DefaultSchema).
+	View bool
 }
 
 // GetColumn returns a column by name (case-insensitive), or nil.

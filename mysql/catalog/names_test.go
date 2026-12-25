@@ -246,7 +246,7 @@ func TestLowerCaseTableNamesQueries(t *testing.T) {
 		if _, err := c.Exec(fixtures[0]+statement, nil); err != nil {
 			t.Fatal(err)
 		}
-		if got := c.GetDatabase("rel").Views["v"].Definition; got != want {
+		if got := c.GetDatabase("rel").Views["v"].bodyInSession("rel"); got != want {
 			t.Errorf("%s stores\n%s\nwant\n%s", statement, got, want)
 		}
 	}

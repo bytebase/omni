@@ -51,6 +51,16 @@ type fromScope struct {
 	// under their own name, which db.t names for the view's db.
 	ownSchema map[scopepkg.Entry]bool
 
+	// storedSchemas maps the index in tables of a table whose columns the
+	// resolved tree writes with no schema and MySQL's stored form of a view
+	// qualifies by one (a table or view of the view's own schema under its
+	// own name, an aliased view) to that schema; storedEntries maps that
+	// table's scope entry to the same schema (Resolver.DeparseStored).
+	// stored collects those qualifiers.
+	storedSchemas map[int]string
+	storedEntries map[scopepkg.Entry]string
+	stored        *storedQualifiers
+
 	// spans maps each FROM item to the range [lo, hi) of tables under it.
 	spans map[ast.TableExpr][2]int
 
@@ -75,6 +85,7 @@ type joinColumn struct {
 	table     int    // index of its table in fromScope.tables
 	qualifier string // the name the scope knows its table by
 	schema    string // the schema that qualifies it too, or ""
+	stored    string // the schema a view's stored form qualifies it by where schema is ""
 	name      string // the column's name in its table
 	pos       int    // the column's position in its table
 	invisible bool   // the column is INVISIBLE
@@ -135,6 +146,23 @@ func (sc *fromScope) markOwnSchema(i int) {
 // scope entry, or "".
 func (sc *fromScope) schemaOf(e scopepkg.Entry) string {
 	return sc.schemaEntries[e]
+}
+
+// storeSchema records that a view's stored form qualifies the columns of the
+// table at index i of tables by schema (storedSchemas).
+func (sc *fromScope) storeSchema(i int, schema string) {
+	if sc.storedSchemas == nil {
+		sc.storedSchemas = make(map[int]string)
+		sc.storedEntries = make(map[scopepkg.Entry]string)
+	}
+	sc.storedSchemas[i] = schema
+	sc.storedEntries[sc.tables[i]] = schema
+}
+
+// storedOf returns the schema a view's stored form qualifies the columns of
+// the table of a scope entry by where schemaOf is "", or "".
+func (sc *fromScope) storedOf(e scopepkg.Entry) string {
+	return sc.storedEntries[e]
 }
 
 // entriesNamed returns the scope's tables that the name names, matched as
@@ -201,7 +229,7 @@ func (sc *fromScope) tableColumns(te ast.TableExpr) ([]joinColumn, bool) {
 	cols := sortedResolverColumns(e.Table)
 	out := make([]joinColumn, len(cols))
 	for k, c := range cols {
-		out[k] = joinColumn{table: i, qualifier: e.Name, schema: sc.schemas[i], name: c.Name, pos: c.Position, invisible: c.Invisible}
+		out[k] = joinColumn{table: i, qualifier: e.Name, schema: sc.schemas[i], stored: sc.storedSchemas[i], name: c.Name, pos: c.Position, invisible: c.Invisible}
 	}
 	return out, true
 }
@@ -396,7 +424,7 @@ func (sc *fromScope) joinOn(j *ast.JoinClause, names []string) (ast.ExprNode, bo
 		sc.coalesced[strings.ToLower(p.l.name)] = p.l
 	}
 	sc.joined[j] = lefts
-	return columnEqualities(lefts, rights), true
+	return sc.columnEqualities(lefts, rights), true
 }
 
 // joinOnNothing records a NATURAL join whose inputs share no column.
@@ -445,13 +473,18 @@ func (sc *fromScope) naturalColumns(j *ast.JoinClause) ([]string, bool) {
 
 // columnEqualities builds left[0] = right[0] AND left[1] = right[1] ...,
 // chained to the left.
-func columnEqualities(lefts, rights []joinColumn) ast.ExprNode {
+func (sc *fromScope) columnEqualities(lefts, rights []joinColumn) ast.ExprNode {
 	var result ast.ExprNode
+	ref := func(c joinColumn) *ast.ColumnRef {
+		col := &ast.ColumnRef{Schema: c.schema, Table: c.qualifier, Column: c.name}
+		sc.stored.column(col, c.stored)
+		return col
+	}
 	for i := range lefts {
 		eq := &ast.BinaryExpr{
 			Op:    ast.BinOpEq,
-			Left:  &ast.ColumnRef{Schema: lefts[i].schema, Table: lefts[i].qualifier, Column: lefts[i].name},
-			Right: &ast.ColumnRef{Schema: rights[i].schema, Table: rights[i].qualifier, Column: rights[i].name},
+			Left:  ref(lefts[i]),
+			Right: ref(rights[i]),
 		}
 		if result == nil {
 			result = eq

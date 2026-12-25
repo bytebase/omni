@@ -76,8 +76,11 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	for _, vName := range sortedMapKeys(db.Views) {
 		v := db.Views[vName]
 		schemaMeta.Views = append(schemaMeta.Views, &metadata.ViewMetadata{
-			Name:        v.Name,
-			Definition:  v.Definition,
+			Name: v.Name,
+			// Sync stores the body SHOW CREATE VIEW prints in a session in
+			// the view's database (mysql/driver reconcileViewDefinition),
+			// with that database's qualifier left out.
+			Definition:  v.bodyInSession(db.Name),
 			Columns:     c.viewColumnsToProto(db, v),
 			Algorithm:   v.Algorithm,
 			SqlSecurity: v.SqlSecurity,

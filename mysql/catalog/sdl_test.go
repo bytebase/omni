@@ -847,7 +847,7 @@ CREATE VIEW v3 AS SELECT ((SELECT max(a) FROM t) + 1) AS x, (1 IN ((SELECT max(a
 	}
 	// v1 and v2 differ only in redundant subquery parens; both canonicalize
 	// to the single-pair form the engine stores.
-	if b1, b2 := db.Views["v1"].Definition, db.Views["v2"].Definition; !strings.Contains(b2, "((select count(0) from `t`) = 0)") {
+	if b1, b2 := db.Views["v1"].Definition, db.Views["v2"].Definition; !strings.Contains(b2, "((select count(0) from `app`.`t`) = 0)") {
 		t.Errorf("v2 wrapper parens not collapsed: %q (v1: %q)", b2, b1)
 	}
 
