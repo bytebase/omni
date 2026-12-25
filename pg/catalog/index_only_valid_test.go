@@ -11,8 +11,9 @@ import (
 // partitions makes an invalid index (DefineIndex's INDEX_CREATE_INVALID),
 // one on a table with none a valid one, and ALTER INDEX ATTACH PARTITION
 // makes it valid once each partition has a valid index attached, and then
-// the index it is attached to in turn (validatePartitionedIndex). The
-// answers are PostgreSQL 12.22's and 18.7's.
+// the index it is attached to in turn (validatePartitionedIndex), as
+// tablecmds.c does on 12 and 18. The DDL corpus records indisvalid false
+// for ix.create_index.partitioned_only on 12 to 18.
 func TestIndexOnOnlyValidity(t *testing.T) {
 	const setup = `CREATE TABLE p (a int, k int) PARTITION BY LIST (k);
 CREATE TABLE p1 PARTITION OF p FOR VALUES IN (1);
