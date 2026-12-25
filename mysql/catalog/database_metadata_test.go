@@ -1958,8 +1958,10 @@ func TestDatabaseMetadataViewOverViewColumnCollation(t *testing.T) {
 // TestDatabaseMetadataViewCollationAcrossRelations pins, as mysql:8.0.46
 // reports them: a view read by its database's name is that database's view;
 // a view's numeric column has no collation, and carries none into a
-// comparison; and in a UNION a table's column, implicit, outweighs a
-// coercible literal.
+// comparison, nor does a numeric function's result in a predicate; in a UNION
+// a table's column, implicit, outweighs a coercible literal, read directly or
+// through a view or a derived table; and a string function over literals
+// keeps the session's collation through a view or a derived table.
 func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 	c := New()
 	results, err := c.Exec(`
@@ -1977,14 +1979,38 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		CREATE VIEW u1 AS SELECT 'x' AS c UNION SELECT c FROM t;
 		CREATE VIEW u2 AS SELECT c FROM t UNION SELECT 'x';
 		CREATE VIEW u3 AS SELECT 'x' AS c UNION SELECT 'y';
+		CREATE VIEW lv AS SELECT 'x' AS c;
+		CREATE ALGORITHM=TEMPTABLE VIEW lvt AS SELECT 'x' AS c;
+		CREATE VIEW ua1 AS SELECT c FROM lv UNION SELECT c FROM t;
+		CREATE VIEW ua2 AS SELECT c FROM t UNION SELECT c FROM lv;
+		CREATE VIEW ua3 AS SELECT c FROM lvt UNION SELECT c FROM t;
+		CREATE VIEW ua4 AS SELECT c FROM (SELECT 'x' AS c) d UNION SELECT c FROM t;
+		CREATE VIEW ua6 AS SELECT c FROM lv WHERE c = (SELECT c FROM t LIMIT 1);
+		CREATE VIEW ua7 AS SELECT CONCAT(lv.c, t.c) AS k FROM lv, t;
+		CREATE VIEW vb AS SELECT CONCAT('a','b') AS c, UPPER('a') AS u, CONCAT('a', t.c) AS m, LOWER(t.c) AS l FROM t;
+		CREATE VIEW wb AS SELECT c, u, m, l FROM vb;
+		CREATE VIEW wb2 AS SELECT c FROM (SELECT CONCAT('a','b') AS c) d;
+		CREATE VIEW wb3 AS SELECT c FROM vb UNION SELECT c FROM t;
+		CREATE VIEW wc1 AS SELECT 1 AS n FROM v WHERE LENGTH(v.c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc2 AS SELECT 1 AS n FROM v WHERE CHAR_LENGTH(c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc3 AS SELECT 1 AS n FROM v WHERE LOCATE('x', c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc5 AS SELECT 1 AS n FROM v WHERE CONCAT(LENGTH(c), 'a') = 'X' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc7 AS SELECT 1 AS n FROM v HAVING COUNT(c) = '1' COLLATE utf8mb4_general_ci;
+		CREATE VIEW wc8 AS SELECT LENGTH(c) AS n, ASCII(c) AS a, STRCMP(c, 'x') AS s FROM v;
+		CREATE VIEW wc9 AS SELECT 1 AS n FROM v WHERE (c = 'x') = '1' COLLATE utf8mb4_general_ci;
 	`, &ExecOptions{ContinueOnError: true})
 	require.NoError(t, err)
 	for _, r := range results {
 		require.NoError(t, r.Error, r.SQL)
 	}
-	results, err = c.Exec("CREATE VIEW w1b AS SELECT c FROM b.v WHERE c = 'x' COLLATE utf8mb4_bin", nil)
-	require.NoError(t, err)
-	assertError(t, results[0].Error, 1267)
+	for _, sql := range []string{
+		"CREATE VIEW w1b AS SELECT c FROM b.v WHERE c = 'x' COLLATE utf8mb4_bin",
+		"CREATE VIEW wc4 AS SELECT 1 AS n FROM v WHERE UPPER(c) = 'X' COLLATE utf8mb4_general_ci",
+	} {
+		results, err = c.Exec(sql, nil)
+		require.NoError(t, err)
+		assertError(t, results[0].Error, 1267)
+	}
 
 	want := map[string]string{
 		"t.c":   "utf8mb4 utf8mb4_0900_ai_ci",
@@ -1995,6 +2021,28 @@ func TestDatabaseMetadataViewCollationAcrossRelations(t *testing.T) {
 		"u1.c":  "utf8mb4 utf8mb4_0900_ai_ci",
 		"u2.c":  "utf8mb4 utf8mb4_0900_ai_ci",
 		"u3.c":  "utf8mb4 utf8mb4_general_ci",
+		"lv.c":  "utf8mb4 utf8mb4_general_ci",
+		"lvt.c": "utf8mb4 utf8mb4_general_ci",
+		"ua1.c": "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua2.c": "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua3.c": "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua4.c": "utf8mb4 utf8mb4_0900_ai_ci",
+		"ua6.c": "utf8mb4 utf8mb4_general_ci",
+		"ua7.k": "utf8mb4 utf8mb4_0900_ai_ci",
+		"vb.c":  "utf8mb4 utf8mb4_general_ci",
+		"vb.u":  "utf8mb4 utf8mb4_general_ci",
+		"vb.m":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"vb.l":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb.c":  "utf8mb4 utf8mb4_general_ci",
+		"wb.u":  "utf8mb4 utf8mb4_general_ci",
+		"wb.m":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb.l":  "utf8mb4 utf8mb4_0900_ai_ci",
+		"wb2.c": "utf8mb4 utf8mb4_general_ci",
+		"wb3.c": "utf8mb4 utf8mb4_0900_ai_ci",
+		"wc1.n": " ",
+		"wc8.n": " ",
+		"wc8.a": " ",
+		"wc8.s": " ",
 	}
 	got := map[string]string{}
 	schema := c.DatabaseMetadata("a").GetSchemas()[0]

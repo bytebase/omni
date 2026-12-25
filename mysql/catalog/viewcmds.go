@@ -1387,8 +1387,38 @@ func inferViewFuncCollation(fn *nodes.FuncCallExpr, relations viewRelations) (vi
 			}
 			out = agg
 		}
+		if viewFuncReturnsNoCollation(name) {
+			return viewCollationInfo{}, nil
+		}
 		return out, nil
 	}
+}
+
+// viewFuncReturnsNoCollation reports whether a function returns a number or
+// a time, which carries no collation whatever its arguments carry:
+// mysql:8.0.46 creates a view comparing LENGTH(c) = '1' COLLATE
+// utf8mb4_general_ci over a column explicitly utf8mb4_bin, and HAVING
+// COUNT(c) likewise.
+func viewFuncReturnsNoCollation(name string) bool {
+	switch strings.ToLower(name) {
+	case "ascii", "ord", "crc32", "bit_count", "sign", "field", "find_in_set", "strcmp", "interval",
+		"inet_aton", "is_ipv4", "is_ipv6", "is_ipv4_compat", "is_ipv4_mapped", "is_uuid", "isnull",
+		"json_contains", "json_contains_path", "json_overlaps", "regexp_instr", "regexp_like",
+		"weekofyear", "microsecond", "to_days", "to_seconds", "period_add", "period_diff", "time_to_sec",
+		"std", "stddev", "stddev_pop", "stddev_samp", "variance", "var_pop", "var_samp":
+		return true
+	}
+	rt := functionReturnType(name, nil)
+	if rt == nil {
+		return false
+	}
+	switch rt.BaseType {
+	case BaseTypeTinyInt, BaseTypeTinyIntBool, BaseTypeSmallInt, BaseTypeMediumInt, BaseTypeInt, BaseTypeBigInt,
+		BaseTypeDecimal, BaseTypeFloat, BaseTypeDouble, BaseTypeBit,
+		BaseTypeDate, BaseTypeDateTime, BaseTypeTimestamp, BaseTypeTime, BaseTypeYear:
+		return true
+	}
+	return false
 }
 
 func inferViewBinaryCollation(expr *nodes.BinaryExpr, relations viewRelations) (viewCollationInfo, error) {
