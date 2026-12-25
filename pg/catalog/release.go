@@ -858,6 +858,12 @@ type release struct {
 	// pg: src/backend/catalog/pg_depend.c:880 (REL_12_22) — getOwnedSequence
 	identitySequenceByDependency bool
 
+	// partitionKeyWholeRow (13): a partition key expression may read the
+	// table's whole row. Before, it is refused (42P17).
+	//
+	// pg: src/backend/commands/tablecmds.c:16034 (REL_12_22) — ComputePartitionAttrs
+	partitionKeyWholeRow bool
+
 	// languageTemplates (before 13): CREATE LANGUAGE of a name pg_pltemplate
 	// holds makes that template's language, ignoring what the statement
 	// says, and one without HANDLER of any other name is refused (42704).
@@ -1055,6 +1061,7 @@ func newRelease(v Version) release {
 		extensionSchemaNamesChecked:       v >= PG14,
 		extensionControlPath:              v >= PG18,
 		languageTemplates:                 v < PG13,
+		partitionKeyWholeRow:              v >= PG13,
 		identitySequenceByDependency:      v >= PG13,
 		collationOptionsOnce:              v >= PG15,
 		icuCollationLocale:                v >= PG15,
