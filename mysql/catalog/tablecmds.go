@@ -389,7 +389,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				}
 			}
 
-			sizeDeclaredText(col, colDef.TypeName, tbl.Charset)
+			sizeDeclaredText(col, colDef, tbl.Charset)
 
 			// MySQL converts string types with CHARACTER SET binary to binary types.
 			// ENUM and SET are not converted — they keep CHARACTER SET binary annotation.
@@ -517,13 +517,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 				col.NotSecondary = true
 			case nodes.ColConstrCollate:
 				// Collation specified via constraint.
-				collName := cc.Name
-				if collName == "" && cc.Expr != nil {
-					if s, ok := cc.Expr.(*nodes.StringLit); ok {
-						collName = s.Value
-					}
-				}
-				if collName != "" {
+				if collName := collateConstraintName(cc); collName != "" {
 					col.Collation = collName
 					col.CollationExplicit = true
 					if !col.CharsetExplicit {
@@ -4061,18 +4055,56 @@ func normalizedColumnDataType(dt *nodes.DataType) string {
 // and TEXT(86) text, and TEXT(100) CHARACTER SET binary, which becomes a
 // blob, tinyblob.
 //
+// The character set is the one the column ends with, so a COLLATE among the
+// column's attributes counts even after another attribute:
+// `TEXT(64) NOT NULL COLLATE utf8mb4_bin` under latin1 is text on
+// mysql:8.0.46, as TEXT(64) CHARACTER SET utf8mb4 is.
+//
 // mysql: sql/sql_table.cc — prepare_blob_field, get_blob_type_from_length of
 // max_display_width_in_bytes
-func sizeDeclaredText(col *Column, dt *nodes.DataType, tableCharset string) {
+func sizeDeclaredText(col *Column, colDef *nodes.ColumnDef, tableCharset string) {
+	dt := colDef.TypeName
 	if dt == nil || !dt.HasLength || normalizedTypeName(dt.Name) != "text" {
 		return
 	}
 	cs := col.Charset
+	if !col.CharsetExplicit {
+		if coll := attributeCollation(colDef); coll != "" {
+			if c := charsetForCollation(coll); c != "" {
+				cs = normalizeCharsetName(c)
+			}
+		}
+	}
 	if cs == "" {
 		cs = tableCharset
 	}
 	t := lobTypeForBytes("text", int64(dt.Length)*int64(charsetMaxBytes(cs)))
 	col.DataType, col.ColumnType = t, t
+}
+
+// attributeCollation is the collation the last COLLATE among a column's
+// attributes names, or "" where none does; it is the one the column keeps.
+func attributeCollation(colDef *nodes.ColumnDef) string {
+	name := ""
+	for _, cc := range colDef.Constraints {
+		if cc.Type == nodes.ColConstrCollate {
+			if n := collateConstraintName(cc); n != "" {
+				name = n
+			}
+		}
+	}
+	return name
+}
+
+// collateConstraintName is the collation a COLLATE column attribute names.
+func collateConstraintName(cc *nodes.ColumnConstraint) string {
+	if cc.Name != "" {
+		return cc.Name
+	}
+	if s, ok := cc.Expr.(*nodes.StringLit); ok {
+		return s.Value
+	}
+	return ""
 }
 
 // lobTypeForBytes is the smallest of the text or blob types that holds n

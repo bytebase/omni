@@ -22,7 +22,13 @@ func TestColumnTypeByLength(t *testing.T) {
 		CREATE TABLE fz (a FLOAT(10,0), b DOUBLE(10,0), c FLOAT(30,0), d REAL(10,0));
 		CREATE TABLE fd (f FLOAT(10,2), f2 FLOAT(30,2), d DOUBLE(30,2));
 		CREATE TABLE mz (a INT);
-		ALTER TABLE mz MODIFY a FLOAT(30), ADD b BLOB(70000), ADD c TEXT(100) CHARACTER SET latin1;`)
+		ALTER TABLE mz MODIFY a FLOAT(30), ADD b BLOB(70000), ADD c TEXT(100) CHARACTER SET latin1;
+		CREATE TABLE ca1 (a TEXT(64) NOT NULL COLLATE utf8mb4_bin) DEFAULT CHARSET=latin1;
+		CREATE TABLE ca2 (a TEXT(64) COLLATE utf8mb4_bin NOT NULL) DEFAULT CHARSET=latin1;
+		CREATE TABLE ca3 (a TEXT(100) NOT NULL COLLATE latin1_bin) DEFAULT CHARSET=utf8mb4;
+		CREATE TABLE ca4 (a TEXT(300) NOT NULL COLLATE binary) DEFAULT CHARSET=latin1;
+		ALTER TABLE ca1 ADD COLUMN b TEXT(64) NULL COLLATE utf8mb4_bin;
+		ALTER TABLE ca3 MODIFY a TEXT(100) NULL COLLATE latin1_bin, ADD COLUMN c TEXT(100) NULL COLLATE utf8mb4_bin;`)
 	for table, want := range map[string]string{
 		"ty": "  `f0` float DEFAULT NULL,\n  `f10` float DEFAULT NULL,\n  `f24` float DEFAULT NULL,\n  `f25` double DEFAULT NULL,\n  `f53` double DEFAULT NULL,\n" +
 			"  `fu` double unsigned DEFAULT NULL,\n  `fz` float unsigned zerofill DEFAULT NULL,\n" +
@@ -38,6 +44,12 @@ func TestColumnTypeByLength(t *testing.T) {
 		"fz": "  `a` float(10,0) DEFAULT NULL,\n  `b` double(10,0) DEFAULT NULL,\n  `c` float(30,0) DEFAULT NULL,\n  `d` double(10,0) DEFAULT NULL",
 		"fd": "  `f` float(10,2) DEFAULT NULL,\n  `f2` float(30,2) DEFAULT NULL,\n  `d` double(30,2) DEFAULT NULL",
 		"mz": "  `a` double DEFAULT NULL,\n  `b` mediumblob,\n  `c` tinytext CHARACTER SET latin1 COLLATE latin1_swedish_ci",
+		// A COLLATE after another attribute sets the character set TEXT(n) is
+		// sized in.
+		"ca1": "  `a` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,\n  `b` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
+		"ca2": "  `a` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL",
+		"ca3": "  `a` tinytext CHARACTER SET latin1 COLLATE latin1_bin,\n  `c` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
+		"ca4": "  `a` blob NOT NULL",
 	} {
 		text := c.ShowCreateTable("rel", table)
 		got := text[strings.Index(text, "\n")+1 : strings.LastIndex(text, "\n")]
