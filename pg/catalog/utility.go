@@ -3,6 +3,7 @@ package catalog
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 
@@ -14,6 +15,11 @@ import (
 // pg: src/backend/tcop/utility.c — standard_ProcessUtility
 func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 	if c.inStatement {
+		// A statement a routine body runs (DO, CALL) cascades as one the
+		// client sends does.
+		if dropsCascading(stmt) {
+			return c.processCascading(stmt)
+		}
 		return c.processUtility(stmt)
 	}
 	// A statement PostgreSQL refuses changes nothing, being rolled back. The
@@ -23,7 +29,12 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 	c.inStatement = true
 	defer func() { c.inStatement, c.typeRenames = false, nil }()
 	hadTempSchema := c.schemaByName["pg_temp"] != nil
-	err := c.processUtility(stmt)
+	var err error
+	if dropsCascading(stmt) {
+		err = c.processCascading(stmt)
+	} else {
+		err = c.processUtility(stmt)
+	}
 	if err != nil {
 		c.undoTypeRenames()
 		if !hadTempSchema {
@@ -31,6 +42,93 @@ func (c *Catalog) ProcessUtility(stmt nodes.Node) error {
 		}
 	}
 	return err
+}
+
+// dropsCascading reports whether a statement drops, with CASCADE, what
+// depends on what it drops.
+func dropsCascading(stmt nodes.Node) bool {
+	switch s := stmt.(type) {
+	case *nodes.DropStmt:
+		return s.Behavior == int(nodes.DROP_CASCADE)
+	case *nodes.DropOwnedStmt:
+		return s.Behavior == nodes.DROP_CASCADE
+	case *nodes.AlterDomainStmt:
+		return s.Behavior == nodes.DROP_CASCADE
+	case *nodes.AlterTableStmt:
+		if s.Cmds == nil {
+			return false
+		}
+		for _, item := range s.Cmds.Items {
+			if cmd, ok := item.(*nodes.AlterTableCmd); ok && cmd.Behavior == int(nodes.DROP_CASCADE) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// processCascading runs a statement that drops what depends on what it
+// drops. A drop that reaches a member of an extension it does not drop
+// takes the whole extension instead, with whatever that reaches in turn,
+// and a statement any part of which may not go (an extension holding a
+// pinned object) changes nothing. The catalog runs the statement on a copy
+// of itself first, then drops there each extension the drop took a member
+// of, until none is left, and repeats on itself only what the copy took.
+//
+// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_EXTENSION: "transform this deletion request into a delete of this owning object")
+func (c *Catalog) processCascading(stmt nodes.Node) error {
+	trial := c.Clone()
+	trial.inStatement = true
+	members := maps.Clone(trial.extensionMembers)
+	if err := trial.processUtility(stmt); err != nil {
+		return err
+	}
+	var taken [][]string
+	for {
+		exts := trial.extensionsLosingMembers(members)
+		if len(exts) == 0 {
+			break
+		}
+		members = maps.Clone(trial.extensionMembers)
+		if err := trial.removeExtensionObjects(dropExtensionsCascade(exts)); err != nil {
+			return err
+		}
+		taken = append(taken, exts)
+	}
+	if err := c.processUtility(stmt); err != nil {
+		return err
+	}
+	for _, exts := range taken {
+		if err := c.removeExtensionObjects(dropExtensionsCascade(exts)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// extensionsLosingMembers returns, sorted, the extensions still installed
+// that lost a member of members, the membership the catalog had before.
+func (c *Catalog) extensionsLosingMembers(members map[uint32]string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for oid, ext := range members {
+		if _, kept := c.extensionMembers[oid]; kept || seen[ext] || c.extByName[ext] == nil {
+			continue
+		}
+		seen[ext] = true
+		out = append(out, ext)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// dropExtensionsCascade is DROP EXTENSION of the extensions named, CASCADE.
+func dropExtensionsCascade(names []string) *nodes.DropStmt {
+	list := &nodes.List{}
+	for _, name := range names {
+		list.Items = append(list.Items, &nodes.String{Str: name})
+	}
+	return &nodes.DropStmt{RemoveType: int(nodes.OBJECT_EXTENSION), Objects: list, Behavior: int(nodes.DROP_CASCADE)}
 }
 
 func (c *Catalog) processUtility(stmt nodes.Node) error {
@@ -298,8 +396,14 @@ func (c *Catalog) processUtility(stmt nodes.Node) error {
 
 	// ---- Operators/Collations ----
 	case *nodes.AlterCollationStmt:
-		if _, _, err := c.resolveCollationList(s.Collname); err != nil {
+		// ALTER COLLATION ... REFRESH VERSION.
+		// pg: src/backend/commands/collationcmds.c — AlterCollation
+		name, userOID, err := c.resolveCollationList(s.Collname)
+		if err != nil {
 			return err
+		}
+		if userOID == 0 && name == "default" && c.release.defaultCollationRefreshRefused {
+			return &Error{Code: CodeInternalError, Message: "cannot refresh version of default collation"}
 		}
 		return nil
 	case *nodes.AlterOperatorStmt:

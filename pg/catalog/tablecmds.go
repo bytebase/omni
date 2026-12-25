@@ -158,6 +158,25 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			}
 		}
 	}
+	// A key or unique constraint may name an existing index only in ALTER
+	// TABLE; parse analysis refuses it once the elements are read, reading
+	// the key constraints in order, where a second primary key is refused
+	// first.
+	// pg: src/backend/parser/parse_utilcmd.c — transformIndexConstraints, transformIndexConstraint (!cxt->isalter)
+	if slices.ContainsFunc(constraintDefs, func(d ConstraintDef) bool { return d.IndexName != "" }) {
+		sawPK := false
+		for _, cdef := range constraintDefs {
+			if cdef.Type == ConstraintPK {
+				if sawPK {
+					return errDuplicatePKey(relName)
+				}
+				sawPK = true
+			}
+			if cdef.IndexName != "" {
+				return &Error{Code: CodeFeatureNotSupported, Message: "cannot use an existing index in CREATE TABLE"}
+			}
+		}
+	}
 
 	// Build a name→index map for the child column defs (used by merge).
 	// Mark all columns from the CREATE statement as locally defined. A name
@@ -341,9 +360,15 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			if isPartition && c.isSystemRelationName(rv.Schemaname, rv.Relname) {
 				return errInvalidObjectDefinition(fmt.Sprintf("%q is not partitioned", rv.Relname))
 			}
-			_, parent, err := c.findRelation(rv.Schemaname, rv.Relname)
-			if err != nil {
-				return err
+			// A system catalog may be a parent, as any table: its columns
+			// are inherited, and its own row says nothing of the child.
+			// pg: src/backend/commands/tablecmds.c — MergeAttributes
+			parent := c.systemRelationNamed(rv.Schemaname, rv.Relname)
+			if parent == nil {
+				var err error
+				if _, parent, err = c.findRelation(rv.Schemaname, rv.Relname); err != nil {
+					return err
+				}
 			}
 			if parent.RelKind != 'r' && parent.RelKind != 'p' && parent.RelKind != 'f' {
 				return errWrongObjectType(rv.Relname, "a table")
@@ -580,7 +605,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 		}
 		position := make(map[string]int)
 		for _, oid := range parentOIDs {
-			for _, pcol := range c.relationByOID[oid].Columns {
+			for _, pcol := range c.relationOrSystem(oid).Columns {
 				if _, seen := position[pcol.Name]; !seen {
 					position[pcol.Name] = len(position)
 				}
@@ -1134,6 +1159,11 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			depType = DepAuto
 		}
 		for _, parentOID := range parentOIDs {
+			// A system catalog is pinned: nothing records a dependency on it.
+			// pg: src/backend/catalog/pg_depend.c — recordMultipleDependencies (isObjectPinned)
+			if c.relationByOID[parentOID] == nil {
+				continue
+			}
 			c.recordDependency('r', relOID, 0, 'r', parentOID, 0, depType)
 			c.recordInheritedDefaultDeps(rel, c.relationByOID[parentOID])
 		}
@@ -1586,18 +1616,21 @@ func (c *Catalog) checkRelationPlacement(stmt *nodes.CreateStmt, relkind byte, i
 			if !ok {
 				continue
 			}
-			if isPartition && c.isSystemRelationName(rv.Schemaname, rv.Relname) {
+			parent := c.systemRelationNamed(rv.Schemaname, rv.Relname)
+			if isPartition && parent != nil {
 				parents = append(parents, nil)
 				continue
 			}
-			_, parent, err := c.findRelation(rv.Schemaname, rv.Relname)
-			if err != nil {
-				var refusal *Error
-				if errors.As(err, &refusal) && refusal.Code == CodeWrongObjectType {
-					parents = append(parents, nil)
-					continue
+			if parent == nil {
+				var err error
+				if _, parent, err = c.findRelation(rv.Schemaname, rv.Relname); err != nil {
+					var refusal *Error
+					if errors.As(err, &refusal) && refusal.Code == CodeWrongObjectType {
+						parents = append(parents, nil)
+						continue
+					}
+					return "", err
 				}
-				return "", err
 			}
 			for _, prev := range parents {
 				if prev == parent {
@@ -2191,9 +2224,22 @@ func (c *Catalog) expandTableLikeClause(clause *nodes.TableLikeClause) ([]Column
 		return nil, nil, nil, 0, errInvalidParameterValue("LIKE requires a table name")
 	}
 
-	_, srcRel, err := c.findRelation(clause.Relation.Schemaname, clause.Relation.Relname)
-	if err != nil {
-		return nil, nil, nil, 0, err
+	// A system catalog or view, which no schema of the catalog holds, is
+	// copied as any table is: its columns, their types and collations, and
+	// those that are not null, as the release has them.
+	// pg: src/backend/parser/parse_utilcmd.c — transformTableLikeClause
+	srcRel := c.systemRelationNamed(clause.Relation.Schemaname, clause.Relation.Relname)
+	// The catalog holds no system catalog's indexes, which INCLUDING
+	// INDEXES copies, so that LIKE is refused as before rather than copying
+	// none.
+	if srcRel != nil && uint32(clause.Options)&tableLikeIndexes != 0 {
+		srcRel = nil
+	}
+	if srcRel == nil {
+		var err error
+		if _, srcRel, err = c.findRelation(clause.Relation.Schemaname, clause.Relation.Relname); err != nil {
+			return nil, nil, nil, 0, err
+		}
 	}
 
 	opts := uint32(clause.Options)

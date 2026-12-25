@@ -4742,6 +4742,117 @@ changes: 3 rows
       provolatile = v
 
 == setup
+   setup: CREATE FUNCTION fn.f_dr_handler() RETURNS language_handler LANGUAGE c AS '$libdir/plpgsql', 'plpgsql_call_handler'; CREATE LANGUAGE lang_dr_ext HANDLER fn.f_dr_handler; ALTER EXTENSION hstore ADD LANGUAGE lang_dr_ext
+-- 12 13
+changes: 5 rows
++ pg_depend  function fn.f_dr_handler() → schema fn (n)
+      deptype = n
+      object = function fn.f_dr_handler()
+      referenced = schema fn
++ pg_depend  language lang_dr_ext → extension hstore (e)
+      deptype = e
+      object = language lang_dr_ext
+      referenced = extension hstore
++ pg_depend  language lang_dr_ext → function fn.f_dr_handler() (n)
+      deptype = n
+      object = language lang_dr_ext
+      referenced = function fn.f_dr_handler()
++ pg_language  language lang_dr_ext
+      lanacl = ∅
+      laninline = -
+      lanispl = true
+      lanname = lang_dr_ext
+      lanowner = role postgres
+      lanplcallfoid = function fn.f_dr_handler()
+      lanpltrusted = false
+      lanvalidator = -
++ pg_proc  function fn.f_dr_handler()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = $libdir/plpgsql
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = f
+      prolang = language c
+      proleakproof = false
+      proname = f_dr_handler
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.language_handler
+      prorows = 0
+      prosecdef = false
+      prosrc = plpgsql_call_handler
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+-- 14 15 16 17 18
+changes: 5 rows
++ pg_depend  function fn.f_dr_handler() → schema fn (n)
+      deptype = n
+      object = function fn.f_dr_handler()
+      referenced = schema fn
++ pg_depend  language lang_dr_ext → extension hstore (e)
+      deptype = e
+      object = language lang_dr_ext
+      referenced = extension hstore
++ pg_depend  language lang_dr_ext → function fn.f_dr_handler() (n)
+      deptype = n
+      object = language lang_dr_ext
+      referenced = function fn.f_dr_handler()
++ pg_language  language lang_dr_ext
+      lanacl = ∅
+      laninline = -
+      lanispl = true
+      lanname = lang_dr_ext
+      lanowner = role postgres
+      lanplcallfoid = function fn.f_dr_handler()
+      lanpltrusted = false
+      lanvalidator = -
++ pg_proc  function fn.f_dr_handler()
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = []
+      probin = $libdir/plpgsql
+      proconfig = ∅
+      procost = 1
+      proisstrict = false
+      prokind = f
+      prolang = language c
+      proleakproof = false
+      proname = f_dr_handler
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 0
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type pg_catalog.language_handler
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = plpgsql_call_handler
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
+
+== setup
    setup: CREATE FUNCTION fn.f_plain(text) RETURNS integer LANGUAGE sql AS 'SELECT 1'
 -- 12 13
 changes: 2 rows
@@ -6963,6 +7074,419 @@ changes: 3 rows
       ruledef_text = CREATE RULE r_dr_view AS
             ON INSERT TO rel.v_plain DO INSTEAD NOTHING;
       rulename = r_dr_view
+
+== setup
+   setup: CREATE SCHEMA sch_dr_ext; CREATE TABLE sch_dr_ext.t_dr_ext (a integer); ALTER EXTENSION hstore ADD TABLE sch_dr_ext.t_dr_ext
+-- 12 13
+changes: 9 rows
++ pg_attribute  table sch_dr_ext.t_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table sch_dr_ext.t_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  table sch_dr_ext.t_dr_ext
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = t_dr_ext
+      relnamespace = schema sch_dr_ext
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type sch_dr_ext.t_dr_ext
++ pg_depend  table sch_dr_ext.t_dr_ext → extension hstore (e)
+      deptype = e
+      object = table sch_dr_ext.t_dr_ext
+      referenced = extension hstore
++ pg_depend  table sch_dr_ext.t_dr_ext → schema sch_dr_ext (n)
+      deptype = n
+      object = table sch_dr_ext.t_dr_ext
+      referenced = schema sch_dr_ext
++ pg_depend  type sch_dr_ext.t_dr_ext → table sch_dr_ext.t_dr_ext (i)
+      deptype = i
+      object = type sch_dr_ext.t_dr_ext
+      referenced = table sch_dr_ext.t_dr_ext
++ pg_depend  type sch_dr_ext.t_dr_ext[] → type sch_dr_ext.t_dr_ext (i)
+      deptype = i
+      object = type sch_dr_ext.t_dr_ext[]
+      referenced = type sch_dr_ext.t_dr_ext
++ pg_namespace  schema sch_dr_ext
+      nspacl = ∅
+      nspname = sch_dr_ext
+      nspowner = role postgres
++ pg_type  type sch_dr_ext.t_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type sch_dr_ext.t_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = t_dr_ext
+      typnamespace = schema sch_dr_ext
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table sch_dr_ext.t_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type sch_dr_ext.t_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type sch_dr_ext.t_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _t_dr_ext
+      typnamespace = schema sch_dr_ext
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16
+changes: 9 rows
++ pg_attribute  table sch_dr_ext.t_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table sch_dr_ext.t_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  table sch_dr_ext.t_dr_ext
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = t_dr_ext
+      relnamespace = schema sch_dr_ext
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type sch_dr_ext.t_dr_ext
++ pg_depend  table sch_dr_ext.t_dr_ext → extension hstore (e)
+      deptype = e
+      object = table sch_dr_ext.t_dr_ext
+      referenced = extension hstore
++ pg_depend  table sch_dr_ext.t_dr_ext → schema sch_dr_ext (n)
+      deptype = n
+      object = table sch_dr_ext.t_dr_ext
+      referenced = schema sch_dr_ext
++ pg_depend  type sch_dr_ext.t_dr_ext → table sch_dr_ext.t_dr_ext (i)
+      deptype = i
+      object = type sch_dr_ext.t_dr_ext
+      referenced = table sch_dr_ext.t_dr_ext
++ pg_depend  type sch_dr_ext.t_dr_ext[] → type sch_dr_ext.t_dr_ext (i)
+      deptype = i
+      object = type sch_dr_ext.t_dr_ext[]
+      referenced = type sch_dr_ext.t_dr_ext
++ pg_namespace  schema sch_dr_ext
+      nspacl = ∅
+      nspname = sch_dr_ext
+      nspowner = role postgres
++ pg_type  type sch_dr_ext.t_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type sch_dr_ext.t_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = t_dr_ext
+      typnamespace = schema sch_dr_ext
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table sch_dr_ext.t_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type sch_dr_ext.t_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type sch_dr_ext.t_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _t_dr_ext
+      typnamespace = schema sch_dr_ext
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 11 rows
++ pg_attribute  table sch_dr_ext.t_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = table sch_dr_ext.t_dr_ext
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  table sch_dr_ext.t_dr_ext
+      relacl = ∅
+      relam = access method heap
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = r
+      relname = t_dr_ext
+      relnamespace = schema sch_dr_ext
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = d
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type sch_dr_ext.t_dr_ext
++ pg_depend  table sch_dr_ext.t_dr_ext → extension hstore (e)
+      deptype = e
+      object = table sch_dr_ext.t_dr_ext
+      referenced = extension hstore
++ pg_depend  table sch_dr_ext.t_dr_ext → schema sch_dr_ext (n)
+      deptype = n
+      object = table sch_dr_ext.t_dr_ext
+      referenced = schema sch_dr_ext
++ pg_depend  type sch_dr_ext.t_dr_ext → extension hstore (e)
+      deptype = e
+      object = type sch_dr_ext.t_dr_ext
+      referenced = extension hstore
++ pg_depend  type sch_dr_ext.t_dr_ext → table sch_dr_ext.t_dr_ext (i)
+      deptype = i
+      object = type sch_dr_ext.t_dr_ext
+      referenced = table sch_dr_ext.t_dr_ext
++ pg_depend  type sch_dr_ext.t_dr_ext[] → extension hstore (e)
+      deptype = e
+      object = type sch_dr_ext.t_dr_ext[]
+      referenced = extension hstore
++ pg_depend  type sch_dr_ext.t_dr_ext[] → type sch_dr_ext.t_dr_ext (i)
+      deptype = i
+      object = type sch_dr_ext.t_dr_ext[]
+      referenced = type sch_dr_ext.t_dr_ext
++ pg_namespace  schema sch_dr_ext
+      nspacl = ∅
+      nspname = sch_dr_ext
+      nspowner = role postgres
++ pg_type  type sch_dr_ext.t_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type sch_dr_ext.t_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = t_dr_ext
+      typnamespace = schema sch_dr_ext
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = table sch_dr_ext.t_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type sch_dr_ext.t_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type sch_dr_ext.t_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _t_dr_ext
+      typnamespace = schema sch_dr_ext
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
 
 == setup
    setup: CREATE SCHEMA sch_dr_full; CREATE TABLE sch_dr_full.t_dr_member (a integer)
@@ -18933,6 +19457,517 @@ changes: 8 rows
       tgtype = 5
 
 == setup
+   setup: CREATE TYPE ty.ty_dr_ext AS (a integer); CREATE FUNCTION fn.f_dr_ext(ty.ty_dr_ext) RETURNS integer LANGUAGE sql AS 'SELECT 1'; ALTER EXTENSION hstore ADD FUNCTION fn.f_dr_ext(ty.ty_dr_ext)
+-- 12 13
+changes: 11 rows
++ pg_attribute  composite type ty.ty_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = composite type ty.ty_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  composite type ty.ty_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = c
+      relname = ty_dr_ext
+      relnamespace = schema ty
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type ty.ty_dr_ext
++ pg_depend  composite type ty.ty_dr_ext → type ty.ty_dr_ext (i)
+      deptype = i
+      object = composite type ty.ty_dr_ext
+      referenced = type ty.ty_dr_ext
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → extension hstore (e)
+      deptype = e
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = extension hstore
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → schema fn (n)
+      deptype = n
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = schema fn
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → type ty.ty_dr_ext (n)
+      deptype = n
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = type ty.ty_dr_ext
++ pg_depend  type ty.ty_dr_ext → schema ty (n)
+      deptype = n
+      object = type ty.ty_dr_ext
+      referenced = schema ty
++ pg_depend  type ty.ty_dr_ext[] → type ty.ty_dr_ext (i)
+      deptype = i
+      object = type ty.ty_dr_ext[]
+      referenced = type ty.ty_dr_ext
++ pg_proc  function fn.f_dr_ext(ty.ty_dr_ext)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.ty_dr_ext
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_dr_ext
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_type  type ty.ty_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type ty.ty_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = ty_dr_ext
+      typnamespace = schema ty
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = composite type ty.ty_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type ty.ty_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type ty.ty_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _ty_dr_ext
+      typnamespace = schema ty
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15 16
+changes: 11 rows
++ pg_attribute  composite type ty.ty_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = composite type ty.ty_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  composite type ty.ty_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = c
+      relname = ty_dr_ext
+      relnamespace = schema ty
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type ty.ty_dr_ext
++ pg_depend  composite type ty.ty_dr_ext → type ty.ty_dr_ext (i)
+      deptype = i
+      object = composite type ty.ty_dr_ext
+      referenced = type ty.ty_dr_ext
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → extension hstore (e)
+      deptype = e
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = extension hstore
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → schema fn (n)
+      deptype = n
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = schema fn
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → type ty.ty_dr_ext (n)
+      deptype = n
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = type ty.ty_dr_ext
++ pg_depend  type ty.ty_dr_ext → schema ty (n)
+      deptype = n
+      object = type ty.ty_dr_ext
+      referenced = schema ty
++ pg_depend  type ty.ty_dr_ext[] → type ty.ty_dr_ext (i)
+      deptype = i
+      object = type ty.ty_dr_ext[]
+      referenced = type ty.ty_dr_ext
++ pg_proc  function fn.f_dr_ext(ty.ty_dr_ext)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.ty_dr_ext
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_dr_ext
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_type  type ty.ty_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type ty.ty_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = ty_dr_ext
+      typnamespace = schema ty
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = composite type ty.ty_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type ty.ty_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type ty.ty_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _ty_dr_ext
+      typnamespace = schema ty
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 11 rows
++ pg_attribute  composite type ty.ty_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = composite type ty.ty_dr_ext
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  composite type ty.ty_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = c
+      relname = ty_dr_ext
+      relnamespace = schema ty
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type ty.ty_dr_ext
++ pg_depend  composite type ty.ty_dr_ext → type ty.ty_dr_ext (i)
+      deptype = i
+      object = composite type ty.ty_dr_ext
+      referenced = type ty.ty_dr_ext
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → extension hstore (e)
+      deptype = e
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = extension hstore
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → schema fn (n)
+      deptype = n
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = schema fn
++ pg_depend  function fn.f_dr_ext(ty.ty_dr_ext) → type ty.ty_dr_ext (n)
+      deptype = n
+      object = function fn.f_dr_ext(ty.ty_dr_ext)
+      referenced = type ty.ty_dr_ext
++ pg_depend  type ty.ty_dr_ext → schema ty (n)
+      deptype = n
+      object = type ty.ty_dr_ext
+      referenced = schema ty
++ pg_depend  type ty.ty_dr_ext[] → type ty.ty_dr_ext (i)
+      deptype = i
+      object = type ty.ty_dr_ext[]
+      referenced = type ty.ty_dr_ext
++ pg_proc  function fn.f_dr_ext(ty.ty_dr_ext)
+      proacl = ∅
+      proallargtypes = []
+      proargdefaults refs = ∅
+      proargdefaults_text = ∅
+      proargmodes = ∅
+      proargnames = ∅
+      proargtypes = type ty.ty_dr_ext
+      probin = ∅
+      proconfig = ∅
+      procost = 100
+      proisstrict = false
+      prokind = f
+      prolang = language sql
+      proleakproof = false
+      proname = f_dr_ext
+      pronamespace = schema fn
+      pronargdefaults = 0
+      pronargs = 1
+      proowner = role postgres
+      proparallel = u
+      proretset = false
+      prorettype = type integer
+      prorows = 0
+      prosecdef = false
+      prosqlbody refs = ∅
+      prosqlbody_text = ∅
+      prosrc = SELECT 1
+      prosupport = -
+      protrftypes = []
+      provariadic = -
+      provolatile = v
++ pg_type  type ty.ty_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type ty.ty_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = ty_dr_ext
+      typnamespace = schema ty
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = composite type ty.ty_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type ty.ty_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type ty.ty_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _ty_dr_ext
+      typnamespace = schema ty
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
    setup: CREATE UNIQUE INDEX i_dr_unique ON rel.t_plain (a); CREATE TABLE rel.t_dr_referencing (a integer REFERENCES rel.t_plain (a))
 -- 12 13
 changes: 15 rows
@@ -23900,6 +24935,1254 @@ changes: 12 rows
       typmodin = -
       typmodout = -
       typname = _dep_view
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE VIEW rel.v_dr_ext AS SELECT a FROM rel.t_plain; ALTER EXTENSION hstore ADD VIEW rel.v_dr_ext
+-- 12 13
+changes: 12 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT t_plain.a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15
+changes: 12 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT t_plain.a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 16
+changes: 11 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 13 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = type rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → extension hstore (e)
+      deptype = e
+      object = type rel.v_dr_ext[]
+      referenced = extension hstore
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+
+== setup
+   setup: CREATE VIEW rel.v_dr_ext AS SELECT a FROM rel.t_plain; ALTER EXTENSION hstore ADD VIEW rel.v_dr_ext; ALTER EXTENSION hstore ADD LANGUAGE sql
+-- 12 13
+changes: 13 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  language sql → extension hstore (e)
+      deptype = e
+      object = language sql
+      referenced = extension hstore
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT t_plain.a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typtype = b
+      typtypmod = -1
+-- 14 15
+changes: 13 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  language sql → extension hstore (e)
+      deptype = e
+      object = language sql
+      referenced = extension hstore
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT t_plain.a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 16
+changes: 12 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = -1
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  language sql → extension hstore (e)
+      deptype = e
+      object = language sql
+      referenced = extension hstore
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.array_out(pg_catalog.anyarray)
+      typowner = role postgres
+      typreceive = function pg_catalog.array_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = -
+      typsend = function pg_catalog.array_send(pg_catalog.anyarray)
+      typstorage = x
+      typsubscript = function pg_catalog.array_subscript_handler(pg_catalog.internal)
+      typtype = b
+      typtypmod = -1
+-- 17 18
+changes: 14 rows
++ pg_attribute  view rel.v_dr_ext column a
+      attacl = ∅
+      attalign = i
+      attbyval = true
+      attcollation = -
+      attcompression = 
+      attfdwoptions = ∅
+      attgenerated = 
+      atthasdef = false
+      atthasmissing = false
+      attidentity = 
+      attinhcount = 0
+      attislocal = true
+      attlen = 4
+      attname = a
+      attndims = 0
+      attnotnull = false
+      attnum = 1
+      attoptions = ∅
+      attrelid = view rel.v_dr_ext
+      attstattarget = ∅
+      attstorage = p
+      atttypid = type integer
+      atttypmod = -1
++ pg_class  view rel.v_dr_ext
+      relacl = ∅
+      relam = -
+      relchecks = 0
+      relforcerowsecurity = false
+      relispartition = false
+      relispopulated = true
+      relisshared = false
+      relkind = v
+      relname = v_dr_ext
+      relnamespace = schema rel
+      relnatts = 1
+      reloftype = -
+      reloptions = ∅
+      relowner = role postgres
+      relpartbound refs = ∅
+      relpartbound_text = ∅
+      relpersistence = p
+      relreplident = n
+      relrowsecurity = false
+      reltablespace = -
+      reltoastoptions = ∅
+      reltype = type rel.v_dr_ext
++ pg_depend  language sql → extension hstore (e)
+      deptype = e
+      object = language sql
+      referenced = extension hstore
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → table column rel.t_plain.a (n)
+      deptype = n
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = table column rel.t_plain.a
++ pg_depend  rule "_RETURN" on rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = rule "_RETURN" on rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = type rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  type rel.v_dr_ext → view rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext
+      referenced = view rel.v_dr_ext
++ pg_depend  type rel.v_dr_ext[] → extension hstore (e)
+      deptype = e
+      object = type rel.v_dr_ext[]
+      referenced = extension hstore
++ pg_depend  type rel.v_dr_ext[] → type rel.v_dr_ext (i)
+      deptype = i
+      object = type rel.v_dr_ext[]
+      referenced = type rel.v_dr_ext
++ pg_depend  view rel.v_dr_ext → extension hstore (e)
+      deptype = e
+      object = view rel.v_dr_ext
+      referenced = extension hstore
++ pg_depend  view rel.v_dr_ext → schema rel (n)
+      deptype = n
+      object = view rel.v_dr_ext
+      referenced = schema rel
++ pg_rewrite  rule "_RETURN" on rel.v_dr_ext
+      ev_action refs = type integer
+      ev_class = view rel.v_dr_ext
+      ev_enabled = O
+      ev_qual refs = none
+      ev_type = 1
+      is_instead = true
+      ruledef_text = CREATE RULE "_RETURN" AS
+            ON SELECT TO rel.v_dr_ext DO INSTEAD  SELECT a
+           FROM rel.t_plain;
+      rulename = _RETURN
++ pg_type  type rel.v_dr_ext
+      typacl = ∅
+      typalign = d
+      typanalyze = -
+      typarray = type rel.v_dr_ext[]
+      typbasetype = -
+      typbyval = false
+      typcategory = C
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = -
+      typinput = function pg_catalog.record_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = v_dr_ext
+      typnamespace = schema rel
+      typndims = 0
+      typnotnull = false
+      typoutput = function pg_catalog.record_out(pg_catalog.record)
+      typowner = role postgres
+      typreceive = function pg_catalog.record_recv(pg_catalog.internal,pg_catalog.oid,integer)
+      typrelid = view rel.v_dr_ext
+      typsend = function pg_catalog.record_send(pg_catalog.record)
+      typstorage = x
+      typsubscript = -
+      typtype = c
+      typtypmod = -1
++ pg_type  type rel.v_dr_ext[]
+      typacl = ∅
+      typalign = d
+      typanalyze = function pg_catalog.array_typanalyze(pg_catalog.internal)
+      typarray = -
+      typbasetype = -
+      typbyval = false
+      typcategory = A
+      typcollation = -
+      typdefault = ∅
+      typdefaultbin refs = ∅
+      typdefaultbin_text = ∅
+      typdelim = ,
+      typelem = type rel.v_dr_ext
+      typinput = function pg_catalog.array_in(pg_catalog.cstring,pg_catalog.oid,integer)
+      typisdefined = true
+      typispreferred = false
+      typlen = -1
+      typmodin = -
+      typmodout = -
+      typname = _v_dr_ext
       typnamespace = schema rel
       typndims = 0
       typnotnull = false
