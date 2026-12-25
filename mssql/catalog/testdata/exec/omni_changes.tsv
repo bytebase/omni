@@ -35,8 +35,8 @@ id	targets	side	change
 (setup) ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	2019-2025/ci,cs	omni	+ indexes  dbo.cci.pk_z  type_desc = CLUSTERED
 (setup) ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE	2019-2025/ci,cs	mssql	+ columns  dbo.empty.rv  is_nullable = false
 (setup) ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE	2019-2025/ci,cs	omni	+ columns  dbo.empty.rv  is_nullable = true
-(setup) ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	2019-2025/ci,cs	mssql	+ computed_columns  dbo.empty.z  definition = convertfloat,a
-(setup) ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	2019-2025/ci,cs	omni	+ computed_columns  dbo.empty.z  definition = castaasfloat
+(setup) ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	2019-2025/ci,cs	mssql	+ computed_columns  dbo.empty.z  definition = convert(float, a)
+(setup) ALTER TABLE dbo.empty ADD z AS CAST(a AS FLOAT)	2019-2025/ci,cs	omni	+ computed_columns  dbo.empty.z  definition = cast(a as float)
 (setup) ALTER TABLE dbo.empty ADD z AS GETDATE()	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
 (setup) ALTER TABLE dbo.empty ADD z AS GETDATE()	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
 (setup) ALTER TABLE dbo.empty ADD z AS ISNULL(id * 2, 0)	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
@@ -51,14 +51,14 @@ id	targets	side	change
 (setup) CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_one PRIMARY KEY NONCLUSTERED); ALTER INDEX pk_one ON dbo.one DISABLE	2019-2025/ci,cs	omni	+ partitions  dbo.one.pk_one.1
 (setup) EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	2019-2025/ci,cs	unjudged	columns, types
 (setup) INSERT dbo.types (c_int, c_sysname, c_ty) VALUES (1, 'x', 'x')	2019-2025/ci,cs	unjudged	partitions
-add.ck.function	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = dbo.fna>0andlenb>1andconvertbigint,a>0
-add.ck.function	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = dbo.fna>0andlenb>1andcastaasbigint>0
-add.ck.rewritten	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = a>1andb='v'orb='a'orid>=1andid<=2andnotcliken'x%'ordisnullore<>'2020-01-01'
-add.ck.rewritten	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = a>1andbin'a','v'oridbetween1and2andnotcliken'x%'ordisnullore<>'2020-01-01'
-add.col.check.named	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_y  definition = y=2ory=1
-add.col.check.named	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = z>=1andz<=9
-add.col.check.named	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_y  definition = yin1,2
-add.col.check.named	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = zbetween1and9
+add.ck.function	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = dbo.fn(a) > 0 and len(b) > 1 and convert(bigint, a) > 0
+add.ck.function	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = dbo.fn(a) > 0 and len(b) > 1 and cast(a as bigint) > 0
+add.ck.rewritten	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = a > 1 and (b = 'v' or b = 'a') or id >= 1 and id <= 2 and not (c like N'x%' or d is null) or e <> '2020-01-01'
+add.ck.rewritten	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = a > 1 and b in ('a', 'v') or id between 1 and 2 and not (c like N'x%' or d is null) or e <> '2020-01-01'
+add.col.check.named	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_y  definition = y = 2 or y = 1
+add.col.check.named	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = z >= 1 and z <= 9
+add.col.check.named	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_y  definition = y in (1, 2)
+add.col.check.named	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = z between 1 and 9
 add.col.collate.database-default	2019-2025/ci,cs	mssql	+ columns  dbo.plain.z  collation_name = (the database's)
 add.col.collate.database-default	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  collation_name = DATABASE_DEFAULT
 add.col.columnstore.primary-key	2019-2025/ci,cs	mssql	+ indexes  dbo.cci.PK__cci__<generated>  type_desc = NONCLUSTERED
@@ -67,8 +67,8 @@ add.col.computed.nondeterministic	2019-2025/ci,cs	mssql	+ columns  dbo.plain.z  
 add.col.computed.nondeterministic	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  is_nullable = true
 add.col.computed.partition	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
 add.col.computed.partition	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
-add.col.computed.rewritten	2019-2025/ci,cs	mssql	+ computed_columns  dbo.plain.z  definition = casewhena=2ora=1andblike'x%'thenconvertbigint,aelse-1end
-add.col.computed.rewritten	2019-2025/ci,cs	omni	+ computed_columns  dbo.plain.z  definition = casewhenain1,2andblike'x%'thencastaasbigintelse-1end
+add.col.computed.rewritten	2019-2025/ci,cs	mssql	+ computed_columns  dbo.plain.z  definition = case when (a = 2 or a = 1) and b like 'x%' then convert(bigint, a) else - 1 end
+add.col.computed.rewritten	2019-2025/ci,cs	omni	+ computed_columns  dbo.plain.z  definition = case when a in (1, 2) and b like 'x%' then cast(a as bigint) else - 1 end
 add.col.default.named/kind:dbo.plain=temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
 add.col.references.temporal.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
 add.col.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.y
@@ -96,8 +96,8 @@ add.col.value.type/type:rowversion	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  
 add.col.value.type/type:timestamp	2019-2025/ci,cs	mssql	+ columns  dbo.empty.z  is_nullable = false
 add.col.value.type/type:timestamp	2019-2025/ci,cs	omni	+ columns  dbo.empty.z  is_nullable = true
 add.col/kind:dbo.plain=temporal	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
-add.df.expression	2019-2025/ci,cs	mssql	+ default_constraints  dbo.df_z  definition = convertvarchar20,getdate,112+user_name
-add.df.expression	2019-2025/ci,cs	omni	+ default_constraints  dbo.df_z  definition = convertvarchar20,getdate,112+user
+add.df.expression	2019-2025/ci,cs	mssql	+ default_constraints  dbo.df_z  definition = convert(varchar(20), getdate(), 112) + user_name()
+add.df.expression	2019-2025/ci,cs	omni	+ default_constraints  dbo.df_z  definition = convert(varchar(20), getdate(), 112) + user
 add.fk.parent/case-schema:dbo.par	2019-2025/ci	mssql	+ foreign_keys  dbo.fk_z  referenced_object = dbo.par
 add.fk.parent/case-schema:dbo.par	2019-2025/ci	omni	+ foreign_keys  dbo.fk_z  referenced_object = DBO.par
 add.fk.parent/case:dbo.par	2019-2025/ci	mssql	+ foreign_keys  dbo.fk_z  referenced_object = dbo.par

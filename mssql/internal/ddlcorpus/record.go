@@ -393,6 +393,7 @@ func (s *server) setup(ctx context.Context, stmt string) error {
 	if err := s.begin(ctx); err != nil {
 		return err
 	}
+	s.dirty = s.dirty || s.mode == outside
 	return s.conn.run(ctx, stmt)
 }
 
@@ -439,6 +440,8 @@ func (s *server) Execute(ctx context.Context, stmt string, a *ddlcorpus.Answer) 
 		s.altered = true
 	}
 	if s.mode != inside {
+		// What ran stays, rows that no readout shows among it.
+		s.dirty = s.dirty || a.Code == "" || severalStatements(stmt)
 		return nil
 	}
 	if s.conn.lost {

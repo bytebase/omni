@@ -511,7 +511,7 @@ For a case both take, the rows omni's catalog changed are compared with the rows
 
 - **Type names.** `DOUBLE PRECISION` is `float`, and `DATETIME2` is `datetime2(7)`.
 - **Names the server makes.** Both sides write `<generated>`. A name the user gave against one the server made is a difference.
-- **Expressions.** The server rewrites them: `a IN (1, 2)` is stored as `[a]=(2) OR [a]=(1)`. The test drops brackets, parentheses, letter case and blanks, and what then differs is listed as a difference of text. It does not use the catalog's own `expr_equal`, since omni must not judge itself.
+- **Expressions.** The server rewrites them: `a IN (1, 2)` is stored as `[a]=(2) OR [a]=(1)`. The test drops what the rewriting adds or drops: the brackets around names, letter case outside strings, blanks, and the parentheses without which omni's parser reads the same tree. What then differs is listed as a difference of text. It does not use the catalog's own `expr_equal`, since omni must not judge itself.
 
 **A prototype** ran this on 2022. Of 184 statements both take, 164 (89%) changed the same rows. Of the 20 that differ, some are for the list:
 

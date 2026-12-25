@@ -217,13 +217,7 @@ func words(sql string) []string {
 // keep what ran before the refusal there, and a transaction refuses an
 // operation that is online, resumable or on the database itself.
 func NeedsTwin(sql string) bool {
-	n := 0
-	for _, seg := range parser.Split(sql) {
-		if !seg.Empty {
-			n++
-		}
-	}
-	if n > 1 {
+	if severalStatements(sql) {
 		return true
 	}
 	ws := words(sql)
@@ -252,6 +246,16 @@ func NeedsTwin(sql string) bool {
 		}
 	}
 	return false
+}
+
+func severalStatements(sql string) bool {
+	n := 0
+	for _, seg := range parser.Split(sql) {
+		if !seg.Empty {
+			n++
+		}
+	}
+	return n > 1
 }
 
 func isAlterDatabase(ws []string) bool {

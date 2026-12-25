@@ -77,6 +77,12 @@ func TestDDLCorpusForms(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if enginetest.Verifying(t) {
+				if b, err := os.ReadFile(enginecorpus.TargetFile(ddlCorpus, "forms", r.name)); err != nil || string(b) != header(r)+text {
+					t.Errorf("forms/%s.txt is not what ScriptDOM says", r.name)
+				}
+				continue
+			}
 			if err := enginecorpus.WriteTargetFile(ddlCorpus, "forms", r.name, header(r), text); err != nil {
 				t.Fatal(err)
 			}

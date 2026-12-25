@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
@@ -14,8 +15,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/astdump"
 	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/internal/ddlcorpus"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
@@ -602,15 +605,128 @@ func onlyColumn(expression string, columns []string) string {
 	return found
 }
 
-// plainExpression is an expression less what the server's rewriting of it
-// adds or drops: brackets, parentheses, blanks and letter case.
+// plainExpression is an expression less what the server's rewriting of it adds
+// or drops: the brackets around a name, letter case outside strings, blanks, and
+// the parentheses that group nothing.
 func plainExpression(s string) string {
-	return strings.ToLower(strings.Map(func(r rune) rune {
-		if strings.ContainsRune("[]() \t\r\n", r) {
-			return -1
+	if v, ok := plainExpressions.Load(s); ok {
+		return v.(string)
+	}
+	toks := mssqlparser.Tokenize(s)
+	text := func(less ...int) string {
+		var b strings.Builder
+		for i, tok := range toks {
+			if !slices.Contains(less, i) {
+				b.WriteString(s[tok.Loc:tok.End] + " ")
+			}
 		}
-		return r
-	}, s))
+		return b.String()
+	}
+	// A pair groups nothing where the expression reads the same without it.
+	var open, less []int
+	want := shapeOf(text())
+	for i, tok := range toks {
+		switch s[tok.Loc:tok.End] {
+		case "(":
+			open = append(open, i)
+		case ")":
+			if len(open) == 0 {
+				continue
+			}
+			pair := append(slices.Clone(less), open[len(open)-1], i)
+			open = open[:len(open)-1]
+			if want != "" && shapeOf(text(pair...)) == want {
+				less = pair
+			}
+		}
+	}
+	var b strings.Builder
+	last := "("
+	for i, tok := range toks {
+		if slices.Contains(less, i) {
+			continue
+		}
+		w := s[tok.Loc:tok.End]
+		switch {
+		case w[0] == '[' || w[0] == '"':
+			w = strings.ToLower(tok.Str)
+		case !strings.HasSuffix(w, "'"):
+			w = strings.ToLower(w)
+		}
+		if !strings.Contains("(.", last) && !strings.Contains("),.", w) && (w != "(" || beforeGroup.MatchString(last)) {
+			b.WriteString(" ")
+		}
+		b.WriteString(w)
+		last = w
+	}
+	plainExpressions.Store(s, b.String())
+	return b.String()
+}
+
+var plainExpressions sync.Map
+
+// beforeGroup is what stands before a parenthesis that opens no function's
+// arguments.
+var beforeGroup = regexp.MustCompile(`^(?:\W+|and|or|not|in|like|between|when|then|else)$`)
+
+// shapeOf is the tree of a scalar expression or a predicate, less its
+// parentheses, "" for what omni's parser cannot read.
+func shapeOf(expression string) string {
+	for _, before := range []string{"SELECT ", "SELECT 1 WHERE "} {
+		if tree, err := mssqlparser.Parse(before + expression); err == nil {
+			ungroup(reflect.ValueOf(tree))
+			return astdump.Shape(tree)
+		}
+	}
+	return ""
+}
+
+// ungroup puts what a ParenExpr holds in its place, everywhere under v.
+func ungroup(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Interface:
+		for v.CanSet() {
+			p, ok := v.Interface().(*ast.ParenExpr)
+			if !ok {
+				break
+			}
+			v.Set(reflect.ValueOf(p.Expr))
+		}
+		if !v.IsNil() {
+			ungroup(v.Elem())
+		}
+	case reflect.Pointer:
+		if !v.IsNil() {
+			ungroup(v.Elem())
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			ungroup(v.Field(i))
+		}
+	case reflect.Slice:
+		for i := range v.Len() {
+			ungroup(v.Index(i))
+		}
+	}
+}
+
+// TestPlainExpression keeps what an expression means: its strings, and the
+// parentheses that group.
+func TestPlainExpression(t *testing.T) {
+	for in, want := range map[string]string{
+		"([a]>(0) AND [b]<>'x  (Y)')": "a > 0 and b <> 'x  (Y)'",
+		"(([a]+[b])*(2))":             "(a + b) * 2",
+		"([a]+[b]*(2))":               "a + b * 2",
+		"(getdate())":                 "getdate()",
+		"CONVERT([bigint],[t].[a])":   "convert(bigint, t.a)",
+		"('longer than ten')":         "'longer than ten'",
+		"([a]=(1) OR [a]=(2))":        "a = 1 or a = 2",
+		"[a]=1 AND ([b]=2 OR [c]=3)":  "a = 1 and (b = 2 or c = 3)",
+	} {
+		if got := plainExpression(in); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
 }
 
 // unquoted writes a type's name as the readout does.
