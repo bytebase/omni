@@ -1339,27 +1339,29 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 				return &Error{Code: CodeSyntaxError, Message: "conflicting or redundant options"}
 			}
 			seenParams[def.Defname] = true
+			// Each attribute's value is read as it is met: the subtype as a
+			// type name, the others as qualified names.
+			// pg: src/backend/commands/define.c — defGetTypeName, defGetQualifiedName
+			switch def.Defname {
+			case "collation", "subtype_opclass", "canonical", "subtype_diff", "multirange_type_name":
+				if _, err := defGetQualifiedName(def); err != nil {
+					return err
+				}
+			}
 			switch def.Defname {
 			case "subtype":
-				// Resolve the subtype, refusing a shell.
+				// Resolve the subtype, refusing a shell. A quoted name is
+				// one name, as written: 'integer' is no type.
 				// pg: src/backend/commands/typecmds.c — DefineRange (typenameTypeId)
-				if tn, ok := def.Arg.(*nodes.TypeName); ok {
-					oid, err := c.typenameTypeID(tn)
-					if err != nil {
-						return err
-					}
-					subtypeOID = oid
-				} else {
-					subtypeName := defElemString(def)
-					oid, _, err := c.ResolveType(TypeName{Name: resolveAlias(subtypeName), TypeMod: -1})
-					if err != nil {
-						return err
-					}
-					if err := c.checkTypeDefined(oid); err != nil {
-						return err
-					}
-					subtypeOID = oid
+				tn, err := defGetTypeName(def)
+				if err != nil {
+					return err
 				}
+				oid, err := c.typenameTypeID(tn)
+				if err != nil {
+					return err
+				}
+				subtypeOID = oid
 			case "collation":
 				hasCollation = true
 				if l, ok := def.Arg.(*nodes.List); ok {
