@@ -95,8 +95,8 @@ func (p *Parser) parseCreateTypeStmt() (*nodes.CreateTypeStmt, error) {
 			return nil, err
 		}
 		saved := p.tableTypeBody
-		p.tableTypeBody = true
-		defer func() { p.tableTypeBody = saved }()
+		p.tableTypeBody, p.createTypeBody = true, true
+		defer func() { p.tableTypeBody, p.createTypeBody = saved, false }()
 		var elements []nodes.Node
 		for {
 			switch p.cur.Type {

@@ -405,6 +405,13 @@ func (p *Parser) parseAlterTableSwitchOptions() (*nodes.List, error) {
 //	| ONLINE = { ON | OFF }
 //	| MOVE TO { partition_scheme_name ( column_name ) | filegroup | "default" }
 //	| WAIT_AT_LOW_PRIORITY ( ... )
+//
+// SQL Server takes three more, which ScriptDOM does not know here (measured,
+// compat.tsv):
+//
+//	| DATA_COMPRESSION = { NONE | ROW | PAGE } [ ON PARTITIONS ( range [ ,...n ] ) ]
+//	| XML_COMPRESSION = { ON | OFF } [ ON PARTITIONS ( range [ ,...n ] ) ]
+//	| FILESTREAM_ON { partition_scheme_name | filegroup | "default" | "NULL" }
 func (p *Parser) parseAlterTableDropOptions() (*nodes.List, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
@@ -412,7 +419,7 @@ func (p *Parser) parseAlterTableDropOptions() (*nodes.List, error) {
 	seen := map[string]bool{}
 	var items []nodes.Node
 	for {
-		word := p.tableWordIn("MAXDOP", "ONLINE", "MOVE", "WAIT_AT_LOW_PRIORITY")
+		word := p.tableWordIn("MAXDOP", "ONLINE", "MOVE", "WAIT_AT_LOW_PRIORITY", "DATA_COMPRESSION", "XML_COMPRESSION", "FILESTREAM_ON")
 		if word == "" {
 			return nil, p.syntaxErrorAtCur()
 		}
@@ -447,6 +454,33 @@ func (p *Parser) parseAlterTableDropOptions() (*nodes.List, error) {
 				return nil, err
 			}
 			target, err := p.parseAlterTableFilegroupOrPartitionScheme()
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, &nodes.String{Str: word}, &nodes.String{Str: target})
+		case "DATA_COMPRESSION", "XML_COMPRESSION":
+			p.advance()
+			if _, err := p.expect('='); err != nil {
+				return nil, err
+			}
+			var v string
+			var err error
+			if word == "XML_COMPRESSION" {
+				v, err = p.tableExpectOnOff()
+			} else {
+				// The columnstore settings are Msg 10798 here.
+				v, err = p.tableExpectWordIn("NONE", "ROW", "PAGE")
+			}
+			if err != nil {
+				return nil, err
+			}
+			if err := p.parseOnPartitions(false); err != nil {
+				return nil, err
+			}
+			items = append(items, &nodes.String{Str: word}, &nodes.String{Str: v})
+		case "FILESTREAM_ON":
+			p.advance()
+			target, err := p.indexFilegroup(false)
 			if err != nil {
 				return nil, err
 			}
@@ -502,7 +536,10 @@ func (p *Parser) parseAlterTableFilegroupOrPartitionScheme() (string, error) {
 //	| DATA_COMPRESSION = { NONE | ROW | PAGE | COLUMNSTORE | COLUMNSTORE_ARCHIVE } [ ON PARTITIONS ( range [ ,...n ] ) ]
 //	| XML_COMPRESSION = { ON | OFF } [ ON PARTITIONS ( range [ ,...n ] ) ]
 //	| ONLINE = { ON [ ( <low_priority_lock_wait> ) ] | OFF }
-func (p *Parser) parseAlterTableRebuildOptions() (*nodes.List, error) {
+//
+// ON PARTITIONS needs a PARTITION after REBUILD (Msg 10737, measured), which
+// partition says is there.
+func (p *Parser) parseAlterTableRebuildOptions(partition bool) (*nodes.List, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
@@ -518,18 +555,25 @@ func (p *Parser) parseAlterTableRebuildOptions() (*nodes.List, error) {
 			return nil, err
 		}
 		valLoc := p.pos()
+		onPartitions := func() {
+			if p.cur.Type == kwON && !partition {
+				err = p.syntaxErrorAtCur()
+				return
+			}
+			err = p.parseOnPartitions(false)
+		}
 		switch name {
 		case "FILLFACTOR", "MAXDOP":
 			_, err = p.tableExpectInteger()
 		case "DATA_COMPRESSION":
 			_, err = p.tableExpectWordIn("NONE", "ROW", "PAGE", "COLUMNSTORE", "COLUMNSTORE_ARCHIVE")
 			if err == nil {
-				err = p.parseAlterTableOnPartitions()
+				onPartitions()
 			}
 		case "XML_COMPRESSION":
 			_, err = p.tableExpectOnOff()
 			if err == nil {
-				err = p.parseAlterTableOnPartitions()
+				onPartitions()
 			}
 		case "IGNORE_DUP_KEY", "ONLINE":
 			var value string
@@ -571,10 +615,10 @@ func (p *Parser) parseAlterTableRebuildOptions() (*nodes.List, error) {
 	return &nodes.List{Items: items}, nil
 }
 
-// parseAlterTableOnPartitions parses an optional
-// ON PARTITIONS ( range [ ,...n ] ), range being expression [ TO expression ]
+// parseOnPartitions parses the optional ON PARTITIONS ( range [ ,...n ] ) after
+// a DATA_COMPRESSION or an XML_COMPRESSION, range being number [ TO number ]
 // (compressionPartitionRange, TSql160.g:27623).
-func (p *Parser) parseAlterTableOnPartitions() error {
+func (p *Parser) parseOnPartitions(variables bool) error {
 	if p.cur.Type != kwON {
 		return nil
 	}
@@ -586,18 +630,13 @@ func (p *Parser) parseAlterTableOnPartitions() error {
 		return err
 	}
 	for {
-		for i := 0; i < 2; i++ {
-			e, err := p.parseExpr()
-			if err != nil {
+		if err := p.parseCompressionPartition(variables); err != nil {
+			return err
+		}
+		if _, ok := p.match(kwTO); ok {
+			if err := p.parseCompressionPartition(variables); err != nil {
 				return err
 			}
-			if e == nil {
-				return p.syntaxErrorAtCur()
-			}
-			if i == 1 || p.cur.Type != kwTO {
-				break
-			}
-			p.advance() // TO
 		}
 		if _, ok := p.match(','); !ok {
 			break
@@ -605,6 +644,41 @@ func (p *Parser) parseAlterTableOnPartitions() error {
 	}
 	_, err := p.expect(')')
 	return err
+}
+
+// parseCompressionPartition parses a partition number of ON PARTITIONS: an
+// expression of constants and functions. SQL Server refuses a column (Msg
+// 128), a subquery (Msg 1046) and, but in DROP INDEX, a variable (Msg 137,
+// declared or not) while it parses (measured, compat.tsv).
+func (p *Parser) parseCompressionPartition(variables bool) error {
+	if p.cur.Type == kwDEFAULT {
+		return p.syntaxErrorAtCur()
+	}
+	e, err := p.parseExpr()
+	if err != nil {
+		return err
+	}
+	if e == nil {
+		return p.syntaxErrorAtCur()
+	}
+	var refused *ParseError
+	inspectTree(e, func(n nodes.Node) bool {
+		switch n := n.(type) {
+		case *nodes.ColumnRef:
+			refused = p.newParseError(n.Loc.Start, "a column name is not permitted in a partition number")
+		case *nodes.SubqueryExpr:
+			refused = p.newParseError(n.Loc.Start, "a subquery is not permitted in a partition number")
+		case *nodes.VariableRef:
+			if !variables && !strings.HasPrefix(n.Name, "@@") {
+				refused = p.newParseError(n.Loc.Start, "a variable is not permitted in a partition number")
+			}
+		}
+		return refused == nil
+	})
+	if refused != nil {
+		return refused
+	}
+	return nil
 }
 
 // parseAlterTableAlterColumnOptions parses the ( ONLINE = { ON | OFF } ) after

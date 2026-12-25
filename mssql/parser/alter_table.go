@@ -233,7 +233,6 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 
 	// Completion: after ALTER TABLE t ADD → add candidates
 	if p.collectMode() {
-		p.addTokenCandidate(kwCOLUMN)
 		p.addTokenCandidate(kwCONSTRAINT)
 		p.addTokenCandidate(kwPRIMARY)
 		p.addTokenCandidate(kwUNIQUE)
@@ -298,19 +297,12 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 				return nil, err
 			}
 		} else {
-			// Optional COLUMN keyword before column definition
-			if p.cur.Type == kwCOLUMN {
-				p.advance()
-				// Completion: after ALTER TABLE t ADD COLUMN → identifier
-				if p.collectMode() {
-					p.addRuleCandidate("identifier")
-					return nil, errCollecting
-				}
-			}
 			action.Type = nodes.ATAddColumn
 			action.WithCheck = withCheck
+			p.alterTableAddColumn = true
 			var err error
 			action.Column, err = p.parseTypedColumnDef()
+			p.alterTableAddColumn = false
 			if err != nil {
 				return nil, err
 			}
@@ -937,7 +929,7 @@ func (p *Parser) parseAlterTableRebuild() (*nodes.AlterTableAction, error) {
 	if p.cur.Type == kwWITH {
 		p.advance() // consume WITH
 		var err error
-		action.Options, err = p.parseAlterTableRebuildOptions()
+		action.Options, err = p.parseAlterTableRebuildOptions(action.ColName == "ALL" || action.Partition != nil)
 		if err != nil {
 			return nil, err
 		}
@@ -1018,7 +1010,7 @@ func (p *Parser) parseAlterColumnTypeOptions(col *nodes.ColumnDef) error {
 		}
 		return nil
 	}
-	if p.cur.Type == kwCOLUMN_SET {
+	if p.cur.Type == kwCOLUMN_SET && p.prev.Type != ')' {
 		p.advance() // COLUMN_SET
 		if _, err := p.expect(kwFOR); err != nil {
 			return err

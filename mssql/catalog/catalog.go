@@ -594,8 +594,8 @@ func (c *Catalog) extractColumn(n *ast.ColumnDef, table *metadata.TableMetadata,
 	}
 	if n.Identity != nil {
 		column.IsIdentity = true
-		column.IdentitySeed = n.Identity.Seed
-		column.IdentityIncrement = n.Identity.Increment
+		column.IdentitySeed = identityNumber(n.Identity.Seed)
+		column.IdentityIncrement = identityNumber(n.Identity.Increment)
 		column.Nullable = false
 	}
 	if n.Nullable != nil {

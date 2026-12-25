@@ -128,13 +128,18 @@ func TestWalkSimulation(t *testing.T) {
 // a full-text index (41202), a view's undeclared variable (137), a view
 // column with no name (4511), GROUP BY of constants only (164), and names
 // that clash with the fixture's (2714, 2715), which moved ddl to 95.3% and
-// queries to 83.4%.
+// queries to 83.4%. The rows of suite:default-with-values to
+// suite:compression-partitions added XML schema collections (6314) and
+// filegroups (1921), which the sync does not give, and what the walk does not
+// read from a statement: a key's FILESTREAM_ON (1727, 1716), an IDENTITY's
+// values (2752), XML(1) (2716), a sequence AS XML (11702) and ON PARTITIONS on
+// a table with none (7729). They moved ddl to 94.5%, its count to 7,382.
 var walkSimSuites = []struct {
 	name, path, database string
 	minPct               float64
 	minFound             int
 }{
-	{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), "omni_TestSimulation", 95.3, 4290},
+	{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), "omni_TestSimulation", 94.4, 7382},
 	{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), "omni_TestQuerySimulation", 83.4, 488},
 	{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), "omni_TestProgramSimulation", 91.7, 67},
 }
