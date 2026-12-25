@@ -5,14 +5,14 @@
 # row of rewrites.tsv or changes.tsv.
 #
 # releases  real | rendering | baseline | wording | representation | new column | renamed column | release change | setup
-# 6.5.12 → 8.5.8  95 | 64 | 21 | 144 | 0 | 163 | 0 | 2632 | 1
+# 6.5.12 → 8.5.8  95 | 54 | 21 | 144 | 0 | 163 | 0 | 2642 | 1
 #
 # release changes
 # 6.5.12 → 8.5.8  changes.tsv:6  22 lines
 # 6.5.12 → 8.5.8  changes.tsv:7  14 lines
 # 6.5.12 → 8.5.8  rewrites.tsv:6  1595 lines
 # 6.5.12 → 8.5.8  rewrites.tsv:7  253 lines
-# 6.5.12 → 8.5.8  rewrites.tsv:8  746 lines
+# 6.5.12 → 8.5.8  rewrites.tsv:8  756 lines
 # 6.5.12 → 8.5.8  rewrites.tsv:9  2 lines
 
 == (baseline)  6.5.12 → 8.5.8
@@ -80,19 +80,6 @@ rendering: show create table  rel.t_self: text: CREATE TABLE `t_self` (
     KEY `fk_self` (`b`),
     CONSTRAINT `fk_self` FOREIGN KEY (`b`) REFERENCES `t_self` (`a`) ON DELETE CASCADE ON UPDATE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
 baseline: + statistics  other.t_ref.fk_other.1
 baseline: + statistics  rel.t_global.PRIMARY.1
 baseline: + statistics  rel.t_global.u_b.1
@@ -1594,249 +1581,6 @@ real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERRO
 
 == col.rename.partkey.columns  6.5.12 → 8.5.8
 real: result: ERROR 1054 at planner/core.(*expressionRewriter).toColumn → ERROR 3855 at ddl.checkDropColumnWithPartitionConstraint
-
-== col.rename.ttl  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/algorithm=copy  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/algorithm=inplace  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/algorithm=instant  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/case-db:rel.t_ttl  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/case:rel.t_ttl  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/case:rel.t_ttl.created  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `made` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`made` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/long64:made  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
-
-== col.rename.ttl/long65:made  6.5.12 → 8.5.8
-rendering: show create table  rel.t_ttl: text: CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int(11) NOT NULL,
-    `b` int(11) DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `created` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */ → CREATE TABLE `t_ttl` (
-    `a` int NOT NULL,
-    `b` int DEFAULT NULL,
-    `c` varchar(20) DEFAULT NULL,
-    `madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` datetime DEFAULT NULL,
-    PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`madexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
 
 == col.rename.viewcol/kind:rel.t_plain=fk-child  6.5.12 → 8.5.8
 rendering: show create table  rel.t_child: text: CREATE TABLE `t_child` (

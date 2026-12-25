@@ -108,7 +108,7 @@ Each server is the pinned image with its built-in single-process store (`--store
 | --- | --- | --- |
 | `[log] enable-error-stack` | `true` | Puts the Go stack in the log (§6.4) |
 | `tidb_ddl_error_count_limit` | 1 | A job that fails is tried again up to 512 times, a second apart. On 5.0.0 one refused `TRUNCATE PARTITION` blocked every later DDL. 1,612 statements answered alike on 8.5.5 at 512 and at 1 |
-| `tidb_enable_gogc_tuner` | `OFF` | TiDB puts off collecting garbage until its heap nears 60% of its memory limit, itself 80% of the container's (read, `util/gctuner`). With it on, a server of 6.5.12 peaked at 1.74 GB of its 2 GB, more than half of it garbage. With it off the peak is 0.79 GB, and all 1,227 results of the pilot's cases stayed the same |
+| `tidb_enable_gogc_tuner` | `OFF` | TiDB puts off collecting garbage until its heap nears 60% of its memory limit, itself 80% of the container's (read, `util/gctuner`). With it on, a server of 6.5.12 peaked at 1.74 GB of its 2 GB, more than half of it garbage. With it off the peak is 0.8 GB, and all 1,227 results of the pilot's cases stayed the same |
 
 **No profile.** `lower_case_table_names` is 2 on TiDB, and its configuration item is gone (read). What else changes DDL:
 
@@ -254,7 +254,7 @@ Over the probe on 8.5.5, 572 of 617 refusals other than syntax errors had a name
 
 ### 6.5 Speed
 
-Measured in the pilot, for each server at a load of 30 to 40:
+Measured in the pilot, for each server at a load of 30 to 40. The second recording, at 45 to 66, took 0.49 s and 0.22 s a case:
 
 | | Run the case | Read | Repair, for each case | All |
 | --- | --- | --- | --- | --- |
@@ -273,7 +273,7 @@ The devbox also runs CI and other threads, and has gone down under recordings be
 | Limit of each container | 2 GB, of which 1 GB for its tmpfs at most, and no swap (`--memory-swap` equal to `--memory`) | The same |
 | Budget given to the guard | 8 GB | 12 GB |
 
-- **Why 2 GB.** The pilot's servers peaked at 0.79 GB on 6.5.12 and 0.88 GB on 8.5.8, page cache included, once the garbage collector was set (§4). Families that make tables of thousands of partitions may take more. A server is replaced after 500 cases (§6.1). A container that grows past its limit dies alone. With `--memory` alone it could take as much swap again.
+- **Why 2 GB.** The pilot's servers peaked at 0.8 GB on 6.5.12 and 0.94 GB on 8.5.8, page cache included, once the garbage collector was set (§4). Families that make tables of thousands of partitions may take more. A server is replaced after 500 cases (§6.1). A container that grows past its limit dies alone. With `--memory` alone it could take as much swap again.
 - **One target, or one patch of the sweep, per command.** A stop loses that one only.
 - **A server killed for memory is not an answer.** `result: crash` is only for a TiDB that died by itself. The exit code does not tell the two apart, so the recorder reads two things: docker's `OOMKilled`, and what TiDB wrote last. The Go runtime writes `panic:` or `fatal error:` to standard error, not to TiDB's log file, so the recorder keeps the container's output too. With `OOMKilled`, with a fatal error about memory, or with neither line, the case fails, the target writes nothing and records again. Each container holds one TiDB and nothing else, so `OOMKilled` is about that server.
 - **TiDB's own limit is not an answer either.** At 80% of the container's memory TiDB cancels the statement that uses the most (`tidb_server_memory_limit`, read), with 8175 or 8176. Either error fails the target in the same way.
@@ -447,20 +447,20 @@ Not needed: several errors in an answer, a range of several spans, an intent tha
 | Runs | 5 targets × 2 | |
 | Servers | 4 at once, 2 a run; at most 6 | §6.6 |
 | Memory | 8 GB, 2 GB a server; at most 12 GB | §6.6. The guard asks for 8 GB more to be free |
-| Machine time to record | 1.5 to 3.5 hours, 15 to 45 minutes a target | 10,000 to 11,500 cases × 2 runs × 0.16 to 0.43 s ÷ 4 servers (§6.5) |
+| Machine time to record | 1.5 to 4 hours, 15 to 50 minutes a target | 10,000 to 11,500 cases × 2 runs × 0.16 to 0.49 s ÷ 4 servers (§6.5) |
 | Sweep | 1 to 2 hours | One release's 1,842 statements took 1 to 2 minutes on four servers; 41 patches, one command each |
-| Repository | 40 to 60 MB, about 1.5 MB compressed | The pilot's files take 1.6 KB a case and release, 1.2 KB without one setup that makes a table of 1,016 columns. Only 184 of 1,227 answers were the same on 6.5.12 and 8.5.8, since 8.5 writes no display width; neighbors that write one share more |
+| Repository | 40 to 60 MB, about 3 MB compressed | The pilot's files take 1.6 KB a case and release, 1.2 KB without one setup that makes a table of 1,016 columns. Only 184 of 1,227 answers were the same on 6.5.12 and 8.5.8, since 8.5 writes no display width; neighbors that write one share more |
 
 ### 11.1 What the pilot showed
 
 | Asked | Result |
 | --- | --- |
-| The forward and the reversed run agree | Yes, on 1,227 cases of 6.5.12 and 1,252 of 8.5.8 |
-| Every repair reads back equal to the baseline | Yes, all 3,252. None rebuilt the whole fixture |
+| The forward and the reversed run agree | Yes, on 1,227 cases of 6.5.12 and 1,252 of 8.5.8. A second recording gave the same answers again |
+| Every repair reads back equal to the baseline | Yes, all 3,252 of the first recording and 3,257 of the second. None rebuilt the whole fixture |
 | Refusals name their sites | 310 of 426 on 6.5.12 and 319 of 437 on 8.5.8, all but 1146 and one 1818 (§6.4) |
 | A reduction maps to the right alternative | Yes (§8.1) |
 | A case costs about 0.3 s | 0.43 s on 6.5.12, 0.16 s on 8.5.8 (§6.5) |
-| After 500 cases a server stays well under 2 GB | Peaks of 0.79 and 0.88 GB, after a setting (§4). 1.74 GB before it |
+| After 500 cases a server stays well under 2 GB | Peaks of 0.8 and 0.94 GB, after a setting (§4). 1.74 GB on 6.5.12 before it |
 
 Omni against the two releases:
 
