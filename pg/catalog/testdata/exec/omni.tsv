@@ -7979,9 +7979,9 @@ cmv.create_matview.options/opts:out_of_range	12-18	22023	22023
 cmv.create_matview.options/opts:unknown	12-18	22023	22023
 cmv.create_matview.options_unknown	12-18	22023	22023
 cmv.create_matview.pseudo_type	12-18	42P16	42P16
-cmv.create_matview.recursive_view	12-18	42P17	ok
+cmv.create_matview.recursive_view	12-18	42P17	42P17
 cmv.create_matview.regrole_constant	12-18	0A000	0A000
-cmv.create_matview.restricted_view	12-18	55000	ok
+cmv.create_matview.restricted_view	12-18	55000	55000
 cmv.create_matview.rows	12-18	ok	ok
 cmv.create_matview.system_schema	12-18	42501	42501
 cmv.create_matview.tablespace	12-18	ok	ok
@@ -9323,8 +9323,8 @@ ctas.create_table_as.options_twice	12-18	22023	22023
 ctas.create_table_as.pseudo_type	12-18	42P16	42P16
 ctas.create_table_as.pseudo_type_no_data	12-18	42P16	42P16
 ctas.create_table_as.recursive_search	14-18	ok	ok
-ctas.create_table_as.recursive_view	12-18	42P17	ok
-ctas.create_table_as.restricted_view	12-18	55000	ok
+ctas.create_table_as.recursive_view	12-18	42P17	42P17
+ctas.create_table_as.restricted_view	12-18	55000	55000
 ctas.create_table_as.rows	12-18	ok	ok
 ctas.create_table_as.search_subquery	14-18	0A000	0A000
 ctas.create_table_as.system_column_list	12-18	42701	42701
