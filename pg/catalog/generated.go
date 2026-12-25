@@ -110,46 +110,96 @@ func (c *Catalog) recordWrittenColumnDeps(rel *Relation, attNum int16, read []An
 
 // recordGenerationDeps records what generated column attNum of rel depends
 // on through its expression, analyzed or, kept as written, read in parts:
-// the columns of rel it reads and the objects it uses. From 15 the
+// the columns of rel it reads and the objects it uses (functions,
+// operators, types, collations, text search configurations). From 15 the
 // expression is internal to the column and depends normally on those, so
-// dropping a column it reads needs CASCADE (2BP01). Before, the column
-// itself depends automatically on them, so a DROP COLUMN of one takes the
-// generated column along.
+// dropping one needs CASCADE (2BP01). Before, the column itself depends
+// automatically on them, so dropping one takes the generated column along
+// (dropAutoDependentColumns), unless something depends normally on that.
 //
-// PostgreSQL 12 to 14 take a DROP of a function, type or collation the
-// expression uses the same way, dropping the column. The catalog records
-// those normally, as the drop of such an object follows only normal entries
-// to a column: it refuses the drop without CASCADE, rather than take it and
-// keep the column.
+// PostgreSQL 12 to 14 take a relation, sequence or index a regclass
+// constant names the same way. The catalog records those normally: their
+// drops with a table (an index with its constraint or column, a sequence
+// with its column or identity) check nothing a column they would take has,
+// so it refuses such a drop without CASCADE rather than take what depends
+// on the column.
 //
 // pg: src/backend/catalog/heap.c:2756 (REL_14_25) — StoreAttrDefault
 // pg: src/backend/catalog/pg_attrdef.c:194 (REL_15_20) — StoreAttrDefault
 func (c *Catalog) recordGenerationDeps(rel *Relation, attNum int16, exprs ...AnalyzedExpr) {
 	for _, e := range exprs {
-		c.recordDependencyOnSingleRelExprForObject('r', rel.OID, int32(attNum), e, rel.OID, DepNormal, c.generationColumnDep())
+		if e == nil {
+			continue
+		}
+		var refs []depRef
+		c.walkExprRefsWithRel(e, rel.OID, &refs, make(map[depRef]bool))
+		for _, ref := range refs {
+			c.recordDependency('r', rel.OID, int32(attNum), ref.refType, ref.refOID, ref.refSubID, c.generationDepOn(rel, ref.refType, ref.refOID))
+		}
 	}
 }
 
-// generationColumnDep is the kind of a generated column's dependency on a
-// column of its table its expression reads (recordGenerationDeps).
-func (c *Catalog) generationColumnDep() DepType {
-	if c.release.generationExpressionsInternal {
+// generationDepOn is the kind of a generated column's dependency on what
+// its expression reads or uses (recordGenerationDeps): the object refType
+// refOID, or a column of rel.
+func (c *Catalog) generationDepOn(rel *Relation, refType byte, refOID uint32) DepType {
+	if c.release.generationExpressionsInternal || isRelationRef(refType) && refOID != rel.OID {
 		return DepNormal
 	}
 	return DepAuto
 }
 
-// recordCopiedGenerationDeps records a generated column's dependencies on
-// the columns of rel its expression reads, where CREATE TABLE copied the
-// expression from a parent, a partitioned table or a LIKE source:
-// PostgreSQL stores the copy as the new table's own. The copy's text is
+// isRelationRef reports whether refType names a relation, sequence or
+// index (relationRefType).
+func isRelationRef(refType byte) bool {
+	return refType == 'r' || refType == 's' || refType == 'i'
+}
+
+// generationSource names column col of rel as the source of a generation
+// expression CREATE TABLE copies, or nothing when col is not generated.
+func generationSource(rel *Relation, col *Column) columnRef {
+	if rel == nil || col == nil || col.Generated == 0 {
+		return columnRef{}
+	}
+	return columnRef{relOID: rel.OID, name: col.Name}
+}
+
+// recordCopiedGenerationDeps records the dependencies of generated column
+// col of rel, whose expression CREATE TABLE copied from column from of a
+// parent, a partitioned table or a LIKE source: PostgreSQL stores the copy,
+// with the source's objects, as the new table's own. The copy's text is
 // read again on the new table, whose column numbers may differ, for the
-// columns alone: what else it names may resolve otherwise on the search
-// path now, where PostgreSQL copies the source's objects, so those are not
-// recorded. A copy the analyzer cannot read records nothing.
+// columns it reads. What else it names may resolve otherwise on the search
+// path now, so the objects are the source column's: its dependencies of
+// the kind a generation expression records on each. A copy the analyzer
+// cannot read records no columns.
 //
 // pg: src/backend/commands/tablecmds.c — MergeAttributes (cooked defaults), StoreAttrDefault
-func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column) {
+func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column, from columnRef) {
+	if src := c.relationByOID[from.relOID]; src != nil {
+		if idx, ok := src.colByName[from.name]; ok && src.Columns[idx].Generated != 0 {
+			srcAtt := int32(src.Columns[idx].AttNum)
+			have := map[DepEntry]bool{}
+			for _, d := range c.deps {
+				if d.ObjType == 'r' && d.ObjOID == rel.OID && d.ObjSubID == int32(col.AttNum) {
+					have[d] = true
+				}
+			}
+			var copied []DepEntry
+			for _, d := range c.deps {
+				if d.ObjType != 'r' || d.ObjOID != src.OID || d.ObjSubID != srcAtt || d.DepType != c.generationDepOn(src, d.RefType, d.RefOID) ||
+					d.RefType == 'r' && d.RefOID == src.OID {
+					continue
+				}
+				d.ObjOID, d.ObjSubID = rel.OID, int32(col.AttNum)
+				if !have[d] {
+					have[d] = true
+					copied = append(copied, d)
+				}
+			}
+			c.deps = append(c.deps, copied...)
+		}
+	}
 	raw, err := parseScalar("SELECT " + col.GenerationExpr)
 	if err != nil {
 		return
@@ -159,7 +209,7 @@ func (c *Catalog) recordCopiedGenerationDeps(rel *Relation, col *Column) {
 		return
 	}
 	for _, attNum := range c.exprColumns(analyzed, rel.OID) {
-		c.recordDependency('r', rel.OID, int32(col.AttNum), 'r', rel.OID, int32(attNum), c.generationColumnDep())
+		c.recordDependency('r', rel.OID, int32(col.AttNum), 'r', rel.OID, int32(attNum), c.generationDepOn(rel, 'r', rel.OID))
 	}
 }
 
@@ -2027,8 +2077,9 @@ func errGeneratedPartitionKey(colName string) error {
 // inherits: a generated parent column takes no default or identity in the
 // child, and a generation expression only of its own kind, which replaces
 // the parent's; a child column that gives none becomes generated as its
-// parent's is. A column whose parent is not generated cannot be, from
-// PostgreSQL 16; before, it may.
+// parent's is, from, the parent column whose expression it copies. A column
+// whose parent is not generated cannot be, from PostgreSQL 16; before, it
+// may.
 //
 // Before 16 a generated parent column takes no generation expression in the
 // child either (42611), which is left unjudged here: the SDL restates an
@@ -2038,7 +2089,7 @@ func errGeneratedPartitionKey(colName string) error {
 // pg: src/backend/commands/tablecmds.c:3359 (REL_18_7) — MergeChildAttribute
 // pg: src/backend/commands/tablecmds.c:3072 (REL_18_7) — MergeAttributes
 // pg: src/backend/commands/tablecmds.c:2972 (REL_15_20) — MergeAttributes
-func (c *Catalog) mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr string, ownDefault bool) error {
+func (c *Catalog) mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr string, from columnRef, ownDefault bool) error {
 	if inhKind == 0 {
 		if cd.Generated != 0 && c.release.childGeneratedIffParent {
 			return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf(
@@ -2056,7 +2107,7 @@ func (c *Catalog) mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr stri
 			"column %q inherits from generated column of different kind\nDetail: Parent column is %s, child column is %s.",
 			cd.Name, generatedKindName(inhKind), generatedKindName(cd.Generated))}
 	case cd.Generated == 0:
-		cd.Generated, cd.GenerationExpr = inhKind, inhExpr
+		cd.Generated, cd.GenerationExpr, cd.generationFrom = inhKind, inhExpr, from
 	}
 	return nil
 }
@@ -2074,7 +2125,7 @@ func (c *Catalog) mergeChildGeneration(cd *ColumnDef, inhKind byte, inhExpr stri
 // pg: src/backend/commands/tablecmds.c:2972 (REL_15_20) — MergeAttributes
 // pg: src/backend/commands/tablecmds.c — ATExecCookedColumnDefault
 // pg: src/backend/catalog/pg_attrdef.c — StoreAttrDefault (15: DEPENDENCY_INTERNAL)
-func (c *Catalog) mergeLikeExprIntoGenerated(cd *ColumnDef, schema *Schema, relName string, inhKind byte, inhExpr string) error {
+func (c *Catalog) mergeLikeExprIntoGenerated(cd *ColumnDef, schema *Schema, relName string, inhKind byte, inhExpr string, inhFrom columnRef) error {
 	likeExpr := cd.Default
 	if cd.Generated != 0 {
 		likeExpr = cd.GenerationExpr
@@ -2082,7 +2133,7 @@ func (c *Catalog) mergeLikeExprIntoGenerated(cd *ColumnDef, schema *Schema, relN
 			return &Error{Code: CodeInvalidColumnDefinition, Message: fmt.Sprintf(
 				"child column %q specifies generation expression\nHint: Omit the generation expression in the definition of the child table column to inherit the generation expression from the parent table.", cd.Name)}
 		}
-		if err := c.mergeChildGeneration(cd, inhKind, inhExpr, false); err != nil {
+		if err := c.mergeChildGeneration(cd, inhKind, inhExpr, inhFrom, false); err != nil {
 			return err
 		}
 	}

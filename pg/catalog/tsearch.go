@@ -488,7 +488,7 @@ func (c *Catalog) nsObjectDependedOn(o *nsObject, inDrop func(objType byte, oid 
 			return true
 		}
 	}
-	return false
+	return c.autoDependentColumnsNeedCascade(o.dep(), o.OID, inDrop)
 }
 
 // dependsKnown reports whether the catalog knows that d, which nsDependents

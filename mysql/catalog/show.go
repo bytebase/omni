@@ -161,10 +161,10 @@ func (c *Catalog) ShowCreateTable(database, table string) string {
 		return chkConstraints[i].Name < chkConstraints[j].Name
 	})
 	for _, con := range fkConstraints {
-		parts = append(parts, showConstraint(con))
+		parts = append(parts, c.showConstraint(con, db.Name))
 	}
 	for _, con := range chkConstraints {
-		parts = append(parts, showConstraint(con))
+		parts = append(parts, c.showConstraint(con, db.Name))
 	}
 
 	b.WriteString("  ")
@@ -501,7 +501,9 @@ func showIndexColumn(ic *IndexColumn) string {
 	return b.String()
 }
 
-func showConstraint(con *Constraint) string {
+// showConstraint writes a foreign key or check constraint of a table of the
+// database dbName.
+func (c *Catalog) showConstraint(con *Constraint, dbName string) string {
 	var b strings.Builder
 
 	switch con.Type {
@@ -512,7 +514,15 @@ func showConstraint(con *Constraint) string {
 			cols = append(cols, fmt.Sprintf("`%s`", c))
 		}
 		b.WriteString(strings.Join(cols, ", "))
-		if con.RefDatabase != "" {
+		// MySQL writes the parent's database only where it is not the
+		// table's own, comparing the two names as the server compares
+		// database names: under lower_case_table_names 2, a table of rel
+		// whose key REFERENCES REL.t_parent keeps REL as the parent's
+		// schema and writes `t_parent` alone (the DDL corpus's
+		// ct.fk/case-db:rel.t_parent, on 5.7.44 and 8.0.46).
+		//
+		// mysql: sql/sql_show.cc — print_foreign_key_info, my_strcasecmp(table_alias_charset, ...)
+		if con.RefDatabase != "" && !c.sameDatabase(con.RefDatabase, dbName) {
 			b.WriteString(fmt.Sprintf(") REFERENCES `%s`.`%s` (", con.RefDatabase, con.RefTable))
 		} else {
 			b.WriteString(fmt.Sprintf(") REFERENCES `%s` (", con.RefTable))

@@ -638,7 +638,7 @@ func (c *Catalog) findTriggerFunc(name *nodes.List, retType uint32) (*BuiltinPro
 	}
 	i := slices.IndexFunc(procs, func(p *BuiltinProc) bool { return p.NArgs == 0 })
 	if i < 0 {
-		return nil, errUndefinedFunction(funcName, nil)
+		return nil, c.errUndefinedFunction(funcName, nil)
 	}
 	// Before 13, one that returns opaque is taken for a trigger, and made to
 	// return trigger once the trigger is made.

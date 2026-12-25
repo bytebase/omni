@@ -2404,7 +2404,7 @@ func (ac *analyzeCtx) transformFuncCall(fc *nodes.FuncCall) (AnalyzedExpr, error
 		if ac.opts.OpaqueUnknownFunctions {
 			return ac.opaqueFuncCall(fc, funcName, args, nDirect, aggOrder, aggFilter)
 		}
-		return nil, errUndefinedFunction(funcName, argTypes)
+		return nil, ac.catalog.errUndefinedFunction(funcName, argTypes)
 	}
 
 	proc, matchedArgTypes, err := ac.catalog.resolveFuncOverload(procs, argTypes, argNames, fc.AggStar, fc.FuncVariadic)
@@ -2644,7 +2644,7 @@ func (c *Catalog) checkOrderedSetArgs(proc *BuiltinProc, name string, argTypes [
 		}
 	}
 	if !ok {
-		return errUndefinedFunction(name, argTypes)
+		return c.errUndefinedFunction(name, argTypes)
 	}
 	return nil
 }
@@ -4719,7 +4719,7 @@ func (c *Catalog) resolveOperator(name string, leftType, rightType uint32, isPre
 				}
 			}
 		}
-		return nil, 0, 0, errUndefinedFunction(name, []uint32{rightType})
+		return nil, 0, 0, c.errUndefinedFunction(name, []uint32{rightType})
 	}
 
 	// Binary operator: exact match, an unknown operand taken to have the
@@ -5021,7 +5021,7 @@ func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uin
 		}
 	}
 	if len(coercible) == 0 {
-		return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
+		return nil, 0, 0, c.errUndefinedFunction(name, []uint32{leftType, rightType})
 	}
 	if len(coercible) == 1 {
 		best := &coercible[0]
@@ -5039,7 +5039,7 @@ func (c *Catalog) resolveOpWithCoercionFull(name string, leftType, rightType uin
 	// 3. Delegate to funcSelectCandidate for multi-phase resolution.
 	best := c.funcSelectCandidate(inputTypes, coercible)
 	if best == nil {
-		return nil, 0, 0, errUndefinedFunction(name, []uint32{leftType, rightType})
+		return nil, 0, 0, c.errUndefinedFunction(name, []uint32{leftType, rightType})
 	}
 
 	// Resolve polymorphic types: replace with actual input types.
@@ -5086,7 +5086,7 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 	}
 
 	if len(candidates) == 0 {
-		return nil, nil, errUndefinedFunction(procs[0].Name, argTypes)
+		return nil, nil, c.errUndefinedFunction(procs[0].Name, argTypes)
 	}
 
 	// 2. Check for exact match first.
@@ -5111,7 +5111,7 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 		}
 	}
 	if len(coercible) == 0 {
-		return nil, nil, errUndefinedFunction(procs[0].Name, argTypes)
+		return nil, nil, c.errUndefinedFunction(procs[0].Name, argTypes)
 	}
 	if len(coercible) == 1 {
 		return coercible[0].proc, buildResolvedArgs(argTypes, coercible[0].argTypes), nil
@@ -5120,7 +5120,7 @@ func (c *Catalog) resolveFuncOverload(procs []*BuiltinProc, argTypes []uint32, a
 	// 4. Delegate to funcSelectCandidate for multi-phase resolution.
 	best := c.funcSelectCandidate(argTypes, coercible)
 	if best == nil {
-		return nil, nil, errUndefinedFunction(procs[0].Name, argTypes)
+		return nil, nil, c.errUndefinedFunction(procs[0].Name, argTypes)
 	}
 	return best.proc, buildResolvedArgs(argTypes, best.argTypes), nil
 }

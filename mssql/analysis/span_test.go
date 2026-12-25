@@ -25,7 +25,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 	span.Check(t, span.Suite[*spanFixture]{
 		Pins:    testcontainer.Pins,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(stored *spanFixture, session, statement string) span.Answer {
+			return omniSpan(t, stored, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[*spanFixture] {
 			ctx := context.Background()
 			conn, err := testcontainer.Open(t).Conn(ctx)
@@ -46,9 +48,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 // SQL Server: the session's database is DefaultDatabase and its schema
 // DefaultSchema, against the metadata a sync stores, case-insensitively
 // (Bytebase's store.IsObjectCaseSensitive is false for SQL Server).
-func omniSpan(fx *spanFixture, session, statement string) span.Answer {
+func omniSpan(t testing.TB, fx *spanFixture, session, statement string) span.Answer {
 	database, schema, _ := strings.Cut(session, ".")
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+	resolved, err := checkedSpan(t, statement, ResolveOptions{
 		DefaultDatabase:     database,
 		DefaultSchema:       schema,
 		IgnoreCaseSensitive: true,

@@ -7,6 +7,7 @@ import (
 	"net"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"sync"
 	"testing"
@@ -130,7 +131,7 @@ func (s *commandServer) DialContext(context.Context, string, string) (net.Conn, 
 func (s *commandServer) answer(database string, command bson.D) (bson.Raw, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	request, err := bson.MarshalExtJSON(commandRequest{database, command}, true, false)
+	request, err := bson.MarshalExtJSON(commandRequest{database, wholeLimit(command)}, true, false)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +144,23 @@ func (s *commandServer) answer(database string, command bson.D) (bson.Raw, error
 		return nil, fmt.Errorf("unreadable answer: %w", err)
 	}
 	return bson.Marshal(reply)
+}
+
+// limitStep is the least maxTimeMS a tape holds; see wholeLimit.
+const limitStep = 5000
+
+// wholeLimit rounds a command's maxTimeMS up to a multiple of limitStep. The
+// client sends what is left of its context's deadline, so a 5000ms limit goes
+// out as 4999 when the machine is busy, and the tape would not know the
+// command.
+func wholeLimit(command bson.D) bson.D {
+	command = slices.Clone(command)
+	for i, field := range command {
+		if left, ok := field.Value.(int64); ok && field.Key == "maxTimeMS" {
+			command[i].Value = (left + limitStep - 1) / limitStep * limitStep
+		}
+	}
+	return command
 }
 
 // respond answers one wire message, with nil when the client asked for no

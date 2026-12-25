@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/cputime"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -57,10 +58,11 @@ func FuzzComplete(f *testing.F) {
 	})
 }
 
-// TestCompleteLatency bounds one completion of a 2 KB statement over
-// a catalog of 3,000 tables. Each keyword probe parses the whole statement,
-// spread over every CPU; the median holds under a loaded machine, where
-// single runs stall.
+// TestCompleteLatency bounds the CPU time of one completion of a 2 KB
+// statement over a catalog of 3,000 tables. Each keyword probe parses the
+// whole statement, spread over every CPU, so the budget is for the probes
+// together: the clock would show less on an idle machine and more on a
+// loaded one.
 func TestCompleteLatency(t *testing.T) {
 	var tables []*metadatapb.TableMetadata
 	for i := range 3000 {
@@ -79,15 +81,15 @@ func TestCompleteLatency(t *testing.T) {
 	stmt := "SELECT " + strings.Join(cols, ", ") + " FROM t1 WHERE t1.a > 1 AND |"
 	var times []time.Duration
 	for range 20 {
-		start := time.Now()
+		start := cputime.Now()
 		completeAt(t, request, stmt)
-		times = append(times, time.Since(start))
+		times = append(times, cputime.Now()-start)
 	}
 	slices.Sort(times)
 	p50, p95 := times[len(times)/2], times[len(times)*95/100]
-	t.Logf("p50 %v, p95 %v", p50, p95)
-	if p50 > 500*time.Millisecond {
-		t.Errorf("p50 %v over 500ms", p50)
+	t.Logf("p50 %v, p95 %v of CPU time", p50, p95)
+	if p50 > 2*time.Second {
+		t.Errorf("p50 %v of CPU time, over 2s", p50)
 	}
 }
 
