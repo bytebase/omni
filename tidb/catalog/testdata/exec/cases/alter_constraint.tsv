@@ -1,0 +1,167 @@
+# ALTER TABLE on constraints: FOREIGN KEY, CHECK, and those a CONSTRAINT clause names.
+# columns: id, op (the ast.AlterTableType of the statement's first item), intent, releases, setup, statement
+con.fk.add	AlterTableAddConstraint	success			ALTER TABLE {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.noname	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.constraint.noname	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.indexname	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY k_idx (b) REFERENCES rel.t_parent (a)
+con.fk.add.indexname.alone	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD FOREIGN KEY k_idx (b) REFERENCES rel.t_parent (a)
+con.fk.add.ifnotexists	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY IF NOT EXISTS (b) REFERENCES rel.t_parent (a)
+con.fk.add.ifnotexists.taken	AlterTableAddConstraint	error 1826			ALTER TABLE rel.t_child ADD CONSTRAINT fk_child FOREIGN KEY IF NOT EXISTS (b) REFERENCES rel.t_parent (a)
+con.fk.add.unqualifiedparent	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES t_parent (a)
+con.fk.add.incolumnlist	AlterTableAddColumns	success			ALTER TABLE rel.t_empty ADD COLUMN (x INT, CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a))
+con.fk.add.incolumnlist.missingparent	AlterTableAddColumns	error 1146			ALTER TABLE rel.t_empty ADD COLUMN (x INT, CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_later (a))
+con.fk.add.inline	AlterTableAddColumns	success			ALTER TABLE rel.t_empty ADD COLUMN x INT REFERENCES rel.t_parent (a)
+con.fk.add.cascade	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.updatefirst	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON UPDATE RESTRICT ON DELETE NO ACTION
+con.fk.add.setnull	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL
+con.fk.add.setdefault	AlterTableAddConstraint	success warning 1064			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET DEFAULT
+con.fk.add.match	AlterTableAddConstraint	success warning 1064			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) MATCH FULL
+con.fk.add.match.partial	AlterTableAddConstraint	success warning 1064			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) MATCH PARTIAL
+con.fk.add.match.simple	AlterTableAddConstraint	success warning 1064			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) MATCH SIMPLE
+con.fk.add.dupname	AlterTableAddConstraint	error 1826			ALTER TABLE rel.t_child ADD CONSTRAINT FK_CHILD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.dupname.othertable	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_child FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.longname	AlterTableAddConstraint	error 1059			ALTER TABLE rel.t_empty ADD CONSTRAINT xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.nameasindex	AlterTableAddConstraint	error 1061			ALTER TABLE rel.t_idx ADD CONSTRAINT k_b FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.missingcolumn	AlterTableAddConstraint	error 1072			ALTER TABLE rel.t_empty ADD FOREIGN KEY (zz) REFERENCES rel.t_parent (a)
+con.fk.add.withcolumn	AlterTableAddColumns	error 1072			ALTER TABLE rel.t_empty ADD COLUMN x INT, ADD FOREIGN KEY (x) REFERENCES rel.t_parent (a)
+con.fk.add.expression	AlterTableAddConstraint	error 1105	8.1+		ALTER TABLE rel.t_empty ADD FOREIGN KEY ((a + 1)) REFERENCES rel.t_parent (a)
+con.fk.add.prefix	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD FOREIGN KEY (c(5)) REFERENCES rel.t_idx (c)
+con.fk.add.primarykey	AlterTableAddConstraint	success			ALTER TABLE rel.t_pk ADD CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.existingindex	AlterTableAddConstraint	success		UPDATE rel.t_idx SET b = 1	ALTER TABLE rel.t_idx ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.partialindex	AlterTableAddConstraint	success	8.5+		ALTER TABLE rel.t_partial ADD CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.twice	AlterTableAddConstraint	success			ALTER TABLE rel.t_child ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.virtual	AlterTableAddConstraint	error 3733			ALTER TABLE rel.t_gen ADD FOREIGN KEY (g) REFERENCES rel.t_parent (a)
+con.fk.add.stored	AlterTableAddConstraint	success		DELETE FROM rel.t_gen	ALTER TABLE rel.t_gen ADD FOREIGN KEY (s) REFERENCES rel.t_parent (a) ON DELETE CASCADE
+con.fk.add.stored.setnull	AlterTableAddConstraint	error 3104			ALTER TABLE rel.t_gen ADD FOREIGN KEY (s) REFERENCES rel.t_parent (a) ON UPDATE SET NULL
+con.fk.add.stored.deletesetnull	AlterTableAddConstraint	error 3104			ALTER TABLE rel.t_gen ADD FOREIGN KEY (s) REFERENCES rel.t_parent (a) ON DELETE SET NULL
+con.fk.add.storedbase	AlterTableAddConstraint	error 1215			ALTER TABLE rel.t_gen ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON UPDATE CASCADE
+con.fk.add.storedbase.ondelete	AlterTableAddConstraint	error 1215			ALTER TABLE rel.t_gen ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE CASCADE
+con.fk.add.setnull.notnull	AlterTableAddConstraint	error 1830			ALTER TABLE rel.t_pk ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a) ON DELETE SET NULL
+con.fk.add.nocolumns	AlterTableAddConstraint	error 1239			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_parent
+con.fk.add.count	AlterTableAddConstraint	error 1239			ALTER TABLE rel.t_empty ADD FOREIGN KEY (a, b) REFERENCES rel.t_parent (a)
+con.fk.add.composite	AlterTableAddConstraint	success		CREATE TABLE rel.t_cp (x INT NOT NULL, y INT NOT NULL, PRIMARY KEY (x, y))	ALTER TABLE rel.t_empty ADD FOREIGN KEY (a, b) REFERENCES rel.t_cp (x, y)
+con.fk.add.types	AlterTableAddConstraint	6.5 success | error 3780			ALTER TABLE rel.t_empty ADD FOREIGN KEY (c) REFERENCES rel.t_parent (a)
+con.fk.add.types.unsigned	AlterTableAddConstraint	6.5 success | error 3780		CREATE TABLE rel.t_new (a INT UNSIGNED)	ALTER TABLE rel.t_new ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.types.charset	AlterTableAddConstraint	6.5 success | error 3780		CREATE TABLE rel.t_new (c VARCHAR(20) CHARACTER SET latin1)	ALTER TABLE rel.t_new ADD FOREIGN KEY (c) REFERENCES rel.t_idx (c)
+con.fk.add.types.length	AlterTableAddConstraint	success		CREATE TABLE rel.t_new (c VARCHAR(10))	ALTER TABLE rel.t_new ADD FOREIGN KEY (c) REFERENCES rel.t_idx (c)
+con.fk.add.rows	AlterTableAddConstraint	6.5 success | error 1452			ALTER TABLE rel.t_plain ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.rows.checksoff	AlterTableAddConstraint	success		SET foreign_key_checks = 0	ALTER TABLE rel.t_plain ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.partitioned	AlterTableAddConstraint	6.5 success | error 1506			ALTER TABLE rel.t_part ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.temporary	AlterTableAddConstraint	error 8200		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.globaltemporary	AlterTableAddConstraint	error 1215			ALTER TABLE rel.t_gtemp ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.crossdb	AlterTableAddConstraint	success			ALTER TABLE other.t_plain ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.self	AlterTableAddConstraint	success		CREATE TABLE rel.t_tree (id INT NOT NULL PRIMARY KEY, parent INT)	ALTER TABLE rel.t_tree ADD FOREIGN KEY (parent) REFERENCES rel.t_tree (id)
+con.fk.add.self.samecolumn	AlterTableAddConstraint	6.5 success | error 1215			ALTER TABLE rel.t_pk ADD FOREIGN KEY (a) REFERENCES rel.t_pk (a)
+con.fk.add.missingparent	AlterTableAddConstraint	6.5 success | error 1824			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_later (a)
+con.fk.add.missingparent.checksoff	AlterTableAddConstraint	success		SET foreign_key_checks = 0	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_later (a)
+con.fk.add.missingparent.switchoff	AlterTableAddConstraint	error 8028	7.1+	SET GLOBAL tidb_enable_foreign_key = OFF	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_later (a)
+con.fk.add.parent.emptyname	AlterTableAddConstraint	6.5 success | error 1824			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.`` (a)
+con.fk.add.parent.longname	AlterTableAddConstraint	error 1059			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (a)
+con.fk.add.parent.longcolumn	AlterTableAddConstraint	error 1059			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx)
+con.fk.add.parent.temporary	AlterTableAddConstraint	6.5 success | error 1824		CREATE TEMPORARY TABLE rel.t_tmp (a INT NOT NULL PRIMARY KEY)	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_tmp (a)
+con.fk.add.parent.globaltemporary	AlterTableAddConstraint	6.5 success | error 1215			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_gtemp (a)
+con.fk.add.parent.ttl	AlterTableAddConstraint	6.5 success | error 8152			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_ttl (a)
+con.fk.add.parent.partitioned	AlterTableAddConstraint	6.5 success | error 1506			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_part (a)
+con.fk.add.parent.virtual	AlterTableAddConstraint	6.5 success | error 3733			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_gen (g)
+con.fk.add.missingparentcolumn	AlterTableAddConstraint	6.5 success | error 3734			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (zz)
+con.fk.add.parentnoindex	AlterTableAddConstraint	6.5 success | error 1822			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_plain (b)
+con.fk.add.parentnoindex.checksoff	AlterTableAddConstraint	6.5 success | error 1822		SET foreign_key_checks = 0	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_plain (b)
+con.fk.add.parentindex.second	AlterTableAddConstraint	6.5 success | error 1822			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_clustered2 (a)
+con.fk.add.parentindex.prefix	AlterTableAddConstraint	6.5 success | error 1822		CREATE TABLE rel.t_new (c VARCHAR(20), KEY k_c (c(5)))	ALTER TABLE rel.t_empty ADD FOREIGN KEY (c) REFERENCES rel.t_new (c)
+con.fk.add.parentindex.partial	AlterTableAddConstraint	error 1822	8.5+		ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_partial (a)
+con.fk.add.parentindex.invisible	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_fidx (b)
+con.fk.add.parentnonunique	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_idx (b)
+con.fk.add.two	AlterTableAddConstraint	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_parent (a), ADD CONSTRAINT fk_new2 FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.two.noname	AlterTableAddConstraint	6.5 error 8200 | success			ALTER TABLE rel.t_empty ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a), ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.two.samename	AlterTableAddConstraint	error 1826			ALTER TABLE rel.t_child ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a), ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.dropindex	AlterTableDropIndex	6.5 success | error 1553			ALTER TABLE rel.t_idx DROP INDEX k_b, DROP INDEX k_bc, ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.dropcolumn	AlterTableDropColumn	error 1828	7.1+	CREATE TABLE rel.t_new (a INT, b INT, KEY k_b (b))	ALTER TABLE rel.t_new DROP COLUMN b, ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.withfailure	AlterTableAddConstraint	error 1062		INSERT INTO rel.t_child VALUES (3, 1, 'z')	ALTER TABLE rel.t_child ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a), ADD UNIQUE KEY u_b (b)
+con.fk.enabled.add	AlterTableAddConstraint	success	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.enabled.rows	AlterTableAddConstraint	error 1452	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1; CREATE TABLE rel.t_one (a INT, KEY k_a (a)); INSERT INTO rel.t_one VALUES (99)	ALTER TABLE rel.t_one ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.enabled.types	AlterTableAddConstraint	error 3780	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (c) REFERENCES rel.t_parent (a)
+con.fk.enabled.self.samecolumn	AlterTableAddConstraint	error 1215	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_pk ADD FOREIGN KEY (a) REFERENCES rel.t_pk (a)
+con.fk.enabled.missingparent	AlterTableAddConstraint	error 1824	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_later (a)
+con.fk.enabled.parent.globaltemporary	AlterTableAddConstraint	error 1215	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_gtemp (a)
+con.fk.enabled.parent.ttl	AlterTableAddConstraint	error 8152	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_ttl (a)
+con.fk.enabled.parent.virtual	AlterTableAddConstraint	error 3733	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_gen (g)
+con.fk.enabled.missingparentcolumn	AlterTableAddConstraint	error 3734	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (zz)
+con.fk.enabled.parentnoindex	AlterTableAddConstraint	error 1822	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_plain (b)
+con.fk.enabled.dropindex.parent	AlterTableDropIndex	error 1553	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1; CREATE TABLE rel.t_p (a INT, b INT, KEY k_b (b)); CREATE TABLE rel.t_c (b INT, CONSTRAINT fk_c FOREIGN KEY (b) REFERENCES rel.t_p (b))	ALTER TABLE rel.t_p DROP INDEX k_b
+con.fk.enabled.dropcolumn.parent	AlterTableDropColumn	error 1829	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1; CREATE TABLE rel.t_p (a INT, b INT, KEY k_b (b)); CREATE TABLE rel.t_c (b INT, CONSTRAINT fk_c FOREIGN KEY (b) REFERENCES rel.t_p (b))	ALTER TABLE rel.t_p DROP COLUMN b
+con.fk.enabled.modify.parent.shorter	AlterTableModifyColumn	error 1833	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET foreign_key_checks = 1; CREATE TABLE rel.t_p (c VARCHAR(20), KEY k_c (c)); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_p MODIFY COLUMN c VARCHAR(5)
+con.fk.modify.missingparent	AlterTableModifyColumn	-8.1 success | error 1146		SET foreign_key_checks = 0; ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_later (a)	ALTER TABLE rel.t_empty MODIFY COLUMN b BIGINT
+con.fk.modify.missingparentcolumn	AlterTableModifyColumn	-8.1 success | error 1054		SET GLOBAL tidb_enable_foreign_key = OFF; SET foreign_key_checks = 0; ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (zz)	ALTER TABLE rel.t_empty MODIFY COLUMN b BIGINT
+con.fk.drop	AlterTableDropForeignKey	success			ALTER TABLE {rel.t_child} DROP FOREIGN KEY {rel.t_child.fk_child}
+con.fk.drop.self	AlterTableDropForeignKey	success			ALTER TABLE rel.t_self DROP FOREIGN KEY fk_self
+con.fk.drop.crossdb	AlterTableDropForeignKey	success			ALTER TABLE other.t_ref DROP FOREIGN KEY fk_other
+con.fk.drop.indexname	AlterTableDropForeignKey	error 1091			ALTER TABLE rel.t_child DROP FOREIGN KEY k_b
+con.fk.drop.ifexists	AlterTableDropForeignKey	-8.1 success | error 1064			ALTER TABLE rel.t_child DROP FOREIGN KEY IF EXISTS fk_child
+con.fk.drop.ifexists.missing	AlterTableDropForeignKey	-8.1 error 1091 | error 1064			ALTER TABLE rel.t_child DROP FOREIGN KEY IF EXISTS zz
+con.fk.drop.andindex	AlterTableDropForeignKey	-8.1 error 8200 | error 1553			ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, DROP INDEX k_b
+con.fk.drop.andcolumn	AlterTableDropForeignKey	-8.1 error 8200 | error 1828			ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, DROP COLUMN b
+con.fk.drop.readd	AlterTableDropForeignKey	-8.1 error 8200 | error 1826			ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, ADD CONSTRAINT fk_child FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE CASCADE
+con.fk.drop.replace	AlterTableDropForeignKey	-8.1 error 8200 | success			ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE CASCADE
+con.fk.drop.two	AlterTableDropForeignKey	-8.1 error 8200 | success		ALTER TABLE rel.t_child ADD CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_parent (a)	ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, DROP FOREIGN KEY fk_new
+con.fk.drop.twice	AlterTableDropForeignKey	-8.1 error 8200 | error 1091			ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, DROP FOREIGN KEY fk_child
+con.check.add	AlterTableAddConstraint	-7.1 success warning 8231 | success warning 1105			ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:chk_new} CHECK ({rel.t_plain.a} > 0)
+con.check.add.noname	AlterTableAddConstraint	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_plain ADD CHECK (a > 0)
+con.check.add.constraint.noname	AlterTableAddConstraint	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_plain ADD CONSTRAINT CHECK (b > 0)
+con.check.add.enforced	AlterTableAddConstraint	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a > 0) ENFORCED
+con.check.add.notenforced	AlterTableAddConstraint	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a > 1) NOT ENFORCED
+con.check.add.missingcolumn	AlterTableAddConstraint	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_plain ADD CHECK (zz > 0)
+con.check.add.storedfunction	AlterTableAddConstraint	-7.1 success warning 8231 | error 1305			ALTER TABLE rel.t_plain ADD CHECK (rel.f_plain(a) > 0)
+con.check.add.withcolumn	AlterTableAddColumns	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_plain ADD COLUMN x INT DEFAULT 1, ADD CONSTRAINT chk_new CHECK (x > 0)
+con.check.drop	AlterTableDropCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE {rel.t_check} DROP CHECK chk_b
+con.check.enforcement.off	AlterTableAlterCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE {rel.t_check} ALTER CHECK chk_b NOT ENFORCED
+con.check.enforcement.on	AlterTableAlterCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_check ALTER CHECK chk_b ENFORCED
+con.any.drop.check	AlterTableDropCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_check DROP CONSTRAINT chk_ab
+con.any.drop.fk	AlterTableDropCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_child DROP CONSTRAINT fk_child
+con.any.drop.unique	AlterTableDropCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_idx DROP CONSTRAINT u_c
+con.any.drop.pk	AlterTableDropCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_pk DROP CONSTRAINT `PRIMARY`
+con.any.enforcement.off	AlterTableAlterCheck	-7.1 success warning 8231 | success warning 1105			ALTER TABLE rel.t_check ALTER CONSTRAINT chk_b NOT ENFORCED
+con.check.add.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:chk_new} CHECK ({rel.t_plain.a} > 0)
+con.check.add.noname.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one ADD CHECK (a < 100)
+con.check.add.noname.longtable.on	AlterTableAddConstraint	error 1059	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (a INT)	ALTER TABLE rel.t_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ADD CHECK (a > 0)
+con.check.add.longname.bytes.on	AlterTableAddConstraint	error 1059	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT 约约约约约约约约约约约约约约约约约约约约约约 CHECK (a > 0)
+con.check.add.notenforced.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a > 1) NOT ENFORCED
+con.check.add.violated.on	AlterTableAddConstraint	error 3819	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a > 1)
+con.check.add.null.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (b > 5)
+con.check.add.or.on	AlterTableAddConstraint	error 3819	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a < b OR b IS NULL)
+con.check.add.or.parentheses.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK ((a < b OR b IS NULL))
+con.check.add.and.violated.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT); INSERT INTO rel.t_one VALUES (5, -1)	ALTER TABLE rel.t_one ADD CONSTRAINT chk_new CHECK (a > 1 AND b > 0)
+con.check.add.qualified.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (rel.t_plain.a > 0)
+con.check.add.boolean.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (TRUE)
+con.check.add.nonboolean.on	AlterTableAddConstraint	error 3812	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a)
+con.check.add.rand.on	AlterTableAddConstraint	error 3814	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a < RAND())
+con.check.add.default.on	AlterTableAddConstraint	error 3814	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a <> DEFAULT(a))
+con.check.add.subquery.on	AlterTableAddConstraint	error 3815	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a IN (SELECT 1))
+con.check.add.variable.on	AlterTableAddConstraint	error 3816	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a < @limit)
+con.check.add.missingcolumn.on	AlterTableAddConstraint	error 1054	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (zz > 0)
+con.check.add.withcolumn.on	AlterTableAddColumns	error 1054	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD COLUMN x INT DEFAULT 1, ADD CONSTRAINT chk_new CHECK (x > 0)
+con.check.add.autoinc.on	AlterTableAddConstraint	error 3818	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_ai ADD CHECK (a > 0)
+con.check.add.generated.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_gen ADD CONSTRAINT chk_new CHECK (g > 0)
+con.check.add.fkcolumn.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_child ADD CONSTRAINT chk_new CHECK (b > 0)
+con.check.add.fkaction.on	AlterTableAddConstraint	error 3823	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_self ADD CHECK (b > 0)
+con.check.add.dupname.on	AlterTableAddConstraint	error 3822	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one ADD CONSTRAINT CHK_B CHECK (a > 0)
+con.check.add.dupname.othertable.on	AlterTableAddConstraint	7.5 success | error 3822	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (a > 0)
+con.check.add.two.on	AlterTableAddConstraint	error 8200	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ADD CHECK (a > 0), ADD CHECK (b > 0)
+con.fk.add.setnull.checkcolumn.on	AlterTableAddConstraint	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL
+con.check.drop.on	AlterTableDropCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	ALTER TABLE {rel.t_plain} DROP CHECK chk_b
+con.check.drop.columnown.on	AlterTableDropCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one DROP CHECK T_ONE_CHK_1
+con.check.drop.missing.on	AlterTableDropCheck	error 3940	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain DROP CHECK zz
+con.check.drop.readd.on	AlterTableDropCheck	error 8200	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one DROP CHECK chk_b, ADD CONSTRAINT chk_b CHECK (b > -1)
+con.check.drop.switchedoff	AlterTableDropCheck	success warning 1105	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0)); SET GLOBAL tidb_enable_check_constraint = OFF	ALTER TABLE rel.t_one DROP CHECK chk_b
+con.check.enforcement.off.on	AlterTableAlterCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	ALTER TABLE {rel.t_plain} ALTER CHECK chk_b NOT ENFORCED
+con.check.enforcement.on.on	AlterTableAlterCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED)	ALTER TABLE rel.t_one ALTER CHECK chk_b ENFORCED
+con.check.enforcement.same.on	AlterTableAlterCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one ALTER CHECK chk_b ENFORCED
+con.check.enforcement.violated.on	AlterTableAlterCheck	error 3819	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	ALTER TABLE rel.t_one ALTER CHECK chk_b ENFORCED
+con.check.enforcement.missing.on	AlterTableAlterCheck	error 3940	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_plain ALTER CHECK zz NOT ENFORCED
+con.check.enforcement.two.on	AlterTableAlterCheck	error 8200	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one ALTER CHECK chk_b NOT ENFORCED, ALTER CHECK t_one_chk_1 NOT ENFORCED
+con.any.drop.check.on	AlterTableDropCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one DROP CONSTRAINT chk_b
+con.any.drop.fk.on	AlterTableDropCheck	error 3940	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_child DROP CONSTRAINT fk_child
+con.any.drop.unique.on	AlterTableDropCheck	error 3940	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_idx DROP CONSTRAINT u_c
+con.any.drop.pk.on	AlterTableDropCheck	error 3940	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_pk DROP CONSTRAINT `PRIMARY`
+con.any.drop.ambiguous.on	AlterTableDropCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0); ALTER TABLE rel.t_child ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)	ALTER TABLE rel.t_child DROP CONSTRAINT c_same
+con.any.enforcement.off.on	AlterTableAlterCheck	success	7.2+	SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT CHECK (a > 0), b INT, CONSTRAINT chk_b CHECK (b > 0))	ALTER TABLE rel.t_one ALTER CONSTRAINT chk_b NOT ENFORCED
+con.any.enforcement.fk.on	AlterTableAlterCheck	error 3940	7.2+	SET GLOBAL tidb_enable_check_constraint = ON	ALTER TABLE rel.t_child ALTER CONSTRAINT fk_child NOT ENFORCED

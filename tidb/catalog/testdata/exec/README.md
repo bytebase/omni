@@ -2,7 +2,7 @@
 
 What TiDB does with each DDL statement, on each release it answers for, recorded and replayed without a server. `TestDDLCorpus` in `tidb/catalog` runs it; `tidb/internal/ddlcorpus` records it, and `enginetest/ddlcorpus` holds what every engine's corpus shares. It follows the MySQL corpus, whose [README](../../../../mysql/catalog/testdata/exec/README.md) says what the two have in common; this file says what is TiDB's own. The design is `docs/specs/2026-12-24-tidb-ddl-behavior-across-releases-design.md`.
 
-So far it holds one family, `ALTER TABLE` on columns, on TiDB 6.5.12 and 8.5.8. The other families follow, and 7.1.6, 7.5.8 and 8.1.2 with them (design, §11).
+It answers for the last patch of each long-term line from 6.5: 6.5.12, 7.1.6, 7.5.8, 8.1.2 and 8.5.8. So far it holds `ALTER TABLE` on columns, constraints and partitions. The other statements follow (design, §11).
 
 ## Files
 
@@ -29,6 +29,17 @@ As MySQL's, with these differences:
 - A setup may set a global variable, `tidb_enable_check_constraint` for one. The recorder sets every global variable back after the case.
 - A case has no id `setup`.
 - A case that sets `ATTRIBUTES` makes a table of its own, with a name no other case uses. A server with no PD keeps the attributes by the table's name after a `DROP`, and the next table of that name gets them back when it is renamed or truncated.
+
+### What no case can hold
+
+Some statements leave a server that cannot be read, or cannot be repaired, after them. A new case near one of these is tried alone first (`OMNI_DDL_TRY`):
+
+| Statement | Release | What follows |
+| --- | --- | --- |
+| `RENAME INDEX` of an index on an expression | 6.5 (measured), 7.1 to 8.1 (read in the source) | A read of `INFORMATION_SCHEMA.STATISTICS` panics: the hidden column gets a new name, and the index still names the old one |
+| `ADD FOREIGN KEY` on a column with no index, which the rows refuse | 6.5 with `tidb_enable_foreign_key` on | The job makes the index first, and dropping it again is refused (1553) and tried for ever |
+| `ADD FOREIGN KEY`, `DROP COLUMN` of its column, in one statement | 6.5 | The key stays on a column that is gone, and a read of `INFORMATION_SCHEMA.KEY_COLUMN_USAGE` panics (read in the source) |
+| `PARTITION BY RANGE (...) INTERVAL (1)` over 10,000 values | 6.5, 7.5, 8.1 | The table gets 8,192 partitions or more, an answer of 4 MB |
 
 ## Recording
 

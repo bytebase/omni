@@ -74,7 +74,7 @@ col.add.type.enumtoolong	AlterTableAddColumns	error 3505			ALTER TABLE rel.t_pla
 col.add.virtual.badargs	AlterTableAddColumns	error 1582			ALTER TABLE rel.t_plain ADD COLUMN x INT AS (LOWER(a, 2))
 col.add.virtual.later	AlterTableAddColumns	success			ALTER TABLE rel.t_gen ADD COLUMN x INT AS (g + 1) VIRTUAL
 col.add.virtual.first	AlterTableAddColumns	error 3107			ALTER TABLE rel.t_gen ADD COLUMN x INT AS (g + 1) VIRTUAL FIRST
-col.add.default.jsonarray	AlterTableAddColumns	error 1674			ALTER TABLE rel.t_plain ADD COLUMN x JSON DEFAULT (JSON_ARRAY(1))
+col.add.default.jsonarray	AlterTableAddColumns	-8.1 error 3770 | error 1674			ALTER TABLE rel.t_plain ADD COLUMN x JSON DEFAULT (JSON_ARRAY(1))
 col.drop	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN [IF EXISTS] {rel.t_plain.c}
 col.drop.nokeyword	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP {rel.t_plain.c}
 col.drop.cascade	AlterTableDropColumn	success			ALTER TABLE {rel.t_plain} DROP COLUMN {rel.t_plain.c} CASCADE
@@ -114,7 +114,7 @@ col.modify.two	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY
 col.modify.year2	AlterTableModifyColumn	error 1818			ALTER TABLE rel.t_plain MODIFY COLUMN b YEAR(2)
 col.modify.truncate	AlterTableModifyColumn	error 1265			ALTER TABLE rel.t_plain MODIFY COLUMN d VARCHAR(2)
 col.modify.lossy	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} TINYINT
-col.modify.lossy.range	AlterTableModifyColumn	6.5 error 1690 | error 1265		INSERT INTO rel.t_pk VALUES (9, 1000, 'z')	ALTER TABLE rel.t_pk MODIFY COLUMN b TINYINT
+col.modify.lossy.range	AlterTableModifyColumn	-8.1 error 1690 | error 1265		INSERT INTO rel.t_pk VALUES (9, 1000, 'z')	ALTER TABLE rel.t_pk MODIFY COLUMN b TINYINT
 col.modify.unsigned	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} INT UNSIGNED
 col.modify.type	AlterTableModifyColumn	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN {rel.t_plain.a} VARCHAR(10)
 col.modify.type.json	AlterTableModifyColumn	error 3140			ALTER TABLE rel.t_plain MODIFY COLUMN c JSON
@@ -164,7 +164,7 @@ col.modify.indexed.toolong	AlterTableModifyColumn	error 1071			ALTER TABLE rel.t
 col.modify.type.outofrange	AlterTableModifyColumn	error 1264		INSERT INTO rel.t_pk VALUES (9, 3000, 'z')	ALTER TABLE rel.t_pk MODIFY COLUMN b YEAR
 col.modify.type.badvalue	AlterTableModifyColumn	error 1292			ALTER TABLE rel.t_plain MODIFY COLUMN c DECIMAL(7, 4)
 col.modify.varchartochar.space	AlterTableModifyColumn	success		INSERT INTO rel.t_pk VALUES (9, 90, 'z  ')	ALTER TABLE rel.t_pk MODIFY COLUMN c CHAR(20)
-col.modify.fkparent.shorter	AlterTableModifyColumn	6.5 success | error 1833		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_p MODIFY COLUMN c VARCHAR(5) NOT NULL
+col.modify.fkparent.shorter	AlterTableModifyColumn	6.5 error 8200 | error 1833		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_p MODIFY COLUMN c VARCHAR(5) NOT NULL
 col.modify.fkchild.shorter	AlterTableModifyColumn	error 1832		CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	ALTER TABLE rel.t_c MODIFY COLUMN c VARCHAR(5)
 col.modify.partkey.text	AlterTableModifyColumn	error 1659			ALTER TABLE rel.t_part_cols MODIFY COLUMN c TEXT NOT NULL
 col.modify.partkey.null	AlterTableModifyColumn	error 8200			ALTER TABLE rel.t_part_cols MODIFY COLUMN c VARCHAR(20) NULL
