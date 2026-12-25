@@ -1,13 +1,27 @@
 # TiDB 7.1.6: each form of parser.y the release's parser reduced reading a case, and the first case that reached it.
-AlgorithmClause: "ALGORITHM" EqOpt "COPY"	ci.create.algorithmlock
+AlgorithmClause: "ALGORITHM" EqOpt "COPY"	opt.algorithm.twice
 AlgorithmClause: "ALGORITHM" EqOpt "DEFAULT"	part.truncate.modifier
 AlgorithmClause: "ALGORITHM" EqOpt "INPLACE"	part.reorganize.algorithm
-AlgorithmClause: "ALGORITHM" EqOpt "INSTANT"	col.add/algorithm=instant
-AlgorithmClause: "ALGORITHM" EqOpt identifier	ci.create.algorithm.unknown
+AlgorithmClause: "ALGORITHM" EqOpt "INSTANT"	opt.algorithm.twice
+AlgorithmClause: "ALGORITHM" EqOpt identifier	opt.algorithm.unknown
 AllOrPartitionNameList: "ALL"	part.truncate.all
 AllOrPartitionNameList: PartitionNameList	part.truncate
+AlterDatabaseStmt: "ALTER" DatabaseSym DBName DatabaseOptionList	db.alter.charset
+AlterDatabaseStmt: "ALTER" DatabaseSym DatabaseOptionList	db.alter.unnamed
+AlterOrderItem: ColumnName OptOrder	opt.order
+AlterOrderList: AlterOrderItem	opt.order
+AlterOrderList: AlterOrderList ',' AlterOrderItem	opt.order.desc
+AlterPolicyStmt: "ALTER" "PLACEMENT" "POLICY" IfExists PolicyName PlacementOptionList	pol.alter
+AlterSequenceOption: "RESTART"	seq.alter.restart
+AlterSequenceOption: "RESTART" "WITH" SignedNum	seq.alter.restart.with
+AlterSequenceOption: "RESTART" EqOpt SignedNum	seq.alter.restart.equals
+AlterSequenceOption: SequenceOption	seq.alter
+AlterSequenceOptionList: AlterSequenceOption	seq.alter
+AlterSequenceOptionList: AlterSequenceOptionList AlterSequenceOption	seq.alter.nominvalue
+AlterSequenceStmt: "ALTER" "SEQUENCE" IfExists TableName AlterSequenceOptionList	seq.alter
 AlterTableSpec: "ADD" "PARTITION" IfNotExists NoWriteToBinLogAliasOpt "PARTITIONS" NUM	part.add.list.count
 AlterTableSpec: "ADD" "PARTITION" IfNotExists NoWriteToBinLogAliasOpt PartitionDefinitionListOpt	part.add.list
+AlterTableSpec: "ADD" "STATS_EXTENDED" IfNotExists Identifier StatsType '(' ColumnNameList ')'	opt.stats_extended.add
 AlterTableSpec: "ADD" ColumnKeywordOpt IfNotExists '(' TableElementList ')'	col.add.list
 AlterTableSpec: "ADD" ColumnKeywordOpt IfNotExists ColumnDef ColumnPosition	col.add
 AlterTableSpec: "ADD" Constraint	col.add.index.same
@@ -16,32 +30,52 @@ AlterTableSpec: "ALTER" CheckConstraintKeyword Identifier EnforcedOrNot	con.chec
 AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "DROP" "DEFAULT"	col.default.drop
 AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "SET" "DEFAULT" '(' Expression ')'	col.default.expr
 AlterTableSpec: "ALTER" ColumnKeywordOpt ColumnName "SET" "DEFAULT" SignedLiteral	col.default.set
+AlterTableSpec: "CACHE"	opt.cache
 AlterTableSpec: "CHANGE" ColumnKeywordOpt IfExists ColumnName ColumnDef ColumnPosition	col.change
 AlterTableSpec: "CHECK" "PARTITION" AllOrPartitionNameList	part.check
 AlterTableSpec: "COALESCE" "PARTITION" NoWriteToBinLogAliasOpt NUM	part.coalesce
+AlterTableSpec: "CONVERT" "TO" CharsetKw "DEFAULT" OptCollate	opt.convert.default
+AlterTableSpec: "CONVERT" "TO" CharsetKw CharsetName OptCollate	opt.convert
 AlterTableSpec: "DISABLE" "KEYS"	idx.keys.disable
 AlterTableSpec: "DISCARD" "PARTITION" AllOrPartitionNameList "TABLESPACE"	part.discard
+AlterTableSpec: "DISCARD" "TABLESPACE"	opt.discard
 AlterTableSpec: "DROP" "FOREIGN" "KEY" IfExists Symbol	con.fk.drop
 AlterTableSpec: "DROP" "PARTITION" IfExists PartitionNameList	part.drop
 AlterTableSpec: "DROP" "PRIMARY" "KEY"	idx.add.pk.replace
+AlterTableSpec: "DROP" "STATS_EXTENDED" IfExists Identifier	opt.stats_extended.drop
 AlterTableSpec: "DROP" CheckConstraintKeyword Identifier	con.check.drop
 AlterTableSpec: "DROP" ColumnKeywordOpt IfExists ColumnName RestrictOrCascadeOpt	col.add.drop
 AlterTableSpec: "DROP" KeyOrIndex IfExists Identifier	con.fk.add.dropindex
 AlterTableSpec: "ENABLE" "KEYS"	idx.keys.enable
 AlterTableSpec: "EXCHANGE" "PARTITION" Identifier "WITH" "TABLE" TableName WithValidationOpt	part.exchange
 AlterTableSpec: "FIRST" "PARTITION" "LESS" "THAN" '(' BitExpr ')' IfExists	part.first
+AlterTableSpec: "FORCE"	opt.force
 AlterTableSpec: "IMPORT" "PARTITION" AllOrPartitionNameList "TABLESPACE"	part.import
+AlterTableSpec: "IMPORT" "TABLESPACE"	opt.import
 AlterTableSpec: "LAST" "PARTITION" "LESS" "THAN" '(' BitExpr ')' NoWriteToBinLogAliasOpt	part.last
 AlterTableSpec: "MODIFY" ColumnKeywordOpt IfExists ColumnDef ColumnPosition	col.drop.same
+AlterTableSpec: "NOCACHE"	opt.nocache
 AlterTableSpec: "OPTIMIZE" "PARTITION" NoWriteToBinLogAliasOpt AllOrPartitionNameList	part.optimize
+AlterTableSpec: "ORDER" "BY" AlterOrderList	opt.order
 AlterTableSpec: "REBUILD" "PARTITION" NoWriteToBinLogAliasOpt AllOrPartitionNameList	part.rebuild
+AlterTableSpec: "RENAME" "AS" TableName	opt.rename.as
 AlterTableSpec: "RENAME" "COLUMN" Identifier "TO" Identifier	col.rename
+AlterTableSpec: "RENAME" "TO" TableName	opt.rename
+AlterTableSpec: "RENAME" EqOpt TableName	opt.rename.equals
 AlterTableSpec: "RENAME" KeyOrIndex Identifier "TO" Identifier	idx.rename
 AlterTableSpec: "REPAIR" "PARTITION" NoWriteToBinLogAliasOpt AllOrPartitionNameList	part.repair
+AlterTableSpec: "SECONDARY_LOAD"	opt.secondary_load
+AlterTableSpec: "SECONDARY_UNLOAD"	opt.secondary_unload
+AlterTableSpec: "SET" "TIFLASH" "REPLICA" LengthNum LocationLabelList	opt.tiflash
 AlterTableSpec: "TRUNCATE" "PARTITION" AllOrPartitionNameList	part.truncate
+AlterTableSpec: "WITH" "VALIDATION"	opt.validation.alone
+AlterTableSpec: "WITHOUT" "VALIDATION"	opt.validation.without
 AlterTableSpec: AlgorithmClause	part.reorganize.algorithm
+AlterTableSpec: AttributesOpt	opt.attributes
 AlterTableSpec: LockClause	col.add.lock.none
+AlterTableSpec: StatsOptionsOpt	opt.stats_options
 AlterTableSpec: TableOptionList	col.add.comment.table
+AlterTableSpec: Writeable	opt.readonly
 AlterTableSpecList: AlterTableSpec	col.add
 AlterTableSpecList: AlterTableSpecList ',' AlterTableSpec	col.add.after.new
 AlterTableSpecListOpt: %empty	part.by.range
@@ -50,13 +84,20 @@ AlterTableSpecSingleOpt: "MERGE" "FIRST" "PARTITION" "LESS" "THAN" '(' BitExpr '
 AlterTableSpecSingleOpt: "PARTITION" Identifier AttributesOpt	part.attributes
 AlterTableSpecSingleOpt: "PARTITION" Identifier PartDefOptionList	part.placement
 AlterTableSpecSingleOpt: "REMOVE" "PARTITIONING"	part.remove
+AlterTableSpecSingleOpt: "REMOVE" "TTL"	opt.ttl.remove
 AlterTableSpecSingleOpt: "REORGANIZE" "PARTITION" NoWriteToBinLogAliasOpt ReorganizePartitionRuleOpt	part.reorganize.split
 AlterTableSpecSingleOpt: "SPLIT" "MAXVALUE" "PARTITION" "LESS" "THAN" '(' BitExpr ')'	part.splitlast
 AlterTableSpecSingleOpt: PartitionOpt	col.add
+AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName "COMPACT"	opt.compact.noengine
+AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName "COMPACT" "PARTITION" PartitionNameList	opt.compact.partition.noengine
+AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName "COMPACT" "PARTITION" PartitionNameList "TIFLASH" "REPLICA"	opt.compact.partition
+AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName "COMPACT" "TIFLASH" "REPLICA"	opt.compact
 AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName AlterTableSpecListOpt AlterTableSpecSingleOpt	col.add
 ArrayKwdOpt: "ARRAY"	idx.add.expr.multivalued
 ArrayKwdOpt: %empty	idx.add.expr.json
+AsOfClause: asof "TIMESTAMP" Expression	view.create.asof
 AsOfClauseOpt: %empty	ct.check.subquery.tablesample
+AsOfClauseOpt: AsOfClause	view.create.asof
 AsOpt: "AS"	ct.select
 AsOpt: %empty	ct.plain
 AttributesOpt: "ATTRIBUTES" EqOpt "DEFAULT"	part.attributes.default
@@ -97,12 +138,13 @@ Char: "CHAR"	col.add.type.charlength
 Char: "CHARACTER"	ct.types.alias.string
 CharsetKw: "CHAR" "SET"	ct.charset.column
 CharsetKw: "CHARACTER" "SET"	col.add.rowsize
-CharsetKw: "CHARSET"	ct.charset.binary
+CharsetKw: "CHARSET"	opt.charset.charset
 CharsetName: StringName	col.add.rowsize
-CharsetName: binaryType	ct.charset.column
+CharsetName: binaryType	opt.convert.binary
 CheckConstraintKeyword: "CHECK"	con.check.drop
 CheckConstraintKeyword: "CONSTRAINT"	con.any.drop.check
 CollationName: StringName	col.add.charset
+CollationName: binaryType	db.create.charset.binary
 ColumnDef: ColumnName "SERIAL" ColumnOptionListOpt	ct.types.integer
 ColumnDef: ColumnName Type ColumnOptionListOpt	col.add
 ColumnFormat: "DEFAULT"	ct.column.format.default
@@ -110,6 +152,8 @@ ColumnFormat: "DYNAMIC"	ct.column.format
 ColumnFormat: "FIXED"	ct.column.format
 ColumnKeywordOpt: "COLUMN"	col.add
 ColumnKeywordOpt: %empty	col.add.nokeyword
+ColumnList: ColumnList ',' Identifier	view.create.columns
+ColumnList: Identifier	view.create.columns
 ColumnName: Identifier	col.add
 ColumnName: Identifier '.' Identifier	ct.column.qualified
 ColumnName: Identifier '.' Identifier '.' Identifier	col.modify.otherdb
@@ -145,6 +189,7 @@ ColumnPosition: %empty	col.add
 CommonTableExpr: Identifier IdentListWithParenOpt "AS" SubSelect	ct.select.with
 CompareOp: "<>"	ct.check
 CompareOp: '<'	ct.check
+CompareOp: '='	view.create.qualifiedstar
 CompareOp: '>'	col.add.check
 Constraint: ConstraintKeywordOpt ConstraintElem	col.add.index.same
 ConstraintElem: "CHECK" '(' Expression ')' EnforcedOrNotOpt	con.check.add
@@ -156,7 +201,12 @@ ConstraintElem: KeyOrIndex IfNotExists IndexNameAndTypeOpt '(' IndexPartSpecific
 ConstraintKeywordOpt: "CONSTRAINT"	con.fk.add.constraint.noname
 ConstraintKeywordOpt: "CONSTRAINT" Symbol	con.fk.add
 ConstraintKeywordOpt: %empty	col.add.check
+CreateDatabaseStmt: "CREATE" DatabaseSym IfNotExists DBName DatabaseOptionListOpt	db.create
 CreateIndexStmt: "CREATE" IndexKeyTypeOpt "INDEX" IfNotExists Identifier IndexTypeOpt "ON" TableName '(' IndexPartSpecificationList ')' IndexOptionList IndexLockAndAlgorithmOpt	ci.create
+CreatePolicyStmt: "CREATE" OrReplace "PLACEMENT" "POLICY" IfNotExists PolicyName PlacementOptionList	pol.create
+CreateSequenceOptionListOpt: %empty	seq.create
+CreateSequenceOptionListOpt: SequenceOptionList	seq.create.options
+CreateSequenceStmt: "CREATE" "SEQUENCE" IfNotExists TableName CreateSequenceOptionListOpt CreateTableOptionListOpt	seq.create
 CreateTableOptionListOpt: %empty	ct.plain
 CreateTableOptionListOpt: TableOptionList	ct.system.engine
 CreateTableSelectOpt: %empty	ct.plain
@@ -166,27 +216,63 @@ CreateTableSelectOpt: SetOprStmt	ct.select.union
 CreateTableSelectOpt: SubSelect	ct.select.paren
 CreateTableStmt: "CREATE" OptTemporary "TABLE" IfNotExists TableName LikeTableWithOrWithoutParen OnCommitOpt	ct.like
 CreateTableStmt: "CREATE" OptTemporary "TABLE" IfNotExists TableName TableElementListOpt CreateTableOptionListOpt PartitionOpt DuplicateOpt AsOpt CreateTableSelectOpt OnCommitOpt	ct.plain
+CreateViewSelectOpt: SelectStmt	view.create
+CreateViewSelectOpt: SelectStmtWithClause	view.create.with
+CreateViewSelectOpt: SetOprStmt	view.create.union
+CreateViewSelectOpt: SubSelect	view.create.parenthesized
+CreateViewStmt: "CREATE" OrReplace ViewAlgorithm ViewDefiner ViewSQLSecurity "VIEW" ViewName ViewFieldList "AS" CreateViewSelectOpt ViewCheckOption	view.create
 CrossOpt: "JOIN"	ct.check.subquery.samealias
 CurdateSym: "CURRENT_DATE"	ct.default.currentdate
 CurdateSym: builtinCurDate	ct.default.currentdate
+DBName: Identifier	db.create
+DatabaseOption: "SET" "TIFLASH" "REPLICA" LengthNum LocationLabelList	db.create.tiflash
+DatabaseOption: DefaultKwdOpt "COLLATE" EqOpt CollationName	db.create.charset.equals
+DatabaseOption: DefaultKwdOpt "ENCRYPTION" EqOpt EncryptionOpt	db.create.encryption.off
+DatabaseOption: DefaultKwdOpt CharsetKw EqOpt CharsetName	db.create.charset
+DatabaseOption: DefaultKwdOpt PlacementPolicyOption	db.create.policy
+DatabaseOptionList: DatabaseOption	db.create.charset
+DatabaseOptionList: DatabaseOptionList DatabaseOption	db.create.charset.equals
+DatabaseOptionListOpt: %empty	db.create
+DatabaseOptionListOpt: DatabaseOptionList	db.create.charset
+DatabaseSym: "DATABASE"	db.create
 DateAndTimeType: "DATE"	col.modify.type.baddate
 DateAndTimeType: "DATETIME" OptFieldLen	col.add.notnull.datetime
 DateAndTimeType: "TIME" OptFieldLen	ct.types.temporal
 DateAndTimeType: "TIMESTAMP" OptFieldLen	col.add.timestamp
 DateAndTimeType: Year OptFieldLen FieldOpts	col.modify.year2
 DefaultFalseDistinctOpt: %empty	col.add.virtual.aggregate
-DefaultKwdOpt: "DEFAULT"	ct.charset.binary
-DefaultKwdOpt: %empty	ct.charset.table
+DefaultKwdOpt: "DEFAULT"	opt.charset
+DefaultKwdOpt: %empty	opt.charset.charset
 DefaultTrueDistinctOpt: %empty	ct.check.subquery.union
+DefaultTrueDistinctOpt: DistinctOpt	view.create.union
 DefaultValueExpr: BuiltinFunction	col.add.default.rand
 DefaultValueExpr: NextValueForSequenceParentheses	col.add.default.sequence
 DefaultValueExpr: NowSymOptionFractionParentheses	col.add.onupdate
 DefaultValueExpr: SignedLiteral	col.add.default
+DirectPlacementOption: "CONSTRAINTS" EqOpt stringLit	pol.create.constraints
+DirectPlacementOption: "FOLLOWERS" EqOpt LengthNum	pol.create
+DirectPlacementOption: "FOLLOWER_CONSTRAINTS" EqOpt stringLit	pol.create.follower
+DirectPlacementOption: "LEADER_CONSTRAINTS" EqOpt stringLit	pol.create.leader
+DirectPlacementOption: "LEARNERS" EqOpt LengthNum	pol.create.learners
+DirectPlacementOption: "LEARNER_CONSTRAINTS" EqOpt stringLit	pol.create.learner
+DirectPlacementOption: "PRIMARY_REGION" EqOpt stringLit	pol.create.regions
+DirectPlacementOption: "REGIONS" EqOpt stringLit	pol.create.regions
+DirectPlacementOption: "SCHEDULE" EqOpt stringLit	pol.create.schedule.even
+DirectPlacementOption: "SURVIVAL_PREFERENCES" EqOpt stringLit	pol.create.survival
+DirectPlacementOption: "VOTERS" EqOpt LengthNum	pol.create.voters
+DirectPlacementOption: "VOTER_CONSTRAINTS" EqOpt stringLit	pol.create.voters
+DistinctOpt: "ALL"	view.create.union
+DropDatabaseStmt: "DROP" DatabaseSym IfExists DBName	db.drop
 DropIndexStmt: "DROP" "INDEX" IfExists Identifier "ON" TableName IndexLockAndAlgorithmOpt	ci.drop
+DropPolicyStmt: "DROP" "PLACEMENT" "POLICY" IfExists PolicyName	pol.drop
+DropSequenceStmt: "DROP" "SEQUENCE" IfExists TableNameList	seq.drop
+DropTableStmt: "DROP" OptTemporary TableOrTables IfExists TableNameList RestrictOrCascadeOpt	dt.drop
+DropViewStmt: "DROP" "VIEW" "IF" "EXISTS" TableNameList RestrictOrCascadeOpt	view.drop.onemissing.ifexists
+DropViewStmt: "DROP" "VIEW" TableNameList RestrictOrCascadeOpt	view.drop
 DuplicateOpt: "IGNORE"	ct.select.columns
 DuplicateOpt: "REPLACE"	ct.select.replace
 DuplicateOpt: %empty	ct.plain
-EncryptionOpt: stringLit	ct.options.encryption
+EncryptionOpt: stringLit	opt.encryption.on
 EnforcedOrNot: "ENFORCED"	con.check.add.enforced
 EnforcedOrNot: NotSym "ENFORCED"	con.check.add.notenforced
 EnforcedOrNotOpt: %empty	col.add.check
@@ -196,14 +282,18 @@ EnforcedOrNotOrNotNullOpt: NotSym "NULL"	ct.check.column.notnull
 EqOpt: %empty	part.by.range.interval.named.option
 EqOpt: eq	col.add.comment.table
 EscapedTableRef: TableRef	ct.check.subquery.derived
+ExprOrDefault: Expression	view.create.values
 Expression: BoolPri	col.add.virtual
 Expression: Expression logAnd Expression	idx.add.expr.multivalued.nested
 ExpressionList: Expression	col.add.virtual.row
 ExpressionList: ExpressionList ',' Expression	col.add.virtual.badargs
 ExpressionListOpt: %empty	col.add.virtual.rand
 ExpressionListOpt: ExpressionList	col.add.virtual.badargs
+Field: '*'	view.create.star
 Field: Expression FieldAsNameOpt	col.add.virtual.subquery
+Field: Identifier '.' '*'	view.create.qualifiedstar
 FieldAsName: "AS" Identifier	ct.check.subquery.derived
+FieldAsName: "AS" stringLit	view.create.alias.unconvertible
 FieldAsNameOpt: %empty	col.add.virtual.subquery
 FieldAsNameOpt: FieldAsName	ct.check.subquery.derived
 FieldLen: '(' LengthNum ')'	col.add.rowsize
@@ -214,6 +304,7 @@ FieldOpt: "UNSIGNED"	col.modify.unsigned
 FieldOpt: "ZEROFILL"	ct.types.displaywidth
 FieldOpts: %empty	col.add
 FieldOpts: FieldOpts FieldOpt	col.modify.unsigned
+Fields: %empty	view.create.into
 FieldsOrColumns: "COLUMNS"	part.by.range.columns
 FieldsOrColumns: "FIELDS"	ct.part.list.columns
 FirstAndLastPartOpt: "FIRST" "PARTITION" "LESS" "THAN" '(' BitExpr ')' "LAST" "PARTITION" "LESS" "THAN" '(' BitExpr ')'	part.by.range.interval
@@ -228,23 +319,31 @@ FloatingPointType: "DOUBLE"	col.add.default.rand
 FloatingPointType: "DOUBLE" "PRECISION"	ct.types.decimal
 FloatingPointType: "FLOAT"	ct.types.decimal
 FloatingPointType: "REAL"	ct.types.decimal
-ForceOpt: "FORCE"	ct.autoinc.force
-ForceOpt: %empty	ct.autoinc
+ForceOpt: "FORCE"	opt.autoinc.force
+ForceOpt: %empty	opt.autoinc
+FromDual: "FROM" "DUAL"	view.create.dual.star
+FuncDatetimePrec: '(' intLit ')'	view.create.asof
 FunctionCallGeneric: Identifier '.' Identifier '(' ExpressionListOpt ')'	col.default.expr.function
 FunctionCallGeneric: identifier '(' ExpressionListOpt ')'	col.add.virtual.rand
 FunctionCallKeyword: FunctionNameConflict '(' ExpressionListOpt ')'	part.by.hash.year.int
+FunctionCallKeyword: FunctionNameDatetimePrecision FuncDatetimePrec	view.create.asof
+FunctionCallNonKeyword: FunctionNameDateArith '(' Expression ',' "INTERVAL" Expression TimeUnit ')'	view.create.asof
 FunctionCallNonKeyword: FunctionNameSequence	col.default.expr.sequence
 FunctionCallNonKeyword: builtinExtract '(' TimeUnit "FROM" Expression ')'	part.by.hash.extract.week
 FunctionNameConflict: "ASCII"	ct.part.list.value.function
 FunctionNameConflict: "USER"	ct.default.expr.upper
 FunctionNameConflict: "YEAR"	part.by.hash.year.int
 FunctionNameConflict: builtinNow	ct.default.expr.dateformat
+FunctionNameDateArith: builtinDateSub	view.create.asof
+FunctionNameDatetimePrecision: "CURRENT_TIMESTAMP"	view.create.asof
 FunctionNameSequence: NextValueForSequence	col.default.expr.sequence
 GeneratedAlways: "GENERATED" "ALWAYS"	ct.generated
 GeneratedAlways: %empty	col.add.virtual
 GroupByClause: "GROUP" "BY" ByList	ct.check.subquery.groupby
 HavingClause: %empty	col.add.virtual.subquery
+IdentList: Identifier	view.create.with.recursive
 IdentListWithParenOpt: %empty	ct.select.with
+IdentListWithParenOpt: '(' IdentList ')'	view.create.with.recursive
 Identifier: NotKeywordToken	part.by.sub.named
 Identifier: UnReservedKeyword	col.add.lock.none
 Identifier: identifier	col.add
@@ -252,8 +351,14 @@ IfExists: "IF" "EXISTS"	con.fk.drop.ifexists
 IfExists: %empty	col.add.drop
 IfNotExists: "IF" NotSym "EXISTS"	con.fk.add.ifnotexists
 IfNotExists: %empty	col.add
+IgnoreOptional: "IGNORE"	opt.ignore
 IgnoreOptional: %empty	col.add
+IndexHint: IndexHintType IndexHintScope '(' IndexNameList ')'	view.create.indexhint.view
+IndexHintList: IndexHint	view.create.indexhint.view
 IndexHintListOpt: %empty	ct.check.subquery.tablesample
+IndexHintListOpt: IndexHintList	view.create.indexhint.view
+IndexHintScope: %empty	view.create.indexhint.view
+IndexHintType: "USE" KeyOrIndex	view.create.indexhint.view
 IndexInvisible: "INVISIBLE"	idx.add.invisible
 IndexInvisible: "VISIBLE"	idx.visibility.visible
 IndexKeyTypeOpt: "FULLTEXT"	ci.create.fulltext
@@ -270,6 +375,7 @@ IndexName: Identifier	col.add.index.same
 IndexNameAndTypeOpt: Identifier "TYPE" IndexTypeName	idx.add.type
 IndexNameAndTypeOpt: IndexName	col.add.index.same
 IndexNameAndTypeOpt: IndexName "USING" IndexTypeName	idx.add.using
+IndexNameList: Identifier	view.create.indexhint.view
 IndexOption: "COMMENT" stringLit	idx.add.comment
 IndexOption: "KEY_BLOCK_SIZE" EqOpt LengthNum	idx.add.key_block_size
 IndexOption: "WITH" "PARSER" Identifier	idx.add.fulltext.parser
@@ -291,6 +397,7 @@ IndexTypeName: "HASH"	idx.add.using.hash
 IndexTypeName: "RTREE"	ci.create.rtree
 IndexTypeOpt: %empty	ci.create
 IndexTypeOpt: IndexType	ci.create.using
+Int64Num: NUM	seq.create.options
 IntegerType: "BIGINT"	col.add.autorandom
 IntegerType: "INT"	col.add
 IntegerType: "INT1"	ct.types.alias
@@ -305,6 +412,7 @@ IntegerType: "TINYINT"	col.modify.lossy
 IntervalExpr: BitExpr	part.by.range.interval
 IntervalExpr: BitExpr TimeUnit	part.by.range.interval.month
 JoinTable: TableRef CrossOpt TableRef	ct.check.subquery.samealias
+JoinTable: TableRef CrossOpt TableRef "ON" Expression	view.create.qualifiedstar
 KeyOrIndex: "INDEX"	col.add.index.same
 KeyOrIndex: "KEY"	con.fk.add.withfailure
 KeyOrIndexOpt: %empty	idx.add.many
@@ -317,6 +425,7 @@ LikeTableWithOrWithoutParen: '(' "LIKE" TableName ')'	ct.like.paren
 LimitOption: LengthNum	ct.check.subquery.union
 LinearOpt: "LINEAR"	part.by.hash.linear
 LinearOpt: %empty	part.by.hash
+Lines: %empty	view.create.into
 Literal: "NULL"	col.add.default.nullnotnull
 Literal: "TRUE"	ct.default.literal.converted
 Literal: StringLiteral	col.add.default.zerodate
@@ -324,7 +433,9 @@ Literal: bitLit	ct.default.literal
 Literal: decLit	part.by.range.columns.type
 Literal: hexLit	ct.default.literal.converted
 Literal: intLit	col.add.default
-LockClause: "LOCK" EqOpt "DEFAULT"	ci.drop.lockalgorithm
+LocationLabelList: "LOCATION" "LABELS" StringList	opt.tiflash.labels
+LocationLabelList: %empty	opt.tiflash
+LockClause: "LOCK" EqOpt "DEFAULT"	opt.algorithm.default
 LockClause: "LOCK" EqOpt Identifier	col.add.lock.none
 Match: "MATCH" "FULL"	con.fk.add.match
 Match: "MATCH" "PARTIAL"	con.fk.add.match.partial
@@ -375,13 +486,15 @@ NowSymOptionFractionParentheses: '(' NowSymOptionFractionParentheses ')'	ct.defa
 NowSymOptionFractionParentheses: NowSymOptionFraction	col.add.onupdate
 NullPartOpt: "NULL" "PARTITION"	part.by.range.interval.nullmax
 NullPartOpt: %empty	part.by.range.interval
-NumLiteral: decLit	ct.default.literal.converted
+NumLiteral: decLit	opt.stats_buckets
 NumLiteral: intLit	ct.default.literal
 NumericType: BitValueType OptFieldLen	col.add.type.bitlength
 NumericType: BooleanType FieldOpts	ct.types.integer
 NumericType: FixedPointType FloatOpt FieldOpts	col.add.type.decimalprecision
 NumericType: FloatingPointType FloatOpt FieldOpts	col.add.default.rand
 NumericType: IntegerType OptFieldLen FieldOpts	col.add
+OfTablesOpt: "OF" TableNameList	view.create.forupdate.oflist
+OfTablesOpt: %empty	view.create.lockingread
 OnCommitOpt: "ON" "COMMIT" "DELETE" "ROWS"	tmp.global
 OnCommitOpt: "ON" "COMMIT" "PRESERVE" "ROWS"	tmp.global.preserve
 OnCommitOpt: %empty	ct.plain
@@ -403,6 +516,8 @@ OptCharsetWithOptBinary: "ASCII"	ct.types.textattr
 OptCharsetWithOptBinary: "BYTE"	ct.types.textattr
 OptCharsetWithOptBinary: "UNICODE"	ct.types.unicode
 OptCharsetWithOptBinary: OptBinary	col.add.textdefault
+OptCollate: "COLLATE" CollationName	opt.convert.collate
+OptCollate: %empty	opt.convert
 OptExistingWindowName: %empty	col.add.virtual.window
 OptFieldLen: %empty	col.add
 OptFieldLen: FieldLen	col.add.type.bitlength
@@ -411,14 +526,22 @@ OptOrder: "ASC"	idx.add.asc
 OptOrder: "DESC"	idx.add.desc
 OptOrder: %empty	col.add.references
 OptPartitionClause: %empty	col.add.virtual.window
+OptTable: "TABLE"	tt.truncate
+OptTable: %empty	tt.truncate.notable
 OptTemporary: "GLOBAL" "TEMPORARY"	tmp.global
 OptTemporary: "TEMPORARY"	tmp.local
 OptTemporary: %empty	ct.plain
 OptWindowFrameClause: %empty	col.add.virtual.window
 OptWindowOrderByClause: "ORDER" "BY" ByList	col.add.virtual.window
 OptWindowingClause: %empty	col.add.virtual.aggregate
+OptionalBraces: %empty	view.create.definer
+OptionalBraces: '(' ')'	view.create.definer.paren
+OrReplace: "OR" "REPLACE"	pol.create.orreplace.inuse
+OrReplace: %empty	pol.create
 Order: "DESC"	ct.check.subquery.groupby
+OrderBy: "ORDER" "BY" ByList	view.create.orderlimit
 OrderByOptional: %empty	col.add.virtual.subquery
+OrderByOptional: OrderBy	view.create.orderlimit
 PartDefOption: "COMMENT" EqOpt stringLit	col.add.comment.table
 PartDefOption: "DATA" "DIRECTORY" EqOpt stringLit	part.option.datadirectory
 PartDefOption: "ENGINE" EqOpt StringName	part.by.options
@@ -458,15 +581,19 @@ PartitionMethod: "SYSTEM_TIME" "LIMIT" LengthNum	ct.part.systemtime.limit
 PartitionMethod: SubPartitionMethod	part.by.hash
 PartitionNameList: Identifier	part.drop
 PartitionNameList: PartitionNameList ',' Identifier	part.drop.two
+PartitionNameListOpt: "PARTITION" '(' PartitionNameList ')'	view.create.partition
 PartitionNameListOpt: %empty	ct.check.subquery.tablesample
 PartitionNumOpt: "PARTITIONS" LengthNum	part.by.hash
 PartitionNumOpt: %empty	part.by.range
 PartitionOpt: "PARTITION" "BY" PartitionMethod PartitionNumOpt SubPartitionOpt PartitionDefinitionListOpt	part.by.range
 PartitionOpt: %empty	col.add
-PlacementPolicyOption: "PLACEMENT" "POLICY" "SET" "DEFAULT"	ct.policy.setdefault
+PlacementOptionList: DirectPlacementOption	pol.create
+PlacementOptionList: PlacementOptionList ',' DirectPlacementOption	pol.create.regions.commas
+PlacementOptionList: PlacementOptionList DirectPlacementOption	pol.create.regions
+PlacementPolicyOption: "PLACEMENT" "POLICY" "SET" "DEFAULT"	opt.policy.setdefault
 PlacementPolicyOption: "PLACEMENT" "POLICY" EqOpt "DEFAULT"	part.placement.default
 PlacementPolicyOption: "PLACEMENT" "POLICY" EqOpt PolicyName	part.by.placement
-PlacementPolicyOption: "PLACEMENT" "POLICY" EqOpt stringLit	ct.policy.quoted
+PlacementPolicyOption: "PLACEMENT" "POLICY" EqOpt stringLit	opt.policy.string
 PolicyName: Identifier	part.by.placement
 Precision: '(' LengthNum ',' LengthNum ')'	col.add.type.decimalprecision
 PredicateExpr: BitExpr	col.add.virtual
@@ -479,40 +606,73 @@ ReferOpt: "NO" "ACTION"	con.fk.add.updatefirst
 ReferOpt: "RESTRICT"	con.fk.add.updatefirst
 ReferOpt: "SET" "DEFAULT"	con.fk.add.setdefault
 ReferOpt: "SET" "NULL"	con.fk.add.setnull
+RenameTableStmt: "RENAME" "TABLE" TableToTableList	rt.rename
 ReorganizePartitionRuleOpt: %empty	part.reorganize.hash
 ReorganizePartitionRuleOpt: PartitionNameList "INTO" '(' PartitionDefinitionList ')'	part.reorganize.split
 RepeatableOpt: %empty	ct.check.subquery.tablesample
 RestrictOrCascadeOpt: "CASCADE"	col.drop.cascade
+RestrictOrCascadeOpt: "RESTRICT"	dt.drop.restrict
 RestrictOrCascadeOpt: %empty	col.add.drop
-RowFormat: "ROW_FORMAT" EqOpt "COMPACT"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "COMPRESSED"	ct.options.compressed
-RowFormat: "ROW_FORMAT" EqOpt "DEFAULT"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "DYNAMIC"	ct.options
-RowFormat: "ROW_FORMAT" EqOpt "FIXED"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "REDUNDANT"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_DEFAULT"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_FAST"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_LZMA"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_QUICKLZ"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_SMALL"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_SNAPPY"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_UNCOMPRESSED"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_ZLIB"	ct.options.row_format
-RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_ZSTD"	ct.options.row_format
+RowFormat: "ROW_FORMAT" EqOpt "COMPACT"	opt.row_format.compact
+RowFormat: "ROW_FORMAT" EqOpt "COMPRESSED"	opt.row_format.compressed
+RowFormat: "ROW_FORMAT" EqOpt "DEFAULT"	opt.row_format.default
+RowFormat: "ROW_FORMAT" EqOpt "DYNAMIC"	opt.row_format.dynamic
+RowFormat: "ROW_FORMAT" EqOpt "FIXED"	opt.row_format.fixed
+RowFormat: "ROW_FORMAT" EqOpt "REDUNDANT"	opt.row_format.redundant
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_DEFAULT"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_FAST"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_LZMA"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_QUICKLZ"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_SMALL"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_SNAPPY"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_UNCOMPRESSED"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_ZLIB"	opt.row_format.tokudb
+RowFormat: "ROW_FORMAT" EqOpt "TOKUDB_ZSTD"	opt.row_format.tokudb
+RowStmt: "ROW" RowValue	view.create.values
+RowValue: '(' ValuesOpt ')'	view.create.values
+SelectLockOpt: "FOR" "SHARE" OfTablesOpt "NOWAIT"	view.create.forshare.nowait
+SelectLockOpt: "FOR" "UPDATE" OfTablesOpt	view.create.lockingread
+SelectLockOpt: "LOCK" "IN" "SHARE" "MODE"	view.create.lockinsharemode
 SelectLockOpt: %empty	col.add.virtual.subquery
+SelectStmt: "TABLE" TableName OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	view.create.table
+SelectStmt: "VALUES" ValuesStmtList OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	view.create.values
 SelectStmt: SelectStmtBasic WhereClauseOptional SelectStmtGroup OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	col.add.virtual.subquery
+SelectStmt: SelectStmtFromDualTable SelectStmtGroup OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	view.create.dual.star
 SelectStmt: SelectStmtFromTable OrderByOptional SelectStmtLimitOpt SelectLockOpt SelectStmtIntoOption	ct.check.subquery.derived
 SelectStmtBasic: "SELECT" SelectStmtOpts SelectStmtFieldList HavingClause	col.add.virtual.subquery
 SelectStmtFieldList: FieldList	col.add.virtual.subquery
+SelectStmtFromDualTable: SelectStmtBasic FromDual WhereClauseOptional	view.create.dual.star
 SelectStmtFromTable: SelectStmtBasic "FROM" TableRefsClause WhereClauseOptional SelectStmtGroup HavingClause WindowClauseOptional	ct.check.subquery.derived
 SelectStmtGroup: %empty	col.add.virtual.subquery
 SelectStmtGroup: GroupByClause	ct.check.subquery.groupby
+SelectStmtIntoOption: "INTO" "OUTFILE" stringLit Fields Lines	view.create.into
 SelectStmtIntoOption: %empty	col.add.virtual.subquery
 SelectStmtLimit: "LIMIT" LimitOption	ct.check.subquery.union
 SelectStmtLimitOpt: %empty	col.add.virtual.subquery
 SelectStmtLimitOpt: SelectStmtLimit	ct.check.subquery.union
+SelectStmtOpt: TableOptimizerHints	view.create.hint
 SelectStmtOpts: %empty	col.add.virtual.subquery
+SelectStmtOpts: SelectStmtOptsList	view.create.hint
+SelectStmtOptsList: SelectStmtOpt	view.create.hint
 SelectStmtWithClause: WithClause SelectStmt	ct.select.with
+SequenceOption: "CACHE" EqOpt SignedNum	seq.create.options
+SequenceOption: "CYCLE"	seq.create.options
+SequenceOption: "INCREMENT" "BY" SignedNum	seq.create.options
+SequenceOption: "INCREMENT" EqOpt SignedNum	seq.create.options.equals
+SequenceOption: "MAXVALUE" EqOpt SignedNum	seq.create.options
+SequenceOption: "MINVALUE" EqOpt SignedNum	seq.create.options
+SequenceOption: "NO" "CACHE"	seq.create.nominvalue
+SequenceOption: "NO" "CYCLE"	seq.create.nominvalue
+SequenceOption: "NO" "MAXVALUE"	seq.create.nominvalue
+SequenceOption: "NO" "MINVALUE"	seq.create.nominvalue
+SequenceOption: "NOCACHE"	seq.create.nominvalue.word
+SequenceOption: "NOCYCLE"	seq.create.nominvalue.word
+SequenceOption: "NOMAXVALUE"	seq.create.nominvalue.word
+SequenceOption: "NOMINVALUE"	seq.create.nominvalue.word
+SequenceOption: "START" "WITH" SignedNum	seq.create.options
+SequenceOption: "START" EqOpt SignedNum	seq.create.options.equals
+SequenceOptionList: SequenceOption	seq.create.options
+SequenceOptionList: SequenceOptionList SequenceOption	seq.create.options
 SetOpr: "UNION" SetOprOpt	ct.check.subquery.union
 SetOprClause: SelectStmt	ct.check.subquery.union
 SetOprClauseList: SetOprClause	ct.check.subquery.union
@@ -522,6 +682,9 @@ SetOprStmtWoutLimitOrderBy: SetOprClauseList SetOpr SelectStmt	ct.check.subquery
 SignedLiteral: '+' NumLiteral	ct.default.literal.converted
 SignedLiteral: '-' NumLiteral	ct.default.literal
 SignedLiteral: Literal	col.add.default
+SignedNum: '+' Int64Num	seq.create.options.equals
+SignedNum: '-' NUM	seq.create.increment.negative
+SignedNum: Int64Num	seq.create.options
 SimpleExpr: "DEFAULT" '(' SimpleIdent ')'	col.add.virtual.defaultself
 SimpleExpr: '(' Expression ')'	idx.add.expr.divzero
 SimpleExpr: '(' ExpressionList ',' Expression ')'	col.add.virtual.row
@@ -544,18 +707,40 @@ SimpleIdent: Identifier	col.add.virtual
 SimpleIdent: Identifier '.' Identifier	ct.generated.chain
 SimpleIdent: Identifier '.' Identifier '.' Identifier	part.by.hash.qualified
 Start: StatementList	col.add
+Statement: AlterDatabaseStmt	db.alter.charset
+Statement: AlterPolicyStmt	pol.alter
+Statement: AlterSequenceStmt	seq.alter
 Statement: AlterTableStmt	col.add
+Statement: CreateDatabaseStmt	db.create
 Statement: CreateIndexStmt	ci.create
+Statement: CreatePolicyStmt	pol.create
+Statement: CreateSequenceStmt	seq.create
 Statement: CreateTableStmt	ct.plain
+Statement: CreateViewStmt	view.create
+Statement: DropDatabaseStmt	db.drop
 Statement: DropIndexStmt	ci.drop
+Statement: DropPolicyStmt	pol.drop
+Statement: DropSequenceStmt	seq.drop
+Statement: DropTableStmt	dt.drop
+Statement: DropViewStmt	view.drop
+Statement: RenameTableStmt	rt.rename
+Statement: TruncateTableStmt	tt.truncate
 StatementList: Statement	col.add
-StatsPersistentVal: "DEFAULT"	ct.options.ignored
-StatsPersistentVal: LengthNum	ct.options
+StatsOptionsOpt: "STATS_OPTIONS" EqOpt "DEFAULT"	opt.stats_options.default
+StatsOptionsOpt: "STATS_OPTIONS" EqOpt stringLit	opt.stats_options
+StatsPersistentVal: "DEFAULT"	opt.ternary.default
+StatsPersistentVal: LengthNum	opt.stats_persistent
+StatsType: "CARDINALITY"	opt.stats_extended.add.type.cardinality
+StatsType: "CORRELATION"	opt.stats_extended.add
+StatsType: "DEPENDENCY"	opt.stats_extended.add.type
 StorageMedia: "DEFAULT"	ct.column.format.default
 StorageMedia: "DISK"	ct.column.format
 StorageMedia: "MEMORY"	ct.column.format
+StringList: StringList ',' stringLit	opt.tiflash.labels
+StringList: stringLit	opt.tiflash.labels
 StringLiteral: stringLit	col.add.default.zerodate
 StringName: Identifier	col.add.rowsize
+StringName: stringLit	view.create.definer.missing
 StringType: "BINARY" OptFieldLen	ct.types.string
 StringType: "ENUM" '(' TextStringList ')' OptCharsetWithOptBinary	col.add.type.enumdup
 StringType: "JSON"	col.add.default.jsonarray
@@ -587,7 +772,11 @@ SubSelect: '(' SetOprStmt ')'	ct.check.subquery.union
 SumExpr: builtinCount '(' '*' ')' OptWindowingClause	ct.check.subquery.tablesample
 SumExpr: builtinSum '(' BuggyDefaultFalseDistinctOpt Expression ')' OptWindowingClause	col.add.virtual.aggregate
 Symbol: Identifier	con.fk.add
+SystemVariable: doubleAtIdentifier	view.create.systemvariable
+TableAsName: "AS" Identifier	view.create.derived
+TableAsName: Identifier	view.create.qualifiedstar
 TableAsNameOpt: %empty	ct.check.subquery.derived
+TableAsNameOpt: TableAsName	view.create.qualifiedstar
 TableElement: ColumnDef	col.add.list
 TableElement: Constraint	con.fk.add.incolumnlist
 TableElementList: TableElement	col.add.list
@@ -598,58 +787,65 @@ TableFactor: SubSelect TableAsNameOpt	ct.check.subquery.derived
 TableFactor: TableName PartitionNameListOpt TableAsNameOpt AsOfClauseOpt IndexHintListOpt TableSampleOpt	ct.check.subquery.tablesample
 TableName: Identifier	con.fk.add.unqualifiedparent
 TableName: Identifier '.' Identifier	col.add
-TableNameList: TableName	ct.options.union
+TableNameList: TableName	opt.union
 TableNameList: TableNameList ',' TableName	ct.options.union
 TableNameListOpt: %empty	ct.options.union
-TableNameListOpt: TableNameList	ct.options.union
-TableOption: "AUTO_ID_CACHE" EqOpt LengthNum	ct.autoidcache
-TableOption: "AVG_ROW_LENGTH" EqOpt LengthNum	ct.options.myisam
-TableOption: "CHECKSUM" EqOpt LengthNum	ct.options.myisam
-TableOption: "COMPRESSION" EqOpt stringLit	ct.options.ignored
-TableOption: "CONNECTION" EqOpt stringLit	ct.options.ignored
-TableOption: "DELAY_KEY_WRITE" EqOpt LengthNum	ct.options.myisam
-TableOption: "ENCRYPTION" EqOpt EncryptionOpt	ct.options.encryption
-TableOption: "KEY_BLOCK_SIZE" EqOpt LengthNum	ct.options.compressed
-TableOption: "PACK_KEYS" EqOpt StatsPersistentVal	ct.options.myisam
-TableOption: "PASSWORD" EqOpt stringLit	ct.options.ignored
-TableOption: "PRE_SPLIT_REGIONS" EqOpt LengthNum	ct.autorandom.range
-TableOption: "SECONDARY_ENGINE" EqOpt "NULL"	ct.options.secondary_engine
-TableOption: "SECONDARY_ENGINE" EqOpt StringName	ct.options.secondary_engine
-TableOption: "SHARD_ROW_ID_BITS" EqOpt LengthNum	ct.shard
-TableOption: "STATS_AUTO_RECALC" EqOpt "DEFAULT"	ct.options.ignored
-TableOption: "STATS_AUTO_RECALC" EqOpt LengthNum	ct.options
-TableOption: "STATS_BUCKETS" EqOpt LengthNum	ct.options.stats
-TableOption: "STATS_COL_CHOICE" EqOpt stringLit	ct.options.stats
-TableOption: "STATS_COL_LIST" EqOpt stringLit	ct.options.stats
-TableOption: "STATS_PERSISTENT" EqOpt StatsPersistentVal	ct.options
-TableOption: "STATS_SAMPLE_PAGES" EqOpt "DEFAULT"	ct.options.ignored
-TableOption: "STATS_SAMPLE_PAGES" EqOpt LengthNum	ct.options
-TableOption: "STATS_SAMPLE_RATE" EqOpt NumLiteral	ct.options.stats
-TableOption: "STATS_TOPN" EqOpt LengthNum	ct.options.stats
-TableOption: "STORAGE" "DISK"	ct.options.storage
+TableNameListOpt: TableNameList	opt.union
+TableOptimizerHints: hintComment	view.create.hint
+TableOption: "AUTO_ID_CACHE" EqOpt LengthNum	opt.autoidcache
+TableOption: "AVG_ROW_LENGTH" EqOpt LengthNum	opt.max_rows
+TableOption: "CHECKSUM" EqOpt LengthNum	opt.checksum
+TableOption: "COMPRESSION" EqOpt stringLit	opt.compression
+TableOption: "CONNECTION" EqOpt stringLit	opt.connection
+TableOption: "DELAY_KEY_WRITE" EqOpt LengthNum	opt.delay_key_write
+TableOption: "ENCRYPTION" EqOpt EncryptionOpt	opt.encryption.on
+TableOption: "KEY_BLOCK_SIZE" EqOpt LengthNum	opt.key_block_size
+TableOption: "PACK_KEYS" EqOpt StatsPersistentVal	opt.ternary.default
+TableOption: "PASSWORD" EqOpt stringLit	opt.password
+TableOption: "PRE_SPLIT_REGIONS" EqOpt LengthNum	opt.presplit
+TableOption: "SECONDARY_ENGINE" EqOpt "NULL"	opt.secondary_engine.null
+TableOption: "SECONDARY_ENGINE" EqOpt StringName	opt.secondary_engine
+TableOption: "SHARD_ROW_ID_BITS" EqOpt LengthNum	opt.shard
+TableOption: "STATS_AUTO_RECALC" EqOpt "DEFAULT"	opt.ternary.default
+TableOption: "STATS_AUTO_RECALC" EqOpt LengthNum	opt.stats_auto_recalc
+TableOption: "STATS_BUCKETS" EqOpt LengthNum	opt.stats_buckets
+TableOption: "STATS_COL_CHOICE" EqOpt stringLit	opt.stats_buckets
+TableOption: "STATS_COL_LIST" EqOpt stringLit	opt.stats_buckets
+TableOption: "STATS_PERSISTENT" EqOpt StatsPersistentVal	opt.stats_persistent
+TableOption: "STATS_SAMPLE_PAGES" EqOpt "DEFAULT"	opt.stats_sample_pages.default
+TableOption: "STATS_SAMPLE_PAGES" EqOpt LengthNum	opt.stats_sample_pages
+TableOption: "STATS_SAMPLE_RATE" EqOpt NumLiteral	opt.stats_buckets
+TableOption: "STATS_TOPN" EqOpt LengthNum	opt.stats_buckets
+TableOption: "STORAGE" "DISK"	opt.tablespace.storage
 TableOption: "STORAGE" "MEMORY"	ct.options.storage
-TableOption: "TABLE_CHECKSUM" EqOpt LengthNum	ct.options.myisam
-TableOption: "TTL" EqOpt Identifier '+' "INTERVAL" Literal TimeUnit	ct.ttl
-TableOption: "TTL_ENABLE" EqOpt stringLit	ct.ttl.off
-TableOption: "TTL_JOB_INTERVAL" EqOpt stringLit	ct.ttl.jobinterval
-TableOption: "UNION" EqOpt '(' TableNameListOpt ')'	ct.options.union
-TableOption: DefaultKwdOpt "COLLATE" EqOpt CollationName	ct.charset.table
-TableOption: DefaultKwdOpt CharsetKw EqOpt CharsetName	ct.charset.table
-TableOption: ForceOpt "AUTO_INCREMENT" EqOpt LengthNum	ct.autoinc
-TableOption: ForceOpt "AUTO_RANDOM_BASE" EqOpt LengthNum	ct.autorandom.bits
+TableOption: "TABLE_CHECKSUM" EqOpt LengthNum	opt.table_checksum
+TableOption: "TTL" EqOpt Identifier '+' "INTERVAL" Literal TimeUnit	opt.ttl
+TableOption: "TTL_ENABLE" EqOpt stringLit	opt.ttl.off
+TableOption: "TTL_JOB_INTERVAL" EqOpt stringLit	opt.ttl.jobinterval.with
+TableOption: "UNION" EqOpt '(' TableNameListOpt ')'	opt.union
+TableOption: DefaultKwdOpt "COLLATE" EqOpt CollationName	opt.charset.mismatch
+TableOption: DefaultKwdOpt CharsetKw EqOpt CharsetName	opt.charset
+TableOption: ForceOpt "AUTO_INCREMENT" EqOpt LengthNum	opt.autoinc
+TableOption: ForceOpt "AUTO_RANDOM_BASE" EqOpt LengthNum	opt.autorandombase
 TableOption: PartDefOption	col.add.comment.table
-TableOption: RowFormat	ct.options
+TableOption: RowFormat	opt.row_format.dynamic
 TableOptionList: TableOption	col.add.comment.table
 TableOptionList: TableOptionList ',' TableOption	ct.options.commas
-TableOptionList: TableOptionList TableOption	ct.charset.table
+TableOptionList: TableOptionList TableOption	opt.charset.mismatch
+TableOrTables: "TABLE"	dt.drop
+TableOrTables: "TABLES"	dt.drop.tables
 TableRef: JoinTable	ct.check.subquery.samealias
 TableRef: TableFactor	ct.check.subquery.derived
 TableRefs: EscapedTableRef	ct.check.subquery.derived
+TableRefs: TableRefs ',' EscapedTableRef	view.create.forupdate.oflist
 TableRefsClause: TableRefs	ct.check.subquery.derived
 TableSampleMethodOpt: "BERNOULLI"	ct.check.subquery.tablesample
 TableSampleOpt: "TABLESAMPLE" TableSampleMethodOpt '(' Expression TableSampleUnitOpt ')' RepeatableOpt	ct.check.subquery.tablesample
 TableSampleOpt: %empty	ct.check.subquery.samealias
 TableSampleUnitOpt: "PERCENT"	ct.check.subquery.tablesample
+TableToTable: TableName "TO" TableName	rt.rename
+TableToTableList: TableToTable	rt.rename
+TableToTableList: TableToTableList ',' TableToTable	rt.rename.two
 TextString: bitLit	ct.enum.hex
 TextString: hexLit	ct.enum.hex
 TextString: stringLit	col.add.type.enumdup
@@ -660,35 +856,64 @@ TextType: "MEDIUMTEXT"	ct.types.string
 TextType: "TEXT" OptFieldLen	col.add.textdefault
 TextType: "TINYTEXT"	col.modify.indexed.tinytext
 TimeUnit: "DAY_HOUR"	part.by.range.interval.unit
-TimeUnit: "HOUR_MINUTE"	ct.ttl.interval.string
+TimeUnit: "HOUR_MINUTE"	opt.ttl.interval.string
 TimeUnit: TimestampUnit	part.by.range.interval.month
-TimestampUnit: "DAY"	ct.ttl
+TimestampUnit: "DAY"	opt.ttl
 TimestampUnit: "MICROSECOND"	ct.part.interval.unit
 TimestampUnit: "MINUTE"	part.by.range.interval.minute
 TimestampUnit: "MONTH"	part.by.range.interval.month
+TimestampUnit: "SECOND"	view.create.asof
 TimestampUnit: "WEEK"	part.by.hash.extract.week
+TruncateTableStmt: "TRUNCATE" OptTable TableName	tt.truncate
 Type: DateAndTimeType	col.add.notnull.datetime
 Type: NumericType	col.add
 Type: StringType	col.add.rowsize
 UnReservedKeyword: "ASCII"	ct.charset.column
 UnReservedKeyword: "ENGINE"	idx.add.infoschema
 UnReservedKeyword: "EXCLUSIVE"	col.add.lock.exclusive
+UnReservedKeyword: "FULL"	opt.lock.unknown
 UnReservedKeyword: "LAST"	part.option.insertmethod
 UnReservedKeyword: "MB"	ct.types.string
 UnReservedKeyword: "MEMORY"	ct.system.engine
 UnReservedKeyword: "MERGE"	ct.options.union
 UnReservedKeyword: "NONE"	col.add.lock.none
 UnReservedKeyword: "SHARED"	col.add.lock.shared
+UnReservedKeyword: "USER"	view.create.asof
 UserVariable: singleAtIdentifier	idx.add.expr.variable
+Username: "CURRENT_USER" OptionalBraces	view.create.definer
+Username: StringName	view.create.definer.nohost
+Username: StringName singleAtIdentifier	view.create.definer.missing
+Values: ExprOrDefault	view.create.values
+Values: Values ',' ExprOrDefault	view.create.values
+ValuesOpt: Values	view.create.values
+ValuesStmtList: RowStmt	view.create.values
 Varchar: "CHAR" "VARYING"	ct.types.alias.string
 Varchar: "CHARACTER" "VARYING"	ct.types.alias
 Varchar: "VARCHAR"	col.add.rowsize
 Varchar: "VARCHARACTER"	ct.types.alias.string
+Variable: SystemVariable	view.create.systemvariable
 Variable: UserVariable	idx.add.expr.variable
+ViewAlgorithm: "ALGORITHM" '=' "MERGE"	view.create.algorithm.merge
+ViewAlgorithm: "ALGORITHM" '=' "TEMPTABLE"	view.create.algorithm.temptable
+ViewAlgorithm: "ALGORITHM" '=' "UNDEFINED"	view.create.algorithm.undefined
+ViewAlgorithm: %empty	view.create
+ViewCheckOption: "WITH" "CASCADED" "CHECK" "OPTION"	view.create.check.cascaded
+ViewCheckOption: "WITH" "LOCAL" "CHECK" "OPTION"	view.create.allclauses
+ViewCheckOption: %empty	view.create
+ViewDefiner: "DEFINER" '=' Username	view.create.definer
+ViewDefiner: %empty	view.create
+ViewFieldList: %empty	view.create
+ViewFieldList: '(' ColumnList ')'	view.create.columns
+ViewName: TableName	view.create
+ViewSQLSecurity: "SQL" "SECURITY" "DEFINER"	view.create.definer.paren
+ViewSQLSecurity: "SQL" "SECURITY" "INVOKER"	view.create.invoker
+ViewSQLSecurity: %empty	view.create
 VirtualOrStored: "STORED"	col.add.stored
 VirtualOrStored: "VIRTUAL"	col.add.virtual
 VirtualOrStored: %empty	col.add.virtual.aggregate
+WhereClause: "WHERE" Expression	view.create.allclauses
 WhereClauseOptional: %empty	col.add.virtual.subquery
+WhereClauseOptional: WhereClause	view.create.allclauses
 WindowClauseOptional: %empty	ct.check.subquery.derived
 WindowFuncCall: "ROW_NUMBER" '(' ')' WindowingClause	col.add.virtual.window
 WindowNameOrSpec: WindowSpec	col.add.virtual.window
@@ -696,6 +921,7 @@ WindowSpec: '(' WindowSpecDetails ')'	col.add.virtual.window
 WindowSpecDetails: OptExistingWindowName OptPartitionClause OptWindowOrderByClause OptWindowFrameClause	col.add.virtual.window
 WindowingClause: "OVER" WindowNameOrSpec	col.add.virtual.window
 WithClause: "WITH" WithList	ct.select.with
+WithClause: "WITH" recursive WithList	view.create.with.recursive
 WithClustered: "CLUSTERED"	idx.add.clustered
 WithClustered: "NONCLUSTERED"	idx.add.pk.nonclustered
 WithList: CommonTableExpr	ct.select.with
@@ -703,6 +929,8 @@ WithValidation: "WITH" "VALIDATION"	part.exchange.validation
 WithValidation: "WITHOUT" "VALIDATION"	part.exchange.misfit.without
 WithValidationOpt: %empty	part.exchange
 WithValidationOpt: WithValidation	part.exchange.validation
+Writeable: "READ" "ONLY"	opt.readonly
+Writeable: "READ" "WRITE"	opt.readwrite
 Year: "SQL_TSI_YEAR"	ct.types.alias.string
 Year: "YEAR"	col.modify.year2
 logAnd: "AND"	idx.add.expr.multivalued.nested

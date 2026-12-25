@@ -5,25 +5,26 @@
 # row of rewrites.tsv or changes.tsv.
 #
 # releases  real | rendering | baseline | wording | representation | new column | renamed column | release change | setup
-# 6.5.12 → 7.1.6  391 | 58 | 14 | 19 | 0 | 0 | 0 | 195 | 1
-# 7.1.6 → 7.5.8  129 | 10 | 9 | 41 | 0 | 0 | 0 | 93 | 0
-# 7.5.8 → 8.1.2  72 | 15 | 2 | 17 | 0 | 0 | 0 | 289 | 12
-# 8.1.2 → 8.5.8  67 | 3 | 32 | 695 | 0 | 3534 | 0 | 4693 | 0
+# 6.5.12 → 7.1.6  442 | 63 | 24 | 22 | 0 | 0 | 0 | 220 | 3
+# 7.1.6 → 7.5.8  142 | 10 | 9 | 62 | 0 | 0 | 0 | 97 | 0
+# 7.5.8 → 8.1.2  88 | 17 | 2 | 18 | 0 | 0 | 0 | 310 | 13
+# 8.1.2 → 8.5.8  75 | 3 | 32 | 873 | 0 | 4274 | 0 | 5266 | 0
 #
 # release changes
 # 6.5.12 → 7.1.6  changes.tsv:10  61 lines
-# 6.5.12 → 7.1.6  rewrites.tsv:10  20 lines
-# 6.5.12 → 7.1.6  rewrites.tsv:11  114 lines
+# 6.5.12 → 7.1.6  rewrites.tsv:10  34 lines
+# 6.5.12 → 7.1.6  rewrites.tsv:11  125 lines
 # 7.1.6 → 7.5.8  changes.tsv:7  80 lines
 # 7.1.6 → 7.5.8  changes.tsv:11  13 lines
-# 7.5.8 → 8.1.2  changes.tsv:6  40 lines
-# 7.5.8 → 8.1.2  changes.tsv:9  72 lines
-# 7.5.8 → 8.1.2  rewrites.tsv:12  177 lines
+# 7.1.6 → 7.5.8  rewrites.tsv:13  4 lines
+# 7.5.8 → 8.1.2  changes.tsv:6  42 lines
+# 7.5.8 → 8.1.2  changes.tsv:9  74 lines
+# 7.5.8 → 8.1.2  rewrites.tsv:12  194 lines
 # 8.1.2 → 8.5.8  changes.tsv:12  6 lines
-# 8.1.2 → 8.5.8  rewrites.tsv:6  2472 lines
-# 8.1.2 → 8.5.8  rewrites.tsv:7  253 lines
-# 8.1.2 → 8.5.8  rewrites.tsv:8  1924 lines
-# 8.1.2 → 8.5.8  rewrites.tsv:9  38 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:6  2663 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:7  368 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:8  2189 lines
+# 8.1.2 → 8.5.8  rewrites.tsv:9  40 lines
 
 == (baseline)  6.5.12 → 7.1.6
 baseline: - partitions  rel.t_part_sub.p0
@@ -156,6 +157,44 @@ baseline: + tidb_indexes  rel.t_global.u_b.1
 baseline: + tidb_indexes  rel.t_partial.k_some.1
 baseline: + tidb_indexes  rel.t_vec.PRIMARY.1
 
+== (setup) CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))  6.5.12 → 7.1.6
+rendering: show create table  d_new.t_ref: text: CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `d_new`.`t_new` (`a`) /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    KEY `fk_new` (`a`),
+    CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `d_new`.`t_new` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+real: + statistics  d_new.t_ref.fk_new.1 (only on 7.1.6)
+real: + tidb_indexes  d_new.t_ref.fk_new.1 (only on 7.1.6)
+
+== (setup) CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))  7.5.8 → 8.1.2
+rendering: show create table  d_new.t_ref: text: CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    KEY `fk_new` (`a`),
+    CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `d_new`.`t_new` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    KEY `fk_new` (`a`),
+    CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `t_new` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== (setup) CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a)); SET SESSION foreign_key_checks = OFF  6.5.12 → 7.1.6
+rendering: show create table  rel.t_ref: text: CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `d_new`.`t_new` (`a`) /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    KEY `fk_new` (`a`),
+    CONSTRAINT `fk_new` FOREIGN KEY (`a`) REFERENCES `d_new`.`t_new` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+real: + statistics  rel.t_ref.fk_new.1 (only on 7.1.6)
+real: + tidb_indexes  rel.t_ref.fk_new.1 (only on 7.1.6)
+
+== (setup) CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a)); SET SESSION foreign_key_checks = OFF  8.1.2 → 8.5.8
+real: key_column_usage  rel.t_ref.fk_new.1: REFERENCED_TABLE_SCHEMA: rel → d_new
+
 == (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2  6.5.12 → 7.1.6
 real: + partitions  rel.t_keyed.p0 (only on 7.1.6)
 real: + partitions  rel.t_keyed.p1 (only on 7.1.6)
@@ -198,6 +237,18 @@ rendering: show create table  rel.t_sn: text: CREATE TABLE `t_sn` (
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 real: + statistics  rel.t_sn.fk_sn.1 (only on 7.1.6)
 real: + tidb_indexes  rel.t_sn.fk_sn.1 (only on 7.1.6)
+
+== (setup) SET SESSION foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (a)); SET SESSION foreign_key_checks = 1; CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY, a INT)  6.5.12 → 7.1.6
+rendering: show create table  rel.t_orphan: text: CREATE TABLE `t_orphan` (
+    `fk` int(11) DEFAULT NULL,
+    CONSTRAINT `fk_1` FOREIGN KEY (`fk`) REFERENCES `rel`.`t_newparent` (`a`) /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_orphan` (
+    `fk` int(11) DEFAULT NULL,
+    KEY `fk_1` (`fk`),
+    CONSTRAINT `fk_1` FOREIGN KEY (`fk`) REFERENCES `rel`.`t_newparent` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+real: + statistics  rel.t_orphan.fk_1.1 (only on 7.1.6)
+real: + tidb_indexes  rel.t_orphan.fk_1.1 (only on 7.1.6)
 
 == (setup) SET foreign_key_checks = 0; CREATE TABLE rel.n (a INT, FOREIGN KEY (a) REFERENCES rel.t_new (a))  6.5.12 → 7.1.6
 rendering: show create table  rel.n: text: CREATE TABLE `n` (
@@ -2007,6 +2058,41 @@ real: result: ok → ERROR 8153 at ddl.checkTableInfoValidWithStmt
 == ct.ttl.referred  6.5.12 → 7.1.6
 real: result: ok → ERROR 8152 at ddl.checkTableInfoValidWithStmt
 
+== db.create.charset.utf8mb3  7.1.6 → 7.5.8
+real: result: ERROR 1115 at none → ok
+
+== db.create.collate.0900  7.1.6 → 7.5.8
+real: result: ERROR 1273 at util/collate.GetCollationByName → ok
+
+== db.drop  6.5.12 → 7.1.6
+baseline: - statistics  other.t_ref.fk_other.1 (only on 7.1.6)
+baseline: - tidb_indexes  other.t_ref.fk_other.1 (only on 7.1.6)
+
+== db.drop.referenced  6.5.12 → 7.1.6
+real: result: ok → ERROR 3730 at ddl.checkDatabaseHasForeignKeyReferred
+
+== db.drop/case:other  6.5.12 → 7.1.6
+baseline: - statistics  other.t_ref.fk_other.1 (only on 7.1.6)
+baseline: - tidb_indexes  other.t_ref.fk_other.1 (only on 7.1.6)
+
+== db.drop/clauses-on  6.5.12 → 7.1.6
+baseline: - statistics  other.t_ref.fk_other.1 (only on 7.1.6)
+baseline: - tidb_indexes  other.t_ref.fk_other.1 (only on 7.1.6)
+
+== dt.drop.parent  6.5.12 → 7.1.6
+real: result: ok → ERROR 3730 at ddl.(*ddl).dropTableObject
+
+== dt.drop.parent.children  6.5.12 → 7.1.6
+baseline: - statistics  other.t_ref.fk_other.1 (only on 7.1.6)
+baseline: - tidb_indexes  other.t_ref.fk_other.1 (only on 7.1.6)
+
+== dt.drop.parent.second  6.5.12 → 7.1.6
+real: result: ok → ERROR 3730 at ddl.(*ddl).dropTableObject
+
+== dt.drop.self  6.5.12 → 7.1.6
+baseline: - statistics  rel.t_self.fk_self.1 (only on 7.1.6)
+baseline: - tidb_indexes  rel.t_self.fk_self.1 (only on 7.1.6)
+
 == idx.add.disttask.nofastreorg  8.1.2 → 8.5.8
 real: site: ddl.(*ddl).AlterTable → ddl.(*executor).createIndex
 
@@ -2081,6 +2167,62 @@ real: result: ok → ERROR 1553 at ddl.checkIndexNeededInForeignKey.func1
 
 == idx.visibility.generated.redundant  6.5.12 → 7.1.6
 real: result: ERROR 1176 at ddl.validateAlterIndexVisibility → ok
+
+== opt.collate.0900  7.1.6 → 7.5.8
+real: result: ERROR 1273 at util/collate.GetCollationByName → ok
+
+== opt.convert.keytoolong  7.5.8 → 8.1.2
+real: result: ERROR 1071 at ddl.checkIndexPrefixLength → ok
+
+== opt.convert.keytoolong  8.1.2 → 8.5.8
+real: result: ok → ERROR 1071 at ddl.checkIndexPrefixLength
+
+== opt.rename.emptydb  7.5.8 → 8.1.2
+real: result: ERROR 1046 at planner/core.(*preprocessor).handleTableName → ERROR 1102 at none
+
+== opt.rename.fkparent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ referential_constraints  other.t_ref.fk_other (only on 7.1.6)
+real: ~ referential_constraints  rel.t_child.fk_child (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
+
+== opt.row_format.compact  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.row_format.compressed  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.row_format.default  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.row_format.dynamic  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.row_format.fixed  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.row_format.redundant  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.row_format.tokudb  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.several  7.5.8 → 8.1.2
+real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ok
+
+== opt.stats_extended.add.exists  7.1.6 → 7.5.8
+real: site: statistics/handle.(*Handle).InsertExtendedStats → statistics/handle/storage.InsertExtendedStats
+
+== opt.stats_extended.drop.missing  7.1.6 → 7.5.8
+real: site: ddl.(*ddl).AlterTable → statistics/handle/util.finishTransaction
+
+== opt.ttl.fkparent  6.5.12 → 7.1.6
+real: result: ERROR 8148 at ddl.checkTTLInfoColumnType → ERROR 8152 at ddl.(*ddl).AlterTable
+
+== opt.ttl.floatkey  6.5.12 → 7.1.6
+real: result: ok → ERROR 8153 at ddl.(*ddl).AlterTable
 
 == part.add.empty  6.5.12 → 7.1.6
 real: result: ERROR 8200 at ddl.BuildAddedPartitionInfo → ok
@@ -2702,6 +2844,104 @@ real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1567 at ddl.getRepla
 == part.reorganize.twice  6.5.12 → 7.1.6
 real: result: ERROR 8200 at ddl.(*ddl).AlterTable → ERROR 1517 at ddl.getReplacedPartitionIDs
 
+== pol.create.constraints.dict  7.1.6 → 7.5.8
+real: result: ERROR 1105 at none → ok
+
+== pol.create.constraints.dict.evictleader  7.1.6 → 7.5.8
+real: result: ERROR 1105 at none → ok
+
+== pol.create.follower.dict.followers  7.1.6 → 7.5.8
+real: result: ERROR 1105 at none → ok
+
+== pol.create.survival  6.5.12 → 7.1.6
+rendering: show create placement policy  p_new: text: CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4 → CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4 SURVIVAL_PREFERENCES="[region, host]"
+
+== rt.rename.otherdb.fk  8.1.2 → 8.5.8
+real: key_column_usage  other.t_new.fk_child.1: REFERENCED_TABLE_SCHEMA: other → rel
+
+== rt.rename.parent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ referential_constraints  other.t_ref.fk_other (only on 7.1.6)
+real: ~ referential_constraints  rel.t_child.fk_child (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
+
+== rt.rename.parent.checksoff  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ referential_constraints  other.t_ref.fk_other (only on 7.1.6)
+real: ~ referential_constraints  rel.t_child.fk_child (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
+
+== rt.rename.parent.child  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: key_column_usage  rel.t_newchild.fk_child.1: REFERENCED_TABLE_NAME: t_parent → t_newparent
+real: ~ referential_constraints  other.t_ref.fk_other (only on 7.1.6)
+real: referential_constraints  rel.t_newchild.fk_child: REFERENCED_TABLE_NAME: t_parent → t_newparent
+real: ~ show create table  other.t_ref (only on 7.1.6)
+rendering: show create table  rel.t_newchild: text: CREATE TABLE `t_newchild` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `k_b` (`b`),
+    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`) /* FOREIGN KEY INVALID */
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_newchild` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `k_b` (`b`),
+    CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `rel`.`t_newparent` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== rt.rename.parent.otherdb  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ referential_constraints  other.t_ref.fk_other (only on 7.1.6)
+real: ~ referential_constraints  rel.t_child.fk_child (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
+
+== rt.rename.parent.otherdb  7.5.8 → 8.1.2
+rendering: show create table  other.t_ref: text: CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_other` (`b`),
+    CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_other` (`b`),
+    CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `other`.`t_new` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_other` (`b`),
+    CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_ref` (
+    `a` int(11) DEFAULT NULL,
+    `b` int(11) DEFAULT NULL,
+    `c` varchar(20) DEFAULT NULL,
+    KEY `fk_other` (`b`),
+    CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== rt.rename.parent.otherdb  8.1.2 → 8.5.8
+real: key_column_usage  other.t_ref.fk_other.1: REFERENCED_TABLE_SCHEMA: shown only on 8.5.8: rel → other
+real: key_column_usage  rel.t_child.fk_child.1: REFERENCED_TABLE_SCHEMA: shown only on 8.5.8: rel → other
+
+== rt.rename.two/kind:rel.t_plain=fk-parent  6.5.12 → 7.1.6
+real: ~ key_column_usage  other.t_ref.fk_other.1 (only on 7.1.6)
+real: ~ key_column_usage  rel.t_child.fk_child.1 (only on 7.1.6)
+real: ~ referential_constraints  other.t_ref.fk_other (only on 7.1.6)
+real: ~ referential_constraints  rel.t_child.fk_child (only on 7.1.6)
+real: ~ show create table  other.t_ref (only on 7.1.6)
+real: ~ show create table  rel.t_child (only on 7.1.6)
+
 == tmp.global.like/kind:rel.t_plain=cached  8.1.2 → 8.5.8
 rendering: show create table  rel.t_new: text: CREATE GLOBAL TEMPORARY TABLE `t_new` (
     `a` int(11) DEFAULT NULL,
@@ -2739,3 +2979,60 @@ rendering: show create temporary table  rel.t_new: text: CREATE TEMPORARY TABLE 
     `b` int DEFAULT NULL,
     `c` varchar(20) DEFAULT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== tt.truncate.parent  6.5.12 → 7.1.6
+real: result: ok → ERROR 1701 at ddl.(*ddl).TruncateTable
+
+== tt.truncate.parent.empty  6.5.12 → 7.1.6
+real: result: ok → ERROR 1701 at ddl.(*ddl).TruncateTable
+
+== view.create.cast.array  6.5.12 → 7.1.6
+real: result: ERROR 1064 → ERROR 1235 at planner/core.(*expressionRewriter).Leave
+
+== view.create.forupdate.oflist  8.1.2 → 8.5.8
+real: result: ERROR 1046 at planner/core.(*preprocessor).handleTableName → ok
+
+== view.create.missingfunction  7.1.6 → 7.5.8
+real: result: ERROR 1046 at expression.newFunctionImpl → ERROR 1305 at planner/core.(*preprocessor).Enter
+
+== view.create.missingfunction.builtinname  7.1.6 → 7.5.8
+real: result: ok → ERROR 1305 at planner/core.(*preprocessor).Enter
+
+== view.create.partition  7.5.8 → 8.1.2
+real: notices: warning: 1105 disable dynamic pruning due to t_part has no global stats → ∅
+
+== view.create.partition.missing  7.5.8 → 8.1.2
+real: notices: warning: 1105 disable dynamic pruning due to t_part has no global stats → ∅
+
+== view.create.rollup  7.1.6 → 7.5.8
+real: result: ERROR 1064 → ok
+
+== view.create.star/kind:rel.t_pk=partitioned  7.5.8 → 8.1.2
+real: notices: warning: 1105 disable dynamic pruning due to t_part has no global stats → ∅
+
+== view.create.systemvariable  6.5.12 → 7.1.6
+real: result: ERROR 1351 at none → ok
+
+== view.create.systemvariable  7.1.6 → 7.5.8
+real: result: ok → ERROR 1351 at none
+
+== view.create.systemvariable  7.5.8 → 8.1.2
+real: result: ERROR 1351 at none → ok
+
+== view.create.systemvariable  8.1.2 → 8.5.8
+real: result: ok → ERROR 1351 at none
+
+== view.create.variable  6.5.12 → 7.1.6
+real: result: ERROR 1351 at none → ok
+
+== view.create.variable  7.1.6 → 7.5.8
+real: result: ok → ERROR 1351 at none
+
+== view.create.variable  7.5.8 → 8.1.2
+real: result: ERROR 1351 at none → ok
+
+== view.create.variable  8.1.2 → 8.5.8
+real: result: ok → ERROR 1351 at none
+
+== view.create/kind:rel.t_plain=partitioned  7.5.8 → 8.1.2
+real: notices: warning: 1105 disable dynamic pruning due to t_part has no global stats → ∅

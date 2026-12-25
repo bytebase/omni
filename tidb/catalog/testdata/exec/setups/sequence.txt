@@ -1,0 +1,57 @@
+# sequence: what each setup changed from the baseline before its cases ran, on each release. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE SEQUENCE rel.s_new NOCACHE
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 3 rows
++ sequences  rel.s_new
+      CACHE = 0
+      CACHE_VALUE = 0
+      COMMENT = 
+      CYCLE = 0
+      INCREMENT = 1
+      MAX_VALUE = 9223372036854775806
+      MIN_VALUE = 1
+      START = 1
++ show create sequence  rel.s_new
+      text = CREATE SEQUENCE `s_new` start with 1 minvalue 1 maxvalue 9223372036854775806 increment by 1 nocache nocycle ENGINE=InnoDB
++ tables  rel.s_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: USE rel
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none

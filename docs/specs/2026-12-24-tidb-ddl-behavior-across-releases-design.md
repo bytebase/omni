@@ -476,13 +476,12 @@ Every family, with its mutations, was recorded on 2026-12-25 in one guarded run 
 
 The files of all five take 17 MB, and 0.6 MB compressed. An earlier version of this section expected 10,000 to 11,500 cases a release, 1.5 to 4 hours and 40 to 60 MB.
 
-Omni against the families merged so far, `CREATE TABLE`, columns, indexes, constraints and partitions:
+Omni against every family:
 
 | | 6.5.12 | 7.1.6 | 7.5.8 | 8.1.2 | 8.5.8 |
 | --- | --- | --- | --- | --- | --- |
-| Cases | 3,586 | 3,677 | 3,957 | 3,967 | 4,165 |
-| Same result | 78.0% | 79.8% | 81.6% | 81.6% | 80.5% |
-| Same change, where both take or both refuse | 90.6% | 92.7% | 92.2% | 92.5% | 93.4% |
+| Same result | 79.0% | 80.3% | 81.9% | 82.1% | 81.2% |
+| Same change, where both take or both refuse | 90.3% | 92.0% | 91.6% | 91.8% | 92.3% |
 
 An older release refuses statements a later one takes (`REORGANIZE PARTITION` before 7.1, `ALTER TABLE ... PARTITION BY` before 7.5), which omni takes for every release.
 

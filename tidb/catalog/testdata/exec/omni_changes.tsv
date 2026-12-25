@@ -20,14 +20,20 @@ id	releases	side	change
 (setup) ALTER TABLE rel.t_plain ADD COLUMN x CHAR(0) NOT NULL	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   `x` char(0) NOT NULL
 (setup) ALTER TABLE rel.t_plain ADD INDEX ((a + 1))	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `` ((`a` + 1))
 (setup) ALTER TABLE rel.t_plain ADD INDEX ((a + 1))	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `expression_index` ((`a` + 1))
+(setup) ALTER TABLE rel.t_plain AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+(setup) ALTER TABLE rel.t_plain AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 (setup) ALTER TABLE rel.t_swap AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_swap  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
 (setup) ALTER TABLE rel.t_swap AFFINITY = 'table'	8.5.8	tidb	~ show create table  rel.t_swap  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+(setup) CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))	6.5.12	omni	+ show create table  d_new.t_ref  text +   KEY `fk_new` (`a`)
+(setup) CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a)); SET SESSION foreign_key_checks = OFF	6.5.12	omni	+ show create table  rel.t_ref  text +   KEY `fk_new` (`a`)
 (setup) CREATE INDEX k_new TYPE HYPO ON rel.t_plain (b)	7.5.8-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ partitions  rel.t_keyed.p0
 (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ partitions  rel.t_keyed.p1
 (setup) CREATE TABLE rel.t_keyed (a INT NOT NULL, b INT, c VARCHAR(20), PRIMARY KEY (a)) PARTITION BY KEY (a) PARTITIONS 2	6.5.12	omni	+ show create table  rel.t_keyed  text + PARTITION BY KEY (`a`) PARTITIONS 2
 (setup) CREATE TABLE rel.t_p (c VARCHAR(20) NOT NULL PRIMARY KEY); CREATE TABLE rel.t_c (c VARCHAR(20), CONSTRAINT fk_c FOREIGN KEY (c) REFERENCES rel.t_p (c))	6.5.12	omni	+ show create table  rel.t_c  text +   KEY `fk_c` (`c`)
 (setup) CREATE TABLE rel.t_sn (a INT, b INT, CONSTRAINT fk_sn FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL)	6.5.12	omni	+ show create table  rel.t_sn  text +   KEY `fk_sn` (`b`)
+(setup) CREATE TABLE rel.t_x (a INT); CREATE VIEW rel.v_x AS SELECT a FROM rel.t_x; DROP TABLE rel.t_x	6.5.12-8.5.8	omni	+ view columns  rel.v_x.a
+(setup) CREATE TABLE rel.t_x (a INT); CREATE VIEW rel.v_x AS SELECT a FROM rel.t_x; DROP TABLE rel.t_x; RENAME TABLE rel.v_x TO rel.t_x	6.5.12-8.5.8	omni	+ view columns  rel.t_x.a
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0); ALTER TABLE rel.t_child ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)	7.5.8-8.1.2	omni	~ show create table  rel.t_child  text +   CONSTRAINT `c_same` CHECK ((`a` > 0))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0); ALTER TABLE rel.t_child ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)	7.5.8-8.1.2	tidb	~ show create table  rel.t_child  text + CONSTRAINT `c_same` CHECK ((`a` > 0))
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; ALTER TABLE rel.t_plain ADD CONSTRAINT chk_b CHECK (b > 0)	7.5.8-8.1.2	omni	~ show create table  rel.t_plain  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0))
@@ -56,6 +62,9 @@ id	releases	side	change
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	7.5.8-8.1.2	omni	+ show create table  rel.t_one  text +   CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
 (setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_one (a INT, b INT, CONSTRAINT chk_b CHECK (b > 0) NOT ENFORCED); INSERT INTO rel.t_one VALUES (1, -1)	7.5.8-8.1.2	tidb	+ show create table  rel.t_one  text + CONSTRAINT `chk_b` CHECK ((`b` > 0)) /*!80016 NOT ENFORCED */
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_tmp (a INT CHECK (a > 0))	7.5.8-8.1.2	omni	+ show create table  rel.t_tmp  text +   CONSTRAINT `t_tmp_chk_1` CHECK ((`a` > 0))
+(setup) SET GLOBAL tidb_enable_check_constraint = ON; CREATE TABLE rel.t_tmp (a INT CHECK (a > 0))	7.5.8-8.1.2	tidb	+ show create table  rel.t_tmp  text + CONSTRAINT `t_tmp_chk_1` CHECK ((`a` > 0))
+(setup) SET SESSION foreign_key_checks = 0; CREATE TABLE rel.t_orphan (fk INT, FOREIGN KEY (fk) REFERENCES rel.t_newparent (a)); SET SESSION foreign_key_checks = 1; CREATE TABLE rel.t_p0 (pk INT PRIMARY KEY, a INT)	6.5.12	omni	+ show create table  rel.t_orphan  text +   KEY `fk_1` (`fk`)
 (setup) SET foreign_key_checks = 0; CREATE TABLE rel.n (a INT, FOREIGN KEY (a) REFERENCES rel.t_new (a))	6.5.12	omni	+ show create table  rel.n  text +   KEY `fk_1` (`a`)
 ci.create.hypo	7.5.8-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
 ci.create.unique/case:rel.t_plain.a	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`A`)
@@ -1769,6 +1778,278 @@ ct.types.length.ulonglong	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text
 ct.types.length.ulonglong	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` tinyblob DEFAULT NULL
 ct.varchar.toolong.nonstrict	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` varbinary(70000) DEFAULT NULL
 ct.varchar.toolong.nonstrict	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` mediumblob DEFAULT NULL
+db.alter.charset.policy.missing	6.5.12-8.5.8	tidb	~ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET latin1 */
+db.alter.policy.ignore	6.5.12-8.5.8	omni	~ show create database  rel  text = CREATE DATABASE `rel` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */
+db.create.charset.collationserver	6.5.12-8.5.8	omni	+ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+db.create.charset.collationserver	6.5.12-8.5.8	tidb	+ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci */
+db.create.charset.defaultcollation	7.5.8-8.5.8	omni	+ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+db.create.charset.defaultcollation	7.5.8-8.5.8	tidb	+ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */
+db.create.policy.ignore	6.5.12-8.5.8	omni	+ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */ /*T![placement] PLACEMENT POLICY=`p_two` */
+db.create.policy.ignore	6.5.12-8.5.8	tidb	+ show create database  d_new  text = CREATE DATABASE `d_new` /*!40100 DEFAULT CHARACTER SET utf8mb4 */
+db.drop.referenced	6.5.12	omni	- partitions  rel.t_part_key.p0
+db.drop.referenced	6.5.12	omni	- partitions  rel.t_part_key.p1
+db.drop.referenced	6.5.12	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+db.drop.referenced	6.5.12	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+db.drop.referenced	6.5.12	tidb	- view columns  other.v_cross.a
+db.drop.referenced	6.5.12	tidb	- view columns  other.v_cross.b
+db.drop.temporary	6.5.12-8.5.8	omni	- show create temporary table  d_new.t_tmp
+dt.drop	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- show create table  rel.t_plain
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.cached.second	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.cascade	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.locktables.read	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.mixed.temporary	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.tables	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.a  COLUMN_TYPE = 
+dt.drop.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.b  COLUMN_TYPE = 
+dt.drop.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.c  COLUMN_TYPE = 
+dt.drop.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.a
+dt.drop.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.b
+dt.drop.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.c
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+dt.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
 idx.add.comment.toolong.nonstrict	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 idx.add.comment.toolong.nonstrict	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`) COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
 idx.add.expr.noname	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `` ((`a` + 1))
@@ -1785,6 +2066,304 @@ idx.add.unique/case:rel.t_plain.a	6.5.12-8.5.8	omni	~ show create table  rel.t_p
 idx.add.unique/case:rel.t_plain.a	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   UNIQUE KEY `u_new` (`a`)
 idx.add/case:rel.t_plain.b	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text +   KEY `k_new` (`B`)
 idx.add/case:rel.t_plain.b	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text +   KEY `k_new` (`b`)
+opt.affinity	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity.empty	8.5.8	tidb	~ show create table  rel.t_part  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity.empty	8.5.8	tidb	~ show create table  rel.t_part  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+opt.affinity.none	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity.none	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity.partition	8.5.8	tidb	~ show create table  rel.t_part  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+opt.affinity.partition	8.5.8	tidb	~ show create table  rel.t_part  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/algorithm=copy	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/algorithm=copy	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/algorithm=inplace	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/algorithm=inplace	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/algorithm=instant	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/algorithm=instant	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/case-db:rel.t_plain	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/case-db:rel.t_plain	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/case:rel.t_plain	8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/case:rel.t_plain	8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/kind:rel.t_plain=fk-child	8.5.8	tidb	~ show create table  rel.t_child  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/kind:rel.t_plain=fk-child	8.5.8	tidb	~ show create table  rel.t_child  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/kind:rel.t_plain=fk-parent	8.5.8	tidb	~ show create table  rel.t_parent  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/kind:rel.t_plain=fk-parent	8.5.8	tidb	~ show create table  rel.t_parent  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/kind:rel.t_plain=mixed-case	8.5.8	tidb	~ show create table  rel.T_Mixed  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/kind:rel.t_plain=mixed-case	8.5.8	tidb	~ show create table  rel.T_Mixed  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/kind:rel.t_plain=nonclustered	8.5.8	tidb	~ show create table  rel.t_nonclustered  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/kind:rel.t_plain=nonclustered	8.5.8	tidb	~ show create table  rel.t_nonclustered  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.affinity/kind:rel.t_plain=other-db	8.5.8	tidb	~ show create table  other.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+opt.affinity/kind:rel.t_plain=other-db	8.5.8	tidb	~ show create table  other.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.autorandombase.lower	6.5.12-8.5.8	omni	~ show create table  rel.t_random  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=10 */
+opt.autorandombase.lower	6.5.12-8.5.8	omni	~ show create table  rel.t_random  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=100 */
+opt.comment.toolong.nonstrict	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+opt.comment.toolong.nonstrict	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+opt.policy.ignored	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_opts` */
+opt.policy.ignored	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.rename	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename.as	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename.bare	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename.case	6.5.12-8.5.8	omni	+ show create table  rel.T_PLAIN
+opt.rename.case	6.5.12-8.5.8	omni	- show create table  rel.t_plain
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename.equals	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename.fkparent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+opt.rename.fkparent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+opt.rename.fkparent	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_new` (`a`)
+opt.rename.fkparent	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+opt.rename.fkparent	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+opt.rename.fkparent	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+opt.rename.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.a  COLUMN_TYPE = 
+opt.rename.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.b  COLUMN_TYPE = 
+opt.rename.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.c  COLUMN_TYPE = 
+opt.rename.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.a
+opt.rename.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.b
+opt.rename.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.c
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/algorithm=copy	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/algorithm=inplace	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/algorithm=instant	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+opt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+opt.several.readonly	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='note'
+opt.several.readonly	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.several.spaced	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='note'
+opt.several.spaced	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.several.spaced.policy	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='note'
+opt.several.spaced.policy	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+opt.shard.toobig	6.5.12-8.5.8	omni	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=100 */
+opt.shard.toobig	6.5.12-8.5.8	tidb	~ show create table  rel.t_plain  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T! SHARD_ROW_ID_BITS=15 */
+opt.ttl/case:rel.t_types.dt	6.5.12-8.5.8	omni	~ show create table  rel.t_types  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`DT` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='ON' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
+opt.ttl/case:rel.t_types.dt	6.5.12-8.5.8	tidb	~ show create table  rel.t_types  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`dt` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='ON' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
 part.add.list.columns.int	8.1.2-8.5.8	omni	~ show create table  rel.t_part_lcols  text +  PARTITION `p2` VALUES IN (5))
 part.add.list.columns.int	8.1.2-8.5.8	tidb	~ show create table  rel.t_part_lcols  text +  PARTITION `p2` VALUES IN ('5'))
 part.add.list.default	6.5.12-7.1.6	omni	~ show create table  rel.t_part_list  text +  PARTITION `pd` DEFAULT)
@@ -1980,6 +2559,331 @@ part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_
 part.last/case:rel.t_part_int	6.5.12-8.5.8	tidb	~ show create table  rel.t_part_int  text -  PARTITION `P_LT_40` VALUES LESS THAN (40))
 part.remove.globalindex	8.5.8	tidb	~ show create table  rel.t_global  text +   UNIQUE KEY `u_b` (`b`)
 part.remove.globalindex	8.5.8	tidb	~ show create table  rel.t_global  text -   UNIQUE KEY `u_b` (`b`) /*T![global_index] GLOBAL */
+pol.alter.ignore	6.5.12-8.5.8	omni	~ show create placement policy  p_opts  text = CREATE PLACEMENT POLICY `p_opts` FOLLOWERS=3
+pol.create.constraints.dict	7.5.8-8.5.8	omni	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="{"+region=r1": 2, "+region=r2": 1}"
+pol.create.constraints.dict	7.5.8-8.5.8	tidb	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="{\"+region=r1\": 2, \"+region=r2\": 1}"
+pol.create.constraints.dict.evictleader	7.5.8-8.5.8	omni	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="{"+region=r1,#evict-leader": 1, "+region=r2": 2}"
+pol.create.constraints.dict.evictleader	7.5.8-8.5.8	tidb	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` CONSTRAINTS="{\"+region=r1,#evict-leader\": 1, \"+region=r2\": 2}"
+pol.create.follower.dict	6.5.12-8.5.8	omni	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` FOLLOWER_CONSTRAINTS="{"+region=r1": 1, "+region=r2": 1}"
+pol.create.follower.dict	6.5.12-8.5.8	tidb	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` FOLLOWER_CONSTRAINTS="{\"+region=r1\": 1, \"+region=r2\": 1}"
+pol.create.follower.dict.followers	7.5.8-8.5.8	omni	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2 FOLLOWER_CONSTRAINTS="{"+region=r1": 1, "+region=r2": 1}"
+pol.create.follower.dict.followers	7.5.8-8.5.8	tidb	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=2 FOLLOWER_CONSTRAINTS="{\"+region=r1\": 1, \"+region=r2\": 1}"
+pol.create.ignore	6.5.12-8.5.8	omni	+ show create placement policy  p_new
+pol.create.learner.dict	6.5.12-8.5.8	omni	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` LEARNER_CONSTRAINTS="{"+region=r3": 1}"
+pol.create.learner.dict	6.5.12-8.5.8	tidb	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` LEARNER_CONSTRAINTS="{\"+region=r3\": 1}"
+pol.create.survival	6.5.12	omni	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4 SURVIVAL_PREFERENCES="[region, host]"
+pol.create.survival	6.5.12	tidb	+ show create placement policy  p_new  text = CREATE PLACEMENT POLICY `p_new` FOLLOWERS=4
+pol.drop.ignore	6.5.12-8.5.8	omni	- show create placement policy  p_opts
+rt.rename	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.chain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.check.on	7.5.8-8.1.2	omni	+ show create table  rel.t_new  text +   CONSTRAINT `t_tmp_chk_1` CHECK ((`a` > 0))
+rt.rename.check.on	7.5.8-8.1.2	tidb	+ show create table  rel.t_new  text + CONSTRAINT `t_tmp_chk_1` CHECK ((`a` > 0))
+rt.rename.parent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.parent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_new` (`a`)
+rt.rename.parent	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.parent	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+rt.rename.parent	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent.checksoff	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.parent.checksoff	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent.checksoff	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_new` (`a`)
+rt.rename.parent.checksoff	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.parent.checksoff	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+rt.rename.parent.checksoff	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent.child	6.5.12	omni	+ show create table  rel.t_newchild  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_newparent` (`a`)
+rt.rename.parent.child	6.5.12	tidb	+ show create table  rel.t_newchild  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent.child	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_newparent` (`a`)
+rt.rename.parent.child	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_newparent` (`a`)
+rt.rename.parent.child	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+rt.rename.parent.child	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent.otherdb	6.5.12	omni	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.parent.otherdb	6.5.12	omni	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.parent.otherdb	7.1.6-8.5.8	tidb	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `other`.`t_new` (`a`)
+rt.rename.parent.otherdb	7.1.6-8.5.8	tidb	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.two	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.two/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.two/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.two/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.two/kind:rel.t_plain=fk-parent	6.5.12	omni	~ show create table  rel.t_child  text +   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.two/kind:rel.t_plain=fk-parent	6.5.12	omni	~ show create table  rel.t_child  text -   CONSTRAINT `fk_child` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.two/kind:rel.t_plain=fk-parent	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_new` (`a`)
+rt.rename.two/kind:rel.t_plain=fk-parent	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text +   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_new` (`a`)
+rt.rename.two/kind:rel.t_plain=fk-parent	8.1.2-8.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `rel`.`t_parent` (`a`)
+rt.rename.two/kind:rel.t_plain=fk-parent	7.1.6-7.5.8	tidb	~ show create table  other.t_ref  text -   CONSTRAINT `fk_other` FOREIGN KEY (`b`) REFERENCES `t_parent` (`a`)
+rt.rename.two/kind:rel.t_plain=view	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.two/kind:rel.t_plain=view	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.two/kind:rel.t_plain=view	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.two/kind:rel.t_plain=view	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.two/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename.unqualified.use	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename.view	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename.view	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename.view	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename.view	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.a  COLUMN_TYPE = 
+rt.rename.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.b  COLUMN_TYPE = 
+rt.rename.viewed	6.5.12-8.5.8	omni	~ view columns  rel.v_star.c  COLUMN_TYPE = 
+rt.rename.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.a
+rt.rename.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.b
+rt.rename.viewed	6.5.12-8.5.8	tidb	- view columns  rel.v_star.c
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename/case-db:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename/case:rel	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename/case:rel.t_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename/case:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+rt.rename/kind:rel.t_plain=view	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename/kind:rel.t_plain=view	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename/kind:rel.t_plain=view	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename/kind:rel.t_plain=view	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.a  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  other.v_cross.b  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.a  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.b  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_check.c  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.a  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.b  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	omni	~ view columns  rel.v_plain.c  COLUMN_TYPE = 
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.a
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  other.v_cross.b
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.a
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.b
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_check.c
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.a
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.b
+rt.rename/long64:t_new	6.5.12-8.5.8	tidb	- view columns  rel.v_plain.c
+seq.default.missing	6.5.12-8.5.8	omni	+ show create table  rel.t_new  text +   `b` bigint DEFAULT 'nextval(`rel`.`seq_missing`)'
+seq.default.missing	6.5.12-8.5.8	tidb	+ show create table  rel.t_new  text +   `b` bigint DEFAULT (nextval(`rel`.`seq_missing`))
 tmp.global.like/kind:rel.t_plain=cached	6.5.12-8.1.2	omni	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS
 tmp.global.like/kind:rel.t_plain=cached	6.5.12-8.1.2	tidb	+ show create table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS /* CACHED ON */
 tmp.local.like.ttl	6.5.12	omni	+ show create temporary table  rel.t_new  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![ttl] TTL=`created` + INTERVAL 1 DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='1h' */
@@ -1992,3 +2896,74 @@ tmp.local.options/case:rel	6.5.12-8.5.8	omni	+ show create temporary table  rel.
 tmp.local.options/case:rel	6.5.12-8.5.8	tidb	+ show create temporary table  REL.t_new
 tmp.local/case:rel	6.5.12-8.5.8	omni	+ show create temporary table  rel.t_new
 tmp.local/case:rel	6.5.12-8.5.8	tidb	+ show create temporary table  REL.t_new
+tt.truncate.autorandom	6.5.12-8.5.8	tidb	~ show create table  rel.t_random  text + ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+tt.truncate.autorandom	6.5.12-8.5.8	tidb	~ show create table  rel.t_random  text - ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=100 */
+view.create.allclauses	6.5.12-8.5.8	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=MERGE DEFINER=`CURRENT_USER` SQL SECURITY INVOKER VIEW `v_new` (`x`) AS SELECT `a` AS `a` FROM `rel`.`t_plain` WHERE `a`>0
+view.create.allclauses	6.5.12-8.5.8	tidb	+ show create view  rel.v_new  text = CREATE ALGORITHM=MERGE DEFINER=`root`@`%` SQL SECURITY INVOKER VIEW `v_new` (`x`) AS SELECT `a` AS `a` FROM `rel`.`t_plain` WHERE `a`>0
+view.create.definer	6.5.12-8.5.8	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`CURRENT_USER` SQL SECURITY DEFINER VIEW `v_new` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_plain`
+view.create.definer	6.5.12-8.5.8	tidb	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_plain`
+view.create.definer.nohost	6.5.12-8.5.8	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root` SQL SECURITY DEFINER VIEW `v_new` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_plain`
+view.create.definer.nohost	6.5.12-8.5.8	tidb	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_plain`
+view.create.definer.paren	6.5.12-8.5.8	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`CURRENT_USER()` SQL SECURITY DEFINER VIEW `v_new` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_plain`
+view.create.definer.paren	6.5.12-8.5.8	tidb	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_plain`
+view.create.hint	6.5.12-8.5.8	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`, `b`) AS SELECT `a` AS `a`,`b` AS `b` FROM `rel`.`t_idx`
+view.create.hint	6.5.12-8.5.8	tidb	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`, `b`) AS SELECT /*+ USE_INDEX(`rel`.`t_idx` `k_b`)*/ `a` AS `a`,`b` AS `b` FROM `rel`.`t_idx`
+view.create.nextval	6.5.12-8.5.8	omni	+ view columns  rel.v_new.n  COLUMN_TYPE = 
+view.create.nextval	6.5.12-8.5.8	tidb	+ view columns  rel.v_new.n  COLUMN_TYPE = bigint
+view.create.replace.changecolumns	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = varchar(20)
+view.create.replace.changecolumns	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.create.replace.changecolumns	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.create.replace.changecolumns/case-db:rel.v_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = varchar(20)
+view.create.replace.changecolumns/case-db:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.create.replace.changecolumns/case-db:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.create.replace.changecolumns/case:rel.v_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = varchar(20)
+view.create.replace.changecolumns/case:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.create.replace.changecolumns/case:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.create.source.information_schema	6.5.12-8.5.8	omni	+ view columns  rel.v_new.table_name  COLUMN_TYPE = 
+view.create.source.information_schema	6.5.12-8.5.8	omni	+ view columns  rel.v_new.table_schema  COLUMN_TYPE = 
+view.create.source.information_schema	6.5.12-8.5.8	tidb	+ view columns  rel.v_new.table_name  COLUMN_TYPE = varchar(64)
+view.create.source.information_schema	6.5.12-8.5.8	tidb	+ view columns  rel.v_new.table_schema  COLUMN_TYPE = varchar(64)
+view.create.star/case:rel.t_pk	6.5.12-8.5.8	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`, `b`, `c`) AS SELECT `rel`.`T_PK`.`a` AS `a`,`rel`.`T_PK`.`b` AS `b`,`rel`.`T_PK`.`c` AS `c` FROM `rel`.`T_PK`
+view.create.star/case:rel.t_pk	6.5.12-8.5.8	tidb	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_new` (`a`, `b`, `c`) AS SELECT `rel`.`t_pk`.`a` AS `a`,`rel`.`t_pk`.`b` AS `b`,`rel`.`t_pk`.`c` AS `c` FROM `rel`.`T_PK`
+view.create.window	6.5.12-8.5.8	omni	+ view columns  rel.v_new.rn  COLUMN_TYPE = 
+view.create.window	6.5.12-8.5.8	tidb	+ view columns  rel.v_new.rn  COLUMN_TYPE = bigint
+view.create.with	6.5.12-8.5.8	omni	+ view columns  rel.v_new.a  COLUMN_TYPE = 
+view.create.with	6.5.12-8.5.8	tidb	+ view columns  rel.v_new.a  COLUMN_TYPE = int
+view.create.with.recursive	6.5.12-8.5.8	omni	+ view columns  rel.v_new.n  COLUMN_TYPE = 
+view.create.with.recursive	6.5.12-8.5.8	tidb	+ view columns  rel.v_new.n  COLUMN_TYPE = bigint
+view.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop.onemissing	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop.onemissing	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop.onemissing.ifexists	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop.onemissing.ifexists	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop.restrict	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop.restrict	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop.twice	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop.twice	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop.twice	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop.twice	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop.two	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop.two	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop.two	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop.two	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop/case-db:rel.v_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop/case-db:rel.v_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop/case-db:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop/case-db:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop/case:rel.v_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop/case:rel.v_plain	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop/case:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop/case:rel.v_plain	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b
+view.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.a  COLUMN_TYPE = 
+view.drop/clauses-on	6.5.12-8.5.8	omni	~ view columns  rel.v_nested.b  COLUMN_TYPE = 
+view.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.a
+view.drop/clauses-on	6.5.12-8.5.8	tidb	- view columns  rel.v_nested.b

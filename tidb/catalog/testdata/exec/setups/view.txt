@@ -1,0 +1,144 @@
+# view: what each setup changed from the baseline before its cases ran, on each release. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE TABLE rel.t_x (a INT); CREATE VIEW rel.v_x AS SELECT a FROM rel.t_x; DROP TABLE rel.t_x
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ show create view  rel.v_x
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_x` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_x`
++ tables  rel.v_x
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = ∅
++ views  rel.v_x
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = CASCADED
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = NO
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = SELECT `a` AS `a` FROM `rel`.`t_x`
+-- 8.5.8
+changes: 3 rows
++ show create view  rel.v_x
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `v_x` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_x`
++ tables  rel.v_x
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = ∅
+      TIDB_TABLE_MODE = ∅
++ views  rel.v_x
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = CASCADED
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = NO
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = SELECT `a` AS `a` FROM `rel`.`t_x`
+
+== setup
+   setup: CREATE TABLE rel.t_x (a INT); CREATE VIEW rel.v_x AS SELECT a FROM rel.t_x; DROP TABLE rel.t_x; RENAME TABLE rel.v_x TO rel.t_x
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ show create view  rel.t_x
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `t_x` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_x`
++ tables  rel.t_x
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = ∅
++ views  rel.t_x
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = CASCADED
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = NO
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = SELECT `a` AS `a` FROM `rel`.`t_x`
+-- 8.5.8
+changes: 3 rows
++ show create view  rel.t_x
+      text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `t_x` (`a`) AS SELECT `a` AS `a` FROM `rel`.`t_x`
++ tables  rel.t_x
+      CREATE_OPTIONS = ∅
+      ENGINE = ∅
+      ROW_FORMAT = ∅
+      TABLE_COLLATION = ∅
+      TABLE_COMMENT = VIEW
+      TABLE_TYPE = VIEW
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = ∅
+      TIDB_TABLE_MODE = ∅
++ views  rel.t_x
+      CHARACTER_SET_CLIENT = utf8mb4
+      CHECK_OPTION = CASCADED
+      COLLATION_CONNECTION = utf8mb4_general_ci
+      DEFINER = root@%
+      IS_UPDATABLE = NO
+      SECURITY_TYPE = DEFINER
+      VIEW_DEFINITION = SELECT `a` AS `a` FROM `rel`.`t_x`
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_plain (x INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
++ show create temporary table  rel.t_plain
+      text = CREATE TEMPORARY TABLE `t_plain` (
+          `x` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 1 rows
++ show create temporary table  rel.t_plain
+      text = CREATE TEMPORARY TABLE `t_plain` (
+          `x` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: SET NAMES utf8mb4
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: SET SESSION sql_mode = 'ANSI_QUOTES'
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: USE rel
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none

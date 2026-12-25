@@ -1,0 +1,80 @@
+# CREATE, ALTER and DROP SEQUENCE, and a column default that reads one.
+# columns: id, op (the ast.AlterTableType of the first item of an ALTER TABLE, else the statement's node), intent, releases, setup, statement
+seq.create	CreateSequenceStmt	success			CREATE SEQUENCE [IF NOT EXISTS] {rel}.{new.sequence:s_new}
+seq.create.options	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE COMMENT = 'note'
+seq.create.options.equals	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new INCREMENT = 2 START = +5 MINVALUE = 1 MAXVALUE = 100 CACHE = 10
+seq.create.options.twice	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new INCREMENT BY 2 INCREMENT BY 3
+seq.create.increment	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new INCREMENT 2
+seq.create.increment.negative	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new INCREMENT BY -1
+seq.create.increment.negative.range	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new INCREMENT BY -2 START WITH 10 MINVALUE 1 MAXVALUE 10
+seq.create.increment.zero	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new INCREMENT BY 0
+seq.create.increment.cache	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new INCREMENT BY -9223372036854775807 CACHE 1
+seq.create.start	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new START 5
+seq.create.start.belowmin	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new START WITH 0
+seq.create.start.abovemax	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new START WITH 11 MAXVALUE 10
+seq.create.minvalue	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new MINVALUE 10
+seq.create.minvalue.negative	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new MINVALUE -10
+seq.create.minvalue.lowest	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new MINVALUE -9223372036854775808
+seq.create.nominvalue	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new NO MINVALUE NO MAXVALUE NO CACHE NO CYCLE
+seq.create.nominvalue.word	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new NOMINVALUE NOMAXVALUE NOCACHE NOCYCLE
+seq.create.maxvalue	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new MAXVALUE 100
+seq.create.maxvalue.highest	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new MAXVALUE 9223372036854775807
+seq.create.range.reversed	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new MINVALUE 10 START WITH 10 MAXVALUE 5
+seq.create.range.one	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new MINVALUE 5 MAXVALUE 5
+seq.create.cache	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new CACHE 10
+seq.create.cache.zero	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new CACHE 0
+seq.create.cache.negative	CreateSequenceStmt	error 4136			CREATE SEQUENCE rel.s_new CACHE -1
+seq.create.cache.nocache	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new CACHE = 10 NOCACHE
+seq.create.cycle	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new CYCLE
+seq.create.comment	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new COMMENT 'note'
+seq.create.comment.long	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new COMMENT 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+seq.create.engine	CreateSequenceStmt	success			CREATE SEQUENCE rel.s_new ENGINE = InnoDB
+seq.create.tableoption	CreateSequenceStmt	error 8227			CREATE SEQUENCE rel.s_new DEFAULT CHARSET = utf8mb4
+seq.create.name.trailingspace	CreateSequenceStmt	error 1103			CREATE SEQUENCE rel.`s_new `
+seq.create.name.toolong	CreateSequenceStmt	error 1059			CREATE SEQUENCE rel.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+seq.create.exists	CreateSequenceStmt	error 1050			CREATE SEQUENCE rel.s_plain
+seq.create.exists.ifnotexists	CreateSequenceStmt	success			CREATE SEQUENCE IF NOT EXISTS rel.s_plain INCREMENT BY 5
+seq.create.missingdb	CreateSequenceStmt	error 1049			CREATE SEQUENCE db_missing.s_new
+seq.create.unqualified	CreateSequenceStmt	error 1046			CREATE SEQUENCE s_new
+seq.create.unqualified.use	CreateSequenceStmt	success		USE rel	CREATE SEQUENCE s_new
+seq.create.information_schema	CreateSequenceStmt	error 1142			CREATE SEQUENCE information_schema.s_new
+seq.default.missing	CreateTableStmt	success			CREATE TABLE rel.t_new (a INT, b BIGINT DEFAULT NEXTVAL(rel.seq_missing))
+seq.default.type	CreateTableStmt	error 8228			CREATE TABLE rel.t_new (a INT, b VARCHAR(20) DEFAULT NEXTVAL(rel.s_opts))
+seq.alter	AlterSequenceStmt	success			ALTER SEQUENCE [IF EXISTS] {rel.s_opts} INCREMENT BY 3
+seq.alter.increment.equals	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts INCREMENT = 5
+seq.alter.increment.negative	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_plain INCREMENT BY -1
+seq.alter.increment.zero	AlterSequenceStmt	error 4136			ALTER SEQUENCE rel.s_opts INCREMENT BY 0
+seq.alter.start	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts START WITH 7
+seq.alter.start.abovemax	AlterSequenceStmt	error 4136			ALTER SEQUENCE rel.s_opts START WITH 101
+seq.alter.minvalue	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts MINVALUE 3
+seq.alter.minvalue.abovestart	AlterSequenceStmt	error 4136			ALTER SEQUENCE rel.s_opts MINVALUE 6
+seq.alter.maxvalue	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts MAXVALUE 50
+seq.alter.nominvalue	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts NO MINVALUE NO MAXVALUE
+seq.alter.cache	AlterSequenceStmt	success		CREATE SEQUENCE rel.s_new NOCACHE	ALTER SEQUENCE rel.s_new CACHE 20
+seq.alter.cache.zero	AlterSequenceStmt	error 4136			ALTER SEQUENCE rel.s_opts CACHE 0
+seq.alter.nocache	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts NOCACHE
+seq.alter.cycle	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_plain CYCLE
+seq.alter.nocycle	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts NOCYCLE
+seq.alter.restart	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts RESTART
+seq.alter.restart.with	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts RESTART WITH 9
+seq.alter.restart.equals	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts RESTART = 9 INCREMENT BY 4
+seq.alter.restart.abovemax	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts RESTART WITH 1000
+seq.alter.same	AlterSequenceStmt	success			ALTER SEQUENCE rel.s_opts INCREMENT BY 2
+seq.alter.table	AlterSequenceStmt	error 1347			ALTER SEQUENCE rel.t_plain INCREMENT BY 2
+seq.alter.missing	AlterSequenceStmt	error 1146			ALTER SEQUENCE rel.seq_missing INCREMENT BY 3
+seq.alter.missing.ifexists	AlterSequenceStmt	error 1146			ALTER SEQUENCE IF EXISTS rel.seq_missing INCREMENT BY 3
+seq.alter.missingdb	AlterSequenceStmt	error 1146			ALTER SEQUENCE db_missing.s_opts INCREMENT BY 3
+seq.alter.information_schema	AlterSequenceStmt	error 1142			ALTER SEQUENCE information_schema.tables INCREMENT BY 2
+seq.alter.unqualified	AlterSequenceStmt	error 1046			ALTER SEQUENCE s_opts INCREMENT BY 3
+seq.drop	DropSequenceStmt	success			DROP SEQUENCE [IF EXISTS] {rel.s_opts}
+seq.drop.used	DropSequenceStmt	success			DROP SEQUENCE rel.s_plain
+seq.drop.two	DropSequenceStmt	success			DROP SEQUENCE rel.s_plain, rel.s_opts
+seq.drop.missing	DropSequenceStmt	error 4139			DROP SEQUENCE rel.seq_missing
+seq.drop.onemissing	DropSequenceStmt	error 4139			DROP SEQUENCE rel.s_opts, rel.seq_missing
+seq.drop.onemissing.ifexists	DropSequenceStmt	success			DROP SEQUENCE IF EXISTS rel.s_opts, rel.seq_missing
+seq.drop.twice	DropSequenceStmt	error 4139			DROP SEQUENCE rel.s_opts, rel.s_opts
+seq.drop.table	DropSequenceStmt	error 1347			DROP SEQUENCE rel.t_plain
+seq.drop.table.ifexists	DropSequenceStmt	success			DROP SEQUENCE IF EXISTS rel.t_plain
+seq.drop.onetable	DropSequenceStmt	error 1347			DROP SEQUENCE rel.s_opts, rel.t_plain
+seq.drop.unqualified	DropSequenceStmt	error 1046			DROP SEQUENCE s_opts
+seq.drop.information_schema	DropSequenceStmt	error 1142			DROP SEQUENCE information_schema.s_opts

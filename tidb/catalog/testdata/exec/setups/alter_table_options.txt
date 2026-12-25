@@ -1,0 +1,1533 @@
+# alter_table_options: what each setup changed from the baseline before its cases ran, on each release. Recorded by tidb/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_part AFFINITY = 'partition'
+-- 8.5.8
+changes: 5 rows
+~ partitions  rel.t_part.p0
+      TIDB_AFFINITY: ∅ → partition
+~ partitions  rel.t_part.p1
+      TIDB_AFFINITY: ∅ → partition
+~ partitions  rel.t_part.p2
+      TIDB_AFFINITY: ∅ → partition
+~ show create table  rel.t_part
+      text: CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE)) → CREATE TABLE `t_part` (
+          `a` int NOT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='partition' */
+        PARTITION BY RANGE (`a`)
+        (PARTITION `p0` VALUES LESS THAN (10),
+         PARTITION `p1` VALUES LESS THAN (100),
+         PARTITION `p2` VALUES LESS THAN (MAXVALUE))
+~ tables  rel.t_part
+      TIDB_AFFINITY: ∅ → partition
+
+== setup
+   setup: ALTER TABLE rel.t_plain AFFINITY = 'table'
+-- 8.5.8
+changes: 2 rows
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_plain` (
+          `a` int DEFAULT NULL,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![affinity] AFFINITY='table' */
+~ tables  rel.t_plain
+      TIDB_AFFINITY: ∅ → table
+
+== setup
+   setup: ALTER TABLE rel.t_plain AUTO_INCREMENT = 9000000000000000000
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 100
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
+~ show create table  rel.t_random
+      text: CREATE TABLE `t_random` (
+          `a` bigint(20) NOT NULL /*T![auto_rand] AUTO_RANDOM(5) */,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_random` (
+          `a` bigint(20) NOT NULL /*T![auto_rand] AUTO_RANDOM(5) */,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=100 */
+-- 8.5.8
+changes: 1 rows
+~ show create table  rel.t_random
+      text: CREATE TABLE `t_random` (
+          `a` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(5) */,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_random` (
+          `a` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(5) */,
+          `b` int DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_rand_base] AUTO_RANDOM_BASE=100 */
+
+== setup
+   setup: CREATE TABLE rel.t_attr (a INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ columns  rel.t_attr.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_attr
+      text = CREATE TABLE `t_attr` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_attr
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 3 rows
++ columns  rel.t_attr.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_attr
+      text = CREATE TABLE `t_attr` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_attr
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_attr_default (a INT); ALTER TABLE rel.t_attr_default ATTRIBUTES = 'merge_option=allow'
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 4 rows
++ attributes  schema/rel/t_attr_default
+      ATTRIBUTES = "merge_option=allow"
+      TYPE = key-range
++ columns  rel.t_attr_default.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_attr_default
+      text = CREATE TABLE `t_attr_default` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_attr_default
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 4 rows
++ attributes  schema/rel/t_attr_default
+      ATTRIBUTES = "merge_option=allow"
+      TYPE = key-range
++ columns  rel.t_attr_default.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_attr_default
+      text = CREATE TABLE `t_attr_default` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_attr_default
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_attr_part (a INT) PARTITION BY HASH (a) PARTITIONS 2
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 5 rows
++ columns  rel.t_attr_part.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ partitions  rel.t_attr_part.p0
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ partitions  rel.t_attr_part.p1
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create table  rel.t_attr_part
+      text = CREATE TABLE `t_attr_part` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY HASH (`a`) PARTITIONS 2
++ tables  rel.t_attr_part
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 5 rows
++ columns  rel.t_attr_part.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ partitions  rel.t_attr_part.p0
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 1
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_AFFINITY = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ partitions  rel.t_attr_part.p1
+      NODEGROUP = ∅
+      PARTITION_COMMENT = 
+      PARTITION_DESCRIPTION = 
+      PARTITION_EXPRESSION = `a`
+      PARTITION_METHOD = HASH
+      PARTITION_ORDINAL_POSITION = 2
+      SUBPARTITION_EXPRESSION = ∅
+      SUBPARTITION_METHOD = ∅
+      SUBPARTITION_NAME = ∅
+      SUBPARTITION_ORDINAL_POSITION = ∅
+      TABLESPACE_NAME = ∅
+      TIDB_AFFINITY = ∅
+      TIDB_PLACEMENT_POLICY_NAME = ∅
++ show create table  rel.t_attr_part
+      text = CREATE TABLE `t_attr_part` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+        PARTITION BY HASH (`a`) PARTITIONS 2
++ tables  rel.t_attr_part
+      CREATE_OPTIONS = partitioned
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_attr_two (a INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ columns  rel.t_attr_two.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_attr_two
+      text = CREATE TABLE `t_attr_two` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_attr_two
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 3 rows
++ columns  rel.t_attr_two.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_attr_two
+      text = CREATE TABLE `t_attr_two` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ tables  rel.t_attr_two
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_gbk (a VARCHAR(10)) CHARACTER SET gbk
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ columns  rel.t_gbk.a
+      CHARACTER_MAXIMUM_LENGTH = 10
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = gbk
+      COLLATION_NAME = gbk_chinese_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(10)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_gbk
+      text = CREATE TABLE `t_gbk` (
+          `a` varchar(10) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=gbk COLLATE=gbk_chinese_ci
++ tables  rel.t_gbk
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = gbk_chinese_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 3 rows
++ columns  rel.t_gbk.a
+      CHARACTER_MAXIMUM_LENGTH = 10
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = gbk
+      COLLATION_NAME = gbk_chinese_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(10)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_gbk
+      text = CREATE TABLE `t_gbk` (
+          `a` varchar(10) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=gbk COLLATE=gbk_chinese_ci
++ tables  rel.t_gbk
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = gbk_chinese_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_gbk (a VARCHAR(10)) CHARACTER SET gbk COLLATE gbk_chinese_ci
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ columns  rel.t_gbk.a
+      CHARACTER_MAXIMUM_LENGTH = 10
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = gbk
+      COLLATION_NAME = gbk_chinese_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(10)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_gbk
+      text = CREATE TABLE `t_gbk` (
+          `a` varchar(10) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=gbk COLLATE=gbk_chinese_ci
++ tables  rel.t_gbk
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = gbk_chinese_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 3 rows
++ columns  rel.t_gbk.a
+      CHARACTER_MAXIMUM_LENGTH = 10
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = gbk
+      COLLATION_NAME = gbk_chinese_ci
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(10)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_gbk
+      text = CREATE TABLE `t_gbk` (
+          `a` varchar(10) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=gbk COLLATE=gbk_chinese_ci
++ tables  rel.t_gbk
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = gbk_chinese_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_lt (t TEXT, v VARCHAR(20), tt TINYTEXT) CHARSET latin1
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 5 rows
++ columns  rel.t_lt.t
+      CHARACTER_MAXIMUM_LENGTH = 65535
+      CHARACTER_OCTET_LENGTH = 65535
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = text
+      DATA_TYPE = text
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_lt.tt
+      CHARACTER_MAXIMUM_LENGTH = 255
+      CHARACTER_OCTET_LENGTH = 255
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinytext
+      DATA_TYPE = tinytext
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_lt.v
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_lt
+      text = CREATE TABLE `t_lt` (
+          `t` text DEFAULT NULL,
+          `v` varchar(20) DEFAULT NULL,
+          `tt` tinytext DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin
++ tables  rel.t_lt
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = latin1_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 5 rows
++ columns  rel.t_lt.t
+      CHARACTER_MAXIMUM_LENGTH = 65535
+      CHARACTER_OCTET_LENGTH = 65535
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = text
+      DATA_TYPE = text
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_lt.tt
+      CHARACTER_MAXIMUM_LENGTH = 255
+      CHARACTER_OCTET_LENGTH = 255
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinytext
+      DATA_TYPE = tinytext
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_lt.v
+      CHARACTER_MAXIMUM_LENGTH = 20
+      CHARACTER_OCTET_LENGTH = 20
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_lt
+      text = CREATE TABLE `t_lt` (
+          `t` text DEFAULT NULL,
+          `v` varchar(20) DEFAULT NULL,
+          `tt` tinytext DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin
++ tables  rel.t_lt
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = latin1_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_lt (v VARCHAR(20000)) CHARSET latin1
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 3 rows
++ columns  rel.t_lt.v
+      CHARACTER_MAXIMUM_LENGTH = 20000
+      CHARACTER_OCTET_LENGTH = 20000
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20000)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_lt
+      text = CREATE TABLE `t_lt` (
+          `v` varchar(20000) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin
++ tables  rel.t_lt
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = latin1_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+-- 8.5.8
+changes: 3 rows
++ columns  rel.t_lt.v
+      CHARACTER_MAXIMUM_LENGTH = 20000
+      CHARACTER_OCTET_LENGTH = 20000
+      CHARACTER_SET_NAME = latin1
+      COLLATION_NAME = latin1_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = varchar(20000)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ show create table  rel.t_lt
+      text = CREATE TABLE `t_lt` (
+          `v` varchar(20000) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin
++ tables  rel.t_lt
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = latin1_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = NONCLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
+
+== setup
+   setup: CREATE TABLE rel.t_new (a FLOAT, b DATETIME, PRIMARY KEY (a) CLUSTERED)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 8 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = float
+      DATA_TYPE = float
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 12
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_new.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = datetime
+      DATA_TYPE = datetime
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_new.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` float NOT NULL,
+          `b` datetime DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_new.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_new.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
++ tidb_indexes  rel.t_new.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+changes: 8 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = float
+      DATA_TYPE = float
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 12
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_new.b
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = datetime
+      DATA_TYPE = datetime
+      DATETIME_PRECISION = 0
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = YES
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_new.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` float NOT NULL,
+          `b` datetime DEFAULT NULL,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_new.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_new.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
++ tidb_indexes  rel.t_new.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== setup
+   setup: CREATE TABLE rel.t_new (a INT NOT NULL AUTO_INCREMENT PRIMARY KEY) AUTO_ID_CACHE = 1
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 7 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = auto_increment
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_new.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int(11) NOT NULL AUTO_INCREMENT,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=1 */
++ statistics  rel.t_new.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_new.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
++ tidb_indexes  rel.t_new.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+changes: 7 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = auto_increment
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_new.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int NOT NULL AUTO_INCREMENT,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=1 */
++ statistics  rel.t_new.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_new.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
+      TIDB_TABLE_MODE = Normal
++ tidb_indexes  rel.t_new.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== setup
+   setup: CREATE TABLE rel.t_new (a INT NOT NULL AUTO_INCREMENT PRIMARY KEY) AUTO_ID_CACHE = 100
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 7 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = auto_increment
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_new.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int(11) NOT NULL AUTO_INCREMENT,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
++ statistics  rel.t_new.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_new.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
++ tidb_indexes  rel.t_new.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+changes: 7 rows
++ columns  rel.t_new.a
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = auto_increment
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_new.PRIMARY.1
+      COLUMN_NAME = a
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = 1
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_new
+      text = CREATE TABLE `t_new` (
+          `a` int NOT NULL AUTO_INCREMENT,
+          PRIMARY KEY (`a`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
++ statistics  rel.t_new.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_new.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_new
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8mb4_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED(PK_IS_HANDLE)
+      TIDB_TABLE_MODE = Normal
++ tidb_indexes  rel.t_new.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = a
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== setup
+   setup: CREATE TABLE rel.t_u3 (id INT NOT NULL, s VARCHAR(1000) NOT NULL DEFAULT '', PRIMARY KEY (id, s)) DEFAULT CHARSET = utf8
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 11 rows
++ columns  rel.t_u3.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int(11)
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_u3.s
+      CHARACTER_MAXIMUM_LENGTH = 1000
+      CHARACTER_OCTET_LENGTH = 3000
+      CHARACTER_SET_NAME = utf8
+      COLLATION_NAME = utf8_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = 
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = varchar(1000)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_u3.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_u3.PRIMARY.2
+      COLUMN_NAME = s
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_u3
+      text = CREATE TABLE `t_u3` (
+          `id` int(11) NOT NULL,
+          `s` varchar(1000) NOT NULL DEFAULT '',
+          PRIMARY KEY (`id`,`s`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin
++ statistics  rel.t_u3.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_u3.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = s
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_u3.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_u3
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
++ tidb_indexes  rel.t_u3.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = id
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
++ tidb_indexes  rel.t_u3.PRIMARY.2
+      CLUSTERED = YES
+      COLUMN_NAME = s
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      SUB_PART = ∅
+-- 8.5.8
+changes: 11 rows
++ columns  rel.t_u3.id
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = int
+      DATA_TYPE = int
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 11
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_u3.s
+      CHARACTER_MAXIMUM_LENGTH = 1000
+      CHARACTER_OCTET_LENGTH = 3000
+      CHARACTER_SET_NAME = utf8
+      COLLATION_NAME = utf8_bin
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = 
+      COLUMN_KEY = PRI
+      COLUMN_TYPE = varchar(1000)
+      DATA_TYPE = varchar
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = 
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = ∅
+      NUMERIC_SCALE = ∅
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ key_column_usage  rel.t_u3.PRIMARY.1
+      COLUMN_NAME = id
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ key_column_usage  rel.t_u3.PRIMARY.2
+      COLUMN_NAME = s
+      CONSTRAINT_SCHEMA = rel
+      POSITION_IN_UNIQUE_CONSTRAINT = ∅
+      REFERENCED_COLUMN_NAME = ∅
+      REFERENCED_TABLE_NAME = ∅
+      REFERENCED_TABLE_SCHEMA = ∅
++ show create table  rel.t_u3
+      text = CREATE TABLE `t_u3` (
+          `id` int NOT NULL,
+          `s` varchar(1000) NOT NULL DEFAULT '',
+          PRIMARY KEY (`id`,`s`) /*T![clustered_index] CLUSTERED */
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_bin
++ statistics  rel.t_u3.PRIMARY.1
+      COLLATION = A
+      COLUMN_NAME = id
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ statistics  rel.t_u3.PRIMARY.2
+      COLLATION = A
+      COLUMN_NAME = s
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      NULLABLE = 
+      PACKED = ∅
+      SUB_PART = ∅
++ table_constraints  rel.t_u3.PRIMARY KEY.PRIMARY
+      CONSTRAINT_SCHEMA = rel
++ tables  rel.t_u3
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Compact
+      TABLE_COLLATION = utf8_bin
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TIDB_AFFINITY = ∅
+      TIDB_PK_TYPE = CLUSTERED
+      TIDB_PLACEMENT_POLICY_NAME = ∅
+      TIDB_ROW_ID_SHARDING_INFO = NOT_SHARDED
+      TIDB_TABLE_MODE = Normal
++ tidb_indexes  rel.t_u3.PRIMARY.1
+      CLUSTERED = YES
+      COLUMN_NAME = id
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_u3.PRIMARY.2
+      CLUSTERED = YES
+      COLUMN_NAME = s
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_GLOBAL = 0
+      IS_VISIBLE = YES
+      NON_UNIQUE = 0
+      PREDICATE = ∅
+      SUB_PART = ∅
+
+== setup
+   setup: CREATE TEMPORARY TABLE rel.t_tmp (a INT)
+-- 6.5.12 7.1.6 7.5.8 8.1.2
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int(11) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+-- 8.5.8
+changes: 1 rows
++ show create temporary table  rel.t_tmp
+      text = CREATE TEMPORARY TABLE `t_tmp` (
+          `a` int DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
+
+== setup
+   setup: SET GLOBAL tidb_enable_row_level_checksum = ON
+-- 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: SET NAMES utf8
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: SET SESSION sql_mode = ''
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: SET SESSION tidb_enable_extended_stats = ON
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: SET SESSION tidb_enable_extended_stats = ON; ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, b)
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: SET SESSION tidb_placement_mode = 'IGNORE'
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none
+
+== setup
+   setup: USE other
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+changes: none

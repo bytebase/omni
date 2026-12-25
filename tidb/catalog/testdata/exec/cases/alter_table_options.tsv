@@ -1,0 +1,253 @@
+# ALTER TABLE on a table as a whole: its options, what TiDB alone sets on a table, RENAME, and several changes in one statement.
+# columns: id, op (the ast.AlterTableType of the statement's first item), intent, releases, setup, statement
+# A statement with no change, and changes TiDB parses and ignores.
+opt.empty	AlterTableStmt	success			ALTER TABLE rel.t_plain
+opt.ignore	AlterTableOption	success			ALTER IGNORE TABLE rel.t_plain COMMENT = 'note'
+opt.unqualified	AlterTableOption	error 1046			ALTER TABLE t_plain COMMENT = 'note'
+opt.keys.disable	AlterTableDisableKeys	success			ALTER TABLE rel.t_plain DISABLE KEYS
+opt.keys.enable	AlterTableEnableKeys	success			ALTER TABLE rel.t_plain ENABLE KEYS
+opt.validation.alone	AlterTableWithValidation	success warning 8200			ALTER TABLE rel.t_plain WITH VALIDATION
+opt.validation.without	AlterTableWithoutValidation	success warning 8200			ALTER TABLE rel.t_plain WITHOUT VALIDATION
+opt.readonly	AlterTableWriteable	success			ALTER TABLE rel.t_plain READ ONLY
+opt.readwrite	AlterTableWriteable	success			ALTER TABLE rel.t_plain READ WRITE
+opt.compact	CompactTableStmt	success warning 1105			ALTER TABLE rel.t_plain COMPACT TIFLASH REPLICA
+opt.compact.noengine	CompactTableStmt	success warning 1105			ALTER TABLE rel.t_plain COMPACT
+opt.compact.partition	CompactTableStmt	success warning 1105			ALTER TABLE rel.t_part COMPACT PARTITION p0 TIFLASH REPLICA
+opt.compact.partition.noengine	CompactTableStmt	success warning 1105			ALTER TABLE rel.t_part COMPACT PARTITION p0
+# COMMENT.
+opt.comment	AlterTableOption	success			ALTER TABLE {rel.t_plain} COMMENT = 'note'
+opt.comment.empty	AlterTableOption	success			ALTER TABLE rel.t_opts COMMENT = ''
+opt.comment.toolong	AlterTableOption	error 1628			ALTER TABLE rel.t_plain COMMENT = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+opt.comment.toolong.nonstrict	AlterTableOption	success warning 1628		SET SESSION sql_mode = ''	ALTER TABLE rel.t_plain COMMENT = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+opt.comment.invalidutf8	AlterTableOption	success		SET NAMES utf8	ALTER TABLE rel.t_plain COMMENT 'tab🐬'
+opt.comment.localtemporary	AlterTableOption	error 8200		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp COMMENT = 'note'
+# AUTO_INCREMENT, AUTO_ID_CACHE and AUTO_RANDOM_BASE.
+opt.autoinc	AlterTableOption	success warning 1105			ALTER TABLE {rel.t_ai} AUTO_INCREMENT = 100
+opt.autoinc.higher	AlterTableOption	success			ALTER TABLE rel.t_ai AUTO_INCREMENT = 50000
+opt.autoinc.outofrange	AlterTableOption	success			ALTER TABLE rel.t_ai AUTO_INCREMENT = 3000000000
+opt.autoinc.opts	AlterTableOption	success warning 1105			ALTER TABLE rel.t_opts AUTO_INCREMENT = 50
+opt.autoinc.nocolumn	AlterTableOption	success warning 1105			ALTER TABLE rel.t_plain AUTO_INCREMENT = 100
+opt.autoinc.force	AlterTableOption	success			ALTER TABLE rel.t_ai FORCE AUTO_INCREMENT = 5
+opt.autoinc.force.zero	AlterTableOption	error 1467			ALTER TABLE rel.t_ai FORCE AUTO_INCREMENT = 0
+opt.autoinc.two	AlterTableOption	success			ALTER TABLE rel.t_ai AUTO_INCREMENT = 50000, AUTO_INCREMENT = 40000
+opt.autoidcache	AlterTableOption	success			ALTER TABLE {rel.t_plain} AUTO_ID_CACHE = 100
+opt.autoidcache.zero	AlterTableOption	success		CREATE TABLE rel.t_new (a INT NOT NULL AUTO_INCREMENT PRIMARY KEY) AUTO_ID_CACHE = 100	ALTER TABLE rel.t_new AUTO_ID_CACHE = 0
+opt.autoidcache.one	AlterTableOption	error 1105			ALTER TABLE rel.t_ai AUTO_ID_CACHE = 1
+opt.autoidcache.fromone	AlterTableOption	error 1105		CREATE TABLE rel.t_new (a INT NOT NULL AUTO_INCREMENT PRIMARY KEY) AUTO_ID_CACHE = 1	ALTER TABLE rel.t_new AUTO_ID_CACHE = 100
+opt.autoidcache.overflow	AlterTableOption	error 1105			ALTER TABLE rel.t_plain AUTO_ID_CACHE = 9223372036854775808
+opt.autorandombase	AlterTableOption	success			ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 100
+opt.autorandombase.lower	AlterTableOption	success warning 1105		ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 100	ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 10
+opt.autorandombase.force	AlterTableOption	success		ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 100	ALTER TABLE rel.t_random FORCE AUTO_RANDOM_BASE = 10
+opt.autorandombase.notrandom	AlterTableOption	error 8216			ALTER TABLE rel.t_ai AUTO_RANDOM_BASE = 100
+opt.autorandombase.overflow	AlterTableOption	error 8216			ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 9223372036854775807
+# SHARD_ROW_ID_BITS and PRE_SPLIT_REGIONS.
+opt.shard	AlterTableOption	success			ALTER TABLE {rel.t_plain} SHARD_ROW_ID_BITS = 4
+opt.shard.zero	AlterTableOption	success			ALTER TABLE rel.t_shard SHARD_ROW_ID_BITS = 0
+opt.shard.toobig	AlterTableOption	success			ALTER TABLE rel.t_plain SHARD_ROW_ID_BITS = 100
+opt.shard.clustered	AlterTableOption	error 8200			ALTER TABLE rel.t_pk SHARD_ROW_ID_BITS = 4
+opt.shard.temporary	AlterTableOption	error 8006			ALTER TABLE rel.t_gtemp SHARD_ROW_ID_BITS = 4
+opt.shard.overflow	AlterTableOption	error 1467		ALTER TABLE rel.t_plain AUTO_INCREMENT = 9000000000000000000	ALTER TABLE rel.t_plain SHARD_ROW_ID_BITS = 4
+opt.presplit	AlterTableOption	error 8200			ALTER TABLE rel.t_shard PRE_SPLIT_REGIONS = 3
+# CHARACTER SET, COLLATE and CONVERT TO.
+opt.charset	AlterTableOption	error 8200			ALTER TABLE rel.t_plain DEFAULT CHARACTER SET = latin1
+opt.charset.charset	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CHARSET latin1
+opt.charset.utf8	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CHARACTER SET utf8
+opt.charset.up	AlterTableOption	success			ALTER TABLE rel.t_opts CHARACTER SET utf8mb4
+opt.charset.mismatch	AlterTableOption	error 1253			ALTER TABLE rel.t_plain CHARACTER SET latin1 COLLATE utf8mb4_bin
+opt.charset.conflict	AlterTableOption	error 1302			ALTER TABLE rel.t_plain CHARACTER SET utf8mb4 CHARACTER SET latin1
+opt.charset.unknown	AlterTableOption	error 1115			ALTER TABLE rel.t_plain CHARACTER SET nope
+opt.collate	AlterTableOption	success			ALTER TABLE rel.t_plain COLLATE = utf8mb4_bin
+opt.collate.other	AlterTableOption	success			ALTER TABLE {rel.t_plain} COLLATE = utf8mb4_general_ci
+opt.collate.default	AlterTableOption	success			ALTER TABLE rel.t_plain DEFAULT COLLATE utf8mb4_unicode_ci
+opt.collate.0900	AlterTableOption	-7.1 error 1273 | success			ALTER TABLE rel.t_plain COLLATE = utf8mb4_0900_ai_ci
+opt.collate.unsupported	AlterTableOption	error 1273			ALTER TABLE rel.t_opts COLLATE = latin1_general_ci
+opt.collate.unknown	AlterTableOption	error 1273			ALTER TABLE rel.t_plain COLLATE nope
+opt.collate.gbk	AlterTableOption	error 8200		CREATE TABLE rel.t_gbk (a VARCHAR(10)) CHARACTER SET gbk COLLATE gbk_chinese_ci	ALTER TABLE rel.t_gbk COLLATE = gbk_bin
+opt.convert	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CONVERT TO CHARACTER SET latin1
+opt.convert.collate	AlterTableOption	success			ALTER TABLE rel.t_plain CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+opt.convert.collate.other	AlterTableOption	success			ALTER TABLE {rel.t_plain} CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci
+opt.convert.up	AlterTableOption	success			ALTER TABLE rel.t_opts CONVERT TO CHARACTER SET utf8mb4
+opt.convert.types	AlterTableOption	success			ALTER TABLE rel.t_types CONVERT TO CHARACTER SET utf8mb4
+opt.convert.text	AlterTableOption	success		CREATE TABLE rel.t_lt (t TEXT, v VARCHAR(20), tt TINYTEXT) CHARSET latin1	ALTER TABLE rel.t_lt CONVERT TO CHARACTER SET utf8mb4
+opt.convert.binary	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CONVERT TO CHARACTER SET binary
+opt.convert.mismatch	AlterTableOption	error 1253			ALTER TABLE rel.t_plain CONVERT TO CHARACTER SET latin1 COLLATE utf8mb4_bin
+opt.convert.conflict	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CHARACTER SET utf8mb4, CONVERT TO CHARACTER SET latin1
+opt.convert.default	AlterTableOption	error 1105			ALTER TABLE rel.t_opts CONVERT TO CHARACTER SET DEFAULT
+opt.convert.indexed	AlterTableOption	error 8200			ALTER TABLE rel.t_idx CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci
+opt.convert.columntoolong	AlterTableOption	error 1074		CREATE TABLE rel.t_lt (v VARCHAR(20000)) CHARSET latin1	ALTER TABLE rel.t_lt CONVERT TO CHARACTER SET utf8mb4
+opt.convert.keytoolong	AlterTableOption	8.1 success | error 1071		CREATE TABLE rel.t_u3 (id INT NOT NULL, s VARCHAR(1000) NOT NULL DEFAULT '', PRIMARY KEY (id, s)) DEFAULT CHARSET = utf8	ALTER TABLE rel.t_u3 CONVERT TO CHARACTER SET utf8mb4
+# ENGINE, ROW_FORMAT and the options of MySQL that TiDB refuses.
+opt.engine.myisam	AlterTableOption	success			ALTER TABLE rel.t_plain ENGINE = MyISAM
+opt.engine.storage	AlterTableOption	success			ALTER TABLE rel.t_plain STORAGE ENGINE = InnoDB
+opt.engine.merge.rows	AlterTableOption	error 1286			ALTER TABLE rel.t_myisam ENGINE = MRG_MYISAM
+opt.engine.unknown	AlterTableOption	error 1286			ALTER TABLE rel.t_plain ENGINE = NoSuchEngine
+opt.engine.unknown.substitution	AlterTableOption	error 1286		SET SESSION sql_mode = ''	ALTER TABLE rel.t_plain ENGINE = NoSuchEngine
+opt.row_format.dynamic	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ROW_FORMAT = DYNAMIC
+opt.row_format.compact	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ROW_FORMAT = COMPACT
+opt.row_format.redundant	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ROW_FORMAT = REDUNDANT
+opt.row_format.compressed	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ROW_FORMAT = COMPRESSED
+opt.row_format.fixed	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ROW_FORMAT = FIXED
+opt.row_format.default	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_opts ROW_FORMAT = DEFAULT
+opt.row_format.tokudb	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ROW_FORMAT = TOKUDB_DEFAULT ROW_FORMAT = TOKUDB_FAST ROW_FORMAT = TOKUDB_SMALL ROW_FORMAT = TOKUDB_ZLIB ROW_FORMAT = TOKUDB_ZSTD ROW_FORMAT = TOKUDB_QUICKLZ ROW_FORMAT = TOKUDB_LZMA ROW_FORMAT = TOKUDB_SNAPPY ROW_FORMAT = TOKUDB_UNCOMPRESSED
+opt.key_block_size	AlterTableOption	error 8200			ALTER TABLE rel.t_plain KEY_BLOCK_SIZE = 8
+opt.stats_persistent	AlterTableOption	error 8200			ALTER TABLE rel.t_plain STATS_PERSISTENT = 0
+opt.stats_auto_recalc	AlterTableOption	error 8200			ALTER TABLE rel.t_plain STATS_AUTO_RECALC = 0
+opt.stats_sample_pages	AlterTableOption	error 8200			ALTER TABLE rel.t_plain STATS_SAMPLE_PAGES = 10
+opt.stats_sample_pages.default	AlterTableOption	error 8200			ALTER TABLE rel.t_plain STATS_SAMPLE_PAGES = DEFAULT
+opt.ternary.default	AlterTableOption	error 8200			ALTER TABLE rel.t_plain PACK_KEYS = DEFAULT, STATS_AUTO_RECALC = DEFAULT
+opt.pack_keys	AlterTableOption	error 8200			ALTER TABLE rel.t_plain PACK_KEYS = 1
+opt.checksum	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CHECKSUM = 1
+opt.table_checksum	AlterTableOption	error 8200			ALTER TABLE rel.t_plain TABLE_CHECKSUM = 1
+opt.delay_key_write	AlterTableOption	error 8200			ALTER TABLE rel.t_plain DELAY_KEY_WRITE = 1
+opt.max_rows	AlterTableOption	error 8200			ALTER TABLE rel.t_plain MAX_ROWS = 1000 MIN_ROWS = 10 AVG_ROW_LENGTH = 100
+opt.compression	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMPRESSION = 'zlib'
+opt.encryption.on	AlterTableOption	error 8200			ALTER TABLE rel.t_plain ENCRYPTION = 'Y'
+opt.encryption.bad	AlterTableOption	error 1525			ALTER TABLE rel.t_plain ENCRYPTION = 'P'
+opt.tablespace.missing	AlterTableOption	error 8200			ALTER TABLE rel.t_plain TABLESPACE = ts_missing
+opt.tablespace.storage	AlterTableOption	error 8200			ALTER TABLE rel.t_plain STORAGE DISK
+opt.nodegroup	AlterTableOption	error 8200			ALTER TABLE rel.t_plain NODEGROUP = 1
+opt.data_directory	AlterTableOption	error 8200			ALTER TABLE rel.t_plain DATA DIRECTORY = '/tmp'
+opt.index_directory	AlterTableOption	error 8200			ALTER TABLE rel.t_plain INDEX DIRECTORY = '/tmp'
+opt.connection	AlterTableOption	error 8200			ALTER TABLE rel.t_plain CONNECTION = 'mysql://u@h/db/t'
+opt.password	AlterTableOption	error 8200			ALTER TABLE rel.t_plain PASSWORD = 'secret'
+opt.secondary_engine	AlterTableOption	error 8200			ALTER TABLE rel.t_plain SECONDARY_ENGINE = rapid
+opt.secondary_engine.null	AlterTableOption	error 8200			ALTER TABLE rel.t_plain SECONDARY_ENGINE = NULL
+opt.union	AlterTableOption	error 8232			ALTER TABLE rel.t_plain UNION = (rel.t_empty)
+opt.insert_method	AlterTableOption	error 8233			ALTER TABLE rel.t_plain INSERT_METHOD = LAST
+opt.force	AlterTableForce	error 8200			ALTER TABLE rel.t_plain FORCE
+opt.discard	AlterTableDiscardTablespace	error 8200			ALTER TABLE rel.t_plain DISCARD TABLESPACE
+opt.import	AlterTableImportTablespace	error 8200			ALTER TABLE rel.t_plain IMPORT TABLESPACE
+opt.secondary_load	AlterTableSecondaryLoad	error 8200			ALTER TABLE rel.t_plain SECONDARY_LOAD
+opt.secondary_unload	AlterTableSecondaryUnload	error 8200			ALTER TABLE rel.t_plain SECONDARY_UNLOAD
+# Statistics options, and extended statistics.
+opt.stats_buckets	AlterTableOption	error 8200			ALTER TABLE rel.t_plain STATS_BUCKETS = 100 STATS_TOPN = 10 STATS_SAMPLE_RATE = 0.5 STATS_COL_CHOICE = 'LIST' STATS_COL_LIST = 'a,b'
+opt.stats_options	AlterTableStatsOptions	error 8200			ALTER TABLE rel.t_plain STATS_OPTIONS = 'buckets=100'
+opt.stats_options.default	AlterTableStatsOptions	error 8200			ALTER TABLE rel.t_plain STATS_OPTIONS = DEFAULT
+opt.stats_extended.add	AlterTableAddStatistics	success		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, b)
+opt.stats_extended.add.off	AlterTableAddStatistics	error 1105			ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, b)
+opt.stats_extended.add.exists	AlterTableAddStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON; ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, b)	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(b, c)
+opt.stats_extended.add.exists.ifnotexists	AlterTableAddStatistics	success		SET SESSION tidb_enable_extended_stats = ON; ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, b)	ALTER TABLE rel.t_plain ADD STATS_EXTENDED IF NOT EXISTS s_ab CORRELATION(a, b)
+opt.stats_extended.add.pk	AlterTableAddStatistics	success warning 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_pk ADD STATS_EXTENDED s_ab CORRELATION(a, b)
+opt.stats_extended.add.type	AlterTableAddStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab DEPENDENCY(a, b)
+opt.stats_extended.add.type.cardinality	AlterTableAddStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CARDINALITY(a, b)
+opt.stats_extended.add.partitioned	AlterTableAddStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_part ADD STATS_EXTENDED s_bc CORRELATION(b, c)
+opt.stats_extended.add.nocolumn	AlterTableAddStatistics	error 1054		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, zz)
+opt.stats_extended.add.samecolumn	AlterTableAddStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, a)
+opt.stats_extended.add.onecolumn	AlterTableAddStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_a CORRELATION(a)
+opt.stats_extended.add.emptyname	AlterTableAddStatistics	error 1815		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain ADD STATS_EXTENDED `` CORRELATION(a, b)
+opt.stats_extended.drop	AlterTableDropStatistics	success		SET SESSION tidb_enable_extended_stats = ON; ALTER TABLE rel.t_plain ADD STATS_EXTENDED s_ab CORRELATION(a, b)	ALTER TABLE rel.t_plain DROP STATS_EXTENDED s_ab
+opt.stats_extended.drop.off	AlterTableDropStatistics	error 1105			ALTER TABLE rel.t_plain DROP STATS_EXTENDED s_ab
+opt.stats_extended.drop.missing	AlterTableDropStatistics	error 1105		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain DROP STATS_EXTENDED s_ab
+opt.stats_extended.drop.missing.ifexists	AlterTableDropStatistics	success		SET SESSION tidb_enable_extended_stats = ON	ALTER TABLE rel.t_plain DROP STATS_EXTENDED IF EXISTS s_ab
+# TTL.
+opt.ttl	AlterTableOption	success			ALTER TABLE {rel.t_types} TTL = {rel.t_types.dt} + INTERVAL 1 DAY
+opt.ttl.change	AlterTableOption	success			ALTER TABLE rel.t_ttl TTL = created + INTERVAL 3 MONTH
+opt.ttl.interval.string	AlterTableOption	success			ALTER TABLE rel.t_ttl TTL = created + INTERVAL '1:30' HOUR_MINUTE
+opt.ttl.off	AlterTableOption	success			ALTER TABLE rel.t_types TTL = ts + INTERVAL 1 DAY TTL_ENABLE = 'OFF'
+opt.ttl.jobinterval.with	AlterTableOption	success	7.1+		ALTER TABLE rel.t_types TTL = dt + INTERVAL 1 DAY TTL_ENABLE = 'OFF' TTL_JOB_INTERVAL = '24h'
+opt.ttl.enable	AlterTableOption	success			ALTER TABLE rel.t_ttl TTL_ENABLE = 'ON'
+opt.ttl.jobinterval	AlterTableOption	success	7.1+		ALTER TABLE rel.t_ttl TTL_JOB_INTERVAL = '24h'
+opt.ttl.nocolumn	AlterTableOption	error 1054			ALTER TABLE rel.t_types TTL = zz + INTERVAL 1 DAY
+opt.ttl.columntype	AlterTableOption	error 8148			ALTER TABLE rel.t_plain TTL = b + INTERVAL 1 DAY
+opt.ttl.temporary	AlterTableOption	error 8151			ALTER TABLE rel.t_gtemp TTL = b + INTERVAL 1 DAY
+opt.ttl.fkparent	AlterTableOption	6.5 error 8148 | error 8152			ALTER TABLE rel.t_parent TTL = b + INTERVAL 1 DAY
+opt.ttl.floatkey	AlterTableOption	6.5 success | error 8153		CREATE TABLE rel.t_new (a FLOAT, b DATETIME, PRIMARY KEY (a) CLUSTERED)	ALTER TABLE rel.t_new TTL = b + INTERVAL 1 DAY
+opt.ttl.enable.nottl	AlterTableOption	error 8150			ALTER TABLE rel.t_plain TTL_ENABLE = 'ON'
+opt.ttl.jobinterval.nottl	AlterTableOption	error 8150	7.1+		ALTER TABLE rel.t_plain TTL_JOB_INTERVAL = '1h'
+opt.ttl.remove	AlterTableRemoveTTL	success			ALTER TABLE {rel.t_ttl} REMOVE TTL
+opt.ttl.remove.withoption	AlterTableOption	error 8200			ALTER TABLE rel.t_ttl TTL_ENABLE = 'ON' REMOVE TTL
+# CACHE and NOCACHE.
+opt.cache	AlterTableCache	success			ALTER TABLE {rel.t_plain} CACHE
+opt.cache.again	AlterTableCache	success			ALTER TABLE rel.t_cached CACHE
+opt.cache.view	AlterTableCache	error 1347			ALTER TABLE rel.v_plain CACHE
+opt.cache.partitioned	AlterTableCache	error 8242			ALTER TABLE rel.t_part CACHE
+opt.cache.temporary	AlterTableCache	error 8006			ALTER TABLE rel.t_gtemp CACHE
+opt.cache.system	AlterTableCache	error 8200			ALTER TABLE mysql.user CACHE
+opt.nocache	AlterTableNoCache	success			ALTER TABLE {rel.t_cached} NOCACHE
+opt.cached.comment	AlterTableOption	error 8242			ALTER TABLE rel.t_cached COMMENT = 'note'
+opt.cached.several	AlterTableNoCache	error 8242			ALTER TABLE rel.t_cached NOCACHE, COMMENT = 'note'
+# PLACEMENT POLICY.
+opt.policy	AlterTableOption	success			ALTER TABLE {rel.t_plain} PLACEMENT POLICY = {p_opts}
+opt.policy.string	AlterTableOption	success			ALTER TABLE rel.t_plain PLACEMENT POLICY 'p_opts'
+opt.policy.default	AlterTableOption	success			ALTER TABLE rel.t_policy PLACEMENT POLICY = DEFAULT
+opt.policy.setdefault	AlterTableOption	success			ALTER TABLE rel.t_policy PLACEMENT POLICY SET DEFAULT
+opt.policy.partitioned	AlterTableOption	success			ALTER TABLE rel.t_part_policy PLACEMENT POLICY = p_opts
+opt.policy.missing	AlterTableOption	error 8239			ALTER TABLE rel.t_plain PLACEMENT POLICY = pol_missing
+opt.policy.ignored	AlterTableOption	success		SET SESSION tidb_placement_mode = 'IGNORE'	ALTER TABLE rel.t_plain PLACEMENT POLICY = p_opts
+# ATTRIBUTES. TiDB keeps them outside the table and by its name, and a DROP leaves them, so that a later
+# table of the name takes them at a RENAME or a TRUNCATE: each case that sets some has a table name of its own.
+opt.attributes	AlterTableAttributes	success		CREATE TABLE rel.t_attr (a INT)	ALTER TABLE rel.t_attr ATTRIBUTES = 'merge_option=allow'
+opt.attributes.two	AlterTableAttributes	success		CREATE TABLE rel.t_attr_two (a INT)	ALTER TABLE rel.t_attr_two ATTRIBUTES ' merge_option = allow , key = value '
+opt.attributes.partitioned	AlterTableAttributes	success		CREATE TABLE rel.t_attr_part (a INT) PARTITION BY HASH (a) PARTITIONS 2	ALTER TABLE rel.t_attr_part ATTRIBUTES = 'merge_option=deny'
+opt.attributes.default	AlterTableAttributes	success		CREATE TABLE rel.t_attr_default (a INT); ALTER TABLE rel.t_attr_default ATTRIBUTES = 'merge_option=allow'	ALTER TABLE rel.t_attr_default ATTRIBUTES = DEFAULT
+opt.attributes.default.none	AlterTableAttributes	success			ALTER TABLE rel.t_plain ATTRIBUTES = DEFAULT
+opt.attributes.bad	AlterTableAttributes	error 8237			ALTER TABLE rel.t_plain ATTRIBUTES = 'merge_option'
+opt.attributes.conflict	AlterTableAttributes	error 8237			ALTER TABLE rel.t_plain ATTRIBUTES = 'merge_option=allow,merge_option=deny'
+# AFFINITY, which 8.5.5 added.
+opt.affinity	AlterTableOption	success	8.5.5+		ALTER TABLE {rel.t_plain} AFFINITY = 'table'
+opt.affinity.partition	AlterTableOption	success	8.5.5+		ALTER TABLE rel.t_part AFFINITY 'PARTITION'
+opt.affinity.none	AlterTableOption	success	8.5.5+	ALTER TABLE rel.t_plain AFFINITY = 'table'	ALTER TABLE rel.t_plain AFFINITY = 'none'
+opt.affinity.empty	AlterTableOption	success	8.5.5+	ALTER TABLE rel.t_part AFFINITY = 'partition'	ALTER TABLE rel.t_part AFFINITY = ''
+opt.affinity.table.partitioned	AlterTableOption	error 8266	8.5.5+		ALTER TABLE rel.t_part AFFINITY = 'table'
+opt.affinity.partition.plain	AlterTableOption	error 8266	8.5.5+		ALTER TABLE rel.t_plain AFFINITY = 'partition'
+opt.affinity.temporary	AlterTableOption	error 8266	8.5.5+		ALTER TABLE rel.t_gtemp AFFINITY = 'table'
+opt.affinity.unknown	AlterTableOption	error 8266	8.5.5+		ALTER TABLE rel.t_plain AFFINITY = 'row'
+# SET TIFLASH REPLICA. A server alone has no TiFlash, so none can be added.
+opt.tiflash	AlterTableSetTiFlashReplica	error 1105			ALTER TABLE rel.t_plain SET TIFLASH REPLICA 1
+opt.tiflash.zero	AlterTableSetTiFlashReplica	success			ALTER TABLE rel.t_plain SET TIFLASH REPLICA 0
+opt.tiflash.labels	AlterTableSetTiFlashReplica	success			ALTER TABLE rel.t_plain SET TIFLASH REPLICA 0 LOCATION LABELS 'zone', 'host'
+opt.tiflash.hypo	AlterTableSetTiFlashReplica	success	7.5+		ALTER TABLE rel.t_plain SET HYPO TIFLASH REPLICA 1
+opt.tiflash.system	AlterTableSetTiFlashReplica	error 8200			ALTER TABLE mysql.user SET TIFLASH REPLICA 0
+opt.tiflash.temporary	AlterTableSetTiFlashReplica	error 8006			ALTER TABLE rel.t_gtemp SET TIFLASH REPLICA 0
+opt.tiflash.gbk	AlterTableSetTiFlashReplica	error 8200		CREATE TABLE rel.t_gbk (a VARCHAR(10)) CHARACTER SET gbk	ALTER TABLE rel.t_gbk SET TIFLASH REPLICA 0
+# ORDER BY, ALGORITHM and LOCK.
+opt.order	AlterTableOrderByColumns	success			ALTER TABLE {rel.t_plain} ORDER BY {rel.t_plain.b}
+opt.order.desc	AlterTableOrderByColumns	success			ALTER TABLE rel.t_plain ORDER BY b DESC, c
+opt.order.pk	AlterTableOrderByColumns	success warning 1105			ALTER TABLE rel.t_pk ORDER BY b
+opt.algorithm.alone	AlterTableAlgorithm	success			ALTER TABLE rel.t_plain ALGORITHM = INPLACE
+opt.algorithm.twice	AlterTableAlgorithm	success			ALTER TABLE rel.t_plain ALGORITHM = COPY, ALGORITHM = INSTANT, COMMENT = 'note'
+opt.algorithm.unknown	AlterTableAlgorithm	error 1800			ALTER TABLE rel.t_plain ALGORITHM = FAST
+opt.algorithm.default	AlterTableAlgorithm	success			ALTER TABLE rel.t_plain ALGORITHM = DEFAULT, LOCK = DEFAULT
+opt.lock.alone	AlterTableLock	success			ALTER TABLE rel.t_plain LOCK = NONE
+opt.lock.unknown	AlterTableLock	error 1801			ALTER TABLE rel.t_plain LOCK = FULL
+# RENAME.
+opt.rename	AlterTableRenameTable	success			ALTER TABLE {rel.t_plain} RENAME TO {rel}.{new.table:t_new}
+opt.rename.as	AlterTableRenameTable	success			ALTER TABLE rel.t_plain RENAME AS rel.t_new
+opt.rename.equals	AlterTableRenameTable	success			ALTER TABLE rel.t_plain RENAME = rel.t_new
+opt.rename.bare	AlterTableRenameTable	success			ALTER TABLE rel.t_plain RENAME rel.t_new
+opt.rename.emptyname	AlterTableRenameTable	error 1103			ALTER TABLE rel.t_plain RENAME TO rel.``
+opt.rename.emptydb	AlterTableRenameTable	-7.5 error 1046 | error 1102			ALTER TABLE rel.t_plain RENAME TO ``.t_new
+opt.rename.unqualified	AlterTableRenameTable	error 1046			ALTER TABLE rel.t_plain RENAME TO t_new
+opt.rename.unqualified.use	AlterTableRenameTable	success		USE other	ALTER TABLE rel.t_idx RENAME TO t_new
+opt.rename.otherdb	AlterTableRenameTable	success			ALTER TABLE rel.t_idx RENAME TO other.t_new
+opt.rename.missingdb	AlterTableRenameTable	error 1025			ALTER TABLE rel.t_plain RENAME TO db_missing.t_new
+opt.rename.self	AlterTableRenameTable	success			ALTER TABLE rel.t_plain RENAME TO rel.t_plain
+opt.rename.case	AlterTableRenameTable	success			ALTER TABLE rel.t_plain RENAME TO rel.T_PLAIN
+opt.rename.fkparent	AlterTableRenameTable	success			ALTER TABLE rel.t_parent RENAME TO rel.t_new
+opt.rename.fkchild	AlterTableRenameTable	success			ALTER TABLE rel.t_child RENAME TO rel.t_new
+opt.rename.viewed	AlterTableRenameTable	success			ALTER TABLE rel.t_pk RENAME TO rel.t_new
+opt.rename.withcolumn	AlterTableRenameTable	error 8200			ALTER TABLE rel.t_plain RENAME TO rel.t_new, ADD COLUMN x INT
+opt.rename.twice	AlterTableRenameTable	error 8200			ALTER TABLE rel.t_idx RENAME TO rel.t_a, RENAME TO rel.t_b
+# Several changes in one statement. With a comma between them they are one job, which leaves all or nothing.
+# Options with a space between them are a job each, and the ones before a refused one stay.
+opt.several	AlterTableOption	-7.5 error 8200 | success			ALTER TABLE rel.t_plain ENGINE = InnoDB, COMMENT = 'note', ROW_FORMAT = DYNAMIC
+opt.several.allowed	AlterTableOption	success			ALTER TABLE rel.t_ai COMMENT = 'note', AUTO_INCREMENT = 50000, COLLATE = utf8mb4_general_ci
+opt.several.refused	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', STATS_PERSISTENT = 1
+opt.several.spaced	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT 'note' ROW_FORMAT = COMPACT STATS_PERSISTENT = 1
+opt.several.spaced.allowed	AlterTableOption	success			ALTER TABLE rel.t_plain COMMENT = 'note' COLLATE = utf8mb4_general_ci SHARD_ROW_ID_BITS = 4 PLACEMENT POLICY = p_opts
+opt.several.spaced.policy	AlterTableOption	error 8239			ALTER TABLE rel.t_plain PLACEMENT POLICY = pol_missing COMMENT = 'note'
+opt.several.dropmissing	AlterTableOption	error 1091			ALTER TABLE rel.t_plain COMMENT = 'note', DROP COLUMN zz
+opt.several.precision	AlterTableOption	error 1426			ALTER TABLE rel.t_plain COMMENT = 'note', ADD COLUMN x DATETIME(7)
+opt.several.sameindex	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', ADD INDEX i (a), ADD INDEX i (b)
+opt.several.rowchecksum	AlterTableOption	error 8200	7.1+	SET GLOBAL tidb_enable_row_level_checksum = ON	ALTER TABLE rel.t_plain COMMENT = 'note', COLLATE = utf8mb4_general_ci
+opt.several.readonly	AlterTableOption	success			ALTER TABLE rel.t_plain COMMENT = 'note', READ ONLY
+opt.repeated	AlterTableOption	success			ALTER TABLE rel.t_plain COMMENT = 'first', COMMENT = 'second'
+opt.several.shard	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', SHARD_ROW_ID_BITS = 4
+opt.several.autoidcache	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', AUTO_ID_CACHE = 100
+opt.several.autorandombase	AlterTableOption	error 8200			ALTER TABLE rel.t_random COMMENT = 'note', AUTO_RANDOM_BASE = 100
+opt.several.ttl	AlterTableOption	error 8200			ALTER TABLE rel.t_types COMMENT = 'note', TTL = dt + INTERVAL 1 DAY
+opt.several.policy	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', PLACEMENT POLICY = p_opts
+opt.several.attributes	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', ATTRIBUTES = 'merge_option=allow'
+opt.several.cache	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', CACHE
+opt.several.tiflash	AlterTableOption	error 8200			ALTER TABLE rel.t_plain COMMENT = 'note', SET TIFLASH REPLICA 0
+opt.several.affinity	AlterTableOption	error 8200	8.5.5+		ALTER TABLE rel.t_plain COMMENT = 'note', AFFINITY = 'table'
