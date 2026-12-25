@@ -785,21 +785,6 @@ ct.create_foreign_table.identity	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq 
 ct.create_foreign_table.identity	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create_foreign_table.like	18	omni	+ pg_attribute  foreign table rel.ft_ct_new column a  attidentity = d
-ct.create_foreign_table.like	18	omni	+ pg_attribute  foreign table rel.ft_ct_new column d  attstorage = e
-ct.create_foreign_table.like	18	omni	+ pg_attribute  index rel.ft_ct_new_b_idx column b
-ct.create_foreign_table.like	18	omni	+ pg_attribute  sequence rel.ft_ct_new_a_seq column is_called
-ct.create_foreign_table.like	18	omni	+ pg_attribute  sequence rel.ft_ct_new_a_seq column last_value
-ct.create_foreign_table.like	18	omni	+ pg_attribute  sequence rel.ft_ct_new_a_seq column log_cnt
-ct.create_foreign_table.like	18	omni	+ pg_class  index rel.ft_ct_new_b_idx
-ct.create_foreign_table.like	18	omni	+ pg_class  sequence rel.ft_ct_new_a_seq
-ct.create_foreign_table.like	18	omni	+ pg_depend  index rel.ft_ct_new_b_idx → foreign table column rel.ft_ct_new.b (a)
-ct.create_foreign_table.like	18	omni	+ pg_depend  sequence rel.ft_ct_new_a_seq → foreign table column rel.ft_ct_new.a (i)
-ct.create_foreign_table.like	18	omni	+ pg_depend  sequence rel.ft_ct_new_a_seq → schema rel (n)
-ct.create_foreign_table.like	18	omni	+ pg_index  index rel.ft_ct_new_b_idx
-ct.create_foreign_table.like	18	omni	+ pg_sequence  sequence rel.ft_ct_new_a_seq
-ct.create_foreign_table.like	18	pg	+ pg_attribute  foreign table rel.ft_ct_new column a  attidentity = 
-ct.create_foreign_table.like	18	pg	+ pg_attribute  foreign table rel.ft_ct_new column d  attstorage = x
 ct.create_foreign_table.like	18	pg	+ pg_depend  table constraint ck_ct_like on rel.ft_ct_new → foreign table column rel.ft_ct_new.a (n)
 ct.create_foreign_table.serial	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
 ct.create_foreign_table.serial	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
