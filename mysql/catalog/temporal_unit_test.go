@@ -145,7 +145,7 @@ func TestTemporalUnitUserFormCanonicalization(t *testing.T) {
 		// long-standing form for ALL qualified functions — the engine stores
 		// them backticked (oracle 8.0.32), a separate pre-existing gap.
 		{"qualified-get-format", "select `mydb`.`get_format`('a','b') AS `x`", "select mydb.get_format('a','b') AS `x`"},
-		{"qualified-timestampdiff", "select `mydb`.`timestampdiff`(`c`,'a','b') AS `x`", "select mydb.timestampdiff(`c`,'a','b') AS `x`"},
+		{"qualified-timestampdiff", "select `mydb`.`timestampdiff`(`c`,'a','b') AS `x` from (select 1 AS `c`) `d`", "select mydb.timestampdiff(`d`.`c`,'a','b') AS `x` from (select 1 AS `c`) `d`"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {

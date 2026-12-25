@@ -136,7 +136,11 @@ func (c *Catalog) analyzeViewBodyFor(sel *nodes.SelectStmt, source string, viewD
 			if refusal.Code == ErrNoSuchTable && !isSystemDatabaseTableErr(refusal) {
 				return nil, refusal
 			}
-			if refusal.Code == ErrNoSuchColumn && !isAliasBearingColumnErr(refusal) && !hasSchemaQualifiedFuncCall(sel) {
+			// A stored function's arguments are columns of the query, as a
+			// builtin's are: mysql:8.0.46 answers 1054 for
+			// SELECT db.f(nosuch) FROM t, and a view whose function reads a
+			// dropped column is invalid.
+			if refusal.Code == ErrNoSuchColumn && !isAliasBearingColumnErr(refusal) {
 				return nil, refusal
 			}
 			switch refusal.Code {
@@ -854,24 +858,6 @@ func isDualRef(expr nodes.TableExpr, source string) bool {
 		return false
 	}
 	return source[start] != '`'
-}
-
-// hasSchemaQualifiedFuncCall reports whether sel contains a schema-qualified
-// function call, whose arguments may reference a stored function's context
-// rather than a column in the outer SELECT.
-func hasSchemaQualifiedFuncCall(sel *nodes.SelectStmt) bool {
-	found := false
-	nodes.Inspect(sel, func(n nodes.Node) bool {
-		if found {
-			return false
-		}
-		if fc, ok := n.(*nodes.FuncCallExpr); ok && fc.Schema != "" {
-			found = true
-			return false
-		}
-		return true
-	})
-	return found
 }
 
 // exprNamesColumn reports whether expr reads a column of this scope. A nested
