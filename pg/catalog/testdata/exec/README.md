@@ -154,13 +154,34 @@ For a case that PostgreSQL and omni both take on a release, the test also compar
 The comparison covers these catalogs: `pg_namespace`, `pg_class`, `pg_type`, `pg_proc`, `pg_constraint`, `pg_index`, `pg_attrdef`, `pg_sequence`, `pg_attribute`, `pg_trigger`, `pg_rewrite`, `pg_policy`, `pg_extension`, `pg_inherits` and `pg_language`. It also covers the `pg_depend` rows between objects of those kinds. It leaves out:
 
 - every other catalog, among them operators, operator classes and families, access methods, casts, collations, text search objects, conversions, statistics objects, publications, comments and privileges, and the `pg_depend` rows that name an object of one of them;
-- rows a statement changed in place (`~`) or only renamed (`≈`): a column's values, an object's options;
+- rows a statement changed in place (`~`) or only renamed (`≈`): a column's new values, an object's options (`AddedOnly`);
 - how many identical rows there are (`×N`);
 - a row PostgreSQL removed and added again under the same name, as an index ALTER COLUMN TYPE rebuilds, which omni keeps.
 
+Of a row a statement added, the test compares the values of the columns `comparedColumns` (`ddl_corpus_values_test.go`) lists for its catalog, written as the answers write them. An OID is written as the object's type and identity, `-` for none. A vector of OIDs is written as one object or a bracketed list. An array of another type is written as its text, NULL as `∅`, and a `"char"` of none as nothing. A column a release does not have (`attcompression` before 14, `tgparentid` before 13, `confdelsetcols` before 15, `conenforced` and `conperiod` before 18) is written only from the release that has it.
+
+The readout writes some values from the catalog's structure, where PostgreSQL's value follows from what the catalog holds:
+
+- the input, output, send, receive, analyze and subscript routines of an array, row, enum, range, multirange, domain or shell type;
+- the columns of an index and of a sequence;
+- a view's check option, as one of its reloptions;
+- a table's `toast.*` options, as its TOAST table's (`reltoastoptions`);
+- `connoinherit` of keys, exclusions, foreign keys and constraint triggers;
+- an FK's `conindid`, from its dependency on the referenced index;
+- the default `procost`, `prorows` and `relreplident`;
+- `tgisinternal` of a trigger a partition cloned before 15.
+
+It leaves out these columns:
+
+- **The row's name, which the header already holds:** `relname`, `relnamespace`, `attname`, `attrelid`, `typname`, `typnamespace`, `proname`, `pronamespace`, `conname`, `connamespace`, `indexrelid`, `seqrelid`, `tgname`, `rulename`, `polname`, `lanname`, `extname`, `nspname`.
+- **Owners and privileges:** `relowner`, `relacl`, `attacl`, `typowner`, `typacl`, `proowner`, `proacl`, `nspowner`, `nspacl`, `lanowner`, `lanacl`, `extowner`, `polroles`.
+- **Operators, operator classes and collations of keys, which are other catalogs:** `indclass`, `indcollation`, `conexclop`, `conpfeqop`, `conppeqop`, `conffeqop`.
+- **Texts the catalog writes otherwise or does not hold, and every stored parse tree's references (`... refs`):** `relpartbound_text`, `indexdef_text`, `ruledef_text`, `tgqual_text`, `proargdefaults_text`, `prosqlbody_text`, `prosrc`, `probin`, `typdefault`, `typdefaultbin_text`.
+- **State the catalog does not keep:** `atthasmissing`, `attoptions`, `attstattarget`, `relispopulated`, `relisshared`, `reltablespace`, `protrftypes`, `inhdetachpending`, `extconfig`, `extcondition`.
+
 omni keeps some facts in another form than pg_depend: a view's dependencies as the view's, a default's as its column's. The readout writes them as PostgreSQL's rows (`readoutDeps`), and adds the rows PostgreSQL records for what omni holds as structure: an object's schema, a row type's relation, a column's type, an extension's members.
 
-`omni_changes.tsv` lists every difference of a judged case. Each row is `id`, `releases`, `side` and `change`. The side is `pg` for a change only PostgreSQL made, or `omni` for one only omni made. The change is the answer's header line, with its mark. A judged case with no row changes the same rows on both. The test logs, for each release, how many cases it judged and how many of them changed the same rows.
+`omni_changes.tsv` lists every difference of a judged case. Each row is `id`, `releases`, `side` and `change`. The side is `pg` for a change only PostgreSQL made, or `omni` for one only omni made. The change is the answer's header line, with its mark. For a value, the line is followed by the column and the side's value (`+ pg_class  table rel.t  relpersistence = u`). A judged case with no row changes the same rows, with the same values, on both. The test logs, for each release, how many cases it judged and how many of them changed the same rows.
 
 A run fails when a judged case's changes move:
 

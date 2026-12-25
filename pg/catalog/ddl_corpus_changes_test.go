@@ -21,15 +21,21 @@ import (
 // pg: src/backend/catalog/objectaddress.c — pg_identify_object, getObjectIdentityParts
 
 // comparedChanges are the catalogs whose added and removed rows the readout
-// compares. It compares no column, so a row changed in place, as a rename
-// changes one, is left out.
+// compares, and of each the columns of an added row whose values it compares
+// (comparedColumns). A row changed in place, as a rename changes one, is
+// left out (AddedOnly).
 var comparedChanges = &enginecorpus.Comparison{
 	Relations: map[string][]string{
-		"pg_namespace": nil, "pg_class": nil, "pg_type": nil, "pg_proc": nil,
-		"pg_constraint": nil, "pg_index": nil, "pg_attrdef": nil, "pg_sequence": nil,
-		"pg_attribute": nil, "pg_trigger": nil, "pg_rewrite": nil, "pg_policy": nil,
-		"pg_extension": nil, "pg_inherits": nil, "pg_language": nil, "pg_depend": nil,
+		"pg_namespace": nil, "pg_class": comparedColumns["pg_class"], "pg_type": comparedColumns["pg_type"],
+		"pg_proc": comparedColumns["pg_proc"], "pg_constraint": comparedColumns["pg_constraint"],
+		"pg_index": comparedColumns["pg_index"], "pg_attrdef": comparedColumns["pg_attrdef"],
+		"pg_sequence": comparedColumns["pg_sequence"], "pg_attribute": comparedColumns["pg_attribute"],
+		"pg_trigger": comparedColumns["pg_trigger"], "pg_rewrite": comparedColumns["pg_rewrite"],
+		"pg_policy": comparedColumns["pg_policy"], "pg_extension": comparedColumns["pg_extension"],
+		"pg_inherits": comparedColumns["pg_inherits"], "pg_language": comparedColumns["pg_language"],
+		"pg_depend": nil,
 	},
+	AddedOnly: true,
 	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
 		c.Name = timesSuffix.ReplaceAllString(c.Name, "")
 		return c.Relation != "pg_depend" || readoutDependency(c.Name)
@@ -85,8 +91,10 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	for rel := range comparedChanges.Relations {
 		s.Rows[rel] = map[string]*enginecorpus.Row{}
 	}
-	put := func(cat byte, typ byte, oid uint32, sub int32, catalog, obj string) {
-		s.Rows[catalog][rkey{cat: cat, typ: typ, oid: oid, sub: sub}.text()] = &enginecorpus.Row{Name: obj}
+	put := func(cat byte, typ byte, oid uint32, sub int32, catalog, obj string) *enginecorpus.Row {
+		r := &enginecorpus.Row{Name: obj}
+		s.Rows[catalog][rkey{cat: cat, typ: typ, oid: oid, sub: sub}.text()] = r
+		return r
 	}
 	for _, sch := range c.schemas {
 		if sch.OID == PGCatalogNamespace || sch.OID == PGToastNamespace || sch.Name == "information_schema" {
@@ -103,55 +111,60 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 			continue
 		}
 		kind, qn := relKindWord(rel.RelKind), n.rel(rel.OID)
-		put('r', 'r', rel.OID, 0, "pg_class", kind+" "+qn)
+		put('r', 'r', rel.OID, 0, "pg_class", kind+" "+qn).Cols = n.classValues(rel)
 		for _, col := range rel.Columns {
 			if col.AttNum <= 0 {
 				continue
 			}
-			put('a', 'r', rel.OID, int32(col.AttNum), "pg_attribute", kind+" "+qn+" column "+col.Name)
+			put('a', 'r', rel.OID, int32(col.AttNum), "pg_attribute", kind+" "+qn+" column "+col.Name).Cols = n.attributeValues(rel, col)
 			if hasAttrdef(col) {
-				put('d', 'r', rel.OID, int32(col.AttNum), "pg_attrdef", "default value for "+qn+"."+quoteIdentifier(col.Name))
+				put('d', 'r', rel.OID, int32(col.AttNum), "pg_attrdef", "default value for "+qn+"."+quoteIdentifier(col.Name)).Cols =
+					map[string]string{"adrelid": n.relRef(rel.OID), "adnum": intText(col.AttNum), "adbin_text": n.defaultText(rel, col)}
 			}
 		}
 		if rel.RelKind == 'v' || rel.RelKind == 'm' {
-			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn)
+			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn).Cols = n.ruleValues(rel.OID, '1', true, 'O')
 		}
 	}
 	for _, idx := range c.indexes {
 		qn := n.rel(idx.OID)
-		put('r', 'i', idx.OID, 0, "pg_class", "index "+qn)
-		put('x', 'i', idx.OID, 0, "pg_index", "index "+qn)
+		put('r', 'i', idx.OID, 0, "pg_class", "index "+qn).Cols = n.indexClassValues(idx)
+		put('x', 'i', idx.OID, 0, "pg_index", "index "+qn).Cols = n.indexValues(idx)
 		for i, col := range idx.ColumnNames {
-			put('a', 'i', idx.OID, int32(i+1), "pg_attribute", "index "+qn+" column "+col)
+			r := put('a', 'i', idx.OID, int32(i+1), "pg_attribute", "index "+qn+" column "+col)
+			if i < len(idx.Columns) {
+				r.Cols = n.indexAttributeValues(idx, i)
+			}
 		}
 		// A partition's index inherits from the partitioned table's.
 		if idx.ParentIndexOID != 0 {
-			put('h', 'i', idx.OID, 1, "pg_inherits", "index "+qn+" 1")
+			put('h', 'i', idx.OID, 1, "pg_inherits", "index "+qn+" 1").Cols =
+				map[string]string{"inhrelid": "index " + qn, "inhparent": n.relRef(idx.ParentIndexOID), "inhseqno": "1"}
 		}
 	}
 	for _, seq := range c.sequenceByOID {
 		qn := n.rel(seq.OID)
-		put('r', 's', seq.OID, 0, "pg_class", "sequence "+qn)
-		put('S', 's', seq.OID, 0, "pg_sequence", "sequence "+qn)
+		put('r', 's', seq.OID, 0, "pg_class", "sequence "+qn).Cols = n.sequenceClassValues(seq)
+		put('S', 's', seq.OID, 0, "pg_sequence", "sequence "+qn).Cols = n.sequenceValues(seq)
 		for i, col := range []string{"last_value", "log_cnt", "is_called"} {
-			put('a', 's', seq.OID, int32(i+1), "pg_attribute", "sequence "+qn+" column "+col)
+			put('a', 's', seq.OID, int32(i+1), "pg_attribute", "sequence "+qn+" column "+col).Cols = n.sequenceAttributeValues(i)
 		}
 	}
 	for oid := range c.typeByOID {
 		if oid >= FirstNormalObjectId {
-			put('t', 't', oid, 0, "pg_type", "type "+n.typ(oid))
+			put('t', 't', oid, 0, "pg_type", "type "+n.typ(oid)).Cols = n.typeValues(c.typeByOID[oid])
 		}
 	}
 	for oid := range c.userProcs {
 		if oid >= FirstNormalObjectId {
-			put('p', 'f', oid, 0, "pg_proc", n.proc(oid))
+			put('p', 'f', oid, 0, "pg_proc", n.proc(oid)).Cols = n.procValues(c.userProcs[oid])
 		}
 	}
-	for oid := range c.constraints {
-		put('c', 'c', oid, 0, "pg_constraint", n.con(oid))
+	for oid, con := range c.constraints {
+		put('c', 'c', oid, 0, "pg_constraint", n.con(oid)).Cols = n.constraintValues(con)
 	}
-	for oid := range n.dcons {
-		put('c', 'c', oid, 0, "pg_constraint", n.con(oid))
+	for oid, dc := range n.dcons {
+		put('c', 'c', oid, 0, "pg_constraint", n.con(oid)).Cols = n.domainConstraintValues(dc, n.domOf[oid])
 	}
 	for _, trg := range c.triggers {
 		rel := c.relationByOID[trg.RelOID]
@@ -161,10 +174,10 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 		// Before 15 a constraint trigger cloned to a partition is internal,
 		// and the recording names an internal trigger by its constraint.
 		if trg.IsConstraint && trg.ParentTriggerOID != 0 && c.Version() < 15 {
-			put('g', 'g', trg.OID, 0, "pg_trigger", "internal trigger of table constraint "+quoteIdentifier(trg.Name)+" on "+n.rel(rel.OID)+" "+strconv.Itoa(triggerType(trg)))
+			put('g', 'g', trg.OID, 0, "pg_trigger", "internal trigger of table constraint "+quoteIdentifier(trg.Name)+" on "+n.rel(rel.OID)+" "+strconv.Itoa(triggerType(trg))).Cols = n.triggerValues(trg)
 			continue
 		}
-		put('g', 'g', trg.OID, 0, "pg_trigger", "trigger "+quoteIdentifier(trg.Name)+" on "+n.rel(rel.OID))
+		put('g', 'g', trg.OID, 0, "pg_trigger", "trigger "+quoteIdentifier(trg.Name)+" on "+n.rel(rel.OID)).Cols = n.triggerValues(trg)
 	}
 	// A deferrable unique, primary key or exclusion constraint checks its
 	// rows with an internal trigger after each insert and update.
@@ -172,32 +185,34 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	// pg: src/backend/catalog/index.c — index_constraint_create (CreateTrigger of unique_key_recheck)
 	for _, con := range c.constraints {
 		if con.Deferrable && (con.Type == ConstraintPK || con.Type == ConstraintUnique || con.Type == ConstraintExclude) && c.relationByOID[con.RelOID] != nil {
-			put('G', 'c', con.OID, 0, "pg_trigger", "internal trigger of "+n.con(con.OID)+" 21")
+			put('G', 'c', con.OID, 0, "pg_trigger", "internal trigger of "+n.con(con.OID)+" 21").Cols = n.deferrableTriggerValues(con)
 		}
 	}
 	for _, rule := range c.rules {
 		if c.relationByOID[rule.OwnerRelOID] != nil {
-			put('w', 'R', rule.OID, 0, "pg_rewrite", "rule "+quoteIdentifier(rule.Name)+" on "+n.rel(rule.OwnerRelOID))
+			put('w', 'R', rule.OID, 0, "pg_rewrite", "rule "+quoteIdentifier(rule.Name)+" on "+n.rel(rule.OwnerRelOID)).Cols =
+				n.ruleValues(rule.OwnerRelOID, '0'+byte(rule.Event), rule.Instead, rule.Mode)
 		}
 	}
 	for _, pol := range c.policies {
 		if c.relationByOID[pol.RelOID] != nil {
-			put('P', 'p', pol.OID, 0, "pg_policy", "policy "+quoteIdentifier(pol.Name)+" on "+n.rel(pol.RelOID))
+			put('P', 'p', pol.OID, 0, "pg_policy", "policy "+quoteIdentifier(pol.Name)+" on "+n.rel(pol.RelOID)).Cols = n.policyValues(pol)
 		}
 	}
 	for _, ext := range c.extensions {
 		if ext.OID >= FirstNormalObjectId {
-			put('e', 'e', ext.OID, 0, "pg_extension", "extension "+quoteIdentifier(ext.Name))
+			put('e', 'e', ext.OID, 0, "pg_extension", "extension "+quoteIdentifier(ext.Name)).Cols = n.extensionValues(ext)
 		}
 	}
 	for _, l := range c.languages {
 		if !c.pinnedForReadout('l', l.OID) {
-			put('l', 'l', l.OID, 0, "pg_language", "language "+quoteIdentifier(l.Name))
+			put('l', 'l', l.OID, 0, "pg_language", "language "+quoteIdentifier(l.Name)).Cols = n.languageValues(l)
 		}
 	}
 	for _, inh := range c.inhEntries {
 		if c.relationByOID[inh.InhRelID] != nil {
-			put('h', 'r', inh.InhRelID, inh.InhSeqNo, "pg_inherits", n.object('r', inh.InhRelID, 0, false)+" "+strconv.Itoa(int(inh.InhSeqNo)))
+			put('h', 'r', inh.InhRelID, inh.InhSeqNo, "pg_inherits", n.object('r', inh.InhRelID, 0, false)+" "+strconv.Itoa(int(inh.InhSeqNo))).Cols =
+				map[string]string{"inhrelid": n.relRef(inh.InhRelID), "inhparent": n.relRef(inh.InhParent), "inhseqno": intText(inh.InhSeqNo)}
 		}
 	}
 	n.depends(s.Rows["pg_depend"])

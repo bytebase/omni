@@ -35,6 +35,10 @@ type Comparison struct {
 	// was not judged, with their relations, where omni changed nothing
 	// compared either; off, such a case counts as changing the same rows.
 	Unjudged bool
+	// AddedOnly compares, of the rows a statement changes, those that come
+	// and go alone: a row changed in place, or made again under its name, is
+	// left out of both sides.
+	AddedOnly bool
 }
 
 // compares reports whether what a case changed is compared, given what it
@@ -118,6 +122,13 @@ func (p *Comparison) stated(t Target, changes []Change) (map[string]*Change, []s
 		delete(rows, went)
 		if len(came.New) > 0 {
 			rows["~"+h[1:]] = &Change{Mark: "~", Relation: came.Relation, Name: came.Name, New: came.New}
+		}
+	}
+	if p.AddedOnly {
+		for h := range rows {
+			if h[0] == '~' {
+				delete(rows, h)
+			}
 		}
 	}
 	slices.Sort(leftOut)
