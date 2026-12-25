@@ -87,9 +87,10 @@ func linkedTableError(server, database, schema, table string) *linkedServerError
 }
 
 // linkedFunctionError reports a table function another server answers, or
-// returns nil for one the connected instance does.
+// returns nil for one the connected instance does. A qualified call, such as
+// dbo.[OPENROWSET](1), names a user's function.
 func linkedFunctionError(fn *ast.FuncCallExpr) error {
-	if fn.Name == nil {
+	if fn.Name == nil || fn.Name.Schema != "" || fn.Name.Database != "" {
 		return nil
 	}
 	switch strings.ToUpper(fn.Name.Object) {

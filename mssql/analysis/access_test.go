@@ -87,6 +87,10 @@ func TestResolveAccessTables(t *testing.T) {
 		{statement: "SELECT * FROM dbo.nodes(1)", tables: set(table("db", "nodes")), unexpanded: set(table("db", "nodes"))},
 		{statement: "SELECT * FROM t CROSS APPLY dbo.NODES('/r') AS n(c)", tables: set(table("db", "t"), table("db", "NODES")), unexpanded: set(table("db", "NODES"))},
 		{statement: "SELECT dbo.f(a) FROM t", tables: set(table("db", "t"))},
+		// A user's function may have the name of a rowset function that reads
+		// another server.
+		{statement: "SELECT dbo.[OPENROWSET](1) FROM t", tables: set(table("db", "t"))},
+		{statement: "SELECT * FROM dbo.[OPENQUERY](5)", tables: set(table("db", "OPENQUERY")), unexpanded: set(table("db", "OPENQUERY"))},
 		// The table sources no span models.
 		{statement: "SELECT * FROM CONTAINSTABLE(t, a, 'x') AS k", tables: set(table("db", "t")), conditions: true},
 		{statement: "SELECT * FROM t JOIN FREETEXTTABLE(other.dbo.t2, *, 'x') AS k ON 1 = 1", tables: set(table("db", "t"), table("other", "t2")), conditions: true},
