@@ -26,7 +26,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// CREATE TABLE a OF a on table a is 42809 ("a" is not a composite type),
 	// not a duplicate. IF NOT EXISTS skips the whole statement instead.
 	if stmt.OfTypename != nil && !stmt.IfNotExists {
-		oid, err := c.typenameTypeID(stmt.OfTypename)
+		oid, err := c.ofTypeID(stmt.OfTypename)
 		if err != nil {
 			return err
 		}
@@ -70,7 +70,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/parser/parse_utilcmd.c:258 (REL_18_7) — transformCreateStmt
 	if stmt.OfTypename != nil && stmt.IfNotExists {
 		if _, held := relationNamespaceKind(schema, relName); !held {
-			oid, err := c.typenameTypeID(stmt.OfTypename)
+			oid, err := c.ofTypeID(stmt.OfTypename)
 			if err != nil {
 				return err
 			}
@@ -217,7 +217,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/commands/tablecmds.c — DefineRelation (oncommit validation)
 	if stmt.OnCommit != nodes.ONCOMMIT_NOOP && rv.Relpersistence != 't' {
 		if stmt.OfTypename != nil && stmt.IfNotExists {
-			oid, err := c.typenameTypeID(stmt.OfTypename)
+			oid, err := c.ofTypeID(stmt.OfTypename)
 			if err != nil {
 				return err
 			}
@@ -238,7 +238,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 	// pg: src/backend/commands/tablecmds.c — MergeAttributes (is_from_type handling)
 	var ofTypeOID uint32
 	if stmt.OfTypename != nil {
-		oid, err := c.typenameTypeID(stmt.OfTypename)
+		oid, err := c.ofTypeID(stmt.OfTypename)
 		if err != nil {
 			return err
 		}
@@ -2413,6 +2413,21 @@ func parseCheckExpr(exprText string) nodes.Node {
 // and returns its backing relation.
 //
 // pg: src/backend/commands/tablecmds.c — check_of_type
+// ofTypeID looks up the type OF names. Before 14 a sequence's row type is
+// one, and check_of_type refuses it as no composite type of its own.
+//
+// pg: src/backend/commands/tablecmds.c — check_of_type
+func (c *Catalog) ofTypeID(tn *nodes.TypeName) (uint32, error) {
+	oid, err := c.typenameTypeID(tn)
+	var e *Error
+	if err != nil && errors.As(err, &e) && e.Code == CodeUndefinedObject {
+		if schema, name := typeNameParts(tn); name != "" && c.sequenceRowType(schema, name) != nil {
+			return 0, errWrongObjectType(name, "a composite type")
+		}
+	}
+	return oid, err
+}
+
 func (c *Catalog) checkOfType(typeOID uint32) (*Relation, error) {
 	typ := c.typeByOID[typeOID]
 	if typ == nil || typ.Type != 'c' {

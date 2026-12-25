@@ -3033,6 +3033,9 @@ func (c *Catalog) renameType(stmt *nodes.RenameStmt) error {
 		}
 	}
 	if bt == nil || schema == nil {
+		if c.sequenceRowType(schemaName, typeName) != nil {
+			return errSequenceRowType(typeName, stmt.RenameType)
+		}
 		return errUndefinedType(typeName)
 	}
 
@@ -3176,6 +3179,24 @@ func (c *Catalog) renameSequence(stmt *nodes.RenameStmt) error {
 	// Check for duplicate name in the relation namespace.
 	if _, exists := relationNamespaceKind(seq.Schema, newName); exists {
 		return errDuplicateTable(newName)
+	}
+	// Before 14 the sequence's row type takes the name too: a type of it
+	// refuses it, but for an array type its element made, which moves out
+	// of the way.
+	// pg: src/backend/catalog/pg_type.c (REL_13_23) — RenameTypeInternal
+	if c.release.sequenceRowTypes {
+		if old := c.typeByName[typeKey{ns: seq.Schema.OID, name: newName}]; old != nil {
+			moved := false
+			if old.IsDefined {
+				var err error
+				if moved, err = c.moveArrayTypeName(old, newName, seq.Schema.OID); err != nil {
+					return err
+				}
+			}
+			if !moved {
+				return errDuplicateObject("type", newName)
+			}
+		}
 	}
 
 	delete(seq.Schema.Sequences, seqName)
@@ -6237,6 +6258,9 @@ func (c *Catalog) checkSchemaMoveObject(stmt *nodes.AlterObjectSchemaStmt) (skip
 			}
 		}
 		if bt == nil {
+			if c.sequenceRowType(sName, tName) != nil {
+				return false, errSequenceRowType(tName, stmt.ObjectType)
+			}
 			if stmt.MissingOk {
 				return true, nil
 			}
@@ -6468,6 +6492,11 @@ func (c *Catalog) alterRelationNamespace(stmt *nodes.AlterObjectSchemaStmt, newS
 		if _, exists := relationNamespaceKind(newSchema, seq.Name); exists {
 			return errDuplicateTable(seq.Name)
 		}
+		// Before 14 the sequence's row type moves with it.
+		// pg: src/backend/commands/typecmds.c (REL_13_23) — AlterTypeNamespaceInternal
+		if c.release.sequenceRowTypes && c.typeByName[typeKey{ns: newSchema.OID, name: seq.Name}] != nil {
+			return &Error{Code: CodeDuplicateObject, Message: fmt.Sprintf("type %q already exists in schema %q", seq.Name, newSchema.Name)}
+		}
 		delete(seq.Schema.Sequences, seq.Name)
 		newSchema.Sequences[seq.Name] = seq
 		seq.Schema = newSchema
@@ -6666,6 +6695,9 @@ func (c *Catalog) alterTypeNamespace(stmt *nodes.AlterObjectSchemaStmt, newSchem
 		}
 	}
 	if bt == nil || oldSchema == nil {
+		if c.sequenceRowType(schemaName, typeName) != nil {
+			return errSequenceRowType(typeName, stmt.ObjectType)
+		}
 		if stmt.MissingOk {
 			return nil
 		}
@@ -7242,7 +7274,7 @@ func (c *Catalog) atAddOf(rel *Relation, atc *nodes.AlterTableCmd) error {
 	if !ok {
 		return errInvalidParameterValue("OF requires a type name")
 	}
-	typeOID, err := c.typenameTypeID(tn)
+	typeOID, err := c.ofTypeID(tn)
 	if err != nil {
 		return err
 	}

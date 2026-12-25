@@ -466,6 +466,9 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 		bt = c.namedType(schema.OID, typeName)
 	}
 	if bt == nil {
+		if c.sequenceRowType(schemaName, typeName) != nil {
+			return errSequenceRowType(typeName, nodes.ObjectType(stmt.ObjectType))
+		}
 		return errUndefinedType(typeName)
 	}
 	if nodes.ObjectType(stmt.ObjectType) == nodes.OBJECT_DOMAIN && bt.Type != 'd' {
