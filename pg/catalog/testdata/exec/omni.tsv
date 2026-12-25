@@ -2539,7 +2539,7 @@ at.alter_column_type.domain_rowtype_rows	12-13	0A000	0A000
 at.alter_column_type.domain_rowtype_rows	14-18	22P07	0A000
 at.alter_column_type.dropped_before	12-18	42703	42703
 at.alter_column_type.exclusion_not_commutative	12-18	42809	42809
-at.alter_column_type.exclusion_not_member	12-18	42809	ok
+at.alter_column_type.exclusion_not_member	12-18	42809	42809
 at.alter_column_type.exclusion_operator_ambiguous	12-18	42725	42725
 at.alter_column_type.exclusion_operator_coercion	12-18	42883	42883
 at.alter_column_type.foreign	12-18	ok	ok
@@ -8643,7 +8643,7 @@ ct.create.column_default/expr:window	12-18	42P20	42P20
 ct.create.column_default_function	12-18	ok	ok
 ct.create.column_default_null	12-18	ok	ok
 ct.create.column_default_type	12-18	42804	42804
-ct.create.column_options	12-18	42809	ok
+ct.create.column_options	12-18	42809	42809
 ct.create.column_setof	12-18	42P16	42P16
 ct.create.column_storage	16-18	ok	ok
 ct.create.column_storage_default	17-18	ok	ok
