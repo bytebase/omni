@@ -402,7 +402,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -417,8 +418,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -697,7 +696,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -711,8 +711,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 |  PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1331,7 +1329,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1346,8 +1345,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1626,7 +1623,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1640,8 +1638,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 |  PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2298,7 +2294,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2313,8 +2310,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2593,7 +2588,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2607,8 +2603,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 |  PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3227,7 +3221,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3242,8 +3237,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3522,7 +3515,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3536,8 +3530,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
 |  PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

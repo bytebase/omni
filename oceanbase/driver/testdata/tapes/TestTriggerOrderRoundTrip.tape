@@ -649,7 +649,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -663,8 +664,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1552,7 +1551,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order_restored`.`t`
+| SHOW CREATE TABLE `omni_trigger_order_restored`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order_restored`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1566,8 +1566,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order_restored`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2363,7 +2361,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2377,8 +2376,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3067,7 +3064,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3081,8 +3079,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3878,7 +3874,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3892,8 +3889,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4582,7 +4577,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4596,8 +4592,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5286,7 +5280,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5300,8 +5295,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6129,7 +6122,8 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_trigger_order`.`t`
+| SHOW CREATE TABLE `omni_trigger_order`.`t`;
+| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6143,8 +6137,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_trigger_order`.`u`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

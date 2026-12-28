@@ -4495,15 +4495,15 @@
 < column "EXTRA" "VARCHAR" "string"
 < row
 : bytes
-| A
+| a
 : bytes
-| next_not_cached_value
+| x
 : uint64 1
 : null
 : bytes
 | NO
 : bytes
-| bigint(21)
+| int(1)
 : bytes
 |
 : bytes
@@ -4515,15 +4515,15 @@
 |
 < row
 : bytes
-| a
+| A
 : bytes
-| x
+| next_not_cached_value
 : uint64 1
 : null
 : bytes
 | NO
 : bytes
-| int(1)
+| bigint(21)
 : bytes
 |
 : bytes
@@ -4879,9 +4879,9 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
-| A
+| a
 : bytes
-| SEQUENCE
+| BASE TABLE
 : bytes
 | InnoDB
 : bytes
@@ -4902,9 +4902,9 @@
 |
 < row
 : bytes
-| a
+| A
 : bytes
-| BASE TABLE
+| SEQUENCE
 : bytes
 | InnoDB
 : bytes
@@ -16057,7 +16057,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`c`
+| SHOW CREATE VIEW `shop`.`c`;
+| SHOW CREATE VIEW `shop`.`v`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16072,8 +16073,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `shop`.`v`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -17719,16 +17718,15 @@
 < column "EXTRA" "VARCHAR" "string"
 < row
 : bytes
-| A
+| a
 : bytes
-| x
+| next_not_cached_value
 : uint64 1
-: bytes
-| '0'
+: null
 : bytes
 | NO
 : bytes
-| int(1)
+| bigint(21)
 : bytes
 |
 : bytes
@@ -17740,15 +17738,16 @@
 |
 < row
 : bytes
-| a
+| A
 : bytes
-| next_not_cached_value
+| x
 : uint64 1
-: null
+: bytes
+| '0'
 : bytes
 | NO
 : bytes
-| bigint(21)
+| int(1)
 : bytes
 |
 : bytes
@@ -18145,29 +18144,6 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
-| A
-: bytes
-| VIEW
-: bytes
-|
-: bytes
-|
-: bytes
-| 0
-: bytes
-| 0
-: bytes
-| 0
-: bytes
-| 0
-: bytes
-|
-: bytes
-| 'VIEW'
-: bytes
-|
-< row
-: bytes
 | a
 : bytes
 | SEQUENCE
@@ -18187,6 +18163,29 @@
 |
 : bytes
 | ''
+: bytes
+|
+< row
+: bytes
+| A
+: bytes
+| VIEW
+: bytes
+|
+: bytes
+|
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| 'VIEW'
 : bytes
 |
 < row
@@ -30991,27 +30990,6 @@
 < column "EXTRA" "VARCHAR" "string"
 < row
 : bytes
-| A
-: bytes
-| x
-: uint64 1
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
 | a
 : bytes
 | id
@@ -31034,8 +31012,8 @@
 : bytes
 | A
 : bytes
-| y
-: uint64 2
+| x
+: uint64 1
 : bytes
 | 'NULL'
 : bytes
@@ -31056,6 +31034,27 @@
 | a
 : bytes
 | x
+: uint64 2
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| A
+: bytes
+| y
 : uint64 2
 : bytes
 | 'NULL'
@@ -31367,29 +31366,6 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
-| A
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_uca1400_ai_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-|
-< row
-: bytes
 | a
 : bytes
 | BASE TABLE
@@ -31403,6 +31379,29 @@
 | 16384
 : bytes
 | 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+< row
+: bytes
+| A
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
 : bytes
 | 0
 : bytes
@@ -47993,7 +47992,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`a`
+| SHOW CREATE VIEW `shop`.`a`;
+| SHOW CREATE VIEW `shop`.`v`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -48008,8 +48008,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `shop`.`v`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"

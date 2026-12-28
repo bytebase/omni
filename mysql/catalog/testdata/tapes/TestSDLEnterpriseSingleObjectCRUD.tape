@@ -82932,7 +82932,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82947,8 +82948,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -103861,7 +103860,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -103876,8 +103876,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -114327,7 +114325,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -114342,8 +114341,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124825,7 +124822,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124840,8 +124838,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135314,7 +135310,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135329,8 +135326,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -145803,7 +145798,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -145818,8 +145814,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -189845,7 +189839,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -189868,8 +189863,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200261,7 +200254,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200284,8 +200278,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -210677,7 +210669,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -210700,8 +210693,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -221108,7 +221099,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -221131,8 +221123,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -231524,7 +231514,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -231547,8 +231538,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -241940,7 +241929,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -241963,8 +241953,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -294864,7 +294852,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -294886,8 +294875,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -305279,7 +305266,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -305301,8 +305289,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -315694,7 +315680,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -315716,8 +315703,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -326123,7 +326108,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -326145,8 +326131,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -337495,7 +337479,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -337517,8 +337502,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -347910,7 +347893,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -347932,8 +347916,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -504815,7 +504797,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -504839,8 +504822,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -515228,7 +515209,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -515252,8 +515234,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -525641,7 +525621,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -525665,8 +525646,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -536063,7 +536042,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -536087,8 +536067,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -546476,7 +546454,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -546500,8 +546479,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -556889,7 +556866,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -556913,8 +556891,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

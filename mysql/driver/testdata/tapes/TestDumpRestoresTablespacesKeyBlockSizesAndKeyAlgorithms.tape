@@ -917,7 +917,11 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -931,8 +935,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -945,8 +947,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -960,8 +960,6 @@
 | /*!50100 PARTITION BY KEY (id)
 | (PARTITION ka ENGINE = InnoDB,
 |  PARTITION kb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -975,8 +973,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY (`a,b`,c)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1346,7 +1342,11 @@
 : bytes
 | omni_sync_show_create_roundtrip/t_sys
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1358,8 +1358,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `ts_sync` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1373,8 +1371,6 @@
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=4,
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1386,8 +1382,6 @@
 |   `a` int DEFAULT NULL,
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=1024
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1399,8 +1393,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `innodb_system` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2469,7 +2461,11 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2483,8 +2479,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2497,8 +2491,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2512,8 +2504,6 @@
 | /*!50100 PARTITION BY KEY (id)
 | (PARTITION ka ENGINE = InnoDB,
 |  PARTITION kb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2527,8 +2517,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY (`a,b`,c)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2898,7 +2886,11 @@
 : bytes
 | omni_sync_show_create_roundtrip/t_ts
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2910,8 +2902,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `ts_sync` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2925,8 +2915,6 @@
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=4,
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2938,8 +2926,6 @@
 |   `a` int DEFAULT NULL,
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=1024
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2951,8 +2937,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `innodb_system` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3906,7 +3890,11 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3920,8 +3908,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3934,8 +3920,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3949,8 +3933,6 @@
 | /*!50100 PARTITION BY KEY (id)
 | (PARTITION ka ENGINE = InnoDB,
 |  PARTITION kb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3964,8 +3946,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY (`a,b`,c)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4335,7 +4315,11 @@
 : bytes
 | omni_sync_show_create_roundtrip/t_sys
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4347,8 +4331,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `ts_sync` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4362,8 +4344,6 @@
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=4,
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4375,8 +4355,6 @@
 |   `a` int DEFAULT NULL,
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=1024
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4388,8 +4366,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `innodb_system` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5458,7 +5434,11 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5472,8 +5452,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5486,8 +5464,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_key_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5501,8 +5477,6 @@
 | /*!50100 PARTITION BY KEY (id)
 | (PARTITION ka ENGINE = InnoDB,
 |  PARTITION kb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_quoted`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5516,8 +5490,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY (`a,b`,c)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5887,7 +5859,11 @@
 : bytes
 | omni_sync_show_create_roundtrip/t_ts
 > query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t-ts`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`;
+| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5899,8 +5875,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `ts_sync` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_kbs`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5914,8 +5888,6 @@
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=4,
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5927,8 +5899,6 @@
 |   `a` int DEFAULT NULL,
 |   KEY `ka` (`a`) KEY_BLOCK_SIZE=1024
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_sys`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5940,8 +5910,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) /*!50100 TABLESPACE `innodb_system` */ ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `omni_sync_show_create_roundtrip`.`t_ts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

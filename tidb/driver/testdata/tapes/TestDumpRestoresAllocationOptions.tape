@@ -457,7 +457,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_alloc_roundtrip`.`p_quoted`
+| SHOW CREATE TABLE `omni_alloc_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_cache`;
+| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_split`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -470,8 +472,6 @@
 |   `c` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY KEY (`a,b`,`c`) PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_cache`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -483,8 +483,6 @@
 |   `id` bigint NOT NULL AUTO_INCREMENT,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=1 */
-> query
-| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_split`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1010,7 +1008,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_alloc_roundtrip`.`p_quoted`
+| SHOW CREATE TABLE `omni_alloc_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_cache`;
+| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_split`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1023,8 +1023,6 @@
 |   `c` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY KEY (`a,b`,`c`) PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_cache`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1036,8 +1034,6 @@
 |   `id` bigint NOT NULL AUTO_INCREMENT,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=1 */
-> query
-| SHOW CREATE TABLE `omni_alloc_roundtrip`.`t_split`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

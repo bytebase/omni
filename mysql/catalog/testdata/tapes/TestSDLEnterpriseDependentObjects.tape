@@ -107873,7 +107873,9 @@
 : bytes
 | select `entsdl_a2_5`.`ent_vs2`.`userid` AS `userid` from `entsdl_a2_5`.`ent_vs2`
 > query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -107888,8 +107890,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -107904,8 +107904,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -117968,7 +117966,9 @@
 : bytes
 | select `entsdl_a2_5`.`ent_vs2`.`userid` AS `userid` from `entsdl_a2_5`.`ent_vs2`
 > query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -117983,8 +117983,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -117999,8 +117997,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -128063,7 +128059,9 @@
 : bytes
 | select `entsdl_a2_5`.`ent_vs2`.`userid` AS `userid` from `entsdl_a2_5`.`ent_vs2`
 > query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -128078,8 +128076,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -128094,8 +128090,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -138190,7 +138184,9 @@
 : bytes
 | select `entsdl_a2_5`.`ent_vs2`.`userid` AS `userid` from `entsdl_a2_5`.`ent_vs2`
 > query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -138205,8 +138201,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -138221,8 +138215,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -158136,7 +158128,9 @@
 : bytes
 | select `entsdl_a2_5`.`ent_vs2`.`userid` AS `userid` from `entsdl_a2_5`.`ent_vs2`
 > query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -158151,8 +158145,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -158167,8 +158159,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -168254,7 +168244,9 @@
 : bytes
 | select `entsdl_a2_5`.`ent_vs2`.`userid` AS `userid` from `entsdl_a2_5`.`ent_vs2`
 > query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs1`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`;
+| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -168269,8 +168261,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -168285,8 +168275,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a2_5`.`ent_vs3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"

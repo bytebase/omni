@@ -2,14 +2,14 @@ package driver
 
 import (
 	"context"
-	"database/sql"
 	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
-	"io"
 	"testing"
 
 	gomysql "github.com/go-sql-driver/mysql"
+
+	"github.com/bytebase/omni/enginetest/stub"
 )
 
 // TestInstanceRolesRefused holds what SyncInstance reads from a connection the
@@ -32,7 +32,7 @@ func TestInstanceRolesRefused(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			db := sql.OpenDB(roleStubConnector{answer: func(query string) ([]string, [][]sqldriver.Value, error) {
+			db := (&stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
 				if query == test.fail {
 					return nil, nil, test.err
 				}
@@ -45,8 +45,7 @@ func TestInstanceRolesRefused(t *testing.T) {
 					return []string{"UserIdentity", "Catalog", "Grants"}, nil, nil
 				}
 				return nil, nil, fmt.Errorf("unexpected statement: %q", query)
-			}})
-			t.Cleanup(func() { _ = db.Close() })
+			}}).Open(t)
 			roles, err := (&Driver{db: db}).getInstanceRoles(context.Background())
 			if test.wantErr {
 				if err == nil {
@@ -59,51 +58,4 @@ func TestInstanceRolesRefused(t *testing.T) {
 			}
 		})
 	}
-}
-
-// roleStubConnector answers every query with answer, so a test reaches a
-// refusal without a server.
-type roleStubConnector struct {
-	answer func(query string) ([]string, [][]sqldriver.Value, error)
-}
-
-func (c roleStubConnector) Connect(context.Context) (sqldriver.Conn, error) {
-	return roleStubConn(c), nil
-}
-
-func (roleStubConnector) Driver() sqldriver.Driver { return nil }
-
-type roleStubConn roleStubConnector
-
-func (roleStubConn) Prepare(string) (sqldriver.Stmt, error) {
-	return nil, errors.New("prepare is not supported")
-}
-func (roleStubConn) Close() error { return nil }
-func (roleStubConn) Begin() (sqldriver.Tx, error) {
-	return nil, errors.New("transactions are not supported")
-}
-
-func (c roleStubConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
-	columns, rows, err := c.answer(query)
-	if err != nil {
-		return nil, err
-	}
-	return &roleStubRows{columns: columns, rows: rows}, nil
-}
-
-type roleStubRows struct {
-	columns []string
-	rows    [][]sqldriver.Value
-	next    int
-}
-
-func (r *roleStubRows) Columns() []string { return r.columns }
-func (*roleStubRows) Close() error        { return nil }
-func (r *roleStubRows) Next(dest []sqldriver.Value) error {
-	if r.next >= len(r.rows) {
-		return io.EOF
-	}
-	copy(dest, r.rows[r.next])
-	r.next++
-	return nil
 }

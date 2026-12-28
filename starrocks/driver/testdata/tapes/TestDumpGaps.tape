@@ -562,7 +562,9 @@
 : bytes
 | VIEW
 > query
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`;
+| SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`;
+| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -580,8 +582,6 @@
 | )
 | AS SELECT `t`.`k`
 | FROM `omni_dump_gap_relocate`.`t`;
-> query
-| SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -600,8 +600,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"

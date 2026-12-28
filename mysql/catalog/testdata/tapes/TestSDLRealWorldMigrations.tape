@@ -4622,7 +4622,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4637,8 +4643,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4653,8 +4657,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4669,8 +4671,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4685,8 +4685,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4701,8 +4699,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4717,8 +4713,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5603,7 +5597,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5663,8 +5659,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5697,8 +5691,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5747,7 +5739,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5778,8 +5772,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5810,8 +5802,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10401,7 +10391,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10416,8 +10412,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10432,8 +10426,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10448,8 +10440,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10464,8 +10454,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10480,8 +10468,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10496,8 +10482,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -11382,7 +11366,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11442,8 +11428,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11476,8 +11460,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11526,7 +11508,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11557,8 +11541,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11589,8 +11571,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16118,7 +16098,12 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16133,8 +16118,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16149,8 +16132,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16165,8 +16146,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16181,8 +16160,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16197,8 +16174,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -17083,7 +17058,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17143,8 +17120,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17177,8 +17152,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17227,7 +17200,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17258,8 +17233,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17290,8 +17263,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -22578,7 +22549,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22593,8 +22570,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22609,8 +22584,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22625,8 +22598,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22641,8 +22612,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22657,8 +22626,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22673,8 +22640,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23559,7 +23524,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23619,8 +23586,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23653,8 +23618,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23703,7 +23666,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23734,8 +23699,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23766,8 +23729,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -28357,7 +28318,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28372,8 +28339,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28388,8 +28353,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28404,8 +28367,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28420,8 +28381,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28436,8 +28395,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28452,8 +28409,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -29338,7 +29293,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -29398,8 +29355,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -29432,8 +29387,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -29482,7 +29435,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -29513,8 +29468,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -29545,8 +29498,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -34147,7 +34098,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34162,8 +34119,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34178,8 +34133,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34194,8 +34147,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34210,8 +34161,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34226,8 +34175,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34242,8 +34189,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -35143,7 +35088,10 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`f_film_count`
+| SHOW CREATE FUNCTION `sakila`.`f_film_count`;
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35166,8 +35114,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35227,8 +35173,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35261,8 +35205,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35311,7 +35253,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35342,8 +35286,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35374,8 +35316,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -40685,7 +40625,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -40700,8 +40646,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -40716,8 +40660,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -40732,8 +40674,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -40748,8 +40688,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -40764,8 +40702,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -40780,8 +40716,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -41666,7 +41600,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -41726,8 +41662,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -41760,8 +41694,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -41810,7 +41742,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -41841,8 +41775,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -41873,8 +41805,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -46464,7 +46394,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -46479,8 +46415,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -46495,8 +46429,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -46511,8 +46443,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -46527,8 +46457,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -46543,8 +46471,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -46559,8 +46485,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -47445,7 +47369,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47505,8 +47431,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47539,8 +47463,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47589,7 +47511,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47620,8 +47544,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47652,8 +47574,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52252,7 +52172,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -52267,8 +52193,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -52283,8 +52207,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -52299,8 +52221,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -52315,8 +52235,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -52331,8 +52249,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -52347,8 +52263,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -53233,7 +53147,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53293,8 +53209,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53327,8 +53241,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53377,7 +53289,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53408,8 +53322,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53440,8 +53352,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -58031,7 +57941,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58046,8 +57962,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58062,8 +57976,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58078,8 +57990,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58094,8 +58004,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58110,8 +58018,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58126,8 +58032,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -58997,7 +58901,8 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59057,8 +58962,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59107,7 +59010,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59138,8 +59043,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59170,8 +59073,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -64481,7 +64382,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64496,8 +64403,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64512,8 +64417,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64528,8 +64431,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64544,8 +64445,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64560,8 +64459,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64576,8 +64473,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -65462,7 +65357,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65522,8 +65419,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65556,8 +65451,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65606,7 +65499,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65637,8 +65532,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65669,8 +65562,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -70260,7 +70151,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70275,8 +70172,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70291,8 +70186,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70307,8 +70200,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70323,8 +70214,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70339,8 +70228,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70355,8 +70242,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71241,7 +71126,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -71301,8 +71188,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -71335,8 +71220,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -71385,7 +71268,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -71416,8 +71301,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -71448,8 +71331,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -76049,7 +75930,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76064,8 +75951,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76080,8 +75965,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76096,8 +75979,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76112,8 +75993,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76128,8 +76007,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76144,8 +76021,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77045,7 +76920,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77105,8 +76982,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77139,8 +77014,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77189,7 +77062,10 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`p_touch_film`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77220,8 +77096,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77252,8 +77126,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`p_touch_film`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77275,8 +77147,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -82586,7 +82456,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82601,8 +82477,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82617,8 +82491,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82633,8 +82505,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82649,8 +82519,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82665,8 +82533,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82681,8 +82547,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83567,7 +83431,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -83627,8 +83493,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -83661,8 +83525,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -83711,7 +83573,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -83742,8 +83606,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -83774,8 +83636,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -88365,7 +88225,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -88380,8 +88246,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -88396,8 +88260,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -88412,8 +88274,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -88428,8 +88288,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -88444,8 +88302,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -88460,8 +88316,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -89346,7 +89200,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -89406,8 +89262,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -89440,8 +89294,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -89490,7 +89342,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -89521,8 +89375,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -89553,8 +89405,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -94153,7 +94003,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94168,8 +94024,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94184,8 +94038,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94200,8 +94052,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94216,8 +94066,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94232,8 +94080,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94248,8 +94094,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -95119,7 +94963,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -95179,8 +95025,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -95213,8 +95057,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -95263,7 +95105,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -95294,8 +95137,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -100605,7 +100446,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -100620,8 +100467,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -100636,8 +100481,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -100652,8 +100495,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -100668,8 +100509,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -100684,8 +100523,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -100700,8 +100537,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -101586,7 +101421,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101646,8 +101483,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101680,8 +101515,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101730,7 +101563,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101761,8 +101596,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101793,8 +101626,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -106393,7 +106224,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106408,8 +106245,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106424,8 +106259,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106440,8 +106273,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106456,8 +106287,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106472,8 +106301,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106488,8 +106315,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -107374,7 +107199,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -107434,8 +107261,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -107468,8 +107293,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -107518,7 +107341,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -107549,8 +107374,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -107581,8 +107404,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -112181,7 +112002,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -112196,8 +112023,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -112212,8 +112037,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -112228,8 +112051,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -112244,8 +112065,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -112260,8 +112079,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -112276,8 +112093,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -113179,7 +112994,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -113239,8 +113056,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -113273,8 +113088,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -113323,7 +113136,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -113354,8 +113169,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -113386,8 +113199,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -118697,7 +118508,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -118712,8 +118529,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -118728,8 +118543,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -118744,8 +118557,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -118760,8 +118571,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -118776,8 +118585,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -118792,8 +118599,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -119678,7 +119483,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -119738,8 +119545,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -119772,8 +119577,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -119822,7 +119625,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -119853,8 +119658,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -119885,8 +119688,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -124476,7 +124277,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124491,8 +124298,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124507,8 +124312,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124523,8 +124326,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124539,8 +124340,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124555,8 +124354,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124571,8 +124368,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -125457,7 +125252,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -125517,8 +125314,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -125551,8 +125346,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -125601,7 +125394,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -125632,8 +125427,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -125664,8 +125457,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -130264,7 +130055,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -130279,8 +130076,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -130295,8 +130090,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -130311,8 +130104,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -130327,8 +130118,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -130343,8 +130132,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -130359,8 +130146,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -131225,7 +131010,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -131285,8 +131072,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -131319,8 +131104,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -131369,7 +131152,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -131400,8 +131185,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -131432,8 +131215,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -136743,7 +136524,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -136758,8 +136545,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -136774,8 +136559,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -136790,8 +136573,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -136806,8 +136587,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -136822,8 +136601,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -136838,8 +136615,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -137724,7 +137499,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -137784,8 +137561,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -137818,8 +137593,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -137868,7 +137641,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -137899,8 +137674,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -137931,8 +137704,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -142522,7 +142293,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -142537,8 +142314,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -142553,8 +142328,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -142569,8 +142342,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -142585,8 +142356,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -142601,8 +142370,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -142617,8 +142384,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -143503,7 +143268,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -143563,8 +143330,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -143597,8 +143362,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -143647,7 +143410,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -143678,8 +143443,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -143710,8 +143473,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -148337,7 +148098,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -148352,8 +148119,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -148368,8 +148133,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -148384,8 +148147,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -148400,8 +148161,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -148416,8 +148175,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -148432,8 +148189,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -149318,7 +149073,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -149378,8 +149135,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -149412,8 +149167,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -149462,7 +149215,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -149493,8 +149248,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -149525,8 +149278,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -154157,7 +153908,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154172,8 +153929,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154188,8 +153943,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154204,8 +153957,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154220,8 +153971,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154236,8 +153985,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154252,8 +153999,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -155138,7 +154883,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -155198,8 +154945,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -155232,8 +154977,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -155282,7 +155025,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -155313,8 +155058,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -155345,8 +155088,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -160656,7 +160397,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -160671,8 +160418,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -160687,8 +160432,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -160703,8 +160446,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -160719,8 +160460,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -160735,8 +160474,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -160751,8 +160488,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -161637,7 +161372,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -161697,8 +161434,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -161731,8 +161466,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -161781,7 +161514,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -161812,8 +161547,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -161844,8 +161577,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -166435,7 +166166,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -166450,8 +166187,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -166466,8 +166201,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -166482,8 +166215,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -166498,8 +166229,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -166514,8 +166243,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -166530,8 +166257,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -167416,7 +167141,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -167476,8 +167203,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -167510,8 +167235,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -167560,7 +167283,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -167591,8 +167316,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -167623,8 +167346,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -172223,7 +171944,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -172238,8 +171965,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -172254,8 +171979,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -172270,8 +171993,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -172286,8 +172007,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -172302,8 +172021,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -172318,8 +172035,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -173204,7 +172919,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -173264,8 +172981,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -173298,8 +173013,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -173348,7 +173061,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -173379,8 +173094,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -173411,8 +173124,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -178722,7 +178433,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178737,8 +178454,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178753,8 +178468,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178769,8 +178482,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178785,8 +178496,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178801,8 +178510,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178817,8 +178524,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -179703,7 +179408,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -179763,8 +179470,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -179797,8 +179502,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -179847,7 +179550,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -179878,8 +179583,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -179910,8 +179613,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -184501,7 +184202,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184516,8 +184223,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184532,8 +184237,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184548,8 +184251,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184564,8 +184265,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184580,8 +184279,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184596,8 +184293,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -185482,7 +185177,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -185542,8 +185239,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -185576,8 +185271,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -185626,7 +185319,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -185657,8 +185352,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -185689,8 +185382,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -190378,7 +190069,14 @@
 : bytes
 | select `sakila`.`staff`.`staff_id` AS `staff_id`,`sakila`.`staff`.`shift_note` AS `shift_note` from `sakila`.`staff`
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`;
+| SHOW CREATE VIEW `sakila`.`v_staff_notes`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190393,8 +190091,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190409,8 +190105,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190425,8 +190119,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190441,8 +190133,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190457,8 +190147,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190473,8 +190161,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -190489,8 +190175,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`v_staff_notes`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -191407,7 +191091,10 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`f_staff_count`
+| SHOW CREATE FUNCTION `sakila`.`f_staff_count`;
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -191430,8 +191117,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -191491,8 +191176,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -191525,8 +191208,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -191575,7 +191256,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -191606,8 +191289,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -191638,8 +191319,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -193592,7 +193271,8 @@
 : bytes
 | select `sdl_rw_employees_part_1`.`dept_emp`.`emp_no` AS `emp_no`,max(`sdl_rw_employees_part_1`.`dept_emp`.`from_date`) AS `from_date`,max(`sdl_rw_employees_part_1`.`dept_emp`.`to_date`) AS `to_date` from `sdl_rw_employees_part_1`.`dept_emp` group by `sdl_rw_employees_part_1`.`dept_emp`.`emp_no`
 > query
-| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`current_dept_emp`
+| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`current_dept_emp`;
+| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -193607,8 +193287,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -194453,7 +194131,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`salaries`
+| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`salaries`;
+| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`titles`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -194488,8 +194167,6 @@
 |  PARTITION p17 VALUES LESS THAN ('2001-12-31') ENGINE = InnoDB,
 |  PARTITION p18 VALUES LESS THAN ('2002-12-31') ENGINE = InnoDB,
 |  PARTITION p19 VALUES LESS THAN (MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`titles`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -199419,7 +199096,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199434,8 +199117,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199450,8 +199131,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199466,8 +199145,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199482,8 +199159,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199498,8 +199173,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199514,8 +199187,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -200400,7 +200071,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200460,8 +200133,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200494,8 +200165,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200544,7 +200213,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200575,8 +200246,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200607,8 +200276,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -202350,7 +202017,8 @@
 : bytes
 | select `sdl_rw_employees_part_1`.`dept_emp`.`emp_no` AS `emp_no`,max(`sdl_rw_employees_part_1`.`dept_emp`.`from_date`) AS `from_date`,max(`sdl_rw_employees_part_1`.`dept_emp`.`to_date`) AS `to_date` from `sdl_rw_employees_part_1`.`dept_emp` group by `sdl_rw_employees_part_1`.`dept_emp`.`emp_no`
 > query
-| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`current_dept_emp`
+| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`current_dept_emp`;
+| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -202365,8 +202033,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -203211,7 +202877,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`salaries`
+| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`salaries`;
+| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`titles`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -203246,8 +202913,6 @@
 |  PARTITION p17 VALUES LESS THAN ('2001-12-31') ENGINE = InnoDB,
 |  PARTITION p18 VALUES LESS THAN ('2002-12-31') ENGINE = InnoDB,
 |  PARTITION p19 VALUES LESS THAN (MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`titles`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -204621,7 +204286,8 @@
 : bytes
 | select `sdl_rw_employees_part_1`.`dept_emp`.`emp_no` AS `emp_no`,max(`sdl_rw_employees_part_1`.`dept_emp`.`from_date`) AS `from_date`,max(`sdl_rw_employees_part_1`.`dept_emp`.`to_date`) AS `to_date` from `sdl_rw_employees_part_1`.`dept_emp` group by `sdl_rw_employees_part_1`.`dept_emp`.`emp_no`
 > query
-| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`current_dept_emp`
+| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`current_dept_emp`;
+| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -204636,8 +204302,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_rw_employees_part_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -205226,7 +204890,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`salaries`
+| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`salaries`;
+| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`titles`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -205245,8 +204910,6 @@
 | (PARTITION p_old VALUES LESS THAN ('1990-01-01') ENGINE = InnoDB,
 |  PARTITION p_mid VALUES LESS THAN ('2000-01-01') ENGINE = InnoDB,
 |  PARTITION p_max VALUES LESS THAN (MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_rw_employees_part_1`.`titles`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -231925,7 +231588,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -231940,8 +231609,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -231956,8 +231623,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -231972,8 +231637,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -231988,8 +231651,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -232004,8 +231665,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -232020,8 +231679,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -232906,7 +232563,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -232966,8 +232625,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -233000,8 +232657,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -233050,7 +232705,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -233081,8 +232738,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -233113,8 +232768,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -275477,7 +275130,15 @@
 : bytes
 | select `sakila`.`v_actor_min`.`actor_id` AS `actor_id` from `sakila`.`v_actor_min`
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`;
+| SHOW CREATE VIEW `sakila`.`v_actor_min`;
+| SHOW CREATE VIEW `sakila`.`v_actor_min2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275492,8 +275153,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275508,8 +275167,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275524,8 +275181,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275540,8 +275195,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275556,8 +275209,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275572,8 +275223,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275588,8 +275237,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`v_actor_min`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -275604,8 +275251,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`v_actor_min2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -276490,7 +276135,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -276550,8 +276197,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -276584,8 +276229,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -276634,7 +276277,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -276665,8 +276310,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -276697,8 +276340,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -282054,7 +281695,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -282069,8 +281716,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -282085,8 +281730,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -282101,8 +281744,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -282117,8 +281758,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -282133,8 +281772,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -282149,8 +281786,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -283035,7 +282670,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283095,8 +282732,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283129,8 +282764,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283179,7 +282812,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283210,8 +282845,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283242,8 +282875,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

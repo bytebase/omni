@@ -1531,7 +1531,16 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`p_quoted`
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`p_quoted`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_cg`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_each`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_fn`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_ft`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_ft_default`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_global`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_spatial`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_storing`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_vec`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1546,8 +1555,6 @@
 |  partition by key(`a,b`, `c`)
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_cg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1559,8 +1566,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0 WITH COLUMN GROUP(all columns, each column)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_each`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1571,8 +1576,6 @@
 | CREATE TABLE `t_each` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0 WITH COLUMN GROUP(each column)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_fn`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1585,8 +1588,6 @@
 |   KEY `k1` ((CONCAT(`code`,'a\'b'))) BLOCK_SIZE 16384 LOCAL,
 |   KEY `k2` ((CONCAT(`code`,'c\\d'))) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_ft`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1600,8 +1601,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `fk` (`body`) WITH PARSER ngram PARSER_PROPERTIES=(ngram_token_size=3) BLOCK_SIZE 16384
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_ft_default`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1615,8 +1614,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `fk2` (`body`) WITH PARSER space PARSER_PROPERTIES=(min_token_size=3,max_token_size=84) BLOCK_SIZE 16384
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_global`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1635,8 +1632,6 @@
 |  partition by hash(`a`)
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_spatial`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1650,8 +1645,6 @@
 |   PRIMARY KEY (`id`),
 |   SPATIAL KEY `sk` (`position`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_storing`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1665,8 +1658,6 @@
 |   `c` int(11) DEFAULT NULL,
 |   KEY `k_cover` (`a`) STORING (`b`, `c`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip`.`t_vec`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3325,7 +3316,16 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`p_quoted`
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`p_quoted`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_cg`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_each`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_fn`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_ft`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_ft_default`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_global`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_spatial`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_storing`;
+| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_vec`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3340,8 +3340,6 @@
 |  partition by key(`a,b`, `c`)
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_cg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3353,8 +3351,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0 WITH COLUMN GROUP(all columns, each column)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_each`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3365,8 +3361,6 @@
 | CREATE TABLE `t_each` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0 WITH COLUMN GROUP(each column)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_fn`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3379,8 +3373,6 @@
 |   KEY `k1` ((CONCAT(`code`,'a\'b'))) BLOCK_SIZE 16384 LOCAL,
 |   KEY `k2` ((CONCAT(`code`,'c\\d'))) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_ft`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3394,8 +3386,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `fk` (`body`) WITH PARSER ngram PARSER_PROPERTIES=(ngram_token_size=3) BLOCK_SIZE 16384
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_ft_default`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3409,8 +3399,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `fk2` (`body`) WITH PARSER space PARSER_PROPERTIES=(min_token_size=3,max_token_size=84) BLOCK_SIZE 16384
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_global`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3429,8 +3417,6 @@
 |  partition by hash(`a`)
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_spatial`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3444,8 +3430,6 @@
 |   PRIMARY KEY (`id`),
 |   SPATIAL KEY `sk` (`position`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_storing`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3459,8 +3443,6 @@
 |   `c` int(11) DEFAULT NULL,
 |   KEY `k_cover` (`a`) STORING (`b`, `c`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_show_create_roundtrip_restored`.`t_vec`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

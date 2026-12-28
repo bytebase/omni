@@ -242,7 +242,7 @@ func judgeWalk(t *testing.T, s walkServer, base, change string, complete, lenien
 		t.Fatal(err)
 	}
 
-	catalog := testcontainer.OpenRoot(t, testcontainer.Options{Role: s.role})
+	catalog := testcontainer.OpenRoot(t, testcontainer.Options{Role: s.role, MultiStatements: true})
 	mustExec(t, catalog, "SET SESSION group_concat_max_len = 16777216")
 	schema := walkSync(t, catalog)
 

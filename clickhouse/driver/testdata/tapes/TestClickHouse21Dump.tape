@@ -710,7 +710,22 @@
 > query
 |
 | 		SELECT
-| 			name
+| 			name,
+| 			formatQueryOrNull(create_table_query)
+| 		FROM system.tables
+| 		WHERE database = ? AND NOT match(name, ?)
+| 		ORDER BY name
+: string
+| omni_testclickhouse21dump
+: string
+| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+< error
+| {"code":46,"name":"DB::Exception","message":"Unknown function formatQueryOrNull: While processing name, formatQueryOrNull(create_table_query)"}
+> query
+|
+| 		SELECT
+| 			name,
+| 			CAST(NULL, 'Nullable(String)')
 | 		FROM system.tables
 | 		WHERE database = ? AND NOT match(name, ?)
 | 		ORDER BY name
@@ -720,54 +735,71 @@
 | ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 < result
 < column "name" "String" "string"
+< column "CAST(NULL, 'Nullable(String)')" "Nullable(String)" "*string"
 < row
 : string
 | a_names
+: null
 < row
 : string
 | a_reads_mv
+: null
 < row
 : string
 | a_totals_mv
+: null
 < row
 : string
 | agg
+: null
 < row
 : string
 | buffered
+: null
 < row
 : string
 | event_names
+: null
 < row
 : string
 | events
+: null
 < row
 : string
 | joined
+: null
 < row
 : string
 | logs
+: null
 < row
 : string
 | measures
+: null
 < row
 : string
 | merged
+: null
 < row
 : string
 | names_dict
+: null
 < row
 : string
 | odd-name space
+: null
 < row
 : string
 | scratch
+: null
 < row
 : string
 | signs
+: null
 < row
 : string
 | totals
+: null
 > query
 | SHOW CREATE TABLE `omni_testclickhouse21dump`.`a_names`
 < result
@@ -1078,243 +1110,6 @@
 < row
 : string
 |        Identifier omni_testclickhouse21dump.a_totals_mv
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testclickhouse21dump.a_totals_mv TO omni_testclickhouse21dump.totals
-| (
-|     `k` UInt32,
-|     `c` UInt64
-| ) AS
-| SELECT
-|     k,
-|     count() AS c
-| FROM omni_testclickhouse21dump.signs
-| GROUP BY k
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump a_totals_mv (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration k (children 1)
-< row
-: string
-|     Function UInt32
-< row
-: string
-|    ColumnDeclaration c (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 3)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier k
-< row
-: string
-|      Function count (alias c) (children 1)
-< row
-: string
-|       ExpressionList
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.signs
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier k
-> query
-| EXPLAIN AST CREATE VIEW omni_testclickhouse21dump.event_names
-| (
-|     `id` UInt64,
-|     `name` String
-| ) AS
-| SELECT
-|     id,
-|     name
-| FROM omni_testclickhouse21dump.events
-| WHERE level = 'info'
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump event_names (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     Function String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 3)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.events
-< row
-: string
-|     Function equals (children 1)
-< row
-: string
-|      ExpressionList (children 2)
-< row
-: string
-|       Identifier level
-< row
-: string
-|       Literal 'info'
-> query
-| EXPLAIN AST CREATE VIEW omni_testclickhouse21dump.joined
-| (
-|     `id` UInt64,
-|     `c` UInt64
-| ) AS
-| SELECT
-|     e.id,
-|     t.c
-| FROM omni_testclickhouse21dump.events AS e
-| INNER JOIN omni_testclickhouse21dump.totals AS t ON e.retries = t.k
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump joined (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|    ColumnDeclaration c (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier e.id
-< row
-: string
-|      Identifier t.c
-< row
-: string
-|     TablesInSelectQuery (children 2)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.events (alias e)
-< row
-: string
-|      TablesInSelectQueryElement (children 2)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.totals (alias t)
-< row
-: string
-|       TableJoin (children 1)
-< row
-: string
-|        Function equals (children 1)
-< row
-: string
-|         ExpressionList (children 2)
-< row
-: string
-|          Identifier e.retries
-< row
-: string
-|          Identifier t.k
 > query
 |
 | 		SELECT
@@ -2822,7 +2617,22 @@
 > query
 |
 | 		SELECT
-| 			name
+| 			name,
+| 			formatQueryOrNull(create_table_query)
+| 		FROM system.tables
+| 		WHERE database = ? AND NOT match(name, ?)
+| 		ORDER BY name
+: string
+| omni_testclickhouse21dump
+: string
+| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+< error
+| {"code":46,"name":"DB::Exception","message":"Unknown function formatQueryOrNull: While processing name, formatQueryOrNull(create_table_query)"}
+> query
+|
+| 		SELECT
+| 			name,
+| 			CAST(NULL, 'Nullable(String)')
 | 		FROM system.tables
 | 		WHERE database = ? AND NOT match(name, ?)
 | 		ORDER BY name
@@ -2832,74 +2642,97 @@
 | ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 < result
 < column "name" "String" "string"
+< column "CAST(NULL, 'Nullable(String)')" "Nullable(String)" "*string"
 < row
 : string
 | .events
+: null
 < row
 : string
 | .innerXid.events
+: null
 < row
 : string
 | a_after
+: null
 < row
 : string
 | a_dict
+: null
 < row
 : string
 | a_first
+: null
 < row
 : string
 | a_mv_dict_table
+: null
 < row
 : string
 | a_top
+: null
 < row
 : string
 | dict
+: null
 < row
 : string
 | dict_table
+: null
 < row
 : string
 | line
 | break
+: null
 < row
 : string
 | mv_base
+: null
 < row
 : string
 | mv_dict
+: null
 < row
 : string
 | nl
 | mv
+: null
 < row
 : string
 | odd-name
+: null
 < row
 : string
 | src
+: null
 < row
 : string
 | target
+: null
 < row
 : string
 | v_bridge
+: null
 < row
 : string
 | v_names
+: null
 < row
 : string
 | v_source
+: null
 < row
 : string
 | view_dict
+: null
 < row
 : string
 | view_dict_table
+: null
 < row
 : string
 | z_src_mv
+: null
 > query
 | SHOW CREATE TABLE `omni_testclickhouse21dump`.`.events`
 < result
@@ -3501,72 +3334,6 @@
 < row
 : string
 |      Literal 'omni_testclickhouse21dump.a_top' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.src
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testclickhouse21dump.`nl\nmv` TO omni_testclickhouse21dump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| ) AS
-| SELECT
-|     id,
-|     'x' AS name
-| FROM omni_testclickhouse21dump.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump nl
-< row
-: string
-| mv (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     Function String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'x' (alias name)
 < row
 : string
 |     TablesInSelectQuery (children 1)

@@ -29730,7 +29730,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`keep`
+| SHOW CREATE TABLE `omni_opt_b`.`keep`;
+| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29741,8 +29742,6 @@
 | CREATE TABLE `keep` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30209,7 +30208,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`keep`
+| SHOW CREATE TABLE `omni_opt_b`.`keep`;
+| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30220,8 +30220,6 @@
 | CREATE TABLE `keep` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30659,7 +30657,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_opt_a`.`keep`
+| SHOW CREATE TABLE `omni_opt_a`.`keep`;
+| SHOW CREATE TABLE `omni_opt_a`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30670,8 +30669,6 @@
 | CREATE TABLE `keep` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -40683,7 +40680,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`keep`
+| SHOW CREATE TABLE `omni_opt_b`.`keep`;
+| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -40694,8 +40692,6 @@
 | CREATE TABLE `keep` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41162,7 +41158,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`keep`
+| SHOW CREATE TABLE `omni_opt_b`.`keep`;
+| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41173,8 +41170,6 @@
 | CREATE TABLE `keep` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41612,7 +41607,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_opt_a`.`keep`
+| SHOW CREATE TABLE `omni_opt_a`.`keep`;
+| SHOW CREATE TABLE `omni_opt_a`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41623,8 +41619,6 @@
 | CREATE TABLE `keep` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -49896,7 +49890,8 @@
 : bytes
 | p1
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`d`
+| SHOW CREATE TABLE `omni_opt_b`.`d`;
+| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -49907,8 +49902,6 @@
 | CREATE TABLE `d` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50360,7 +50353,8 @@
 : bytes
 | p1
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`d`
+| SHOW CREATE TABLE `omni_opt_b`.`d`;
+| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50371,8 +50365,6 @@
 | CREATE TABLE `d` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50792,7 +50784,8 @@
 : bytes
 | p1
 > query
-| SHOW CREATE TABLE `omni_opt_a`.`d`
+| SHOW CREATE TABLE `omni_opt_a`.`d`;
+| SHOW CREATE TABLE `omni_opt_a`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50803,8 +50796,6 @@
 | CREATE TABLE `d` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -63689,7 +63680,8 @@
 : bytes
 | p2
 > query
-| SHOW CREATE TABLE `omni_opt_a`.`r`
+| SHOW CREATE TABLE `omni_opt_a`.`r`;
+| SHOW CREATE TABLE `omni_opt_a`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -63701,8 +63693,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64210,7 +64200,8 @@
 : bytes
 | p2
 > query
-| SHOW CREATE TABLE `omni_opt_a`.`r`
+| SHOW CREATE TABLE `omni_opt_a`.`r`;
+| SHOW CREATE TABLE `omni_opt_a`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64222,8 +64213,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64851,7 +64840,10 @@
 : bytes
 | p2
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`r`
+| SHOW CREATE TABLE `omni_opt_b`.`r`;
+| SHOW CREATE TABLE `omni_opt_b`.`rl`;
+| SHOW CREATE TABLE `omni_opt_b`.`s`;
+| SHOW CREATE TABLE `omni_opt_b`.`sl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64863,8 +64855,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`rl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64876,8 +64866,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64890,8 +64878,6 @@
 |   `ts` datetime DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */ /*T! SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */ /*T![placement] PLACEMENT POLICY=`p2` */ /*T![ttl] TTL=`ts` + INTERVAL _utf8mb4'1' DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='3h' */
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`sl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -65584,7 +65570,10 @@
 : bytes
 | p2
 > query
-| SHOW CREATE TABLE `omni_opt_b`.`r`
+| SHOW CREATE TABLE `omni_opt_b`.`r`;
+| SHOW CREATE TABLE `omni_opt_b`.`rl`;
+| SHOW CREATE TABLE `omni_opt_b`.`s`;
+| SHOW CREATE TABLE `omni_opt_b`.`sl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -65596,8 +65585,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`rl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -65609,8 +65596,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -65623,8 +65608,6 @@
 |   `ts` datetime DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */ /*T! SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */ /*T![placement] PLACEMENT POLICY=`p2` */ /*T![ttl] TTL=`ts` + INTERVAL _utf8mb4'1' DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='3h' */
-> query
-| SHOW CREATE TABLE `omni_opt_b`.`sl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66280,7 +66263,10 @@
 : bytes
 | p2
 > query
-| SHOW CREATE TABLE `omni_opt_a`.`r`
+| SHOW CREATE TABLE `omni_opt_a`.`r`;
+| SHOW CREATE TABLE `omni_opt_a`.`rl`;
+| SHOW CREATE TABLE `omni_opt_a`.`s`;
+| SHOW CREATE TABLE `omni_opt_a`.`sl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66292,8 +66278,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`rl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66305,8 +66289,6 @@
 |   `id` bigint NOT NULL /*T![auto_rand] AUTO_RANDOM(6, 60) */,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66319,8 +66301,6 @@
 |   `ts` datetime DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */ /*T! SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */ /*T![placement] PLACEMENT POLICY=`p2` */ /*T![ttl] TTL=`ts` + INTERVAL _utf8mb4'1' DAY */ /*T![ttl] TTL_ENABLE='OFF' */ /*T![ttl] TTL_JOB_INTERVAL='3h' */
-> query
-| SHOW CREATE TABLE `omni_opt_a`.`sl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
