@@ -223,9 +223,9 @@ func TestOpenSyncDatabaseHandshake1049AndKillOnCancel(t *testing.T) {
 }
 
 // TestShowCreateRequests holds a read of every object to one request for each
-// queryBatch of them, and an error to the statement it is about.
+// maxBatch of them, and an error to the statement it is about.
 func TestShowCreateRequests(t *testing.T) {
-	names := make([]string, 2*queryBatch+1)
+	names := make([]string, 2*maxBatch+1)
 	for i := range names {
 		names[i] = fmt.Sprintf("t%d", i)
 	}
@@ -256,6 +256,49 @@ func TestShowCreateRequests(t *testing.T) {
 	err := d.showCreate(context.Background(), "TABLE", names, use)
 	if read != 1500 || err == nil || !strings.Contains(err.Error(), refused) {
 		t.Errorf("read %d statements, then %v; want 1500, then an error naming %s", read, err, refused)
+	}
+}
+
+// TestShowCreateTimeout holds a read whose request runs out of time to go on
+// from the statement the time ran out on, and to fail on one that times out at
+// the head of a request.
+func TestShowCreateTimeout(t *testing.T) {
+	names := make([]string, 700)
+	for i := range names {
+		names[i] = fmt.Sprintf("t%d", i)
+	}
+	slow := ""
+	request, answered := 0, 0
+	server := &stub.Server{}
+	server.Answer = func(query string) ([]string, [][]sqldriver.Value, error) {
+		if request != len(server.Requests) {
+			request, answered = len(server.Requests), 0
+		}
+		if answered++; answered > 300 || query == slow {
+			return nil, nil, &gomysql.MySQLError{Number: 4012, Message: "Timeout, query has reached the maximum query timeout"}
+		}
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query}}, nil
+	}
+	db := server.Open(t)
+	d := &Driver{db: db, q: db, databaseName: "app"}
+	read := 0
+	use := func(i int, statement string) {
+		if want := "SHOW CREATE TABLE `app`.`" + names[i] + "`"; i != read || statement != want {
+			t.Fatalf("answer %d is %q, want %q as answer %d", i, statement, want, read)
+		}
+		read++
+	}
+	if err := d.showCreate(context.Background(), "TABLE", names, use); err != nil {
+		t.Fatal(err)
+	}
+	if read != len(names) || len(server.Requests) != 3 {
+		t.Errorf("read %d statements in %d requests, want %d in 3", read, len(server.Requests), len(names))
+	}
+
+	read, slow = 0, "SHOW CREATE TABLE `app`.`t100`"
+	err := d.showCreate(context.Background(), "TABLE", names, use)
+	if read != 100 || !isQueryTimeout(err) || !strings.Contains(err.Error(), slow) || len(server.Requests) != 5 {
+		t.Errorf("read %d statements in %d requests, then %v; want 100 in 2 more, then a timeout naming %s", read, len(server.Requests), err, slow)
 	}
 }
 
