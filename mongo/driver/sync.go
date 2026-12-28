@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -67,6 +68,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	type collectionInfo struct {
 		name    string
 		options string // canonical Extended JSON, or empty when there are none
+		bulk    bool   // whether readCollections can read it
 	}
 	var collectionsToSync []collectionInfo
 	var viewsToSync []collectionInfo
@@ -94,7 +96,10 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if err != nil {
 			return nil, fmt.Errorf("cannot read the options of collection %s: %w", collectionName, err)
 		}
-		info := collectionInfo{name: collectionName, options: options}
+		// $listCatalog states neither the index of a clustered collection nor
+		// those of a time-series one as listIndexes does.
+		bulk := collection["type"] == "collection" && !strings.Contains(options, `"clusteredIndex"`)
+		info := collectionInfo{name: collectionName, options: options, bulk: bulk}
 		switch tp {
 		case "collection":
 			collectionsToSync = append(collectionsToSync, info)
@@ -107,24 +112,45 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	slices.SortFunc(collectionsToSync, func(a, b collectionInfo) int { return strings.Compare(a.name, b.name) })
 	slices.SortFunc(viewsToSync, func(a, b collectionInfo) int { return strings.Compare(a.name, b.name) })
 
-	for _, collectionInfo := range collectionsToSync {
-		collectionName := collectionInfo.name
-		if isSystemCollection(collectionName) {
-			continue
+	collectionsToSync = slices.DeleteFunc(collectionsToSync, func(c collectionInfo) bool { return isSystemCollection(c.name) })
+	var names []string
+	for _, c := range collectionsToSync {
+		if c.bulk {
+			names = append(names, c.name)
 		}
-
+	}
+	bulk := d.readCollections(ctx, names)
+	schemaMetadata.Tables = make([]*metadatapb.TableMetadata, len(collectionsToSync))
+	if err := driver.ForEach(ctx, len(collectionsToSync), d.parallel, func(ctx context.Context, i int) error {
+		collectionInfo := collectionsToSync[i]
+		collectionName := collectionInfo.name
+		if c := bulk[collectionName]; c != nil {
+			indexes, err := indexMetadata(c.indexes)
+			if err != nil {
+				return fmt.Errorf("failed to get index schema of collection %s: %w", collectionName, err)
+			}
+			schemaMetadata.Tables[i] = &metadatapb.TableMetadata{
+				Name:          collectionName,
+				RowCount:      c.count,
+				DataSize:      c.size,
+				IndexSize:     c.indexSize,
+				Indexes:       indexes,
+				CreateOptions: collectionInfo.options,
+			}
+			return nil
+		}
 		count, err := d.estimatedDocumentCount(ctx, collectionName)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get estimated document count: %w", err)
+			return fmt.Errorf("failed to get estimated document count: %w", err)
 		}
 		// Get collection data size and total index size in byte.
 		commandResult, err := d.client.CollStats(ctx, d.databaseName, collectionName)
 		if err != nil {
-			return nil, fmt.Errorf("cannot run collStats command: %w", err)
+			return fmt.Errorf("cannot run collStats command: %w", err)
 		}
 		dataSize, ok := commandResult["size"]
 		if !ok {
-			return nil, errors.New("cannot get size from collStats command result")
+			return errors.New("cannot get size from collStats command result")
 		}
 		// Bytebase logged a value it could not convert and read the size as
 		// zero; the driver contract has no logger, so the reading stays.
@@ -132,22 +158,25 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 
 		totalIndexSize, ok := commandResult["totalIndexSize"]
 		if !ok {
-			return nil, errors.New("cannot get totalIndexSize from collStats command result")
+			return errors.New("cannot get totalIndexSize from collStats command result")
 		}
 		totalIndexSize64, _ := convertEmptyInterfaceToInt64(totalIndexSize)
 
 		indexes, err := getIndexes(ctx, d.client, d.databaseName, collectionName)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get index schema of collection %s: %w", collectionName, err)
+			return fmt.Errorf("failed to get index schema of collection %s: %w", collectionName, err)
 		}
-		schemaMetadata.Tables = append(schemaMetadata.Tables, &metadatapb.TableMetadata{
+		schemaMetadata.Tables[i] = &metadatapb.TableMetadata{
 			Name:          collectionName,
 			RowCount:      count,
 			DataSize:      dataSize64,
 			IndexSize:     totalIndexSize64,
 			Indexes:       indexes,
 			CreateOptions: collectionInfo.options,
-		})
+		}
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 
 	for _, view := range viewsToSync {
@@ -170,6 +199,11 @@ func getIndexes(ctx context.Context, c client, database, collectionName string) 
 	if err != nil {
 		return nil, fmt.Errorf("failed to list indexes: %w", err)
 	}
+	return indexMetadata(indexInfos)
+}
+
+// indexMetadata maps a collection's index descriptions.
+func indexMetadata(indexInfos []bson.M) ([]*metadatapb.IndexMetadata, error) {
 	indexMap := make(map[string]*metadatapb.IndexMetadata)
 	for _, indexInfo := range indexInfos {
 		name, ok := indexInfo["name"]
@@ -220,6 +254,109 @@ func getIndexes(ctx context.Context, c client, database, collectionName string) 
 		indexes = append(indexes, indexMap[name])
 	}
 	return indexes, nil
+}
+
+// collectionRead is what a sync reads of one collection.
+type collectionRead struct {
+	count, size, indexSize int64
+	indexes                []bson.M
+}
+
+// collectionsPerRead is how many collections one aggregation reads: a pipeline
+// holds at most 1,000 stages, and each collection takes two or more.
+const collectionsPerRead = 100
+
+// readCollections reads the statistics and indexes of many collections in one
+// request, where reading each takes three. It leaves out what it cannot read,
+// for the caller to read one at a time: a server before MongoDB 6.0 has no
+// $listCatalog, and one collection dropped meanwhile fails its whole request.
+func (d *Driver) readCollections(ctx context.Context, names []string) map[string]*collectionRead {
+	batches := slices.Collect(slices.Chunk(names, collectionsPerRead))
+	reads := make([]map[string]*collectionRead, len(batches))
+	_ = driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
+		reads[i], _ = d.readCollectionBatch(ctx, batches[i])
+		return nil
+	})
+	all := make(map[string]*collectionRead, len(names))
+	for _, read := range reads {
+		maps.Copy(all, read)
+	}
+	return all
+}
+
+func (d *Driver) readCollectionBatch(ctx context.Context, names []string) (map[string]*collectionRead, error) {
+	stats := bson.A{
+		bson.D{{Key: "$collStats", Value: bson.D{{Key: "storageStats", Value: bson.D{}}, {Key: "count", Value: bson.D{}}}}},
+		bson.D{{Key: "$project", Value: bson.D{
+			{Key: "ns", Value: 1},
+			{Key: "count", Value: 1},
+			{Key: "size", Value: "$storageStats.size"},
+			{Key: "indexSize", Value: "$storageStats.totalIndexSize"},
+		}}},
+	}
+	indexes := bson.A{
+		bson.D{{Key: "$listCatalog", Value: bson.D{}}},
+		bson.D{{Key: "$project", Value: bson.D{{Key: "ns", Value: 1}, {Key: "indexes", Value: "$md.indexes.spec"}}}},
+	}
+	union := func(name string, pipeline bson.A) bson.D {
+		return bson.D{{Key: "$unionWith", Value: bson.D{{Key: "coll", Value: name}, {Key: "pipeline", Value: pipeline}}}}
+	}
+	pipeline := append(slices.Clone(stats), union(names[0], indexes))
+	for _, name := range names[1:] {
+		pipeline = append(pipeline, union(name, stats), union(name, indexes))
+	}
+	answer, err := d.client.RunCommand(ctx, d.databaseName, bson.D{
+		{Key: "aggregate", Value: names[0]},
+		{Key: "pipeline", Value: pipeline},
+		{Key: "cursor", Value: bson.D{{Key: "batchSize", Value: 1 << 20}}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	data, err := bson.Marshal(answer)
+	if err != nil {
+		return nil, err
+	}
+	var result struct {
+		Cursor struct {
+			ID         int64 `bson:"id"`
+			FirstBatch []struct {
+				Namespace string   `bson:"ns"`
+				Count     *float64 `bson:"count"`
+				Size      float64  `bson:"size"`
+				IndexSize float64  `bson:"indexSize"`
+				Indexes   []bson.M `bson:"indexes"`
+			} `bson:"firstBatch"`
+		} `bson:"cursor"`
+	}
+	if err := bson.Unmarshal(data, &result); err != nil {
+		return nil, err
+	}
+	if result.Cursor.ID != 0 {
+		return nil, errors.New("the answer does not fit one batch")
+	}
+	// A sharded collection has one document of each kind from every shard that
+	// holds a part of it: the sizes add up, and the indexes are the same.
+	reads := make(map[string]*collectionRead, len(names))
+	counted := make(map[string]bool, len(names))
+	for _, doc := range result.Cursor.FirstBatch {
+		name := strings.TrimPrefix(doc.Namespace, d.databaseName+".")
+		if reads[name] == nil {
+			reads[name] = &collectionRead{}
+		}
+		if doc.Count == nil {
+			reads[name].indexes = doc.Indexes
+			continue
+		}
+		counted[name] = true
+		reads[name].count += int64(*doc.Count)
+		reads[name].size += int64(doc.Size)
+		reads[name].indexSize += int64(doc.IndexSize)
+	}
+	maps.DeleteFunc(reads, func(name string, read *collectionRead) bool {
+		return !counted[name] || len(read.indexes) == 0
+	})
+	return reads, nil
 }
 
 func isSystemCollection(collectionName string) bool {

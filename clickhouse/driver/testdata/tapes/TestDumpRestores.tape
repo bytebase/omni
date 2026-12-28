@@ -1788,63 +1788,6 @@
 : string
 |  ViewTargets
 > query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.v_names
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_first (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_first
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.v_names
-> query
 | EXPLAIN AST SELECT id FROM omni_testdumprestores.z_src_mv
 < result
 < column "explain" "String" "string"
@@ -2020,201 +1963,6 @@
 : string
 |  ViewTargets
 > query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_bridge (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_bridge
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.mv_base
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_names (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_names
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_source (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_source
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
-> query
 | EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
 | (
 |     `id` UInt64,
@@ -2286,6 +2034,132 @@
 < row
 : string
 |  ViewTargets
+> query
+| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_bridge
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.mv_base
+< result
+< column "explain" "String" "string"
+< row
+: string
+| CreateQuery omni_testdumprestores v_bridge (children 4)
+< row
+: string
+|  Identifier omni_testdumprestores
+< row
+: string
+|  Identifier v_bridge
+< row
+: string
+|  Columns definition (children 1)
+< row
+: string
+|   ExpressionList (children 2)
+< row
+: string
+|    ColumnDeclaration id (children 1)
+< row
+: string
+|     DataType UInt64
+< row
+: string
+|    ColumnDeclaration name (children 1)
+< row
+: string
+|     DataType String
+< row
+: string
+|  SelectWithUnionQuery (children 1)
+< row
+: string
+|   ExpressionList (children 1)
+< row
+: string
+|    SelectQuery (children 2)
+< row
+: string
+|     ExpressionList (children 2)
+< row
+: string
+|      Identifier id
+< row
+: string
+|      Identifier name
+< row
+: string
+|     TablesInSelectQuery (children 1)
+< row
+: string
+|      TablesInSelectQueryElement (children 1)
+< row
+: string
+|       TableExpression (children 1)
+< row
+: string
+|        TableIdentifier omni_testdumprestores.mv_base
+> query
+| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_source
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.src
+< result
+< column "explain" "String" "string"
+< row
+: string
+| CreateQuery omni_testdumprestores v_source (children 4)
+< row
+: string
+|  Identifier omni_testdumprestores
+< row
+: string
+|  Identifier v_source
+< row
+: string
+|  Columns definition (children 1)
+< row
+: string
+|   ExpressionList (children 1)
+< row
+: string
+|    ColumnDeclaration id (children 1)
+< row
+: string
+|     DataType UInt64
+< row
+: string
+|  SelectWithUnionQuery (children 1)
+< row
+: string
+|   ExpressionList (children 1)
+< row
+: string
+|    SelectQuery (children 2)
+< row
+: string
+|     ExpressionList (children 1)
+< row
+: string
+|      Identifier id
+< row
+: string
+|     TablesInSelectQuery (children 1)
+< row
+: string
+|      TablesInSelectQueryElement (children 1)
+< row
+: string
+|       TableExpression (children 1)
+< row
+: string
+|        TableIdentifier omni_testdumprestores.src
 > query
 |
 | 		SELECT
@@ -4314,63 +4188,6 @@
 : string
 |  ViewTargets
 > query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.v_names
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_first (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_first
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.v_names
-> query
 | EXPLAIN AST SELECT id FROM omni_testdumprestores.z_src_mv
 < result
 < column "explain" "String" "string"
@@ -4546,201 +4363,6 @@
 : string
 |  ViewTargets
 > query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_bridge (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_bridge
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.mv_base
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_names (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_names
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_source (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_source
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
-> query
 | EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
 | (
 |     `id` UInt64,
@@ -4812,6 +4434,132 @@
 < row
 : string
 |  ViewTargets
+> query
+| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_bridge
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.mv_base
+< result
+< column "explain" "String" "string"
+< row
+: string
+| CreateQuery omni_testdumprestores v_bridge (children 4)
+< row
+: string
+|  Identifier omni_testdumprestores
+< row
+: string
+|  Identifier v_bridge
+< row
+: string
+|  Columns definition (children 1)
+< row
+: string
+|   ExpressionList (children 2)
+< row
+: string
+|    ColumnDeclaration id (children 1)
+< row
+: string
+|     DataType UInt64
+< row
+: string
+|    ColumnDeclaration name (children 1)
+< row
+: string
+|     DataType String
+< row
+: string
+|  SelectWithUnionQuery (children 1)
+< row
+: string
+|   ExpressionList (children 1)
+< row
+: string
+|    SelectQuery (children 2)
+< row
+: string
+|     ExpressionList (children 2)
+< row
+: string
+|      Identifier id
+< row
+: string
+|      Identifier name
+< row
+: string
+|     TablesInSelectQuery (children 1)
+< row
+: string
+|      TablesInSelectQueryElement (children 1)
+< row
+: string
+|       TableExpression (children 1)
+< row
+: string
+|        TableIdentifier omni_testdumprestores.mv_base
+> query
+| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_source
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.src
+< result
+< column "explain" "String" "string"
+< row
+: string
+| CreateQuery omni_testdumprestores v_source (children 4)
+< row
+: string
+|  Identifier omni_testdumprestores
+< row
+: string
+|  Identifier v_source
+< row
+: string
+|  Columns definition (children 1)
+< row
+: string
+|   ExpressionList (children 1)
+< row
+: string
+|    ColumnDeclaration id (children 1)
+< row
+: string
+|     DataType UInt64
+< row
+: string
+|  SelectWithUnionQuery (children 1)
+< row
+: string
+|   ExpressionList (children 1)
+< row
+: string
+|    SelectQuery (children 2)
+< row
+: string
+|     ExpressionList (children 1)
+< row
+: string
+|      Identifier id
+< row
+: string
+|     TablesInSelectQuery (children 1)
+< row
+: string
+|      TablesInSelectQueryElement (children 1)
+< row
+: string
+|       TableExpression (children 1)
+< row
+: string
+|        TableIdentifier omni_testdumprestores.src
 > query
 |
 | 		SELECT

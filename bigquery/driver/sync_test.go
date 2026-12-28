@@ -101,3 +101,26 @@ func TestSyncDatabaseWithoutADataset(t *testing.T) {
 	_, err := (&Driver{}).SyncDatabase(context.Background())
 	require.ErrorIs(t, err, driver.ErrNotFound)
 }
+
+// TestDecodeTableMetadata covers the rows of the bulk metadata query: the
+// description is a string literal, and a row that cannot be read exactly is left
+// for a request of its own.
+func TestDecodeTableMetadata(t *testing.T) {
+	name, table, ok := decodeTableMetadata([]bigquery.Value{"t", int64(2), int64(19), `"a \"b\"\n\\ \u0001 é 漢 😀"`})
+	require.True(t, ok)
+	require.Equal(t, "t", name)
+	require.Equal(t, &bigquery.TableMetadata{NumRows: 2, NumBytes: 19, Description: "a \"b\"\n\\ \u0001 é 漢 😀"}, table)
+
+	_, table, ok = decodeTableMetadata([]bigquery.Value{"t", int64(0), int64(0), nil})
+	require.True(t, ok)
+	require.Empty(t, table.Description)
+
+	for _, values := range [][]bigquery.Value{
+		{"t", nil, int64(0), nil},
+		{"t", int64(0), int64(0), "not a literal"},
+		{"t", int64(0), int64(0)},
+	} {
+		_, _, ok = decodeTableMetadata(values)
+		require.False(t, ok, "%v", values)
+	}
+}

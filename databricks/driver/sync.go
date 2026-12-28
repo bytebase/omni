@@ -110,17 +110,21 @@ func (d *Driver) listCatalogTables(ctx context.Context, targetCatalogName string
 		}
 		sort.Slice(schemasInfo, func(i, j int) bool { return schemasInfo[i].Name < schemasInfo[j].Name })
 
-		catalogMap[catalogInfo.Name] = make(databricksSchemaMap)
-		for _, schemaInfo := range schemasInfo {
-			catalogMap[catalogInfo.Name][schemaInfo.Name] = []*tableUnion{}
-
-			tablesInfo, err := d.client.Tables.ListAll(ctx, catalogapi.ListTablesRequest{
+		tables := make([][]catalogapi.TableInfo, len(schemasInfo))
+		if err := driver.ForEach(ctx, len(schemasInfo), d.parallel, func(ctx context.Context, i int) error {
+			var err error
+			tables[i], err = d.client.Tables.ListAll(ctx, catalogapi.ListTablesRequest{
 				CatalogName: catalogInfo.Name,
-				SchemaName:  schemaInfo.Name,
+				SchemaName:  schemasInfo[i].Name,
 			})
-			if err != nil {
-				return nil, err
-			}
+			return err
+		}); err != nil {
+			return nil, err
+		}
+		catalogMap[catalogInfo.Name] = make(databricksSchemaMap)
+		for i, schemaInfo := range schemasInfo {
+			catalogMap[catalogInfo.Name][schemaInfo.Name] = []*tableUnion{}
+			tablesInfo := tables[i]
 			sort.Slice(tablesInfo, func(i, j int) bool { return tablesInfo[i].Name < tablesInfo[j].Name })
 			if err := appendSchemaTables(catalogMap, tablesInfo); err != nil {
 				return nil, err

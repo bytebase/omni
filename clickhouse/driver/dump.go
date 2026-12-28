@@ -148,35 +148,47 @@ func (d *Driver) dumpObjects(ctx context.Context, conn *sql.Conn, database strin
 			definitions[o.name] = o
 		}
 	}
-	for _, o := range objects {
-		if _, ok := definitions[o.name]; !ok {
-			continue
-		}
-		if o.kind == dumpDictionaryTable {
-			o.reads = dumpDictionaryTableReads(o, database, byName)
-			if query, ok := dumpDictionarySourceQuery(o, database, byName); ok {
-				reads, err := d.dumpReads(ctx, conn, database, o.name, query, definitions)
-				if err != nil {
-					return nil, err
-				}
-				o.reads = append(o.reads, reads...)
-			}
-			continue
-		}
-		reads, err := d.dumpReads(ctx, conn, database, o.name, o.stmt, definitions)
-		if err != nil {
-			return nil, err
-		}
-		if o.kind == dumpMaterializedView {
-			reads = append(reads, dumpViewTargetReads(o.stmt, database, definitions)...)
-			sort.Strings(reads)
-		}
-		o.reads = reads
-	}
+	// A view is created without resolving what it reads, so one is read only for
+	// an object that is created by resolving that view: each read is a request.
+	var pending []*dumpObject
 	for _, o := range objects {
 		if o.kind == dumpMaterializedView || o.kind == dumpDictionaryTable {
-			o.reads = dumpExpandedReads(o, definitions)
+			pending = append(pending, o)
 		}
+	}
+	resolved := pending
+	read := make(map[string]bool, len(pending))
+	for len(pending) > 0 {
+		o := pending[0]
+		pending = pending[1:]
+		if read[o.name] {
+			continue
+		}
+		read[o.name] = true
+		statement, ok := o.stmt, true
+		if o.kind == dumpDictionaryTable {
+			o.reads = dumpDictionaryTableReads(o, database, byName)
+			statement, ok = dumpDictionarySourceQuery(o, database, byName)
+		}
+		if ok {
+			reads, err := d.dumpReads(ctx, conn, database, o.name, statement, definitions)
+			if err != nil {
+				return nil, err
+			}
+			o.reads = append(o.reads, reads...)
+		}
+		if o.kind == dumpMaterializedView {
+			o.reads = append(o.reads, dumpViewTargetReads(o.stmt, database, definitions)...)
+			sort.Strings(o.reads)
+		}
+		for _, name := range o.reads {
+			if definition := definitions[name]; definition != nil {
+				pending = append(pending, definition)
+			}
+		}
+	}
+	for _, o := range resolved {
+		o.reads = dumpExpandedReads(o, definitions)
 	}
 	return objects, nil
 }
