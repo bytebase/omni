@@ -280,36 +280,53 @@ func syncSession[T any](ctx context.Context, d *Driver, read func(*Driver, conte
 	return v, err
 }
 
-// queryBatch is how many statements one request of queryEach holds.
-const queryBatch = 1000
+// maxBatch is how many statements one request of queryEach holds.
+const maxBatch = 1000
 
-// queryEach runs queries, queryBatch to a request, since a sync asks about every
+// queryEach runs queries, maxBatch to a request, since a sync asks about every
 // table and a round trip for each takes minutes across regions. read takes the
 // answer of queries[i]. An error ends the run, and done is the index of the
 // query it is about.
 func (d *Driver) queryEach(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) (done int, err error) {
-	for batch := range slices.Chunk(queries, queryBatch) {
-		rows, err := d.q.QueryContext(ctx, strings.Join(batch, ";\n"))
-		if err != nil {
-			return done, fmt.Errorf("failed to execute query %q: %w", batch[0], err)
-		}
-		for i, query := range batch {
-			if i > 0 && !rows.NextResultSet() {
-				err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
-			} else if err = read(done, rows); err == nil {
-				err = rows.Err()
-			}
-			if err != nil {
-				_ = rows.Close()
-				return done, fmt.Errorf("failed to execute query %q: %w", query, err)
-			}
-			done++
-		}
-		if err := rows.Close(); err != nil {
+	for done < len(queries) {
+		batch := queries[done:min(done+maxBatch, len(queries))]
+		n, err := d.queryBatch(ctx, batch, func(i int, rows *sql.Rows) error { return read(done+i, rows) })
+		done += n
+		// ob_query_timeout covers a whole request, so a query that ran out of
+		// time behind others runs again at the head of the next one.
+		if err != nil && (n == 0 || !isQueryTimeout(err)) {
 			return done, err
 		}
 	}
 	return done, nil
+}
+
+// queryBatch runs queries as one request and returns how many of them read took
+// the answer of.
+func (d *Driver) queryBatch(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) (int, error) {
+	rows, err := d.q.QueryContext(ctx, strings.Join(queries, ";\n"))
+	if err != nil {
+		return 0, fmt.Errorf("failed to execute query %q: %w", queries[0], err)
+	}
+	defer rows.Close()
+	for i, query := range queries {
+		if i > 0 && !rows.NextResultSet() {
+			err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
+		} else if err = read(i, rows); err == nil {
+			err = rows.Err()
+		}
+		if err != nil {
+			return i, fmt.Errorf("failed to execute query %q: %w", query, err)
+		}
+	}
+	return len(queries), rows.Close()
+}
+
+// isQueryTimeout reports whether OceanBase stopped a request at
+// ob_query_timeout.
+func isQueryTimeout(err error) bool {
+	var mysqlErr *gomysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 4012
 }
 
 // showCreate hands use the statement SHOW CREATE states for each named object
