@@ -15,6 +15,9 @@
 | CREATE TABLE t_sys (id INT PRIMARY KEY) TABLESPACE innodb_system;
 < ok 0 0
 > exec
+| CREATE TABLE T_SYS (id INT PRIMARY KEY);
+< ok 0 0
+> exec
 | CREATE TABLE t_plain (id INT PRIMARY KEY);
 < ok 0 0
 > exec
@@ -82,6 +85,24 @@
 < column "NON_UNIQUE" "INT" "int32"
 < column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "INT" "int32"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| T_SYS
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 < row
 : bytes
 | t-ts
@@ -277,6 +298,28 @@
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
+< row
+: bytes
+| T_SYS
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | p_hash_named
@@ -1048,6 +1091,29 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
+| T_SYS
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | p_hash_named
 : bytes
 | BASE TABLE
@@ -1335,6 +1401,9 @@
 < column "TABLESPACE_NAME" "VARCHAR" "string"
 < row
 : bytes
+| omni_sync_show_create_roundtrip/T_SYS
+< row
+: bytes
 | omni_sync_show_create_roundtrip/p_hash_named#p#pa
 < row
 : bytes
@@ -1457,7 +1526,7 @@
 < ok 0 0
 > exec
 | DROP DATABASE `omni_sync_show_create_roundtrip`
-< ok 12 0
+< ok 13 0
 > exec
 | CREATE DATABASE `omni_sync_show_create_roundtrip`
 < ok 1 0
@@ -1472,6 +1541,12 @@
 < ok 0 0
 > exec
 | SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0
+< ok 0 0
+> exec
+| CREATE TABLE `T_SYS` (
+|   `id` int NOT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
 | /*!80030 SET @OLD_SQL_GENERATE_INVISIBLE_PRIMARY_KEY=@@SQL_GENERATE_INVISIBLE_PRIMARY_KEY, SQL_GENERATE_INVISIBLE_PRIMARY_KEY=OFF */
@@ -1659,6 +1734,24 @@
 < column "INDEX_COMMENT" "VARCHAR" "string"
 < row
 : bytes
+| T_SYS
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
 | t-ts
 : bytes
 | PRIMARY
@@ -1852,6 +1945,28 @@
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
+< row
+: bytes
+| T_SYS
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | p_hash_named
@@ -2623,6 +2738,29 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
+| T_SYS
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | p_hash_named
 : bytes
 | BASE TABLE
@@ -2908,6 +3046,9 @@
 | omni_sync_show_create_roundtrip
 < result
 < column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_show_create_roundtrip/T_SYS
 < row
 : bytes
 | omni_sync_show_create_roundtrip/p_hash_named#p#pa
@@ -3050,6 +3191,9 @@
 | CREATE TABLE t_sys (id INT PRIMARY KEY) TABLESPACE innodb_system;
 < ok 0 0
 > exec
+| CREATE TABLE T_SYS (id INT PRIMARY KEY);
+< ok 0 0
+> exec
 | CREATE TABLE t_plain (id INT PRIMARY KEY);
 < ok 0 0
 > exec
@@ -3117,6 +3261,24 @@
 < column "NON_UNIQUE" "INT" "int32"
 < column "CASE IS_VISIBLE WHEN 'YES' THEN 1 ELSE 0 END" "INT" "int32"
 < column "INDEX_COMMENT" "VARCHAR" "string"
+< row
+: bytes
+| T_SYS
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
 < row
 : bytes
 | t-ts
@@ -3312,6 +3474,28 @@
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
+< row
+: bytes
+| T_SYS
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | p_hash_named
@@ -4083,6 +4267,29 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
+| T_SYS
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | p_hash_named
 : bytes
 | BASE TABLE
@@ -4370,6 +4577,9 @@
 < column "TABLESPACE_NAME" "VARCHAR" "string"
 < row
 : bytes
+| omni_sync_show_create_roundtrip/T_SYS
+< row
+: bytes
 | omni_sync_show_create_roundtrip/p_hash_named#p#pa
 < row
 : bytes
@@ -4492,7 +4702,7 @@
 < ok 0 0
 > exec
 | DROP DATABASE `omni_sync_show_create_roundtrip`
-< ok 12 0
+< ok 13 0
 > exec
 | CREATE DATABASE `omni_sync_show_create_roundtrip`
 < ok 1 0
@@ -4507,6 +4717,12 @@
 < ok 0 0
 > exec
 | SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0
+< ok 0 0
+> exec
+| CREATE TABLE `T_SYS` (
+|   `id` int NOT NULL,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
 | /*!80030 SET @OLD_SQL_GENERATE_INVISIBLE_PRIMARY_KEY=@@SQL_GENERATE_INVISIBLE_PRIMARY_KEY, SQL_GENERATE_INVISIBLE_PRIMARY_KEY=OFF */
@@ -4694,6 +4910,24 @@
 < column "INDEX_COMMENT" "VARCHAR" "string"
 < row
 : bytes
+| T_SYS
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: null
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: int64 1
+: bytes
+|
+< row
+: bytes
 | t-ts
 : bytes
 | PRIMARY
@@ -4887,6 +5121,28 @@
 < column "convert(GENERATION_EXPRESSION using BINARY)" "BLOB" "[]uint8"
 < column "EXTRA" "VARCHAR" "string"
 < column "SRS_ID" "UNSIGNED INT"
+< row
+: bytes
+| T_SYS
+: bytes
+| id
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: bytes
+|
+: bytes
+|
+: null
 < row
 : bytes
 | p_hash_named
@@ -5658,6 +5914,29 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 < row
 : bytes
+| T_SYS
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_0900_ai_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
 | p_hash_named
 : bytes
 | BASE TABLE
@@ -5943,6 +6222,9 @@
 | omni_sync_show_create_roundtrip
 < result
 < column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_show_create_roundtrip/T_SYS
 < row
 : bytes
 | omni_sync_show_create_roundtrip/p_hash_named#p#pa

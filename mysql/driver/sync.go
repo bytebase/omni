@@ -1204,13 +1204,14 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 	})
 }
 
-// tablesWithOwnTablespace is the lower-cased names of the database's tables
-// InnoDB keeps in a file-per-table tablespace, which is named db/table: an
-// InnoDB table that is not among them is in a general tablespace or in
-// innodb_system. FILES is read by its index on the tablespace's name, where
-// INNODB_TABLES opens every table of the server to answer for one database.
-// The range is that of the names starting with the database's: LIKE would read
-// a _ in it as any character, and so its sibling databases too. Reading FILES
+// tablesWithOwnTablespace is the names of the database's tables InnoDB keeps in
+// a file-per-table tablespace, which is named db/table: an InnoDB table that is
+// not among them is in a general tablespace or in innodb_system. FILES is read
+// by its index on the tablespace's name, where INNODB_TABLES opens every table
+// of the server to answer for one database. The range is that of the names
+// starting with the database's: LIKE would read a _ in it as any character, and
+// so its sibling databases too. A name InnoDB spells in another case than the
+// table's is not matched, and the table is looked up for nothing. Reading FILES
 // needs the PROCESS privilege; without it the set is nil, and no table is
 // looked up for its tablespace.
 func (d *Driver) tablesWithOwnTablespace(ctx context.Context, databaseName string) (map[string]bool, error) {
@@ -1234,7 +1235,7 @@ func (d *Driver) tablesWithOwnTablespace(ctx context.Context, databaseName strin
 			return nil, err
 		}
 		if table, ok := strings.CutPrefix(name, databaseName+"/"); ok {
-			own[strings.ToLower(table)] = true
+			own[table] = true
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -1259,7 +1260,7 @@ func showCreateCandidate(t *metadatapb.TableMetadata, own map[string]bool) bool 
 		}
 	}
 	// Each partition has a tablespace of its own, named after it.
-	return own != nil && strings.EqualFold(t.Engine, "InnoDB") && len(t.Partitions) == 0 && !own[strings.ToLower(t.Name)]
+	return own != nil && strings.EqualFold(t.Engine, "InnoDB") && len(t.Partitions) == 0 && !own[t.Name]
 }
 
 func convertPartitionType(tp string) metadatapb.TablePartitionMetadata_Type {
