@@ -1138,20 +1138,19 @@ func parsePartitionDetails(createTable string) partitionDetails {
 // SHOW CREATE TABLE also shows, puts the table where InnoDB puts it anyway, and
 // is not looked for.
 //
-// INNODB_TABLES and INNODB_TABLESPACES are MySQL 8.0.3's names; before them,
-// and on MariaDB, the tables in a shared tablespace are not looked up.
+// Before MySQL 8.0.3 the tables in a shared tablespace are not looked up.
 func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata, hasInnoDBTablesView bool) error {
-	var shared sharedTablespaceTables
+	var own map[string]bool
 	if hasInnoDBTablesView {
 		var err error
-		if shared, err = d.tablesInSharedTablespaces(ctx, databaseName); err != nil {
+		if own, err = d.tablesWithOwnTablespace(ctx, databaseName); err != nil {
 			return err
 		}
 	}
 	var candidates []*metadatapb.TableMetadata
 	var names []string
 	for _, t := range tables {
-		if showCreateCandidate(t, shared) {
+		if showCreateCandidate(t, own) {
 			candidates = append(candidates, t)
 			names = append(names, t.Name)
 		}
@@ -1205,57 +1204,48 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 	})
 }
 
-// sharedTablespaceTables is the set of tables InnoDB keeps outside a
-// file-per-table tablespace, by their filename-encoded names; all is set when a
-// name could not be encoded to look up, or the set could not be read.
-type sharedTablespaceTables struct {
-	names map[string]bool
-	all   bool
-}
-
-// tablesInSharedTablespaces lists the database's tables InnoDB keeps in a
-// general tablespace or in innodb_system. INNODB_TABLES names a table by its
-// filename-encoded form, db/a@002d5 for db.a-5. Reading INNODB_TABLES needs
-// the PROCESS privilege; without it no table is looked up for its tablespace.
-func (d *Driver) tablesInSharedTablespaces(ctx context.Context, databaseName string) (sharedTablespaceTables, error) {
-	encDB, ok := mysqlFilenameEncode(databaseName)
-	if !ok {
-		return sharedTablespaceTables{all: true}, nil
-	}
+// tablesWithOwnTablespace is the lower-cased names of the database's tables
+// InnoDB keeps in a file-per-table tablespace, which is named db/table: an
+// InnoDB table that is not among them is in a general tablespace or in
+// innodb_system. FILES is read by its index on the tablespace's name, where
+// INNODB_TABLES opens every table of the server to answer for one database.
+// The range is that of the names starting with the database's: LIKE would read
+// a _ in it as any character, and so its sibling databases too. Reading FILES
+// needs the PROCESS privilege; without it the set is nil, and no table is
+// looked up for its tablespace.
+func (d *Driver) tablesWithOwnTablespace(ctx context.Context, databaseName string) (map[string]bool, error) {
 	const query = `
-		SELECT t.NAME
-		FROM information_schema.INNODB_TABLES t
-		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')`
-	rows, err := d.q.QueryContext(ctx, query, encDB)
+		SELECT TABLESPACE_NAME
+		FROM information_schema.FILES
+		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')`
+	rows, err := d.q.QueryContext(ctx, query, databaseName, databaseName)
 	if err != nil {
 		var mysqlErr *gomysql.MySQLError
 		if errors.As(err, &mysqlErr) && (mysqlErr.Number == 1227 || mysqlErr.Number == 1142) {
-			return sharedTablespaceTables{}, nil
+			return nil, nil
 		}
-		return sharedTablespaceTables{}, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	defer rows.Close()
-	out := sharedTablespaceTables{names: make(map[string]bool)}
-	prefix := strings.ToLower(encDB) + "/"
+	own := make(map[string]bool)
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			return sharedTablespaceTables{}, err
+			return nil, err
 		}
-		if lower := strings.ToLower(name); strings.HasPrefix(lower, prefix) {
-			out.names[strings.TrimPrefix(lower, prefix)] = true
+		if table, ok := strings.CutPrefix(name, databaseName+"/"); ok {
+			own[strings.ToLower(table)] = true
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return sharedTablespaceTables{}, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	return out, nil
+	return own, nil
 }
 
 // showCreateCandidate reports whether SHOW CREATE TABLE may state a
 // tablespace or an index KEY_BLOCK_SIZE the sync otherwise misses.
-func showCreateCandidate(t *metadatapb.TableMetadata, shared sharedTablespaceTables) bool {
+func showCreateCandidate(t *metadatapb.TableMetadata, own map[string]bool) bool {
 	if strings.Contains(strings.ToLower(t.CreateOptions), "key_block_size") {
 		return true
 	}
@@ -1268,34 +1258,8 @@ func showCreateCandidate(t *metadatapb.TableMetadata, shared sharedTablespaceTab
 			return true
 		}
 	}
-	if shared.all {
-		return true
-	}
-	if len(shared.names) == 0 {
-		return false
-	}
-	enc, ok := mysqlFilenameEncode(t.Name)
-	return !ok || shared.names[strings.ToLower(enc)]
-}
-
-// mysqlFilenameEncode is a name as MySQL writes it in a file name and in
-// INNODB_TABLES: letters, digits and _ as they are, other ASCII as @ and four
-// hex digits. A non-ASCII character has a table of its own, and is not encoded
-// here.
-func mysqlFilenameEncode(name string) (string, bool) {
-	var b strings.Builder
-	for i := 0; i < len(name); i++ {
-		c := name[i]
-		switch {
-		case c >= 0x80:
-			return "", false
-		case c >= '0' && c <= '9', c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c == '_':
-			b.WriteByte(c)
-		default:
-			fmt.Fprintf(&b, "@%04x", c)
-		}
-	}
-	return b.String(), true
+	// Each partition has a tablespace of its own, named after it.
+	return own != nil && strings.EqualFold(t.Engine, "InnoDB") && len(t.Partitions) == 0 && !own[strings.ToLower(t.Name)]
 }
 
 func convertPartitionType(tp string) metadatapb.TablePartitionMetadata_Type {

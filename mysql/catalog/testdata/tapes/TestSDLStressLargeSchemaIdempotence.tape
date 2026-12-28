@@ -2590,6 +2590,19 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -2629,32 +2642,6 @@
 | NONE
 < row
 : bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -2681,19 +2668,6 @@
 | NONE
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -2701,6 +2675,32 @@
 | doc
 : bytes
 | CASCADE
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -3533,14 +3533,93 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sdl_stress_big_1
 : string
 | sdl_stress_big_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sdl_stress_big_1/assignment
+< row
+: bytes
+| sdl_stress_big_1/audit_trail
+< row
+: bytes
+| sdl_stress_big_1/category
+< row
+: bytes
+| sdl_stress_big_1/department
+< row
+: bytes
+| sdl_stress_big_1/doc
+< row
+: bytes
+| sdl_stress_big_1/employee
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2023
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2024
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p_future
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_1
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_2
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_3
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_4
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_5
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_6
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_config
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p0
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p1
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p2
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p3
+< row
+: bytes
+| sdl_stress_big_1/project
+< row
+: bytes
+| sdl_stress_big_1/tag_map
 > query
 | SHOW CREATE TABLE `sdl_stress_big_1`.`employee`
 < result
@@ -5938,6 +6017,19 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -5977,32 +6069,6 @@
 | NONE
 < row
 : bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -6029,19 +6095,6 @@
 | NONE
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -6049,6 +6102,32 @@
 | doc
 : bytes
 | CASCADE
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -6881,14 +6960,93 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sdl_stress_big_1
 : string
 | sdl_stress_big_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sdl_stress_big_1/assignment
+< row
+: bytes
+| sdl_stress_big_1/audit_trail
+< row
+: bytes
+| sdl_stress_big_1/category
+< row
+: bytes
+| sdl_stress_big_1/department
+< row
+: bytes
+| sdl_stress_big_1/doc
+< row
+: bytes
+| sdl_stress_big_1/employee
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2023
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2024
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p_future
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_1
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_2
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_3
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_4
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_5
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_6
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_config
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p0
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p1
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p2
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p3
+< row
+: bytes
+| sdl_stress_big_1/project
+< row
+: bytes
+| sdl_stress_big_1/tag_map
 > query
 | SHOW CREATE TABLE `sdl_stress_big_1`.`employee`
 < result

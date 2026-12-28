@@ -705,14 +705,36 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_defect_roundtrip
 : string
 | omni_sync_defect_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p0
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p1
+< row
+: bytes
+| omni_sync_defect_roundtrip/literal_defaults
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp1
 > query
 |
 | 		SELECT
@@ -1469,14 +1491,36 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_defect_roundtrip
 : string
 | omni_sync_defect_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p0
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p1
+< row
+: bytes
+| omni_sync_defect_roundtrip/literal_defaults
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp1
 > query
 |
 | 		SELECT
@@ -2202,14 +2246,36 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_defect_roundtrip
 : string
 | omni_sync_defect_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p0
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p1
+< row
+: bytes
+| omni_sync_defect_roundtrip/literal_defaults
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp1
 > query
 |
 | 		SELECT
@@ -2966,14 +3032,36 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_defect_roundtrip
 : string
 | omni_sync_defect_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p0
+< row
+: bytes
+| omni_sync_defect_roundtrip/hash_commented#p#p1
+< row
+: bytes
+| omni_sync_defect_roundtrip/literal_defaults
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_defect_roundtrip/range_commented#p#p1#sp#p1sp1
 > query
 |
 | 		SELECT

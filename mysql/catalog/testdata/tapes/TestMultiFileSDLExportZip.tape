@@ -6444,14 +6444,96 @@
 | utf8mb3
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sakila
 : string
 | sakila
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sakila/actor
+< row
+: bytes
+| sakila/address
+< row
+: bytes
+| sakila/category
+< row
+: bytes
+| sakila/city
+< row
+: bytes
+| sakila/country
+< row
+: bytes
+| sakila/customer
+< row
+: bytes
+| sakila/film
+< row
+: bytes
+| sakila/film_actor
+< row
+: bytes
+| sakila/film_category
+< row
+: bytes
+| sakila/film_text
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_1
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_2
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_3
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_4
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_5
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_6
+< row
+: bytes
+| sakila/fts_00000000000020de_being_deleted
+< row
+: bytes
+| sakila/fts_00000000000020de_being_deleted_cache
+< row
+: bytes
+| sakila/fts_00000000000020de_config
+< row
+: bytes
+| sakila/fts_00000000000020de_deleted
+< row
+: bytes
+| sakila/fts_00000000000020de_deleted_cache
+< row
+: bytes
+| sakila/inventory
+< row
+: bytes
+| sakila/language
+< row
+: bytes
+| sakila/payment
+< row
+: bytes
+| sakila/rental
+< row
+: bytes
+| sakila/staff
+< row
+: bytes
+| sakila/store
 > query
 | SHOW CREATE TABLE `sakila`.`film_text`
 < result
