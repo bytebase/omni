@@ -1245,7 +1245,10 @@
 : bytes
 | select `omni_sync_corpus`.`a`.`acct_id` AS `acct_id`,count(`o`.`id`) AS `order_count` from (`omni_sync_corpus`.`v_open_accounts` `a` left join `omni_sync_corpus`.`orders` `o` on((`o`.`account_id` = `omni_sync_corpus`.`a`.`acct_id`))) group by `omni_sync_corpus`.`a`.`acct_id`
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1260,8 +1263,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1276,8 +1277,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1292,8 +1291,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1673,7 +1670,8 @@
 : bytes
 | last
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1688,8 +1686,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3346,7 +3342,10 @@
 : bytes
 | select `omni_sync_corpus`.`a`.`acct_id` AS `acct_id`,count(`o`.`id`) AS `order_count` from (`omni_sync_corpus`.`v_open_accounts` `a` left join `omni_sync_corpus`.`orders` `o` on((`o`.`account_id` = `omni_sync_corpus`.`a`.`acct_id`))) group by `omni_sync_corpus`.`a`.`acct_id`
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3361,8 +3360,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3377,8 +3374,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3393,8 +3388,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3774,7 +3767,8 @@
 : bytes
 | last
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3789,8 +3783,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5447,7 +5439,10 @@
 : bytes
 | select `omni_sync_corpus`.`a`.`acct_id` AS `acct_id`,count(`o`.`id`) AS `order_count` from (`omni_sync_corpus`.`v_open_accounts` `a` left join `omni_sync_corpus`.`orders` `o` on((`o`.`account_id` = `omni_sync_corpus`.`a`.`acct_id`))) group by `omni_sync_corpus`.`a`.`acct_id`
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5462,8 +5457,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5478,8 +5471,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5494,8 +5485,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5875,7 +5864,8 @@
 : bytes
 | last
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5890,8 +5880,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

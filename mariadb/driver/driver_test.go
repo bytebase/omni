@@ -3,9 +3,12 @@ package driver
 import (
 	"context"
 	"crypto/tls"
+	sqldriver "database/sql/driver"
 	"errors"
+	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -14,6 +17,7 @@ import (
 	gomysql "github.com/go-sql-driver/mysql"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest/stub"
 )
 
 func baseConfig() driver.Config {
@@ -330,4 +334,66 @@ func ctxDone(c net.Conn) <-chan struct{} {
 		_, _ = c.Read(b[:])
 	}()
 	return ch
+}
+
+// TestShowCreateRequests holds a read of every object to one request for each
+// queryBatch of them, and an error to the statement it is about.
+func TestShowCreateRequests(t *testing.T) {
+	names := make([]string, 2*queryBatch+1)
+	for i := range names {
+		names[i] = fmt.Sprintf("t%d", i)
+	}
+	refused := ""
+	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
+		if query == refused {
+			return nil, nil, errors.New("refused")
+		}
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query}}, nil
+	}}
+	db := server.Open(t)
+	d := &Driver{db: db, q: db, databaseName: "app"}
+	read := 0
+	use := func(i int, statement string) {
+		if want := "SHOW CREATE TABLE `app`.`" + names[i] + "`"; i != read || statement != want {
+			t.Fatalf("answer %d is %q, want %q as answer %d", i, statement, want, read)
+		}
+		read++
+	}
+	if err := d.showCreate(context.Background(), "TABLE", names, use); err != nil {
+		t.Fatal(err)
+	}
+	if read != len(names) || len(server.Requests) != 3 {
+		t.Errorf("read %d statements in %d requests, want %d in 3", read, len(server.Requests), len(names))
+	}
+
+	read, refused = 0, "SHOW CREATE TABLE `app`.`t150`"
+	err := d.showCreate(context.Background(), "TABLE", names, use)
+	if read != 150 || err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("read %d statements, then %v; want 150, then an error naming %s", read, err, refused)
+	}
+}
+
+// TestInstanceRolesResume holds the read of the accounts to go on after one
+// whose grants the server refuses to show.
+func TestInstanceRolesResume(t *testing.T) {
+	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
+		switch {
+		case strings.Contains(query, "FROM mysql.user"):
+			return []string{"user", "host"}, [][]sqldriver.Value{{"a", "%"}, {"b", "%"}, {"c", "%"}, {"d", "%"}}, nil
+		case query == "SHOW GRANTS FOR 'b'@'%'":
+			return nil, nil, errors.New("refused")
+		}
+		return []string{"Grants"}, [][]sqldriver.Value{{query}}, nil
+	}}
+	var got []string
+	for _, role := range (&Driver{q: server.Open(t)}).getInstanceRoles(context.Background()) {
+		got = append(got, role.Name+" "+*role.Attribute)
+	}
+	want := []string{"'a'@'%' SHOW GRANTS FOR 'a'@'%'", "'c'@'%' SHOW GRANTS FOR 'c'@'%'", "'d'@'%' SHOW GRANTS FOR 'd'@'%'"}
+	if !slices.Equal(got, want) {
+		t.Errorf("roles = %q, want %q", got, want)
+	}
+	if len(server.Requests) != 3 {
+		t.Errorf("%d requests, want 3: the accounts, their grants, and the grants after the refused one", len(server.Requests))
+	}
 }

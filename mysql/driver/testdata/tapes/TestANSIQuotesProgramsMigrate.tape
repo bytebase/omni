@@ -386,7 +386,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -410,8 +411,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -478,7 +477,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -502,8 +502,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -708,7 +706,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -730,8 +730,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -753,8 +751,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1530,7 +1526,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1552,8 +1550,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1575,8 +1571,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2431,7 +2425,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2455,8 +2450,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2523,7 +2516,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2547,8 +2541,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2753,7 +2745,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2775,8 +2769,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2798,8 +2790,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3575,7 +3565,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3597,8 +3589,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3620,8 +3610,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4320,7 +4308,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4344,8 +4333,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4412,7 +4399,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4436,8 +4424,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4642,7 +4628,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4664,8 +4652,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4687,8 +4673,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5464,7 +5448,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5486,8 +5472,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5509,8 +5493,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6209,7 +6191,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6233,8 +6216,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6301,7 +6282,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6325,8 +6307,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6531,7 +6511,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6553,8 +6535,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6576,8 +6556,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7353,7 +7331,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7375,8 +7355,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7398,8 +7376,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8683,7 +8659,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8705,8 +8683,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8728,8 +8704,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9269,7 +9243,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9293,8 +9268,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9361,7 +9334,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9385,8 +9359,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9591,7 +9563,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9613,8 +9587,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9636,8 +9608,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10413,7 +10383,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10435,8 +10407,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10458,8 +10428,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11314,7 +11282,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11338,8 +11307,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11406,7 +11373,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11430,8 +11398,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11636,7 +11602,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11658,8 +11626,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11681,8 +11647,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12458,7 +12422,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12480,8 +12446,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12503,8 +12467,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13203,7 +13165,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13227,8 +13190,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13295,7 +13256,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13319,8 +13281,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13525,7 +13485,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13547,8 +13509,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13570,8 +13530,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14347,7 +14305,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14369,8 +14329,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14392,8 +14350,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15092,7 +15048,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15116,8 +15073,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15184,7 +15139,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15208,8 +15164,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15414,7 +15368,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15436,8 +15392,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15459,8 +15413,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16236,7 +16188,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16258,8 +16212,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16281,8 +16233,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17566,7 +17516,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17588,8 +17540,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17611,8 +17561,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

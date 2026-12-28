@@ -370,3 +370,20 @@ func statements(read string) []string {
 	}
 	return []string{read}
 }
+
+// TestDumpMayRead holds which statements the dump parses for what they read.
+func TestDumpMayRead(t *testing.T) {
+	definitions := map[string]*dumpObject{"v_self": {}, "v_other": {}}
+	for _, tc := range []struct {
+		statement string
+		want      bool
+	}{
+		{"CREATE VIEW db.v_self AS SELECT 1 FROM db.t", false},
+		{"CREATE VIEW db.v_self AS SELECT 1 FROM db.v_other", true},
+		{"CREATE VIEW db.v_self AS SELECT 1 FROM db.`v_other`", true},
+	} {
+		require.Equal(t, tc.want, dumpMayRead("v_self", tc.statement, definitions), tc.statement)
+	}
+	definitions["v\nother"] = &dumpObject{}
+	require.True(t, dumpMayRead("v_self", "CREATE VIEW db.v_self AS SELECT 1 FROM db.`v\\nother`", definitions))
+}

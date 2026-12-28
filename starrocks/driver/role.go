@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -57,34 +58,31 @@ func (d *Driver) readInstanceRoles(ctx context.Context) ([]*driver.Role, error) 
 	}
 	sort.Strings(users)
 	sort.Strings(roleNames)
-	roles := make([]*driver.Role, 0, len(users)+len(roleNames))
+	names := slices.Concat(users, roleNames)
+	queries := make([]string, 0, len(names))
 	for _, user := range users {
 		// SHOW USERS states the identity quoted, as SHOW GRANTS FOR takes it;
 		// StarRocks refuses a user or role name with a quote in it.
-		role, err := d.readGrants(ctx, user, "SHOW GRANTS FOR "+user)
-		if err != nil {
-			return nil, err
-		}
-		roles = append(roles, role)
+		queries = append(queries, "SHOW GRANTS FOR "+user)
 	}
 	for _, name := range roleNames {
-		role, err := d.readGrants(ctx, name, "SHOW GRANTS FOR ROLE "+quoteBacktick(name))
-		if err != nil {
-			return nil, err
-		}
+		queries = append(queries, "SHOW GRANTS FOR ROLE "+quoteBacktick(name))
+	}
+	roles := make([]*driver.Role, 0, len(names))
+	err = d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
+		role, err := readGrants(rows, names[i])
 		roles = append(roles, role)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
 	return roles, nil
 }
 
-// readGrants returns one account or role with the GRANT statements the query
-// states for it, in the server's order.
-func (d *Driver) readGrants(ctx context.Context, name, query string) (*driver.Role, error) {
-	rows, err := d.db.QueryContext(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", query, err)
-	}
-	defer rows.Close()
+// readGrants returns one account or role with the GRANT statements rows state
+// for it, in the server's order.
+func readGrants(rows *sql.Rows, name string) (*driver.Role, error) {
 	columns, err := rows.Columns()
 	if err != nil {
 		return nil, err
@@ -96,20 +94,20 @@ func (d *Driver) readGrants(ctx context.Context, name, query string) (*driver.Ro
 		}
 	}
 	if grants < 0 {
-		return nil, fmt.Errorf("%s: no %s column in %v", query, grantsColumn, columns)
+		return nil, fmt.Errorf("no %s column in %v", grantsColumn, columns)
 	}
 	var lines []string
 	for rows.Next() {
 		values, err := scanRow(rows, len(columns))
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", query, err)
+			return nil, err
 		}
 		if values[grants].Valid && values[grants].String != "" {
 			lines = append(lines, values[grants].String)
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: %w", query, err)
+		return nil, err
 	}
 	role := &driver.Role{Name: name}
 	if len(lines) > 0 {

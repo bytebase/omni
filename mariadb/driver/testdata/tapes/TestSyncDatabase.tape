@@ -1636,7 +1636,10 @@
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1651,8 +1654,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1667,8 +1668,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1683,8 +1682,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2052,7 +2049,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2067,8 +2066,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2084,8 +2081,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2172,7 +2167,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2201,8 +2197,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2611,7 +2605,9 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_typed`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -2626,8 +2622,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -2642,8 +2636,6 @@
 : int64 1
 : uint64 1000
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_typed`
 < result
 < column "start_value" "UNSIGNED INT" "uint32"
 < column "minimum_value" "UNSIGNED INT" "uint32"
@@ -4149,7 +4141,10 @@
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4164,8 +4159,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4180,8 +4173,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4196,8 +4187,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4565,7 +4554,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4580,8 +4571,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4597,8 +4586,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4685,7 +4672,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4714,8 +4702,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5101,7 +5087,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -5116,8 +5103,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -6623,7 +6608,10 @@
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6638,8 +6626,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6654,8 +6640,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6670,8 +6654,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -7039,7 +7021,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7054,8 +7038,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7071,8 +7053,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7159,7 +7139,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7188,8 +7169,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7575,7 +7554,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -7590,8 +7570,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -9097,7 +9075,10 @@
 : bytes
 | select `omni_sync_corpus`.`accounts`.`id` AS `acct_id`,`omni_sync_corpus`.`accounts`.`email` AS `acct_email` from `omni_sync_corpus`.`accounts` where `omni_sync_corpus`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_invoker`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -9112,8 +9093,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -9128,8 +9107,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -9144,8 +9121,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -9513,7 +9488,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9528,8 +9505,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9545,8 +9520,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9633,7 +9606,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9662,8 +9636,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10049,7 +10021,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -10064,8 +10037,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_sync_corpus`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"

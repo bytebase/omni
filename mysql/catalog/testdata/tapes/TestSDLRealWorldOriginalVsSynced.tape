@@ -1186,7 +1186,8 @@
 : bytes
 | select `sdl_rw_employees_1`.`dept_emp`.`emp_no` AS `emp_no`,max(`sdl_rw_employees_1`.`dept_emp`.`from_date`) AS `from_date`,max(`sdl_rw_employees_1`.`dept_emp`.`to_date`) AS `to_date` from `sdl_rw_employees_1`.`dept_emp` group by `sdl_rw_employees_1`.`dept_emp`.`emp_no`
 > query
-| SHOW CREATE VIEW `sdl_rw_employees_1`.`current_dept_emp`
+| SHOW CREATE VIEW `sdl_rw_employees_1`.`current_dept_emp`;
+| SHOW CREATE VIEW `sdl_rw_employees_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1201,8 +1202,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_rw_employees_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"

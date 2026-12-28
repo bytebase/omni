@@ -762,7 +762,12 @@
 : bytes
 | p_sync_ext
 > query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`gtt_del`
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`gtt_del`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_a`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_b`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_bt`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_ws`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_part_global`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -774,8 +779,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_a`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -789,8 +792,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   CONSTRAINT `chk_a` CHECK ((`a` > 0))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_b`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -804,8 +805,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   CONSTRAINT `chk_b` CHECK ((`b` < 100)) /*!80016 NOT ENFORCED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_bt`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -817,8 +816,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMPRESSION='`custom`' /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_ws`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -830,8 +827,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMPRESSION='custom value' /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_part_global`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1663,7 +1658,12 @@
 : bytes
 | p_sync_ext
 > query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`gtt_del`
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`gtt_del`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_a`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_b`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_bt`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_ws`;
+| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_part_global`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1675,8 +1675,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin ON COMMIT DELETE ROWS
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_a`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1690,8 +1688,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   CONSTRAINT `chk_a` CHECK ((`a` > 0))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_chk_b`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1705,8 +1701,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   CONSTRAINT `chk_b` CHECK ((`b` < 100)) /*!80016 NOT ENFORCED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_bt`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1718,8 +1712,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMPRESSION='`custom`' /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_cmp_ws`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1731,8 +1723,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMPRESSION='custom value' /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
-> query
-| SHOW CREATE TABLE `omni_ext_roundtrip`.`t_part_global`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

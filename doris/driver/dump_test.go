@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
 	"os"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/bytebase/omni/doris/internal/testcontainer"
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest/stub"
 )
 
 const dumpCorpusPath = "testdata/dump/corpus.sql"
@@ -651,5 +653,48 @@ func TestGlobalFunctionIfNotExists(t *testing.T) {
 	}
 	if got, err := globalFunctionIfNotExists("CREATE ALIAS FUNCTION f(int) WITH PARAMETER(x) AS abs(`x`)"); err == nil {
 		t.Errorf("globalFunctionIfNotExists of a database function = %q, want an error", got)
+	}
+}
+
+// dumpIndexNames returns the names of the indexes query describes.
+func dumpIndexNames(ctx context.Context, db *sql.DB, query string) ([]string, error) {
+	rows, err := db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", query, err)
+	}
+	defer rows.Close()
+	return readIndexNames(rows)
+}
+
+// TestDumpStatementRequests holds a dump to one request for each queryBatch of
+// its objects, and an error to the statement it is about.
+func TestDumpStatementRequests(t *testing.T) {
+	refused := ""
+	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
+		if query == refused {
+			return nil, nil, errors.New("refused")
+		}
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query}}, nil
+	}}
+	d := &Driver{db: server.Open(t), databaseName: "app"}
+	objects := make([]*dumpObject, 2*queryBatch+1)
+	for i := range objects {
+		objects[i] = &dumpObject{kind: dumpTable, name: fmt.Sprintf("t%d", i)}
+	}
+	if err := d.dumpStatements(context.Background(), objects); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range objects {
+		if want := "SHOW CREATE TABLE `app`.`" + o.name + "`"; o.stmt != want {
+			t.Fatalf("%s is stated as %q, want %q", o.name, o.stmt, want)
+		}
+	}
+	if len(server.Requests) != 3 {
+		t.Errorf("%d requests, want 3", len(server.Requests))
+	}
+
+	refused = "SHOW CREATE TABLE `app`.`t150`"
+	if err := d.dumpStatements(context.Background(), objects); err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("error %v, want one naming %s", err, refused)
 	}
 }

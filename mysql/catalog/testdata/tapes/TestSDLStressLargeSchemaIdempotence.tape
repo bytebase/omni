@@ -2385,7 +2385,9 @@
 : bytes
 | with `per_proj` as (select `sdl_stress_big_1`.`assignment`.`project_id` AS `project_id`,count(0) AS `members`,sum(`sdl_stress_big_1`.`assignment`.`allocation`) AS `total_alloc` from `sdl_stress_big_1`.`assignment` group by `sdl_stress_big_1`.`assignment`.`project_id`) select `p`.`code` AS `code`,`p`.`title` AS `title`,`pp`.`members` AS `members`,`pp`.`total_alloc` AS `total_alloc` from (`sdl_stress_big_1`.`project` `p` join `per_proj` `pp` on((`p`.`id` = `pp`.`project_id`)))
 > query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2400,8 +2402,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2416,8 +2416,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2983,7 +2981,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`
+| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`;
+| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3002,8 +3001,6 @@
 | (PARTITION p2023 VALUES LESS THAN (2024) ENGINE = InnoDB,
 |  PARTITION p2024 VALUES LESS THAN (2025) ENGINE = InnoDB,
 |  PARTITION p_future VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3017,7 +3014,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -3106,7 +3103,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`;
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3129,8 +3127,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3154,7 +3150,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`;
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3179,8 +3176,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3408,7 +3403,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 0
+| 1
 : bytes
 | 65536
 : bytes
@@ -5738,7 +5733,9 @@
 : bytes
 | with `per_proj` as (select `sdl_stress_big_1`.`assignment`.`project_id` AS `project_id`,count(0) AS `members`,sum(`sdl_stress_big_1`.`assignment`.`allocation`) AS `total_alloc` from `sdl_stress_big_1`.`assignment` group by `sdl_stress_big_1`.`assignment`.`project_id`) select `p`.`code` AS `code`,`p`.`title` AS `title`,`pp`.`members` AS `members`,`pp`.`total_alloc` AS `total_alloc` from (`sdl_stress_big_1`.`project` `p` join `per_proj` `pp` on((`p`.`id` = `pp`.`project_id`)))
 > query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5753,8 +5750,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5769,8 +5764,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6336,7 +6329,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`
+| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`;
+| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6355,8 +6349,6 @@
 | (PARTITION p2023 VALUES LESS THAN (2024) ENGINE = InnoDB,
 |  PARTITION p2024 VALUES LESS THAN (2025) ENGINE = InnoDB,
 |  PARTITION p_future VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6370,7 +6362,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -6459,7 +6451,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`;
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6482,8 +6475,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6507,7 +6498,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`;
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6532,8 +6524,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6761,7 +6751,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 0
+| 1
 : bytes
 | 65536
 : bytes

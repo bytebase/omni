@@ -47,7 +47,7 @@ CREATE VIEW pv AS SELECT id, note FROM p;
 func openShop(t *testing.T) *sql.DB {
 	t.Helper()
 	emptyOceanBase(t)
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	mustExec(t, db, "CREATE DATABASE shop", "USE shop")
 	mustExec(t, db, splitWalk(oracleBase)...)
 	return db

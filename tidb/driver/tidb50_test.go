@@ -573,7 +573,7 @@ func TestOutputsOnTiDB50(t *testing.T) {
 		}
 		return nil
 	})
-	db := testcontainer.OpenWith(t, testcontainer.Options{Role: testcontainer.TiDB50, Database: database})
+	db := testcontainer.OpenWith(t, testcontainer.Options{Role: testcontainer.TiDB50, Database: database, MultiStatements: true})
 	a := &tidb50Audit{top: t, db: db, d: &Driver{db: db, databaseName: database}, database: database, seen: map[string]bool{}}
 	t.Cleanup(a.unvisited)
 	ctx := context.Background()
