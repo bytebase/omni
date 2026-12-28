@@ -13,8 +13,12 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
-// The ClickHouse error codes the access reads answer by falling back.
+// The ClickHouse error codes the access reads and the dump answer by falling
+// back.
 const (
+	// unknownFunction is UNKNOWN_FUNCTION, which a release answers for a
+	// function it does not have yet.
+	unknownFunction int32 = 46
 	// unknownIdentifier is UNKNOWN_IDENTIFIER, which a release answers for a
 	// system table column it does not have yet.
 	unknownIdentifier int32 = 47

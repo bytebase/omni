@@ -6212,9 +6212,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -6225,9 +6225,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -7361,9 +7361,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -7374,9 +7374,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -15506,9 +15506,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -15519,9 +15519,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -20158,7 +20158,8 @@
 : bytes
 | select `q`.`mk`() AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`v`
+| SHOW CREATE VIEW `shop`.`v`;
+| SHOW CREATE VIEW `shop`.`vv`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -20173,8 +20174,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`vv`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -22545,9 +22544,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -22558,9 +22557,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -23762,9 +23761,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -23775,9 +23774,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -26772,7 +26771,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`mk`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -26795,8 +26795,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`mk`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35353,7 +35351,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `shop`.`e`
+| SHOW CREATE EVENT `shop`.`e`;
+| SHOW CREATE EVENT `shop`.`eé`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35377,8 +35376,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `shop`.`eé`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35611,7 +35608,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`fé`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35634,8 +35632,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`fé`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35659,7 +35655,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `shop`.`p`
+| SHOW CREATE PROCEDURE `shop`.`p`;
+| SHOW CREATE PROCEDURE `shop`.`pé`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -35681,8 +35678,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `shop`.`pé`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -42170,9 +42165,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -42183,9 +42178,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -43465,9 +43460,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -43478,9 +43473,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -53067,9 +53062,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -53080,9 +53075,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes
@@ -54231,9 +54226,9 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_ibfk_1
+| fk1
 : bytes
 | r
 : bytes
@@ -54244,9 +54239,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_ibfk_1
 : bytes
 | r
 : bytes

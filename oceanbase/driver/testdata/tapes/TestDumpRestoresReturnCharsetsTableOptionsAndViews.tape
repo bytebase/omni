@@ -389,7 +389,8 @@
 : bytes
 | NONE
 > query
-| SHOW CREATE VIEW `omni_ob_charset_roundtrip`.`v_join`
+| SHOW CREATE VIEW `omni_ob_charset_roundtrip`.`v_join`;
+| SHOW CREATE VIEW `omni_ob_charset_roundtrip`.`v_view`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -404,8 +405,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_ob_charset_roundtrip`.`v_view`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -681,7 +680,11 @@
 : bytes
 | utf8mb4_bin
 > query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_int`
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_int`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_latin1`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_latin1_bin`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_plain`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_utf8mb4_bin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -704,8 +707,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_latin1`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -728,8 +729,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_latin1_bin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -752,8 +751,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_plain`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -776,8 +773,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip`.`fn_utf8mb4_bin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1002,7 +997,9 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_ob_charset_roundtrip`.`t_default`
+| SHOW CREATE TABLE `omni_ob_charset_roundtrip`.`t_default`;
+| SHOW CREATE TABLE `omni_ob_charset_roundtrip`.`t_lz4`;
+| SHOW CREATE TABLE `omni_ob_charset_roundtrip`.`t_none`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1014,8 +1011,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_charset_roundtrip`.`t_lz4`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1027,8 +1022,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'lz4_1.0' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_charset_roundtrip`.`t_none`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1644,7 +1637,8 @@
 : bytes
 | NONE
 > query
-| SHOW CREATE VIEW `omni_ob_charset_roundtrip_restored`.`v_join`
+| SHOW CREATE VIEW `omni_ob_charset_roundtrip_restored`.`v_join`;
+| SHOW CREATE VIEW `omni_ob_charset_roundtrip_restored`.`v_view`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1659,8 +1653,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_ob_charset_roundtrip_restored`.`v_view`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1936,7 +1928,11 @@
 : bytes
 | utf8mb4_bin
 > query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_int`
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_int`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_latin1`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_latin1_bin`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_plain`;
+| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_utf8mb4_bin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1959,8 +1955,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_latin1`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1983,8 +1977,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_latin1_bin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2007,8 +1999,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_plain`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2031,8 +2021,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_ob_charset_roundtrip_restored`.`fn_utf8mb4_bin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2257,7 +2245,9 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_ob_charset_roundtrip_restored`.`t_default`
+| SHOW CREATE TABLE `omni_ob_charset_roundtrip_restored`.`t_default`;
+| SHOW CREATE TABLE `omni_ob_charset_roundtrip_restored`.`t_lz4`;
+| SHOW CREATE TABLE `omni_ob_charset_roundtrip_restored`.`t_none`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2269,8 +2259,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_charset_roundtrip_restored`.`t_lz4`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2282,8 +2270,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'lz4_1.0' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_ob_charset_roundtrip_restored`.`t_none`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

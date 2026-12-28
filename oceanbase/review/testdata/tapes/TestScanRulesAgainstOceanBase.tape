@@ -874,7 +874,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -885,8 +888,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -899,8 +900,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -913,8 +912,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2051,7 +2048,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2062,8 +2062,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2076,8 +2074,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2090,8 +2086,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3220,7 +3214,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3231,8 +3228,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3245,8 +3240,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3259,8 +3252,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4381,7 +4372,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4392,8 +4386,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4406,8 +4398,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4420,8 +4410,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5608,7 +5596,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5619,8 +5610,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5633,8 +5622,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5647,8 +5634,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6684,7 +6669,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6695,8 +6683,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6709,8 +6695,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6723,8 +6707,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -7760,7 +7742,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -7771,8 +7756,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -7785,8 +7768,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -7799,8 +7780,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -9035,7 +9014,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -9046,8 +9028,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -9060,8 +9040,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -9074,8 +9052,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10280,7 +10256,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10291,8 +10270,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10305,8 +10282,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10319,8 +10294,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11441,7 +11414,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11452,8 +11428,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11466,8 +11440,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11480,8 +11452,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -12724,7 +12694,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -12735,8 +12708,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -12749,8 +12720,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -12763,8 +12732,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13960,7 +13927,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13971,8 +13941,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13985,8 +13953,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13999,8 +13965,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -15307,7 +15271,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -15318,8 +15285,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -15332,8 +15297,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -15346,8 +15309,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16543,7 +16504,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16554,8 +16518,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16568,8 +16530,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16582,8 +16542,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17806,7 +17764,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17817,8 +17778,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17831,8 +17790,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17845,8 +17802,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19051,7 +19006,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19062,8 +19020,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19076,8 +19032,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19090,8 +19044,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20286,7 +20238,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20297,8 +20252,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20311,8 +20264,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20325,8 +20276,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -21362,7 +21311,10 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`nokey`
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`p`;
+| SHOW CREATE TABLE `shop`.`plain`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -21373,8 +21325,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`p`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -21387,8 +21337,6 @@
 |   `note` varchar(20) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`plain`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -21401,8 +21349,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

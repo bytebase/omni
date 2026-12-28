@@ -841,7 +841,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -854,8 +857,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -868,8 +869,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -882,8 +881,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1965,7 +1962,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1978,8 +1978,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1992,8 +1990,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2006,8 +2002,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3050,7 +3044,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3063,8 +3060,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3077,8 +3072,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3091,8 +3084,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 500 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4128,7 +4119,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4141,8 +4135,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4155,8 +4147,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4169,8 +4159,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5252,7 +5240,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5265,8 +5256,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5279,8 +5268,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5293,8 +5280,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6337,7 +6322,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6350,8 +6338,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6364,8 +6350,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6378,8 +6362,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 500 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7415,7 +7397,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7428,8 +7413,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7442,8 +7425,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7456,8 +7437,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -8539,7 +8518,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -8552,8 +8534,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -8566,8 +8546,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -8580,8 +8558,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 1000 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9624,7 +9600,10 @@
 : bytes
 | now
 > query
-| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`
+| SHOW CREATE TABLE `omni_auto_partitions`.`fresh`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`grown`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`lim`;
+| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9637,8 +9616,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 HOUR STARTS TIMESTAMP'2026-11-13 00:00:00' AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`grown`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9651,8 +9628,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 DAY STARTS TIMESTAMP'2026-11-01 00:00:00' AUTO
 | PARTITIONS 14
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9665,8 +9640,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME LIMIT 500 AUTO
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_auto_partitions`.`listed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

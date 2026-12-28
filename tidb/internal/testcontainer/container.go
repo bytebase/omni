@@ -72,6 +72,8 @@ type Options struct {
 	// Database is selected when the connection opens. Empty selects the
 	// database test, which the tests that share the server take.
 	Database string
+	// MultiStatements lets one request hold several statements.
+	MultiStatements bool
 	// ParseTime returns DATE and DATETIME values as time.Time.
 	ParseTime bool
 	// Loc is the location go-sql-driver parses a temporal value in when
@@ -157,7 +159,7 @@ func (o Options) live(t testing.TB, pin enginetest.Pin) driver.Connector {
 		t.Fatalf("this run started TiDB at %s, not %s", s.pin, pin)
 	}
 	cfg := s.config.Clone()
-	cfg.ParseTime = o.ParseTime
+	cfg.MultiStatements, cfg.ParseTime = o.MultiStatements, o.ParseTime
 	if o.Database != "" {
 		cfg.DBName = o.Database
 	}

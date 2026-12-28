@@ -545,7 +545,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`;
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -559,8 +560,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1310,7 +1309,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`;
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1324,8 +1324,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2044,7 +2042,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`;
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2058,8 +2057,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2809,7 +2806,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`hash_commented`;
+| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2823,8 +2821,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_sync_defect_roundtrip`.`range_commented`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

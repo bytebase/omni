@@ -8,11 +8,13 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"regexp"
 	"slices"
@@ -259,7 +261,8 @@ func (d *Driver) killQueryOnCancel(err error, connID uint64) {
 }
 
 // OpenDB wraps an existing *sql.DB (such as a testcontainer tape connection)
-// as a Driver scoped to database. The caller retains ownership of db.
+// as a Driver scoped to database. The caller retains ownership of db, whose
+// connections must take several statements in a request (multiStatements).
 func OpenDB(db *sql.DB, database, engineVersion string) *Driver {
 	return &Driver{
 		db:            db,
@@ -294,6 +297,75 @@ func syncSession[T any](ctx context.Context, d *Driver, read func(*Driver, conte
 		_ = conn.Raw(func(any) error { return sqldriver.ErrBadConn })
 	}
 	return v, err
+}
+
+// queryBatch is how many statements one request of queryEach holds.
+const queryBatch = 100
+
+// queryEach runs queries, queryBatch to a request, since a sync asks about every
+// table and a round trip for each takes minutes across regions. read takes the
+// answer of queries[i]. An error ends the run, and done is the index of the
+// query it is about.
+func (d *Driver) queryEach(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) (done int, err error) {
+	for batch := range slices.Chunk(queries, queryBatch) {
+		rows, err := d.q.QueryContext(ctx, strings.Join(batch, ";\n"))
+		if err != nil {
+			return done, fmt.Errorf("failed to execute query %q: %w", batch[0], err)
+		}
+		for i, query := range batch {
+			if i > 0 && !rows.NextResultSet() {
+				err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
+			} else if err = read(done, rows); err == nil {
+				err = rows.Err()
+			}
+			if err != nil {
+				_ = rows.Close()
+				return done, fmt.Errorf("failed to execute query %q: %w", query, err)
+			}
+			done++
+		}
+		if err := rows.Close(); err != nil {
+			return done, err
+		}
+	}
+	return done, nil
+}
+
+// showCreate hands use the statement SHOW CREATE states for each named object
+// of the database, or "" when it states none.
+func (d *Driver) showCreate(ctx context.Context, kind string, names []string, use func(i int, statement string)) error {
+	column := "Create " + kind
+	if kind == "TRIGGER" {
+		column = "SQL Original Statement"
+	}
+	queries := make([]string, len(names))
+	for i, name := range names {
+		queries[i] = fmt.Sprintf("SHOW CREATE %s %s.%s", kind, quoteBacktick(d.databaseName), quoteBacktick(name))
+	}
+	_, err := d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
+		columns, err := rows.Columns()
+		if err != nil {
+			return err
+		}
+		at := slices.IndexFunc(columns, func(c string) bool { return strings.EqualFold(c, column) })
+		if at < 0 {
+			return fmt.Errorf("failed to find column %s", column)
+		}
+		var statement sql.NullString
+		dest := make([]any, len(columns))
+		for j := range dest {
+			dest[j] = new(any)
+		}
+		dest[at] = &statement
+		for rows.Next() {
+			if err := rows.Scan(dest...); err != nil {
+				return err
+			}
+		}
+		use(i, statement.String)
+		return nil
+	})
+	return err
 }
 
 // Ping reaches the server.
@@ -346,17 +418,25 @@ func (d *Driver) getInstanceRoles(ctx context.Context) []*driver.Role {
 		}
 	}
 
+	queries := make([]string, len(users))
+	for i, u := range users {
+		queries[i] = "SHOW GRANTS FOR " + u.quoted
+	}
 	var roles []*driver.Role
-	for _, u := range users {
-		grants, err := d.getGrantFromUser(ctx, u.quoted)
-		if err != nil {
-			continue
-		}
-		attr := strings.Join(grants, "\n")
-		roles = append(roles, &driver.Role{
-			Name:      u.display,
-			Attribute: &attr,
+	// An account whose grants cannot be read is left out, and the run resumes
+	// after it.
+	for next := 0; next < len(users); next++ {
+		first := next
+		done, _ := d.queryEach(ctx, queries[first:], func(i int, rows *sql.Rows) error {
+			grants, err := scanGrants(rows)
+			if err != nil {
+				return err
+			}
+			attr := strings.Join(grants, "\n")
+			roles = append(roles, &driver.Role{Name: users[first+i].display, Attribute: &attr})
+			return nil
 		})
+		next += done
 	}
 	return roles
 }
@@ -373,26 +453,16 @@ func formatAccount(user, host string) mysqlAccount {
 	}
 }
 
-func (d *Driver) getGrantFromUser(ctx context.Context, quotedAccount string) ([]string, error) {
-	query := "SHOW GRANTS FOR " + quotedAccount
-	rows, err := d.q.QueryContext(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query grants for %s: %w", quotedAccount, err)
-	}
-	defer rows.Close()
-
+func scanGrants(rows *sql.Rows) ([]string, error) {
 	grants := []string{}
 	for rows.Next() {
 		var grant string
 		if err := rows.Scan(&grant); err != nil {
-			return nil, fmt.Errorf("failed to scan grants for %s: %w", quotedAccount, err)
+			return nil, err
 		}
 		grants = append(grants, grant)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to iterate grants for %s: %w", quotedAccount, err)
-	}
-	return grants, nil
+	return grants, rows.Err()
 }
 
 func (d *Driver) getUsersFromUserAttributes(ctx context.Context) ([]mysqlAccount, error) {

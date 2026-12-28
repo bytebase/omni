@@ -11906,7 +11906,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -11921,8 +11922,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -25582,7 +25581,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -25597,8 +25597,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -39292,7 +39290,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -39307,8 +39306,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -42376,7 +42373,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -42392,8 +42390,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -53065,7 +53061,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -53080,8 +53077,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -56149,7 +56144,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -56165,8 +56161,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -66881,7 +66875,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -66896,8 +66891,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -80614,7 +80607,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -80629,8 +80623,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94418,7 +94410,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94433,8 +94427,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94449,8 +94441,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -108089,7 +108079,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -108104,8 +108095,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -121682,7 +121671,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -121697,8 +121688,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -121713,8 +121702,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135550,7 +135537,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135565,8 +135554,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135581,8 +135568,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -137726,7 +137711,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -137745,8 +137731,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -149484,7 +149468,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -149499,8 +149485,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -149515,8 +149499,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -151660,7 +151642,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -151679,8 +151662,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -164636,7 +164617,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -164651,8 +164633,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178269,7 +178249,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178284,8 +178265,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -191953,7 +191932,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -191968,8 +191948,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -194934,7 +194912,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -194950,8 +194929,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -205527,7 +205504,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -205542,8 +205520,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -219052,7 +219028,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -219067,8 +219044,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -222033,7 +222008,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -222049,8 +222025,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -232749,7 +232723,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -232764,8 +232739,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -235730,7 +235703,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -235746,8 +235720,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -246433,7 +246405,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -246448,8 +246421,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -249414,7 +249385,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -249430,8 +249402,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -260192,7 +260162,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -260207,8 +260178,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -263199,7 +263168,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -263215,8 +263185,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -273960,7 +273928,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -273975,8 +273944,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -276967,7 +276934,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -276983,8 +276951,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -287777,7 +287743,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287792,8 +287760,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287808,8 +287774,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -290797,7 +290761,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -290813,8 +290778,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -301586,7 +301549,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -301601,8 +301566,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -301617,8 +301580,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -304606,7 +304567,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -304622,8 +304584,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -315514,7 +315474,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -315529,8 +315491,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -315545,8 +315505,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -318615,7 +318573,10 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -318631,8 +318592,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -318712,8 +318671,6 @@
 |   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
 |   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -318754,8 +318711,6 @@
 |   UNIQUE KEY `media_type_1` (`name`),
 |   FULLTEXT KEY `ent_sf_r5_ft3` (`timeout`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -329555,7 +329510,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -329570,8 +329527,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -329586,8 +329541,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -332656,7 +332609,10 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -332672,8 +332628,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -332753,8 +332707,6 @@
 |   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
 |   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -332795,8 +332747,6 @@
 |   UNIQUE KEY `media_type_1` (`name`),
 |   FULLTEXT KEY `ent_sf_r5_ft3` (`timeout`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -344731,7 +344681,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -344746,8 +344697,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -358364,7 +358313,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -358379,8 +358329,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -372014,7 +371962,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -372029,8 +371978,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -385664,7 +385611,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -385679,8 +385627,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -399230,7 +399176,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -399245,8 +399192,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -412715,7 +412660,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -412730,8 +412676,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -426283,7 +426227,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -426298,8 +426243,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -439944,7 +439887,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -439959,8 +439904,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -439975,8 +439918,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -453619,7 +453560,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -453634,8 +453577,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -453650,8 +453591,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -467294,7 +467233,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -467309,8 +467250,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -467325,8 +467264,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -481002,7 +480939,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -481017,8 +480956,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -481033,8 +480970,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -494594,7 +494529,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -494609,8 +494545,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -508125,7 +508059,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -508140,8 +508076,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -508156,8 +508090,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -511187,7 +511119,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -511203,8 +511136,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -521905,7 +521836,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -521920,8 +521853,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -521936,8 +521867,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -524967,7 +524896,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -524983,8 +524913,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -536962,7 +536890,8 @@
 : bytes
 | select `entsdl_sf_9`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_9`.`hosts`.`host` AS `host` from `entsdl_sf_9`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -536977,8 +536906,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -550595,7 +550522,8 @@
 : bytes
 | select `entsdl_sf_9`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_9`.`hosts`.`host` AS `host` from `entsdl_sf_9`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -550610,8 +550538,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -566245,7 +566171,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -566261,8 +566188,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -579833,7 +579758,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -579849,8 +579775,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -686077,7 +686001,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -686092,8 +686017,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -714443,7 +714366,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -714458,8 +714382,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -728076,7 +727998,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -728091,8 +728014,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -741774,7 +741695,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -741789,8 +741711,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -755409,7 +755329,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -755424,8 +755345,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -769029,7 +768948,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -769044,8 +768964,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -782549,7 +782467,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -782564,8 +782483,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -796039,7 +795956,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -796054,8 +795972,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -809632,7 +809548,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -809647,8 +809564,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -823092,7 +823007,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -823107,8 +823023,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -891369,7 +891283,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -891384,8 +891299,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -905002,7 +904915,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -905017,8 +904931,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -918639,7 +918551,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -918654,8 +918567,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -932245,7 +932156,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -932260,8 +932172,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -972867,7 +972777,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -972882,8 +972793,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1069212,7 +1069121,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1069227,8 +1069137,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1084175,7 +1084083,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1084190,8 +1084099,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1097808,7 +1097715,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1097823,8 +1097731,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1111524,7 +1111430,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1111539,8 +1111446,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1125219,7 +1125124,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1125234,8 +1125140,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1138953,7 +1138857,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1138968,8 +1138873,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1152602,7 +1152505,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1152617,8 +1152521,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1166200,7 +1166102,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1166215,8 +1166118,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1179963,7 +1179864,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1179978,8 +1179880,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1193640,7 +1193540,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1193655,8 +1193556,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1207351,7 +1207250,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1207366,8 +1207266,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1209424,7 +1209322,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1209446,8 +1209345,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1221100,7 +1220997,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1221115,8 +1221013,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1223173,7 +1223069,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1223195,8 +1223092,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1234910,7 +1234805,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1234925,8 +1234821,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1236961,7 +1236855,8 @@
 : bytes
 |
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1236983,8 +1236878,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1248677,7 +1248570,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1248692,8 +1248586,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1250728,7 +1250620,8 @@
 : bytes
 |
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1250750,8 +1250643,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1262341,7 +1262232,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1262356,8 +1262248,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1264449,7 +1264339,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1264465,8 +1264356,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1276117,7 +1276006,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1276132,8 +1276022,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1278225,7 +1278113,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1278241,8 +1278130,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1289914,7 +1289801,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1289929,8 +1289817,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1292039,7 +1291925,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1292055,8 +1291942,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1303708,7 +1303593,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1303723,8 +1303609,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1305833,7 +1305717,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1305849,8 +1305734,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1317483,7 +1317366,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1317498,8 +1317382,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1331201,7 +1331083,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1331216,8 +1331100,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1331232,8 +1331114,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1345002,7 +1344882,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1345017,8 +1344899,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1345033,8 +1344913,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1358819,7 +1358697,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1358834,8 +1358714,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1358850,8 +1358728,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1372508,7 +1372384,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1372523,8 +1372401,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1372539,8 +1372415,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1386227,7 +1386101,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1386242,8 +1386118,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1386258,8 +1386132,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1389238,7 +1389110,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1389255,8 +1389128,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1399962,7 +1399833,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1399977,8 +1399850,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1399993,8 +1399864,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1402973,7 +1402842,8 @@
 < result
 < column "NAME" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1402990,8 +1402860,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1414961,7 +1414829,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1414976,8 +1414845,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1428594,7 +1428461,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1428609,8 +1428477,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1442262,7 +1442128,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1442277,8 +1442144,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1455939,7 +1455804,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1455954,8 +1455820,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1469655,7 +1469519,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1469670,8 +1469535,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1483354,7 +1483217,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1483369,8 +1483233,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1497122,7 +1496984,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1497137,8 +1497000,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1499272,7 +1499133,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1499295,8 +1499157,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1499320,7 +1499180,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1499342,8 +1499203,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1510858,7 +1510717,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1510873,8 +1510733,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1524550,7 +1524408,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1524565,8 +1524424,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1526700,7 +1526557,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1526723,8 +1526581,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1526748,7 +1526604,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1526770,8 +1526627,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1538341,7 +1538196,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1538356,8 +1538212,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1540465,7 +1540319,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1540488,8 +1540343,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1540513,7 +1540366,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1540535,8 +1540389,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1552077,7 +1551929,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1552092,8 +1551945,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1554201,7 +1554052,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1554224,8 +1554076,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1554249,7 +1554099,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1554271,8 +1554122,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1565821,7 +1565670,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1565836,8 +1565686,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1567903,7 +1567751,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1567922,8 +1567771,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1568025,7 +1567872,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1568048,8 +1567896,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1568073,7 +1567919,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1568095,8 +1567942,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1579623,7 +1579468,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1579638,8 +1579484,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1581705,7 +1581549,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1581724,8 +1581569,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1581827,7 +1581670,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1581850,8 +1581694,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1581875,7 +1581717,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1581897,8 +1581740,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1594752,7 +1594593,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1594767,8 +1594609,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1608385,7 +1608225,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1608400,8 +1608241,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1621992,7 +1621831,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1622007,8 +1621847,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1635690,7 +1635528,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1635705,8 +1635544,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1649393,7 +1649230,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1649408,8 +1649246,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1663069,7 +1662905,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1663084,8 +1662921,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1676715,7 +1676550,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1676730,8 +1676566,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1690462,7 +1690296,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1690477,8 +1690313,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1690493,8 +1690327,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1704249,7 +1704081,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1704264,8 +1704098,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1704280,8 +1704112,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1718110,7 +1717940,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1718125,8 +1717957,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1718141,8 +1717971,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1731941,7 +1731769,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1731956,8 +1731786,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1731972,8 +1731800,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745887,7 +1745713,10 @@
 : bytes
 | select `entsdl_sf_4`.`hstgrp`.`groupid` AS `groupid` from `entsdl_sf_4`.`hstgrp`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745902,8 +1745731,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745918,8 +1745745,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745934,8 +1745759,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1748104,7 +1747927,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1748126,8 +1747950,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1759880,7 +1759702,10 @@
 : bytes
 | select `entsdl_sf_4`.`hstgrp`.`groupid` AS `groupid` from `entsdl_sf_4`.`hstgrp`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1759895,8 +1759720,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1759911,8 +1759734,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1759927,8 +1759748,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1762097,7 +1761916,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1762119,8 +1761939,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1775003,7 +1774821,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1775018,8 +1774837,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1788636,7 +1788453,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1788651,8 +1788469,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1802229,7 +1802045,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1802244,8 +1802061,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1815826,7 +1815641,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1815841,8 +1815657,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1829411,7 +1829225,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1829426,8 +1829241,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1843008,7 +1842821,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1843023,8 +1842837,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1856618,7 +1856430,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1856633,8 +1856446,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1870264,7 +1870075,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1870279,8 +1870091,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1883897,7 +1883707,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1883912,8 +1883723,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1897507,7 +1897316,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1897522,8 +1897332,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1911097,7 +1910905,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1911112,8 +1910921,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1913195,7 +1913002,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1913211,8 +1913019,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1924808,7 +1924614,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1924823,8 +1924630,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1926906,7 +1926711,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1926922,8 +1926728,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1940553,7 +1940357,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1940569,8 +1940374,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1954152,7 +1953955,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1954168,8 +1953972,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1967080,7 +1966882,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1967095,8 +1966898,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1980713,7 +1980514,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1980728,8 +1980530,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"

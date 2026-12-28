@@ -625,7 +625,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -648,8 +649,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1523,7 +1522,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1546,8 +1546,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2315,7 +2313,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2338,8 +2337,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3213,7 +3210,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3236,8 +3234,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4005,7 +4001,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4028,8 +4025,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4903,7 +4898,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4926,8 +4922,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5695,7 +5689,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5718,8 +5713,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6593,7 +6586,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6616,8 +6610,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

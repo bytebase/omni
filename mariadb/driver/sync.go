@@ -423,10 +423,10 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 	_ = viewRows.Close()
 
-	for _, viewName := range viewNames {
-		if err := d.reconcileViewDefinition(ctx, d.databaseName, viewMap[viewName]); err != nil {
-			return nil, err
-		}
+	if err := d.showCreate(ctx, "VIEW", viewNames, func(i int, createView string) {
+		reconcileViewDefinition(viewMap[viewNames[i]], createView)
+	}); err != nil {
+		return nil, err
 	}
 
 	triggerMap, err := d.getTriggerList(ctx, d.databaseName)
@@ -593,26 +593,39 @@ func mariaDBSequenceDataType(columns []*metadatapb.ColumnMetadata) string {
 }
 
 func (d *Driver) readMariaDBSequenceAttributes(ctx context.Context, databaseName string, sequences []*metadatapb.SequenceMetadata) error {
-	for _, sequence := range sequences {
-		query := fmt.Sprintf(
+	queries := make([]string, len(sequences))
+	for i, sequence := range sequences {
+		queries[i] = fmt.Sprintf(
 			"SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM %s.%s",
 			quoteBacktick(databaseName),
 			quoteBacktick(sequence.Name),
 		)
-		var start, minValue, maxValue, increment, cacheSize string
-		var cycle bool
-		if err := d.q.QueryRowContext(ctx, query).Scan(&start, &minValue, &maxValue, &increment, &cacheSize, &cycle); err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
+	}
+	// A sequence that cannot be read keeps no attributes, and the run resumes
+	// after it.
+	for next := 0; next < len(sequences); next++ {
+		first := next
+		done, _ := d.queryEach(ctx, queries[first:], func(i int, rows *sql.Rows) error {
+			var start, minValue, maxValue, increment, cacheSize string
+			var cycle bool
+			for rows.Next() {
+				if err := rows.Scan(&start, &minValue, &maxValue, &increment, &cacheSize, &cycle); err != nil {
+					return err
+				}
 			}
-			continue
+			sequence := sequences[first+i]
+			sequence.Start = start
+			sequence.MinValue = minValue
+			sequence.MaxValue = maxValue
+			sequence.Increment = increment
+			sequence.CacheSize = cacheSize
+			sequence.Cycle = cycle
+			return nil
+		})
+		if ctx.Err() != nil {
+			return ctx.Err()
 		}
-		sequence.Start = start
-		sequence.MinValue = minValue
-		sequence.MaxValue = maxValue
-		sequence.Increment = increment
-		sequence.CacheSize = cacheSize
-		sequence.Cycle = cycle
+		next += done
 	}
 	return nil
 }
@@ -652,11 +665,12 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	_ = rows.Close()
 
 	var events []*metadatapb.EventMetadata
-	for _, r := range rawEvents {
-		def, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE EVENT %s.%s", quoteBacktick(databaseName), quoteBacktick(r.name)), "Create Event")
-		if err != nil {
-			return nil, err
-		}
+	names := make([]string, len(rawEvents))
+	for i, r := range rawEvents {
+		names[i] = r.name
+	}
+	if err := d.showCreate(ctx, "EVENT", names, func(i int, def string) {
+		r := rawEvents[i]
 		events = append(events, &metadatapb.EventMetadata{
 			Name:                r.name,
 			TimeZone:            r.timeZone,
@@ -665,6 +679,8 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 			CharacterSetClient:  r.charsetClient,
 			CollationConnection: r.collationConnection,
 		})
+	}); err != nil {
+		return nil, err
 	}
 	return events, nil
 }
@@ -691,12 +707,14 @@ func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[s
 	defer rows.Close()
 
 	triggerMap := make(map[string][]*metadatapb.TriggerMetadata)
+	var quoted []*metadatapb.TriggerMetadata
+	var quotedNames []string
 	for rows.Next() {
 		var name, table, event, timing, statement, sqlMode, charsetClient, collationConnection string
 		if err := rows.Scan(&name, &table, &event, &timing, &statement, &sqlMode, &charsetClient, &collationConnection); err != nil {
 			return nil, err
 		}
-		triggerMap[table] = append(triggerMap[table], &metadatapb.TriggerMetadata{
+		trigger := &metadatapb.TriggerMetadata{
 			Name:                name,
 			Event:               event,
 			Timing:              timing,
@@ -704,49 +722,42 @@ func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[s
 			SqlMode:             sqlMode,
 			CharacterSetClient:  charsetClient,
 			CollationConnection: collationConnection,
-		})
+		}
+		triggerMap[table] = append(triggerMap[table], trigger)
+		// ACTION_STATEMENT unescapes the body's string literals: 'a\\b' reads
+		// back as 'a\b' (mariadb:11.4.13). SHOW CREATE TRIGGER keeps the
+		// statement as written, so a body that can hold a literal is read there.
+		if strings.ContainsAny(statement, `'"\`) {
+			quoted = append(quoted, trigger)
+			quotedNames = append(quotedNames, name)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", triggersQuery, err)
 	}
 	_ = rows.Close()
-	for _, triggers := range triggerMap {
-		for _, trigger := range triggers {
-			// ACTION_STATEMENT unescapes the body's string literals: 'a\\b' reads
-			// back as 'a\b' (mariadb:11.4.13). SHOW CREATE TRIGGER keeps the
-			// statement as written, so a body that can hold a literal is read there.
-			if !strings.ContainsAny(trigger.Body, `'"\`) {
-				continue
-			}
-			body, err := d.showCreateTriggerBody(ctx, databaseName, trigger.Name)
-			if err != nil {
-				return nil, err
-			}
-			if body != "" {
-				trigger.Body = body
-			}
+	if err := d.showCreate(ctx, "TRIGGER", quotedNames, func(i int, statement string) {
+		if body := triggerBody(statement); body != "" {
+			quoted[i].Body = body
 		}
+	}); err != nil {
+		return nil, err
 	}
 	return triggerMap, nil
 }
 
-// showCreateTriggerBody returns the body of the trigger's original statement,
-// or "" when that statement does not parse.
-func (d *Driver) showCreateTriggerBody(ctx context.Context, databaseName, triggerName string) (string, error) {
-	query := fmt.Sprintf("SHOW CREATE TRIGGER %s.%s", quoteBacktick(databaseName), quoteBacktick(triggerName))
-	statement, err := d.showCreateColumn(ctx, query, "SQL Original Statement")
-	if err != nil {
-		return "", err
-	}
+// triggerBody returns the body of a trigger's original statement, or "" when
+// that statement does not parse.
+func triggerBody(statement string) string {
 	list, err := mariadbparser.Parse(statement)
 	if err != nil || list == nil || len(list.Items) != 1 {
-		return "", nil
+		return ""
 	}
 	stmt, ok := list.Items[0].(*mariadbast.CreateTriggerStmt)
 	if !ok {
-		return "", nil
+		return ""
 	}
-	return strings.TrimSpace(stmt.BodyText), nil
+	return strings.TrimSpace(stmt.BodyText)
 }
 
 func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, []*metadatapb.PackageMetadata, error) {
@@ -798,19 +809,16 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 
 	var functions []*metadatapb.FunctionMetadata
 	var procedures []*metadatapb.ProcedureMetadata
+	var functionNames, procedureNames, packageNames, bodyNames []string
 	var packages []*metadatapb.PackageMetadata
 	// PACKAGE sorts before PACKAGE BODY, so a body finds its specification.
 	packageIndex := make(map[string]*metadatapb.PackageMetadata)
 	for _, r := range rawRoutines {
 		switch strings.ToUpper(r.routineType) {
 		case "PACKAGE":
-			def, err := d.getCreatePackageStmt(ctx, databaseName, r.name, false)
-			if err != nil {
-				return nil, nil, nil, err
-			}
+			packageNames = append(packageNames, r.name)
 			pkg := &metadatapb.PackageMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -823,24 +831,16 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			if !ok {
 				continue
 			}
-			def, err := d.getCreatePackageStmt(ctx, databaseName, r.name, true)
-			if err != nil {
-				return nil, nil, nil, err
-			}
+			bodyNames = append(bodyNames, r.name)
 			pkg.Body = &metadatapb.PackageBodyMetadata{
-				Definition:          def,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
 				SqlMode:             r.sqlMode,
 			}
 		case "PROCEDURE":
-			def, err := d.getCreateProcedureStmt(ctx, databaseName, r.name)
-			if err != nil {
-				return nil, nil, nil, err
-			}
+			procedureNames = append(procedureNames, r.name)
 			procedures = append(procedures, &metadatapb.ProcedureMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -848,13 +848,9 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 				Comment:             r.comment,
 			})
 		case "FUNCTION":
-			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name, r.databaseCollate)
-			if err != nil {
-				return nil, nil, nil, err
-			}
+			functionNames = append(functionNames, r.name)
 			functions = append(functions, &metadatapb.FunctionMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -863,36 +859,27 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			})
 		}
 	}
+	if err := d.showCreate(ctx, "FUNCTION", functionNames, func(i int, f string) {
+		functions[i].Definition = stripReturnsCharset(withoutDefiner(f), functions[i].DatabaseCollation)
+	}); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := d.showCreate(ctx, "PROCEDURE", procedureNames, func(i int, p string) {
+		procedures[i].Definition = withoutDefiner(p)
+	}); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := d.showCreate(ctx, "PACKAGE", packageNames, func(i int, p string) {
+		packages[i].Definition = withoutDefiner(p)
+	}); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := d.showCreate(ctx, "PACKAGE BODY", bodyNames, func(i int, p string) {
+		packageIndex[bodyNames[i]].Body.Definition = withoutDefiner(p)
+	}); err != nil {
+		return nil, nil, nil, err
+	}
 	return functions, procedures, packages, nil
-}
-
-func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName, databaseCollation string) (string, error) {
-	f, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE FUNCTION %s.%s", quoteBacktick(databaseName), quoteBacktick(functionName)), "Create Function")
-	if err != nil || f == "" {
-		return "", err
-	}
-	return stripReturnsCharset(withoutDefiner(f), databaseCollation), nil
-}
-
-func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procName string) (string, error) {
-	p, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE PROCEDURE %s.%s", quoteBacktick(databaseName), quoteBacktick(procName)), "Create Procedure")
-	if err != nil || p == "" {
-		return "", err
-	}
-	return withoutDefiner(p), nil
-}
-
-// getCreatePackageStmt is SHOW CREATE PACKAGE [BODY] without its DEFINER.
-func (d *Driver) getCreatePackageStmt(ctx context.Context, databaseName, packageName string, body bool) (string, error) {
-	kind, column := " PACKAGE ", "Create Package"
-	if body {
-		kind, column = " PACKAGE BODY ", "Create Package Body"
-	}
-	p, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE%s%s.%s", kind, quoteBacktick(databaseName), quoteBacktick(packageName)), column)
-	if err != nil || p == "" {
-		return "", err
-	}
-	return withoutDefiner(p), nil
 }
 
 // withoutDefiner drops the DEFINER = user@host that SHOW CREATE writes after
@@ -939,66 +926,13 @@ func skipDefinerPart(s string, i int) int {
 	return len(s) + 1
 }
 
-func (d *Driver) showCreateColumn(ctx context.Context, query, colName string) (string, error) {
-	rows, err := d.q.QueryContext(ctx, query)
-	if err != nil {
-		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	defer rows.Close()
-
-	columns, err := rows.Columns()
-	if err != nil {
-		return "", err
-	}
-	defIdx := -1
-	for i, c := range columns {
-		if strings.EqualFold(c, colName) {
-			defIdx = i
-			break
-		}
-	}
-	if defIdx == -1 {
-		return "", fmt.Errorf("failed to find column %s", colName)
-	}
-
-	var val sql.NullString
-	for rows.Next() {
-		dests := make([]any, len(columns))
-		for i := range columns {
-			if i == defIdx {
-				dests[i] = &val
-			} else {
-				dests[i] = new(sql.NullString)
-			}
-		}
-		if err := rows.Scan(dests...); err != nil {
-			return "", err
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return "", err
-	}
-	if val.Valid {
-		return val.String, nil
-	}
-	return "", nil
-}
-
 // reconcileViewDefinition fills the view's body, ALGORITHM and SQL SECURITY
 // from SHOW CREATE VIEW. The latter two are kept only when they are not the
 // defaults, UNDEFINED and DEFINER, which an empty field stands for.
-func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName string, view *metadatapb.ViewMetadata) error {
-	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(view.Name))
-	var viewCol, createStmt, csClient, collConn sql.NullString
-	if err := d.q.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		}
-		return fmt.Errorf("failed to scan row for query: %s: %w", query, err)
-	}
-	matches := viewDefMatcher.FindStringSubmatch(createStmt.String)
+func reconcileViewDefinition(view *metadatapb.ViewMetadata, createView string) {
+	matches := viewDefMatcher.FindStringSubmatch(createView)
 	if matches == nil {
-		return nil
+		return
 	}
 	view.Definition = matches[viewDefMatcher.SubexpIndex("def")]
 	if algorithm := matches[1]; algorithm != "UNDEFINED" {
@@ -1007,7 +941,6 @@ func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName strin
 	if security := matches[4]; security != "DEFINER" {
 		view.SqlSecurity = security
 	}
-	return nil
 }
 
 func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (map[string][]*metadatapb.TablePartitionMetadata, error) {
@@ -1115,15 +1048,11 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 	}
 	slices.Sort(tableNames)
 
-	for _, tbl := range tableNames {
-		partitions := result[tbl]
-		createTable, err := d.showCreateTable(ctx, databaseName, tbl)
-		if err != nil {
-			return nil, err
-		}
+	if err := d.showCreate(ctx, "TABLE", tableNames, func(i int, createTable string) {
+		partitions := result[tableNames[i]]
 		stmt := parseShowCreateTable(createTable)
 		if stmt == nil || stmt.Partitions == nil {
-			continue
+			return
 		}
 		clause := stmt.Partitions
 		// information_schema.PARTITIONS reports a LIST partitioning's
@@ -1150,17 +1079,10 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 				}
 			}
 		}
+	}); err != nil {
+		return nil, err
 	}
 	return result, nil
-}
-
-func (d *Driver) showCreateTable(ctx context.Context, databaseName, table string) (string, error) {
-	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(table))
-	var name, createTable string
-	if err := d.q.QueryRowContext(ctx, query).Scan(&name, &createTable); err != nil {
-		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	return createTable, nil
 }
 
 // systemTimePartitionSpec is what follows PARTITION BY SYSTEM_TIME on its
@@ -1185,19 +1107,21 @@ var periodCheckRe = regexp.MustCompile("^`(?:[^`]|``)+` < `(?:[^`]|``)+`$")
 // drops the CHECK MariaDB keeps for it, which the period declares again, and
 // marks the keys that end in the period WITHOUT OVERLAPS.
 func (d *Driver) syncApplicationPeriods(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata) error {
+	var candidates []*metadatapb.TableMetadata
+	var names []string
 	for _, table := range tables {
-		if !slices.ContainsFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool {
+		if slices.ContainsFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool {
 			return periodCheckRe.MatchString(c.Expression)
 		}) {
-			continue
+			candidates = append(candidates, table)
+			names = append(names, table.Name)
 		}
-		createTable, err := d.showCreateTable(ctx, databaseName, table.Name)
-		if err != nil {
-			return err
-		}
+	}
+	return d.showCreate(ctx, "TABLE", names, func(i int, createTable string) {
+		table := candidates[i]
 		stmt := parseShowCreateTable(createTable)
 		if stmt == nil || stmt.AppPeriodName == "" {
-			continue
+			return
 		}
 		table.ApplicationPeriod = &metadatapb.PeriodMetadata{
 			Name:        stmt.AppPeriodName,
@@ -1220,8 +1144,7 @@ func (d *Driver) syncApplicationPeriods(ctx context.Context, databaseName string
 		for _, index := range table.Indexes {
 			index.WithoutOverlaps = overlapKeys[strings.ToLower(index.Name)]
 		}
-	}
-	return nil
+	})
 }
 
 // subpartitionedComment returns the comment of a partition. Each row of

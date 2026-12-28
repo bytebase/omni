@@ -58,7 +58,10 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'mariadb.sys'@'localhost'
+| SHOW GRANTS FOR 'mariadb.sys'@'localhost';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for mariadb.sys@localhost" "VARCHAR" "string"
 < row
@@ -67,8 +70,6 @@
 < row
 : bytes
 | GRANT SELECT, DELETE ON `mysql`.`global_priv` TO `mariadb.sys`@`localhost`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -77,8 +78,6 @@
 < row
 : bytes
 | GRANT PROXY ON ''@'%' TO 'root'@'%' WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -87,8 +86,6 @@
 < row
 : bytes
 | GRANT PROXY ON ''@'%' TO 'root'@'localhost' WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row
@@ -193,7 +190,10 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'mariadb.sys'@'localhost'
+| SHOW GRANTS FOR 'mariadb.sys'@'localhost';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for mariadb.sys@localhost" "VARCHAR" "string"
 < row
@@ -202,8 +202,6 @@
 < row
 : bytes
 | GRANT SELECT, DELETE ON `mysql`.`global_priv` TO `mariadb.sys`@`localhost`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -212,8 +210,6 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`%` TO `root`@`%` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -222,8 +218,6 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`%` TO `root`@`localhost` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row
@@ -328,7 +322,10 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'mariadb.sys'@'localhost'
+| SHOW GRANTS FOR 'mariadb.sys'@'localhost';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for mariadb.sys@localhost" "VARCHAR" "string"
 < row
@@ -337,15 +334,11 @@
 < row
 : bytes
 | GRANT SELECT, DELETE ON `mysql`.`global_priv` TO `mariadb.sys`@`localhost`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON *.* TO `root`@`%` IDENTIFIED BY PASSWORD '*94BDCEBE19083CE2A1F959FD02F964C7AF4CFC29' WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -354,8 +347,6 @@
 < row
 : bytes
 | GRANT PROXY ON ''@'%' TO 'root'@'localhost' WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row
@@ -460,7 +451,10 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'mariadb.sys'@'localhost'
+| SHOW GRANTS FOR 'mariadb.sys'@'localhost';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for mariadb.sys@localhost" "VARCHAR" "string"
 < row
@@ -469,8 +463,6 @@
 < row
 : bytes
 | GRANT SELECT, DELETE ON `mysql`.`global_priv` TO `mariadb.sys`@`localhost`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -479,8 +471,6 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`%` TO `root`@`%` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -489,8 +479,6 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`%` TO `root`@`localhost` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row

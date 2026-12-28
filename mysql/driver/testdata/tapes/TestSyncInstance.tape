@@ -70,7 +70,11 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'omni_test'@'%'
+| SHOW GRANTS FOR 'omni_test'@'%';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync''quote'@'%';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for omni_test@%" "VARCHAR" "string"
 < row
@@ -79,8 +83,6 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `omni\_t\_%`.* TO `omni_test`@`%`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -89,8 +91,6 @@
 < row
 : bytes
 | GRANT APPLICATION_PASSWORD_ADMIN,AUDIT_ABORT_EXEMPT,AUDIT_ADMIN,AUTHENTICATION_POLICY_ADMIN,BACKUP_ADMIN,BINLOG_ADMIN,BINLOG_ENCRYPTION_ADMIN,CLONE_ADMIN,CONNECTION_ADMIN,ENCRYPTION_KEY_ADMIN,FIREWALL_EXEMPT,FLUSH_OPTIMIZER_COSTS,FLUSH_STATUS,FLUSH_TABLES,FLUSH_USER_RESOURCES,GROUP_REPLICATION_ADMIN,GROUP_REPLICATION_STREAM,INNODB_REDO_LOG_ARCHIVE,INNODB_REDO_LOG_ENABLE,PASSWORDLESS_USER_ADMIN,PERSIST_RO_VARIABLES_ADMIN,REPLICATION_APPLIER,REPLICATION_SLAVE_ADMIN,RESOURCE_GROUP_ADMIN,RESOURCE_GROUP_USER,ROLE_ADMIN,SENSITIVE_VARIABLES_OBSERVER,SERVICE_CONNECTION_ADMIN,SESSION_VARIABLES_ADMIN,SET_USER_ID,SHOW_ROUTINE,SYSTEM_USER,SYSTEM_VARIABLES_ADMIN,TABLE_ENCRYPTION_ADMIN,TELEMETRY_LOG_ADMIN,XA_RECOVER_ADMIN ON *.* TO `root`@`%` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -102,15 +102,11 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`` TO `root`@`localhost` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync''quote'@'%'
 < result
 < column "Grants for sync'quote@%" "VARCHAR" "string"
 < row
 : bytes
 | GRANT USAGE ON *.* TO `sync'quote`@`%`
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row
@@ -228,7 +224,11 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'omni_test'@'%'
+| SHOW GRANTS FOR 'omni_test'@'%';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync''quote'@'%';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for omni_test@%" "VARCHAR" "string"
 < row
@@ -237,8 +237,6 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `omni\_t\_%`.* TO `omni_test`@`%`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -247,8 +245,6 @@
 < row
 : bytes
 | GRANT APPLICATION_PASSWORD_ADMIN,AUDIT_ABORT_EXEMPT,AUDIT_ADMIN,AUTHENTICATION_POLICY_ADMIN,BACKUP_ADMIN,BINLOG_ADMIN,BINLOG_ENCRYPTION_ADMIN,CLONE_ADMIN,CONNECTION_ADMIN,ENCRYPTION_KEY_ADMIN,FIREWALL_EXEMPT,FLUSH_OPTIMIZER_COSTS,FLUSH_STATUS,FLUSH_TABLES,FLUSH_USER_RESOURCES,GROUP_REPLICATION_ADMIN,GROUP_REPLICATION_STREAM,INNODB_REDO_LOG_ARCHIVE,INNODB_REDO_LOG_ENABLE,PASSWORDLESS_USER_ADMIN,PERSIST_RO_VARIABLES_ADMIN,REPLICATION_APPLIER,REPLICATION_SLAVE_ADMIN,RESOURCE_GROUP_ADMIN,RESOURCE_GROUP_USER,ROLE_ADMIN,SENSITIVE_VARIABLES_OBSERVER,SERVICE_CONNECTION_ADMIN,SESSION_VARIABLES_ADMIN,SET_USER_ID,SHOW_ROUTINE,SYSTEM_USER,SYSTEM_VARIABLES_ADMIN,TABLE_ENCRYPTION_ADMIN,TELEMETRY_LOG_ADMIN,XA_RECOVER_ADMIN ON *.* TO `root`@`%` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -260,15 +256,11 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`` TO `root`@`localhost` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync''quote'@'%'
 < result
 < column "Grants for sync'quote@%" "VARCHAR" "string"
 < row
 : bytes
 | GRANT USAGE ON *.* TO `sync'quote`@`%`
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row
@@ -386,7 +378,11 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'omni_test'@'%'
+| SHOW GRANTS FOR 'omni_test'@'%';
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'root'@'localhost';
+| SHOW GRANTS FOR 'sync''quote'@'%';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for omni_test@%" "VARCHAR" "string"
 < row
@@ -395,8 +391,6 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `omni\_t\_%`.* TO `omni_test`@`%`
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -405,8 +399,6 @@
 < row
 : bytes
 | GRANT ALLOW_NONEXISTENT_DEFINER,APPLICATION_PASSWORD_ADMIN,AUDIT_ABORT_EXEMPT,AUDIT_ADMIN,AUTHENTICATION_POLICY_ADMIN,BACKUP_ADMIN,BINLOG_ADMIN,BINLOG_ENCRYPTION_ADMIN,CLONE_ADMIN,CONNECTION_ADMIN,ENCRYPTION_KEY_ADMIN,FIREWALL_EXEMPT,FLUSH_OPTIMIZER_COSTS,FLUSH_PRIVILEGES,FLUSH_STATUS,FLUSH_TABLES,FLUSH_USER_RESOURCES,GROUP_REPLICATION_ADMIN,GROUP_REPLICATION_STREAM,INNODB_REDO_LOG_ARCHIVE,INNODB_REDO_LOG_ENABLE,OPTIMIZE_LOCAL_TABLE,PASSWORDLESS_USER_ADMIN,PERSIST_RO_VARIABLES_ADMIN,REPLICATION_APPLIER,REPLICATION_SLAVE_ADMIN,RESOURCE_GROUP_ADMIN,RESOURCE_GROUP_USER,ROLE_ADMIN,SENSITIVE_VARIABLES_OBSERVER,SERVICE_CONNECTION_ADMIN,SESSION_VARIABLES_ADMIN,SET_ANY_DEFINER,SHOW_ROUTINE,SYSTEM_USER,SYSTEM_VARIABLES_ADMIN,TABLE_ENCRYPTION_ADMIN,TELEMETRY_LOG_ADMIN,TRANSACTION_GTID_TAG,XA_RECOVER_ADMIN ON *.* TO `root`@`%` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'root'@'localhost'
 < result
 < column "Grants for root@localhost" "VARCHAR" "string"
 < row
@@ -418,15 +410,11 @@
 < row
 : bytes
 | GRANT PROXY ON ``@`` TO `root`@`localhost` WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync''quote'@'%'
 < result
 < column "Grants for sync'quote@%" "VARCHAR" "string"
 < row
 : bytes
 | GRANT USAGE ON *.* TO `sync'quote`@`%`
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row

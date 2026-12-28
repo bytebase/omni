@@ -295,7 +295,24 @@
 : bytes
 | VIEW
 > query
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`a_child_mv`
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`a_child_mv`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`a_child_view`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`aa_union_view`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`ab_cte_view`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`ac_subquery_view`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`aggregate_keys`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`b_mv_view`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`cyc_child`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`cyc_parent`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`duplicate_keys`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`dynamic_partitions`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`list_partitions`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`materialized_view_base`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`mv_on_view`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`range_partitions`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`unique_keys`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`z_parent_mv`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`z_parent_view`
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -314,8 +331,6 @@
 | AS SELECT `z_parent_mv`.`k`, sum(`z_parent_mv`.`s`) AS `s2`
 | FROM `omni_dump_corpus`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`a_child_view`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -331,8 +346,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`aa_union_view`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -349,8 +362,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`ab_cte_view`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -367,8 +378,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`ac_subquery_view`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -384,8 +393,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`aggregate_keys`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -407,8 +414,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`b_mv_view`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -424,8 +429,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`cyc_child`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -441,8 +444,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`cyc_parent`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -458,8 +459,6 @@
 | utf8
 : bytes
 | utf8_general_ci
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`duplicate_keys`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -483,8 +482,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`dynamic_partitions`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -498,9 +495,9 @@
 | ) ENGINE=OLAP 
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261117 VALUES [("2026-11-17"), ("2026-11-18")),
-| PARTITION p20261118 VALUES [("2026-11-18"), ("2026-11-19")),
-| PARTITION p20261119 VALUES [("2026-11-19"), ("2026-11-20")))
+| (PARTITION p20261228 VALUES [("2026-12-28"), ("2026-12-29")),
+| PARTITION p20261229 VALUES [("2026-12-29"), ("2026-12-30")),
+| PARTITION p20261230 VALUES [("2026-12-30"), ("2026-12-31")))
 | DISTRIBUTED BY HASH(`d`)
 | PROPERTIES (
 | "compression" = "LZ4",
@@ -516,8 +513,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`list_partitions`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -541,8 +536,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`materialized_view_base`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -562,8 +555,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`mv_on_view`
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -582,8 +573,6 @@
 | AS SELECT `z_parent_view`.`k`, sum(`z_parent_view`.`v`) AS `s`
 | FROM `omni_dump_corpus`.`z_parent_view`
 | GROUP BY `z_parent_view`.`k`;
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`range_partitions`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -606,8 +595,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE TABLE `omni_dump_corpus`.`unique_keys`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -628,8 +615,6 @@
 | "replicated_storage" = "true",
 | "replication_num" = "1"
 | );
-> query
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`z_parent_mv`
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -648,8 +633,6 @@
 | AS SELECT `materialized_view_base`.`k`, sum(`materialized_view_base`.`v`) AS `s`
 | FROM `omni_dump_corpus`.`materialized_view_base`
 | GROUP BY `materialized_view_base`.`k`;
-> query
-| SHOW CREATE VIEW `omni_dump_corpus`.`z_parent_view`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"

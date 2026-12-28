@@ -14643,7 +14643,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`a_ibfk_1`
+| SHOW CREATE VIEW `shop`.`a_ibfk_1`;
+| SHOW CREATE VIEW `shop`.`b`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -14658,8 +14659,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`b`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15610,7 +15609,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`b`
+| SHOW CREATE VIEW `shop`.`b`;
+| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15625,8 +15625,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16766,7 +16764,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`b`
+| SHOW CREATE VIEW `shop`.`b`;
+| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -16781,8 +16780,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -67745,7 +67742,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`a_ibfk_1`
+| SHOW CREATE VIEW `shop`.`a_ibfk_1`;
+| SHOW CREATE VIEW `shop`.`b`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -67760,8 +67758,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`b`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -68712,7 +68708,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`b`
+| SHOW CREATE VIEW `shop`.`b`;
+| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -68727,8 +68724,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -69868,7 +69863,8 @@
 : bytes
 | select 1 AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`b`
+| SHOW CREATE VIEW `shop`.`b`;
+| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -69883,8 +69879,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`c`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"

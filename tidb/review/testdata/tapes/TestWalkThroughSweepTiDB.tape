@@ -6883,7 +6883,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`v`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -6897,8 +6898,6 @@
 |   `y` int DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`v`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -9688,7 +9687,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`v`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -9701,8 +9701,6 @@
 |   `y` int DEFAULT NULL,
 |   KEY `I` (`x`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`v`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -13690,7 +13688,8 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `shop`.`b`
+| SHOW CREATE VIEW `shop`.`b`;
+| SHOW CREATE VIEW `shop`.`s`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -13705,8 +13704,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `shop`.`s`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25684,7 +25681,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`A`
+| SHOW CREATE TABLE `shop`.`A`;
+| SHOW CREATE TABLE `shop`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -25697,8 +25695,6 @@
 |   `y` int DEFAULT NULL,
 |   KEY `j` (`x`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`s`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29262,7 +29258,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`A`
+| SHOW CREATE TABLE `shop`.`A`;
+| SHOW CREATE TABLE `shop`.`c`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29277,8 +29274,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `x` (`x`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`c`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -32582,7 +32577,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`a`
+| SHOW CREATE TABLE `shop`.`a`;
+| SHOW CREATE TABLE `shop`.`c`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -32596,8 +32592,6 @@
 |   `y` int DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`c`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

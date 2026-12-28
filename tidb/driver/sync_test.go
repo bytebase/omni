@@ -8,7 +8,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest/stub"
 	metadatapb "github.com/bytebase/omni/metadata"
 	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
@@ -40,7 +40,7 @@ func openTestDriver(t *testing.T, dbName string) *Driver {
 		}
 		return nil
 	})
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	t.Cleanup(func() { _ = db.Close() })
 	if _, err := db.ExecContext(context.Background(), "USE "+quoteBacktick(dbName)); err != nil {
 		t.Fatal(err)
@@ -156,7 +156,7 @@ func TestSyncInstance(t *testing.T) {
 		}
 		return nil
 	})
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	t.Cleanup(func() { _ = db.Close() })
 	d := &Driver{db: db}
 
@@ -208,7 +208,7 @@ func TestSyncInstance(t *testing.T) {
 }
 
 func TestSyncDatabaseNotFound(t *testing.T) {
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	t.Cleanup(func() { _ = db.Close() })
 	d := &Driver{db: db, databaseName: "omni_no_such_database"}
 	if _, err := d.SyncDatabase(context.Background()); !errors.Is(err, driver.ErrNotFound) {
@@ -230,7 +230,7 @@ func TestSyncForeignKeyReferencedDatabase(t *testing.T) {
 		}
 		return nil
 	})
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	t.Cleanup(func() { _ = db.Close() })
 	for _, stmt := range []string{
 		"CREATE TABLE omni_fk_remote.parent (id INT PRIMARY KEY)",
@@ -263,74 +263,46 @@ func TestSyncForeignKeyReferencedDatabase(t *testing.T) {
 	}
 }
 
-type fakeSyncDriver struct{}
-
-func (fakeSyncDriver) Open(string) (sqldriver.Conn, error) { return fakeSyncConn{}, nil }
-
-type fakeSyncConn struct{}
-
-func (fakeSyncConn) Prepare(string) (sqldriver.Stmt, error) { return nil, sqldriver.ErrSkip }
-func (fakeSyncConn) Close() error                           { return nil }
-func (fakeSyncConn) Begin() (sqldriver.Tx, error)           { return nil, sqldriver.ErrSkip }
-
-func (fakeSyncConn) ExecContext(context.Context, string, []sqldriver.NamedValue) (sqldriver.Result, error) {
-	return sqldriver.ResultNoRows, nil
-}
-
-func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.NamedValue) (sqldriver.Rows, error) {
+// answerSync answers SyncDatabase's queries for a database of two tables.
+func answerSync(query string) ([]string, [][]sqldriver.Value, error) {
 	switch {
 	case strings.Contains(query, "SELECT VERSION()"):
-		return &fakeRows{cols: []string{"VERSION()"}, rows: [][]sqldriver.Value{{"8.0.11-TiDB-v8.5.5"}}}, nil
+		return []string{"VERSION()"}, [][]sqldriver.Value{{"8.0.11-TiDB-v8.5.5"}}, nil
 	case strings.Contains(query, "FROM information_schema.TIDB_INDEXES"):
-		return &fakeRows{
-			cols: []string{"TABLE_NAME", "KEY_NAME", "COLUMN_NAME", "SEQ_IN_INDEX", "NON_UNIQUE", "INDEX_COMMENT", "SUB_PART", "EXPRESSION", "IS_VISIBLE"},
-			rows: [][]sqldriver.Value{
-				{"t_vec", "PRIMARY", "id", int64(1), false, "", nil, nil, "YES"},
-				{"t_vec", "idx_v", nil, int64(1), true, "", nil, "VEC_COSINE_DISTANCE(v)", "YES"},
-				{"t_vec", "uk_k", "k", int64(1), false, "", nil, nil, "YES"},
-			},
+		return []string{"TABLE_NAME", "KEY_NAME", "COLUMN_NAME", "SEQ_IN_INDEX", "NON_UNIQUE", "INDEX_COMMENT", "SUB_PART", "EXPRESSION", "IS_VISIBLE"}, [][]sqldriver.Value{
+			{"t_vec", "PRIMARY", "id", int64(1), false, "", nil, nil, "YES"},
+			{"t_vec", "idx_v", nil, int64(1), true, "", nil, "VEC_COSINE_DISTANCE(v)", "YES"},
+			{"t_vec", "uk_k", "k", int64(1), false, "", nil, nil, "YES"},
 		}, nil
 	case strings.Contains(query, "FROM information_schema.COLUMNS"):
-		return &fakeRows{
-			cols: []string{"TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "COLUMN_TYPE", "CHARACTER_SET_NAME", "COLLATION_NAME", "COLUMN_COMMENT", "GENERATION_EXPRESSION", "EXTRA"},
-			rows: [][]sqldriver.Value{
-				{"t_other", "id", int64(1), nil, "NO", "int", "", "", "''", nil, ""},
-				{"t_other", "m", int64(2), nil, "NO", "int", "", "", "''", nil, ""},
-				{"t_vec", "id", int64(1), nil, "NO", "int", "", "", "''", nil, ""},
-				{"t_vec", "k", int64(2), nil, "NO", "int", "", "", "''", nil, ""},
-				{"t_vec", "v", int64(3), nil, "YES", "vector(3)", "", "", "''", nil, ""},
-			},
+		return []string{"TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "COLUMN_TYPE", "CHARACTER_SET_NAME", "COLLATION_NAME", "COLUMN_COMMENT", "GENERATION_EXPRESSION", "EXTRA"}, [][]sqldriver.Value{
+			{"t_other", "id", int64(1), nil, "NO", "int", "", "", "''", nil, ""},
+			{"t_other", "m", int64(2), nil, "NO", "int", "", "", "''", nil, ""},
+			{"t_vec", "id", int64(1), nil, "NO", "int", "", "", "''", nil, ""},
+			{"t_vec", "k", int64(2), nil, "NO", "int", "", "", "''", nil, ""},
+			{"t_vec", "v", int64(3), nil, "YES", "vector(3)", "", "", "''", nil, ""},
 		}, nil
 	case strings.Contains(query, "FROM information_schema.VIEWS"):
-		return &fakeRows{cols: []string{"TABLE_NAME", "VIEW_DEFINITION", "SECURITY_TYPE", "CHECK_OPTION"}}, nil
+		return []string{"TABLE_NAME", "VIEW_DEFINITION", "SECURITY_TYPE", "CHECK_OPTION"}, nil, nil
 	case strings.Contains(query, "FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS"):
-		return &fakeRows{cols: []string{"TABLE_SCHEMA", "TABLE_NAME", "CONSTRAINT_NAME", "COLUMN_NAME", "REFERENCED_TABLE_SCHEMA", "REFERENCED_TABLE_NAME", "REFERENCED_COLUMN_NAME", "DELETE_RULE", "UPDATE_RULE", "MATCH_OPTION"}}, nil
+		return []string{"TABLE_SCHEMA", "TABLE_NAME", "CONSTRAINT_NAME", "COLUMN_NAME", "REFERENCED_TABLE_SCHEMA", "REFERENCED_TABLE_NAME", "REFERENCED_COLUMN_NAME", "DELETE_RULE", "UPDATE_RULE", "MATCH_OPTION"}, nil, nil
 	case strings.Contains(query, "FROM information_schema.CHECK_CONSTRAINTS"):
-		return &fakeRows{
-			cols: []string{"CONSTRAINT_NAME", "CHECK_CLAUSE"},
-			rows: [][]sqldriver.Value{
-				{"chk_other", "(`m` < 100)"},
-				{"chk_vec", "(`k` > 0)"},
-			},
+		return []string{"CONSTRAINT_NAME", "CHECK_CLAUSE"}, [][]sqldriver.Value{
+			{"chk_other", "(`m` < 100)"},
+			{"chk_vec", "(`k` > 0)"},
 		}, nil
 	case strings.Contains(query, "FROM information_schema.TIFLASH_REPLICA"):
-		return &fakeRows{
-			cols: []string{"TABLE_NAME", "REPLICA_COUNT", "LOCATION_LABELS"},
-			rows: [][]sqldriver.Value{
-				{"t_vec", int64(2), "zone, rack"},
-			},
+		return []string{"TABLE_NAME", "REPLICA_COUNT", "LOCATION_LABELS"}, [][]sqldriver.Value{
+			{"t_vec", int64(2), "zone, rack"},
 		}, nil
 	case strings.Contains(query, "FROM information_schema.SEQUENCES"):
-		return &fakeRows{cols: []string{"SEQUENCE_NAME", "START", "MIN_VALUE", "MAX_VALUE", "INCREMENT", "CYCLE", "CACHE_VALUE", "COMMENT"}}, nil
+		return []string{"SEQUENCE_NAME", "START", "MIN_VALUE", "MAX_VALUE", "INCREMENT", "CYCLE", "CACHE_VALUE", "COMMENT"}, nil, nil
 	case strings.Contains(query, "FROM INFORMATION_SCHEMA.PARTITIONS"):
-		return &fakeRows{cols: []string{"TABLE_NAME", "PARTITION_NAME", "SUBPARTITION_NAME", "PARTITION_METHOD", "SUBPARTITION_METHOD", "PARTITION_EXPRESSION", "SUBPARTITION_EXPRESSION", "PARTITION_DESCRIPTION", "PARTITION_COMMENT"}}, nil
+		return []string{"TABLE_NAME", "PARTITION_NAME", "SUBPARTITION_NAME", "PARTITION_METHOD", "SUBPARTITION_METHOD", "PARTITION_EXPRESSION", "SUBPARTITION_EXPRESSION", "PARTITION_DESCRIPTION", "PARTITION_COMMENT"}, nil, nil
 	case strings.Contains(query, "FROM information_schema.TABLES"):
-		return &fakeRows{
-			cols: []string{"TABLE_NAME", "TABLE_TYPE", "ENGINE", "TABLE_COLLATION", "TABLE_ROWS", "DATA_LENGTH", "INDEX_LENGTH", "DATA_FREE", "CREATE_OPTIONS", "TABLE_COMMENT", "SHARDING", "PK_TYPE", "POLICY"},
-			rows: [][]sqldriver.Value{
-				{"t_other", "BASE TABLE", "InnoDB", "utf8mb4_bin", int64(0), int64(0), int64(0), int64(0), "", "''", "", "CLUSTERED", ""},
-				{"t_vec", "BASE TABLE", "InnoDB", "utf8mb4_bin", int64(0), int64(0), int64(0), int64(0), "", "''", "", "CLUSTERED", "p_hot"},
-			},
+		return []string{"TABLE_NAME", "TABLE_TYPE", "ENGINE", "TABLE_COLLATION", "TABLE_ROWS", "DATA_LENGTH", "INDEX_LENGTH", "DATA_FREE", "CREATE_OPTIONS", "TABLE_COMMENT", "SHARDING", "PK_TYPE", "POLICY"}, [][]sqldriver.Value{
+			{"t_other", "BASE TABLE", "InnoDB", "utf8mb4_bin", int64(0), int64(0), int64(0), int64(0), "", "''", "", "CLUSTERED", ""},
+			{"t_vec", "BASE TABLE", "InnoDB", "utf8mb4_bin", int64(0), int64(0), int64(0), int64(0), "", "''", "", "CLUSTERED", "p_hot"},
 		}, nil
 	case strings.Contains(query, "SHOW CREATE TABLE"):
 		if strings.Contains(query, "`t_other`") {
@@ -339,7 +311,7 @@ func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.
 				"  `m` int NOT NULL,\n" +
 				"  CONSTRAINT `chk_other` CHECK ((`m` < 100))\n" +
 				") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
-			return &fakeRows{cols: []string{"Table", "Create Table"}, rows: [][]sqldriver.Value{{"t_other", ddl}}}, nil
+			return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t_other", ddl}}, nil
 		}
 		ddl := "CREATE TABLE `t_vec` (\n" +
 			"  `id` int NOT NULL,\n" +
@@ -350,46 +322,16 @@ func (fakeSyncConn) QueryContext(_ context.Context, query string, _ []sqldriver.
 			"  VECTOR INDEX `idx_v`((VEC_COSINE_DISTANCE(`v`))) USING HNSW,\n" +
 			"  CONSTRAINT `chk_vec` CHECK ((`k` > 0))\n" +
 			") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMPRESSION='`custom`' /*T![placement] PLACEMENT POLICY=`p_hot` */"
-		return &fakeRows{cols: []string{"Table", "Create Table"}, rows: [][]sqldriver.Value{{"t_vec", ddl}}}, nil
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t_vec", ddl}}, nil
 	case strings.Contains(query, "FROM information_schema.SCHEMATA"):
-		return &fakeRows{
-			cols: []string{"DEFAULT_CHARACTER_SET_NAME", "DEFAULT_COLLATION_NAME", "TIDB_PLACEMENT_POLICY_NAME"},
-			rows: [][]sqldriver.Value{{"utf8mb4", "utf8mb4_bin", "p_db"}},
-		}, nil
+		return []string{"DEFAULT_CHARACTER_SET_NAME", "DEFAULT_COLLATION_NAME", "TIDB_PLACEMENT_POLICY_NAME"}, [][]sqldriver.Value{{"utf8mb4", "utf8mb4_bin", "p_db"}}, nil
 	default:
-		return nil, fmt.Errorf("unexpected query: %s", query)
+		return nil, nil, fmt.Errorf("unexpected query: %s", query)
 	}
-}
-
-type fakeRows struct {
-	cols []string
-	rows [][]sqldriver.Value
-	idx  int
-}
-
-func (r *fakeRows) Columns() []string { return r.cols }
-func (r *fakeRows) Close() error      { return nil }
-func (r *fakeRows) Next(dest []sqldriver.Value) error {
-	if r.idx >= len(r.rows) {
-		return io.EOF
-	}
-	copy(dest, r.rows[r.idx])
-	r.idx++
-	return nil
-}
-
-func init() {
-	sql.Register("test_tidb_fake_sync", fakeSyncDriver{})
 }
 
 func TestSyncTiFlashVectorGlobalAndPlacementPolicy(t *testing.T) {
-	db, err := sql.Open("test_tidb_fake_sync", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-
-	d := &Driver{db: db, databaseName: "app"}
+	d := &Driver{db: (&stub.Server{Answer: answerSync}).Open(t), databaseName: "app"}
 	meta, err := d.SyncDatabase(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -541,7 +483,7 @@ func TestSyncConstantDefaultUnderOnUpdate(t *testing.T) {
 		t.Errorf("restored database differs from source (-source +restored):\n%s", diff)
 	}
 
-	d := &Driver{db: testcontainer.Open(t), databaseName: dbName}
+	d := &Driver{db: testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true}), databaseName: dbName}
 	for _, stmt := range []string{"SET SESSION sql_mode = ''", "USE " + dbName, "ALTER TABLE t ALTER COLUMN dt SET DEFAULT '2021-06-01 12:00:00'"} {
 		if _, err := d.db.ExecContext(ctx, stmt); err != nil {
 			t.Fatalf("%s: %v", stmt, err)

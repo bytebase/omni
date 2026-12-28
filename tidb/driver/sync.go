@@ -387,12 +387,9 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 	_ = viewRows.Close()
 
-	for _, viewName := range viewNames {
-		alg, sec, chk, err := d.readViewOptionsFromShowCreate(ctx, d.databaseName, viewName)
-		if err != nil {
-			return nil, err
-		}
-		v := viewMap[viewName]
+	if err := d.showCreate(ctx, "VIEW", viewNames, func(i int, createView string) {
+		alg, sec, chk := viewOptions(createView)
+		v := viewMap[viewNames[i]]
 		if alg != "" {
 			v.Algorithm = alg
 		}
@@ -402,6 +399,8 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if v.CheckOption == "" && chk != "" {
 			v.CheckOption = chk
 		}
+	}); err != nil {
+		return nil, err
 	}
 
 	foreignKeysMap, err := d.getForeignKeyList(ctx, d.databaseName)
@@ -564,10 +563,10 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 	_ = tableRows.Close()
 
-	for i, tbl := range baseTableNames {
-		if err := d.populateTableDetailsFromShowCreate(ctx, d.databaseName, tbl, baseTables[i], checkClauses); err != nil {
-			return nil, err
-		}
+	if err := d.showCreate(ctx, "TABLE", baseTableNames, func(i int, createTable string) {
+		populateTableDetails(baseTables[i], createTable, checkClauses)
+	}); err != nil {
+		return nil, err
 	}
 	schemaMetadata.Sequences = sequences
 
@@ -915,22 +914,15 @@ func isTiDBTableMissingErr(err error) bool {
 	return mysqlErr.Number == 1146 || mysqlErr.Number == 1109
 }
 
-func (d *Driver) populateTableDetailsFromShowCreate(ctx context.Context, databaseName, tableName string, table *metadatapb.TableMetadata, checkClauses map[string]string) error {
-	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(tableName))
-	var tblCol, createStmt sql.NullString
-	if err := d.q.QueryRowContext(ctx, query).Scan(&tblCol, &createStmt); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		}
-		return fmt.Errorf("failed to scan row for query: %s: %w", query, err)
-	}
-	list, err := tidbparser.Parse(createStmt.String)
+// populateTableDetails reads what only SHOW CREATE TABLE states about a table.
+func populateTableDetails(table *metadatapb.TableMetadata, createTable string, checkClauses map[string]string) {
+	list, err := tidbparser.Parse(createTable)
 	if err != nil || list == nil || len(list.Items) != 1 {
-		return nil
+		return
 	}
 	stmt, ok := list.Items[0].(*tidbast.CreateTableStmt)
 	if !ok {
-		return nil
+		return
 	}
 	if stmt.Global {
 		table.IsGlobalTemporary = true
@@ -1007,7 +999,6 @@ func (d *Driver) populateTableDetailsFromShowCreate(ctx context.Context, databas
 			}
 		}
 	}
-	return nil
 }
 
 func reconcileIndexesFromShowCreate(table *metadatapb.TableMetadata, constraints []*tidbast.Constraint) {
@@ -1110,28 +1101,21 @@ func extractTTLParts(val string) (string, string, bool) {
 	return "", "", false
 }
 
-func (d *Driver) readViewOptionsFromShowCreate(ctx context.Context, databaseName, viewName string) (algorithm, sqlSecurity, checkOption string, err error) {
-	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(viewName))
-	var viewCol, createStmt, csClient, collConn sql.NullString
-	if err := d.q.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", "", "", nil
-		}
-		return "", "", "", fmt.Errorf("failed to scan row for query: %s: %w", query, err)
-	}
-	list, parseErr := tidbparser.Parse(createStmt.String)
-	if parseErr != nil || list == nil || len(list.Items) != 1 {
-		return "", "", "", nil
+// viewOptions reads the options a SHOW CREATE VIEW statement states.
+func viewOptions(createView string) (algorithm, sqlSecurity, checkOption string) {
+	list, err := tidbparser.Parse(createView)
+	if err != nil || list == nil || len(list.Items) != 1 {
+		return "", "", ""
 	}
 	stmt, ok := list.Items[0].(*tidbast.CreateViewStmt)
 	if !ok {
-		return "", "", "", nil
+		return "", "", ""
 	}
 	algorithm = strings.ToUpper(stmt.Algorithm)
 	if algorithm == "" {
 		algorithm = "UNDEFINED"
 	}
-	return algorithm, strings.ToUpper(stmt.SqlSecurity), strings.ToUpper(stmt.CheckOption), nil
+	return algorithm, strings.ToUpper(stmt.SqlSecurity), strings.ToUpper(stmt.CheckOption)
 }
 
 func stripViewCheckOptionSuffix(def string) string {
