@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"io"
 	"slices"
@@ -74,11 +75,10 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	rows, err := txn.QueryContext(ctx, "SELECT create_statement FROM [SHOW CREATE ALL TABLES];")
+	created, err := listCreateStatements(ctx, txn)
 	if err != nil {
 		return "", err
 	}
-	defer rows.Close()
 	var payloads []string
 	var asts []tree.Statement
 	var parsed []statements.Statements
@@ -86,11 +86,7 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 	// Every sequence the payloads create, identities' included, as schema
 	// and name.
 	var all [][2]string
-	for rows.Next() {
-		var payload string
-		if err := rows.Scan(&payload); err != nil {
-			return "", err
-		}
+	for _, payload := range created {
 		// A table's payload holds its comments after its CREATE TABLE. A
 		// first family that lost its columns is left out, as CREATE TABLE
 		// refuses one stated empty.
@@ -107,9 +103,6 @@ func dumpCreateTables(ctx context.Context, txn *sql.Tx) (string, error) {
 			}
 		}
 		payloads, asts, parsed = append(payloads, payload), append(asts, ast), append(parsed, stmts)
-	}
-	if err := rows.Err(); err != nil {
-		return "", err
 	}
 
 	sb := &strings.Builder{}
@@ -261,6 +254,96 @@ func createdSequenceName(i identitySequence, sequences map[string]bool) string {
 		name = base + strconv.Itoa(n)
 	}
 	return name
+}
+
+// listCreateStatements returns the rows SHOW CREATE ALL TABLES answers, which
+// TestCreateStatementsMatchShowCreateAllTables holds it to: the CREATE of each
+// table, view and sequence after those it depends on, then the foreign keys,
+// then their validation. SHOW CREATE ALL TABLES asks create_statements about
+// each object again for each of the three, at about 25 ms an object; this reads
+// it once.
+func listCreateStatements(ctx context.Context, txn *sql.Tx) ([]string, error) {
+	type object struct {
+		create          string
+		alter, validate []string
+		dependsOn       []int64
+	}
+	objects := make(map[int64]*object)
+	var ids []int64
+	rows, err := txn.QueryContext(ctx, `
+SELECT descriptor_id, create_nofks, array_to_json(alter_statements)::STRING, array_to_json(validate_statements)::STRING
+FROM crdb_internal.create_statements
+WHERE database_name = current_database() AND NOT is_virtual AND NOT is_temporary
+ORDER BY descriptor_id;`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var o object
+		var alter, validate string
+		if err := rows.Scan(&id, &o.create, &alter, &validate); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(alter), &o.alter); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(validate), &o.validate); err != nil {
+			return nil, err
+		}
+		objects[id] = &o
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	dependencies, err := txn.QueryContext(ctx, "SELECT descriptor_id, dependson_id FROM crdb_internal.backward_dependencies;")
+	if err != nil {
+		return nil, err
+	}
+	defer dependencies.Close()
+	for dependencies.Next() {
+		var id, dependsOn int64
+		if err := dependencies.Scan(&id, &dependsOn); err != nil {
+			return nil, err
+		}
+		if o := objects[id]; o != nil {
+			o.dependsOn = append(o.dependsOn, dependsOn)
+		}
+	}
+	if err := dependencies.Err(); err != nil {
+		return nil, err
+	}
+
+	var creates, alters, validates []string
+	visited := make(map[int64]bool)
+	var visit func(id int64)
+	visit = func(id int64) {
+		o := objects[id]
+		if o == nil || visited[id] {
+			return
+		}
+		visited[id] = true
+		for _, dependency := range o.dependsOn {
+			visit(dependency)
+		}
+		creates = append(creates, o.create+";")
+		for _, statement := range o.alter {
+			alters = append(alters, statement+";")
+		}
+		for _, statement := range o.validate {
+			validates = append(validates, statement+";")
+		}
+	}
+	for _, id := range ids {
+		visit(id)
+	}
+	if len(validates) > 0 {
+		validates = append([]string{"-- Validate foreign key constraints. These can fail if there was unvalidated data during the SHOW CREATE ALL TABLES"}, validates...)
+	}
+	return slices.Concat(creates, alters, validates), nil
 }
 
 func dumpCreateSchemas(ctx context.Context, txn *sql.Tx) (string, error) {

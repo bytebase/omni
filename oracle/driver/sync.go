@@ -252,7 +252,12 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, fmt.Errorf("failed to get version: %w", err)
 	}
 
-	txn, err := d.db.BeginTx(ctx, nil)
+	db := d.db
+	if d.syncConnector != nil {
+		db = sql.OpenDB(d.syncConnector)
+		defer db.Close()
+	}
+	txn, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1107,52 +1112,40 @@ func getTypeString(dataType string, dataLength, dataPrecision, dataScale, charLe
 	return dataType
 }
 
-func getOuterSchemaRColumns(txn *sql.Tx, outerRTableMap map[constraintRef]string, outerRColumnMap map[constraintRef][]string, schemaName, constraintName string) (string, []string, error) {
-	queryColumns := fmt.Sprintf(`
+// readOwnerConstraintColumns reads the table and columns of every constraint of
+// owner into the maps.
+func readOwnerConstraintColumns(txn *sql.Tx, tables map[constraintRef]string, columns map[constraintRef][]string, owner string) error {
+	query := fmt.Sprintf(`
 		SELECT
 			TABLE_NAME,
 			CONSTRAINT_NAME,
 			COLUMN_NAME
-		FROM
-			SYS.ALL_CONS_COLUMNS
-		WHERE
-			OWNER = '%s'
-		ORDER BY TABLE_NAME, CONSTRAINT_NAME, POSITION`, sqlLiteral(schemaName))
+		FROM SYS.ALL_CONS_COLUMNS
+		WHERE OWNER = '%s'
+		ORDER BY TABLE_NAME, CONSTRAINT_NAME, POSITION`, sqlLiteral(owner))
 
-	slog.Debug("running get outer schema reference columns query")
-	rows, err := txn.Query(queryColumns)
+	slog.Debug("running get constraint columns query")
+	rows, err := txn.Query(query)
 	if err != nil {
-		return "", nil, fmt.Errorf("failed to execute query %q: %w", queryColumns, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	defer func() { _ = rows.Close() }()
-
-	// The query reads every constraint of the owner, and a constraint two
-	// foreign keys name is read once per call, so each constraint's columns start
-	// again in this call and then take its rows in position order.
-	cleared := make(map[constraintRef]bool, 8)
 	for rows.Next() {
 		var tableName, constraintName string
 		var columnName sql.NullString
 		if err := rows.Scan(&tableName, &constraintName, &columnName); err != nil {
-			return "", nil, err
+			return err
 		}
-		if !columnName.Valid {
-			continue
+		key := constraintRef{Schema: owner, Constraint: constraintName}
+		if columnName.Valid {
+			columns[key] = append(columns[key], columnName.String)
 		}
-		key := constraintRef{Schema: schemaName, Constraint: constraintName}
-		outerRTableMap[key] = tableName
-		if !cleared[key] {
-			cleared[key] = true
-			outerRColumnMap[key] = nil
-		}
-		outerRColumnMap[key] = append(outerRColumnMap[key], columnName.String)
+		tables[key] = tableName
 	}
 	if err := rows.Err(); err != nil {
-		return "", nil, fmt.Errorf("failed to execute query %q: %w", queryColumns, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-
-	constraintKey := constraintRef{Schema: schemaName, Constraint: constraintName}
-	return outerRTableMap[constraintKey], outerRColumnMap[constraintKey], nil
+	return nil
 }
 
 // quoteOracleColumns writes column names as the quoted identifiers an index's
@@ -1185,37 +1178,10 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 	map[indexKey]constraintIndex,
 	error,
 ) {
-	queryConstraintColumns := fmt.Sprintf(`
-		SELECT
-			TABLE_NAME,
-			CONSTRAINT_NAME,
-			COLUMN_NAME
-		FROM SYS.ALL_CONS_COLUMNS
-		WHERE OWNER = '%s'
-		ORDER BY TABLE_NAME, CONSTRAINT_NAME, POSITION`, sqlLiteral(schemaName))
-
-	slog.Debug("running get constraint columns query")
-	constraintColumnRows, err := txn.Query(queryConstraintColumns)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("failed to execute query %q: %w", queryConstraintColumns, err)
-	}
-	defer func() { _ = constraintColumnRows.Close() }()
 	constraintColumnMap := make(map[constraintRef][]string)
 	constraintTableMap := make(map[constraintRef]string)
-	for constraintColumnRows.Next() {
-		var tableName, constraintName string
-		var columnName sql.NullString
-		if err := constraintColumnRows.Scan(&tableName, &constraintName, &columnName); err != nil {
-			return nil, nil, nil, nil, err
-		}
-		key := constraintRef{Schema: schemaName, Constraint: constraintName}
-		if columnName.Valid {
-			constraintColumnMap[key] = append(constraintColumnMap[key], columnName.String)
-		}
-		constraintTableMap[key] = tableName
-	}
-	if err := constraintColumnRows.Err(); err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("failed to execute query %q: %w", queryConstraintColumns, err)
+	if err := readOwnerConstraintColumns(txn, constraintTableMap, constraintColumnMap, schemaName); err != nil {
+		return nil, nil, nil, nil, err
 	}
 
 	queryConstraints := fmt.Sprintf(`
@@ -1243,8 +1209,7 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 	checkConstraintMap := make(map[tableKey][]*metadatapb.CheckConstraintMetadata)
 	foreignKeyMap := make(map[tableKey][]*metadatapb.ForeignKeyMetadata)
 	isConstraint := make(map[indexKey]constraintIndex)
-	outerRColumnMap := make(map[constraintRef][]string)
-	outerRTableMap := make(map[constraintRef]string)
+	ownersRead := map[string]bool{schemaName: true}
 	for constraintRows.Next() {
 		var tableName, constraintName, constraintType string
 		var searchCondition, rOwner, rConstraintName, deleteRule, indexOwner, indexName sql.NullString
@@ -1312,19 +1277,20 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 				if deleteRule.Valid && deleteRule.String != "NO ACTION" {
 					foreignKey.OnDelete = deleteRule.String
 				}
-				if rOwner.String == schemaName {
-					// Same-schema reference - don't set ReferencedSchema for portability
-					rConstraintKey := constraintRef{Schema: rOwner.String, Constraint: rConstraintName.String}
-					foreignKey.ReferencedTable = constraintTableMap[rConstraintKey]
-					foreignKey.ReferencedColumns = constraintColumnMap[rConstraintKey]
-				} else {
-					// Cross-schema reference - set ReferencedSchema
+				if rOwner.String != schemaName {
+					// Only a cross-schema reference states its schema, which
+					// keeps the others portable.
 					foreignKey.ReferencedSchema = rOwner.String
-					foreignKey.ReferencedTable, foreignKey.ReferencedColumns, err = getOuterSchemaRColumns(txn, outerRTableMap, outerRColumnMap, rOwner.String, rConstraintName.String)
-					if err != nil {
+				}
+				if !ownersRead[rOwner.String] {
+					ownersRead[rOwner.String] = true
+					if err := readOwnerConstraintColumns(txn, constraintTableMap, constraintColumnMap, rOwner.String); err != nil {
 						return nil, nil, nil, nil, fmt.Errorf("failed to get outer schema reference columns: %w", err)
 					}
 				}
+				referenced := constraintRef{Schema: rOwner.String, Constraint: rConstraintName.String}
+				foreignKey.ReferencedTable = constraintTableMap[referenced]
+				foreignKey.ReferencedColumns = constraintColumnMap[referenced]
 				foreignKeyMap[key] = append(foreignKeyMap[key], foreignKey)
 			}
 		default:

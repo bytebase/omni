@@ -119,6 +119,9 @@ type Driver struct {
 	databaseName string
 	accountID    string
 	region       string
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -147,6 +150,7 @@ func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {
 		databaseName: cfg.Database,
 		accountID:    opts.AccountID,
 		region:       opts.Region,
+		parallel:     8,
 	}, nil
 }
 

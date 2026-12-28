@@ -1060,57 +1060,6 @@
 | ORDER BY k
 | SETTINGS index_granularity = 8192
 > query
-| EXPLAIN AST CREATE VIEW omni_testclickhouse21dump.a_reads_mv
-| (
-|     `k` UInt32
-| ) AS
-| SELECT k
-| FROM omni_testclickhouse21dump.a_totals_mv
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump a_reads_mv (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration k (children 1)
-< row
-: string
-|     Function UInt32
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier k
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.a_totals_mv
-> query
 |
 | 		SELECT
 | 			short_name,
@@ -3170,57 +3119,6 @@
 : string
 |        Identifier omni_testclickhouse21dump.dict_table
 > query
-| EXPLAIN AST CREATE VIEW omni_testclickhouse21dump.a_first
-| (
-|     `id` UInt64
-| ) AS
-| SELECT id
-| FROM omni_testclickhouse21dump.v_names
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump a_first (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.v_names
-> query
 | EXPLAIN AST CREATE MATERIALIZED VIEW omni_testclickhouse21dump.a_top TO omni_testclickhouse21dump.target
 | (
 |     `id` UInt64,
@@ -3347,83 +3245,20 @@
 : string
 |        Identifier omni_testclickhouse21dump.src
 > query
-| EXPLAIN AST CREATE VIEW omni_testclickhouse21dump.v_bridge
+| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testclickhouse21dump.z_src_mv TO omni_testclickhouse21dump.target
 | (
 |     `id` UInt64,
 |     `name` String
 | ) AS
 | SELECT
 |     id,
-|     name
-| FROM omni_testclickhouse21dump.mv_base
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump v_bridge (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     Function String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.mv_base
-> query
-| EXPLAIN AST CREATE VIEW omni_testclickhouse21dump.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| ) AS
-| SELECT
-|     id,
-|     name
+|     'm' AS name
 | FROM omni_testclickhouse21dump.src
 < result
 < column "explain" "String" "string"
 < row
 : string
-| CreateQuery omni_testclickhouse21dump v_names (children 2)
+| CreateQuery omni_testclickhouse21dump z_src_mv (children 2)
 < row
 : string
 |  Columns definition (children 1)
@@ -3459,7 +3294,7 @@
 |      Identifier id
 < row
 : string
-|      Identifier name
+|      Literal 'm' (alias name)
 < row
 : string
 |     TablesInSelectQuery (children 1)
@@ -3523,69 +3358,6 @@
 < row
 : string
 |      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        Identifier omni_testclickhouse21dump.src
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testclickhouse21dump.z_src_mv TO omni_testclickhouse21dump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| ) AS
-| SELECT
-|     id,
-|     'm' AS name
-| FROM omni_testclickhouse21dump.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testclickhouse21dump z_src_mv (children 2)
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     Function UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     Function String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'm' (alias name)
 < row
 : string
 |     TablesInSelectQuery (children 1)

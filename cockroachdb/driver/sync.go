@@ -154,9 +154,9 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
 	}
-	familyMap, err := getCreateTableClauses(txn, columnMap)
+	familyMap, sequenceCaches, err := getCreateClauses(txn, columnMap)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get column ON UPDATE expressions and families from database %q: %w", d.databaseName, err)
+		return nil, fmt.Errorf("failed to get column ON UPDATE expressions, families and sequence caches from database %q: %w", d.databaseName, err)
 	}
 	indexMap, err := getIndexes(txn)
 	if err != nil {
@@ -197,7 +197,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get functions from database %q: %w", d.databaseName, err)
 	}
-	sequenceMap, err := getSequences(txn)
+	sequenceMap, err := getSequences(txn, sequenceCaches)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get sequences from database %q: %w", d.databaseName, err)
 	}
@@ -840,37 +840,48 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, ma
 	return columnsMap, identityDefaults, nil
 }
 
-// listCreateTableClausesQuery reads the CREATE TABLE of each table that may
-// have a column with ON UPDATE or more than the one family named primary,
-// which no catalog table states. create_nofks leaves out foreign keys, whose
-// ON UPDATE is an action.
-var listCreateTableClausesQuery = `
-SELECT schema_name, descriptor_name, create_nofks
+// listCreateClausesQuery reads the CREATE TABLE of each table that may have a
+// column with ON UPDATE or more than the one family named primary, and the
+// CREATE SEQUENCE of each sequence that may have a CACHE, which no catalog
+// table states. create_nofks leaves out foreign keys, whose ON UPDATE is an
+// action. It is the sync's one read of create_statements, for which the server
+// writes the statement of every table of the database, whatever is asked of it.
+const listCreateClausesQuery = `
+SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
 FROM crdb_internal.create_statements
-WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+WHERE database_name = current_database()
+	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
 ORDER BY schema_name, descriptor_name;`
 
-// getCreateTableClauses sets each column's ON UPDATE expression from its
-// table's CREATE TABLE, and returns each table's column families as it
-// states them.
-func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]*metadatapb.ColumnFamilyMetadata, error) {
-	rows, err := txn.Query(listCreateTableClausesQuery)
+// getCreateClauses sets each column's ON UPDATE expression from its table's
+// CREATE TABLE, and returns each table's column families and each sequence's
+// CACHE as their statements state them.
+func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]string, error) {
+	rows, err := txn.Query(listCreateClausesQuery)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer rows.Close()
 	families := make(map[tableKey][]*metadatapb.ColumnFamilyMetadata)
+	caches := make(map[tableKey]string)
 	for rows.Next() {
-		var schemaName, tableName, statement string
-		if err := rows.Scan(&schemaName, &tableName, &statement); err != nil {
-			return nil, err
+		var schemaName, tableName, kind, statement string
+		if err := rows.Scan(&schemaName, &tableName, &kind, &statement); err != nil {
+			return nil, nil, err
+		}
+		key := tableKey{Schema: schemaName, Table: tableName}
+		if kind == "sequence" {
+			if m := sequenceCache.FindStringSubmatch(quotedName.ReplaceAllString(statement, `""`)); m != nil {
+				caches[key] = m[1]
+			}
+			continue
 		}
 		statement, empty := withoutEmptyFamily(statement)
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
-			return nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
+			return nil, nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
 		}
-		key := tableKey{Schema: schemaName, Table: tableName}
 		if empty != "" {
 			families[key] = append(families[key], &metadatapb.ColumnFamilyMetadata{Name: empty})
 		}
@@ -900,7 +911,7 @@ func getCreateTableClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Col
 			}
 		}
 	}
-	return families, rows.Err()
+	return families, caches, rows.Err()
 }
 
 // emptyFamily matches the clause SHOW CREATE states for a table's first
@@ -1235,7 +1246,6 @@ func getCompositeTypes(txn *sql.Tx) (map[string][]*metadatapb.CompositeTypeMetad
 	return compositeMap, nil
 }
 
-// getSequences gets all sequences of a database.
 // sequenceCache reads CACHE n from the CREATE SEQUENCE the server writes
 // (crdb_internal.create_statements), which states its options in one form;
 // PER NODE CACHE is another option.
@@ -1245,7 +1255,10 @@ var sequenceCache = regexp.MustCompile(`(?:^|[^E]) CACHE (\d+)`)
 // name holding "CACHE 4" supplies no option.
 var quotedName = regexp.MustCompile(`"(?:[^"]|"")*"`)
 
-func getSequences(txn *sql.Tx) (map[string][]*metadatapb.SequenceMetadata, error) {
+// getSequences gets all sequences of a database. caches holds the CACHE of each
+// that states one, which CockroachDB does only in its CREATE statement:
+// pg_sequence.seqcache reads 1 whatever it is.
+func getSequences(txn *sql.Tx, caches map[tableKey]string) (map[string][]*metadatapb.SequenceMetadata, error) {
 	// A sequence's OWNED BY column is its pg_depend row of type 'a': the
 	// owning table and, as refobjsubid, the column's attnum.
 	query := `
@@ -1253,8 +1266,7 @@ func getSequences(txn *sql.Tx) (map[string][]*metadatapb.SequenceMetadata, error
 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 		FROM information_schema.sequences s
 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -1269,15 +1281,11 @@ func getSequences(txn *sql.Tx) (map[string][]*metadatapb.SequenceMetadata, error
 	for rows.Next() {
 		sequence := &metadatapb.SequenceMetadata{}
 		var schemaName, cycleOption string
-		var ownerTable, ownerColumn, createStatement sql.NullString
-		if err := rows.Scan(&schemaName, &sequence.Name, &sequence.DataType, &sequence.Start, &sequence.MinValue, &sequence.MaxValue, &sequence.Increment, &cycleOption, &ownerTable, &ownerColumn, &createStatement); err != nil {
+		var ownerTable, ownerColumn sql.NullString
+		if err := rows.Scan(&schemaName, &sequence.Name, &sequence.DataType, &sequence.Start, &sequence.MinValue, &sequence.MaxValue, &sequence.Increment, &cycleOption, &ownerTable, &ownerColumn); err != nil {
 			return nil, err
 		}
-		// CockroachDB states a sequence's CACHE only in its CREATE statement:
-		// pg_sequence.seqcache reads 1 whatever it is.
-		if m := sequenceCache.FindStringSubmatch(quotedName.ReplaceAllString(createStatement.String, `""`)); m != nil {
-			sequence.CacheSize = m[1]
-		}
+		sequence.CacheSize = caches[tableKey{Schema: schemaName, Table: sequence.Name}]
 		sequence.OwnerTable, sequence.OwnerColumn = ownerTable.String, ownerColumn.String
 		sequence.Cycle = strings.EqualFold(cycleOption, "YES")
 		sequenceMap[schemaName] = append(sequenceMap[schemaName], sequence)

@@ -182,6 +182,10 @@ type Driver struct {
 	project string
 	// databaseName is the dataset the driver is open on.
 	databaseName string
+
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -209,6 +213,7 @@ func Open(ctx context.Context, cfg driver.Config) (*Driver, error) {
 		client:       &liveClient{bq: bq},
 		project:      built.project,
 		databaseName: cfg.Database,
+		parallel:     8,
 	}, nil
 }
 

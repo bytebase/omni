@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -134,18 +135,28 @@ func (d *Driver) getTables(ctx context.Context, databaseName string) (
 		return nil, nil, nil, nil, fmt.Errorf("failed to list tables: %w", err)
 	}
 
+	// filter out index table names.
+	tableNames = slices.DeleteFunc(tableNames, func(name string) bool { return strings.HasSuffix(name, "__") })
+	tableInfos := make([]*TableInfo, len(tableNames))
+	tablePartitions := make([][]*metadatapb.TablePartitionMetadata, len(tableNames))
+	if err := driver.ForEach(ctx, len(tableNames), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		if tableInfos[i], err = d.getTableInfo(ctx, tableNames[i], databaseName); err != nil {
+			return fmt.Errorf("failed to describe table %s's type: %w", tableNames[i], err)
+		}
+		if tableInfos[i].tableType == "MANAGED_TABLE" {
+			// A table without partitions answers SHOW PARTITIONS with an error,
+			// which is why a table carries no partitions rather than no rows.
+			tablePartitions[i] = d.getPartitions(ctx, databaseName, tableNames[i])
+		}
+		return nil
+	}); err != nil {
+		return nil, nil, nil, nil, err
+	}
+
 	// iterations in tables of certain database.
-	for _, tableName := range tableNames {
-		// filter out index table names.
-		if strings.HasSuffix(tableName, "__") {
-			continue
-		}
-
-		tableInfo, err := d.getTableInfo(ctx, tableName, databaseName)
-		if err != nil {
-			return nil, nil, nil, nil, fmt.Errorf("failed to describe table %s's type: %w", tableName, err)
-		}
-
+	for i, tableName := range tableNames {
+		tableInfo := tableInfos[i]
 		// different processing way according to the type of the table.
 		switch tableInfo.tableType {
 		case "MATERIALIZED_VIEW":
@@ -166,16 +177,13 @@ func (d *Driver) getTables(ctx context.Context, databaseName string) (
 				Columns: tableInfo.colMetadatas,
 			})
 		case "MANAGED_TABLE":
-			// A table without partitions answers SHOW PARTITIONS with an error,
-			// which is why a table carries no partitions rather than no rows.
-			partitions := d.getPartitions(ctx, databaseName, tableName)
 			tableMetadatas = append(tableMetadatas, &metadatapb.TableMetadata{
 				Engine:     "HDFS",
 				Comment:    tableInfo.comment,
 				Columns:    tableInfo.colMetadatas,
 				DataSize:   int64(tableInfo.totalSize),
 				RowCount:   int64(tableInfo.numRows),
-				Partitions: partitions,
+				Partitions: tablePartitions[i],
 				Name:       tableName,
 			})
 		default:

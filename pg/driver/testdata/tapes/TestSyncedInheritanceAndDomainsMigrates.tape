@@ -1318,7 +1318,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -3388,7 +3389,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -5738,7 +5740,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -7817,7 +7820,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -10173,7 +10177,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -12261,7 +12266,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -14636,7 +14642,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -16738,7 +16745,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -19122,7 +19130,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -21232,7 +21241,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -23571,7 +23581,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -25641,7 +25652,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -27991,7 +28003,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -30070,7 +30083,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -32426,7 +32440,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -34514,7 +34529,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -36889,7 +36905,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -38991,7 +39008,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -41375,7 +41393,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
@@ -43485,7 +43504,8 @@
 |         WHEN ix.indisprimary THEN true
 |         WHEN EXISTS (
 |             SELECT 1 FROM pg_constraint c
-|             WHERE c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
+|             -- conrelid has an index and conindid has none.
+|             WHERE c.conrelid = ix.indrelid AND c.conindid = i.oid AND c.contype IN ('u', 'p', 'x')
 |         ) THEN true
 |         ELSE false
 |     END as is_constraint,
