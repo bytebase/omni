@@ -2032,14 +2032,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_corpus
 : string
 | omni_sync_corpus
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_corpus/accounts
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_1
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_2
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_3
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_4
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_5
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_6
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_being_deleted
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_being_deleted_cache
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_config
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_deleted
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_deleted_cache
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p0
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p1
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p2
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p3
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_sync_corpus/orders
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`accounts`
 < result
@@ -4129,14 +4193,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_corpus
 : string
 | omni_sync_corpus
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_corpus/accounts
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_00000000000000e9_index_1
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_00000000000000e9_index_2
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_00000000000000e9_index_3
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_00000000000000e9_index_4
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_00000000000000e9_index_5
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_00000000000000e9_index_6
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_being_deleted
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_being_deleted_cache
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_config
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_deleted
+< row
+: bytes
+| omni_sync_corpus/fts_0000000000000456_deleted_cache
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p0
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p1
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p2
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p3
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_sync_corpus/orders
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`accounts`
 < result
@@ -6226,14 +6354,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_corpus
 : string
 | omni_sync_corpus
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_corpus/accounts
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_1
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_2
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_3
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_4
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_5
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_0000000000000177_index_6
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_being_deleted
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_being_deleted_cache
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_config
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_deleted
+< row
+: bytes
+| omni_sync_corpus/fts_00000000000004d4_deleted_cache
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p0
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p1
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p2
+< row
+: bytes
+| omni_sync_corpus/metrics_hash#p#p3
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_sync_corpus/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_sync_corpus/orders
 > query
 | SHOW CREATE TABLE `omni_sync_corpus`.`accounts`
 < result

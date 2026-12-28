@@ -13995,14 +13995,123 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_3
 : string
 | entsdl_fz_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_3/changelog#p#p0
+< row
+: bytes
+| entsdl_fz_3/changelog#p#p1
+< row
+: bytes
+| entsdl_fz_3/changelog#p#p2
+< row
+: bytes
+| entsdl_fz_3/changelog#p#p3
+< row
+: bytes
+| entsdl_fz_3/connector
+< row
+: bytes
+| entsdl_fz_3/connector_tag
+< row
+: bytes
+| entsdl_fz_3/dchecks
+< row
+: bytes
+| entsdl_fz_3/drules
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_3/host_rtdata
+< row
+: bytes
+| entsdl_fz_3/hosts
+< row
+: bytes
+| entsdl_fz_3/hosts_groups
+< row
+: bytes
+| entsdl_fz_3/hstgrp
+< row
+: bytes
+| entsdl_fz_3/httpstep
+< row
+: bytes
+| entsdl_fz_3/httpstep_field
+< row
+: bytes
+| entsdl_fz_3/httpstepitem
+< row
+: bytes
+| entsdl_fz_3/httptest
+< row
+: bytes
+| entsdl_fz_3/httptest_field
+< row
+: bytes
+| entsdl_fz_3/httptestitem
+< row
+: bytes
+| entsdl_fz_3/interface
+< row
+: bytes
+| entsdl_fz_3/item_preproc
+< row
+: bytes
+| entsdl_fz_3/item_tag
+< row
+: bytes
+| entsdl_fz_3/items
+< row
+: bytes
+| entsdl_fz_3/maintenances
+< row
+: bytes
+| entsdl_fz_3/media
+< row
+: bytes
+| entsdl_fz_3/media_type
+< row
+: bytes
+| entsdl_fz_3/proxy
+< row
+: bytes
+| entsdl_fz_3/proxy_group
+< row
+: bytes
+| entsdl_fz_3/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_3/role
+< row
+: bytes
+| entsdl_fz_3/token
+< row
+: bytes
+| entsdl_fz_3/users
+< row
+: bytes
+| entsdl_fz_3/valuemap
 > query
 |
 | 		SELECT
@@ -28078,14 +28187,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_4
 : string
 | entsdl_fz_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_4/changelog
+< row
+: bytes
+| entsdl_fz_4/connector
+< row
+: bytes
+| entsdl_fz_4/connector_tag
+< row
+: bytes
+| entsdl_fz_4/dchecks
+< row
+: bytes
+| entsdl_fz_4/drules
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_4/host_rtdata
+< row
+: bytes
+| entsdl_fz_4/hosts
+< row
+: bytes
+| entsdl_fz_4/hosts_groups
+< row
+: bytes
+| entsdl_fz_4/hstgrp
+< row
+: bytes
+| entsdl_fz_4/httpstep
+< row
+: bytes
+| entsdl_fz_4/httpstep_field
+< row
+: bytes
+| entsdl_fz_4/httpstepitem
+< row
+: bytes
+| entsdl_fz_4/httptest
+< row
+: bytes
+| entsdl_fz_4/httptest_field
+< row
+: bytes
+| entsdl_fz_4/httptestitem
+< row
+: bytes
+| entsdl_fz_4/interface
+< row
+: bytes
+| entsdl_fz_4/item_preproc
+< row
+: bytes
+| entsdl_fz_4/item_tag
+< row
+: bytes
+| entsdl_fz_4/items
+< row
+: bytes
+| entsdl_fz_4/maintenances
+< row
+: bytes
+| entsdl_fz_4/media
+< row
+: bytes
+| entsdl_fz_4/media_type
+< row
+: bytes
+| entsdl_fz_4/proxy
+< row
+: bytes
+| entsdl_fz_4/proxy_group
+< row
+: bytes
+| entsdl_fz_4/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_4/role
+< row
+: bytes
+| entsdl_fz_4/token
+< row
+: bytes
+| entsdl_fz_4/users
+< row
+: bytes
+| entsdl_fz_4/valuemap
 > query
 |
 | 		SELECT
@@ -41038,14 +41247,123 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_4
 : string
 | entsdl_fz_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_4/changelog#p#p0
+< row
+: bytes
+| entsdl_fz_4/changelog#p#p1
+< row
+: bytes
+| entsdl_fz_4/changelog#p#p2
+< row
+: bytes
+| entsdl_fz_4/changelog#p#p3
+< row
+: bytes
+| entsdl_fz_4/connector
+< row
+: bytes
+| entsdl_fz_4/connector_tag
+< row
+: bytes
+| entsdl_fz_4/dchecks
+< row
+: bytes
+| entsdl_fz_4/drules
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_4/host_rtdata
+< row
+: bytes
+| entsdl_fz_4/hosts
+< row
+: bytes
+| entsdl_fz_4/hosts_groups
+< row
+: bytes
+| entsdl_fz_4/hstgrp
+< row
+: bytes
+| entsdl_fz_4/httpstep
+< row
+: bytes
+| entsdl_fz_4/httpstep_field
+< row
+: bytes
+| entsdl_fz_4/httpstepitem
+< row
+: bytes
+| entsdl_fz_4/httptest
+< row
+: bytes
+| entsdl_fz_4/httptest_field
+< row
+: bytes
+| entsdl_fz_4/httptestitem
+< row
+: bytes
+| entsdl_fz_4/interface
+< row
+: bytes
+| entsdl_fz_4/item_preproc
+< row
+: bytes
+| entsdl_fz_4/item_tag
+< row
+: bytes
+| entsdl_fz_4/items
+< row
+: bytes
+| entsdl_fz_4/maintenances
+< row
+: bytes
+| entsdl_fz_4/media
+< row
+: bytes
+| entsdl_fz_4/media_type
+< row
+: bytes
+| entsdl_fz_4/proxy
+< row
+: bytes
+| entsdl_fz_4/proxy_group
+< row
+: bytes
+| entsdl_fz_4/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_4/role
+< row
+: bytes
+| entsdl_fz_4/token
+< row
+: bytes
+| entsdl_fz_4/users
+< row
+: bytes
+| entsdl_fz_4/valuemap
 > query
 |
 | 		SELECT
@@ -55121,14 +55439,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_5
 : string
 | entsdl_fz_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_5/changelog
+< row
+: bytes
+| entsdl_fz_5/connector
+< row
+: bytes
+| entsdl_fz_5/connector_tag
+< row
+: bytes
+| entsdl_fz_5/dchecks
+< row
+: bytes
+| entsdl_fz_5/drules
+< row
+: bytes
+| entsdl_fz_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_5/host_rtdata
+< row
+: bytes
+| entsdl_fz_5/hosts
+< row
+: bytes
+| entsdl_fz_5/hosts_groups
+< row
+: bytes
+| entsdl_fz_5/hstgrp
+< row
+: bytes
+| entsdl_fz_5/httpstep
+< row
+: bytes
+| entsdl_fz_5/httpstep_field
+< row
+: bytes
+| entsdl_fz_5/httpstepitem
+< row
+: bytes
+| entsdl_fz_5/httptest
+< row
+: bytes
+| entsdl_fz_5/httptest_field
+< row
+: bytes
+| entsdl_fz_5/httptestitem
+< row
+: bytes
+| entsdl_fz_5/interface
+< row
+: bytes
+| entsdl_fz_5/item_preproc
+< row
+: bytes
+| entsdl_fz_5/item_tag
+< row
+: bytes
+| entsdl_fz_5/items
+< row
+: bytes
+| entsdl_fz_5/maintenances
+< row
+: bytes
+| entsdl_fz_5/media
+< row
+: bytes
+| entsdl_fz_5/media_type
+< row
+: bytes
+| entsdl_fz_5/proxy
+< row
+: bytes
+| entsdl_fz_5/proxy_group
+< row
+: bytes
+| entsdl_fz_5/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_5/role
+< row
+: bytes
+| entsdl_fz_5/token
+< row
+: bytes
+| entsdl_fz_5/users
+< row
+: bytes
+| entsdl_fz_5/valuemap
 > query
 |
 | 		SELECT
@@ -67787,14 +68205,105 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_5
 : string
 | entsdl_fz_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_5/changelog
+< row
+: bytes
+| entsdl_fz_5/connector
+< row
+: bytes
+| entsdl_fz_5/connector_tag
+< row
+: bytes
+| entsdl_fz_5/dchecks
+< row
+: bytes
+| entsdl_fz_5/drules
+< row
+: bytes
+| entsdl_fz_5/ent_fz_part
+< row
+: bytes
+| entsdl_fz_5/host_rtdata
+< row
+: bytes
+| entsdl_fz_5/hosts
+< row
+: bytes
+| entsdl_fz_5/hosts_groups
+< row
+: bytes
+| entsdl_fz_5/hstgrp
+< row
+: bytes
+| entsdl_fz_5/httpstep
+< row
+: bytes
+| entsdl_fz_5/httpstep_field
+< row
+: bytes
+| entsdl_fz_5/httpstepitem
+< row
+: bytes
+| entsdl_fz_5/httptest
+< row
+: bytes
+| entsdl_fz_5/httptest_field
+< row
+: bytes
+| entsdl_fz_5/httptestitem
+< row
+: bytes
+| entsdl_fz_5/interface
+< row
+: bytes
+| entsdl_fz_5/item_preproc
+< row
+: bytes
+| entsdl_fz_5/item_tag
+< row
+: bytes
+| entsdl_fz_5/items
+< row
+: bytes
+| entsdl_fz_5/maintenances
+< row
+: bytes
+| entsdl_fz_5/media
+< row
+: bytes
+| entsdl_fz_5/media_type
+< row
+: bytes
+| entsdl_fz_5/proxy
+< row
+: bytes
+| entsdl_fz_5/proxy_group
+< row
+: bytes
+| entsdl_fz_5/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_5/role
+< row
+: bytes
+| entsdl_fz_5/token
+< row
+: bytes
+| entsdl_fz_5/users
+< row
+: bytes
+| entsdl_fz_5/valuemap
 > query
 |
 | 		SELECT
@@ -81870,14 +82379,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_1
 : string
 | entsdl_fz_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_1/changelog
+< row
+: bytes
+| entsdl_fz_1/connector
+< row
+: bytes
+| entsdl_fz_1/connector_tag
+< row
+: bytes
+| entsdl_fz_1/dchecks
+< row
+: bytes
+| entsdl_fz_1/drules
+< row
+: bytes
+| entsdl_fz_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_1/host_rtdata
+< row
+: bytes
+| entsdl_fz_1/hosts
+< row
+: bytes
+| entsdl_fz_1/hosts_groups
+< row
+: bytes
+| entsdl_fz_1/hstgrp
+< row
+: bytes
+| entsdl_fz_1/httpstep
+< row
+: bytes
+| entsdl_fz_1/httpstep_field
+< row
+: bytes
+| entsdl_fz_1/httpstepitem
+< row
+: bytes
+| entsdl_fz_1/httptest
+< row
+: bytes
+| entsdl_fz_1/httptest_field
+< row
+: bytes
+| entsdl_fz_1/httptestitem
+< row
+: bytes
+| entsdl_fz_1/interface
+< row
+: bytes
+| entsdl_fz_1/item_preproc
+< row
+: bytes
+| entsdl_fz_1/item_tag
+< row
+: bytes
+| entsdl_fz_1/items
+< row
+: bytes
+| entsdl_fz_1/maintenances
+< row
+: bytes
+| entsdl_fz_1/media
+< row
+: bytes
+| entsdl_fz_1/media_type
+< row
+: bytes
+| entsdl_fz_1/proxy
+< row
+: bytes
+| entsdl_fz_1/proxy_group
+< row
+: bytes
+| entsdl_fz_1/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_1/role
+< row
+: bytes
+| entsdl_fz_1/token
+< row
+: bytes
+| entsdl_fz_1/users
+< row
+: bytes
+| entsdl_fz_1/valuemap
 > query
 |
 | 		SELECT
@@ -94687,14 +95296,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_6
 : string
 | entsdl_fz_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_6/changelog
+< row
+: bytes
+| entsdl_fz_6/connector
+< row
+: bytes
+| entsdl_fz_6/connector_tag
+< row
+: bytes
+| entsdl_fz_6/dchecks
+< row
+: bytes
+| entsdl_fz_6/drules
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_6/host_rtdata
+< row
+: bytes
+| entsdl_fz_6/hosts
+< row
+: bytes
+| entsdl_fz_6/hosts_groups
+< row
+: bytes
+| entsdl_fz_6/hstgrp
+< row
+: bytes
+| entsdl_fz_6/httpstep
+< row
+: bytes
+| entsdl_fz_6/httpstep_field
+< row
+: bytes
+| entsdl_fz_6/httpstepitem
+< row
+: bytes
+| entsdl_fz_6/httptest
+< row
+: bytes
+| entsdl_fz_6/httptest_field
+< row
+: bytes
+| entsdl_fz_6/httptestitem
+< row
+: bytes
+| entsdl_fz_6/interface
+< row
+: bytes
+| entsdl_fz_6/item_preproc
+< row
+: bytes
+| entsdl_fz_6/item_tag
+< row
+: bytes
+| entsdl_fz_6/items
+< row
+: bytes
+| entsdl_fz_6/maintenances
+< row
+: bytes
+| entsdl_fz_6/media
+< row
+: bytes
+| entsdl_fz_6/media_type
+< row
+: bytes
+| entsdl_fz_6/proxy
+< row
+: bytes
+| entsdl_fz_6/proxy_group
+< row
+: bytes
+| entsdl_fz_6/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_6/role
+< row
+: bytes
+| entsdl_fz_6/token
+< row
+: bytes
+| entsdl_fz_6/users
+< row
+: bytes
+| entsdl_fz_6/valuemap
 > query
 |
 | 		SELECT
@@ -107661,14 +108370,123 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_6
 : string
 | entsdl_fz_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_6/changelog#p#p0
+< row
+: bytes
+| entsdl_fz_6/changelog#p#p1
+< row
+: bytes
+| entsdl_fz_6/changelog#p#p2
+< row
+: bytes
+| entsdl_fz_6/changelog#p#p3
+< row
+: bytes
+| entsdl_fz_6/connector
+< row
+: bytes
+| entsdl_fz_6/connector_tag
+< row
+: bytes
+| entsdl_fz_6/dchecks
+< row
+: bytes
+| entsdl_fz_6/drules
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_6/host_rtdata
+< row
+: bytes
+| entsdl_fz_6/hosts
+< row
+: bytes
+| entsdl_fz_6/hosts_groups
+< row
+: bytes
+| entsdl_fz_6/hstgrp
+< row
+: bytes
+| entsdl_fz_6/httpstep
+< row
+: bytes
+| entsdl_fz_6/httpstep_field
+< row
+: bytes
+| entsdl_fz_6/httpstepitem
+< row
+: bytes
+| entsdl_fz_6/httptest
+< row
+: bytes
+| entsdl_fz_6/httptest_field
+< row
+: bytes
+| entsdl_fz_6/httptestitem
+< row
+: bytes
+| entsdl_fz_6/interface
+< row
+: bytes
+| entsdl_fz_6/item_preproc
+< row
+: bytes
+| entsdl_fz_6/item_tag
+< row
+: bytes
+| entsdl_fz_6/items
+< row
+: bytes
+| entsdl_fz_6/maintenances
+< row
+: bytes
+| entsdl_fz_6/media
+< row
+: bytes
+| entsdl_fz_6/media_type
+< row
+: bytes
+| entsdl_fz_6/proxy
+< row
+: bytes
+| entsdl_fz_6/proxy_group
+< row
+: bytes
+| entsdl_fz_6/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_6/role
+< row
+: bytes
+| entsdl_fz_6/token
+< row
+: bytes
+| entsdl_fz_6/users
+< row
+: bytes
+| entsdl_fz_6/valuemap
 > query
 |
 | 		SELECT
@@ -121744,14 +122562,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_7
 : string
 | entsdl_fz_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_7/changelog
+< row
+: bytes
+| entsdl_fz_7/connector
+< row
+: bytes
+| entsdl_fz_7/connector_tag
+< row
+: bytes
+| entsdl_fz_7/dchecks
+< row
+: bytes
+| entsdl_fz_7/drules
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_7/host_rtdata
+< row
+: bytes
+| entsdl_fz_7/hosts
+< row
+: bytes
+| entsdl_fz_7/hosts_groups
+< row
+: bytes
+| entsdl_fz_7/hstgrp
+< row
+: bytes
+| entsdl_fz_7/httpstep
+< row
+: bytes
+| entsdl_fz_7/httpstep_field
+< row
+: bytes
+| entsdl_fz_7/httpstepitem
+< row
+: bytes
+| entsdl_fz_7/httptest
+< row
+: bytes
+| entsdl_fz_7/httptest_field
+< row
+: bytes
+| entsdl_fz_7/httptestitem
+< row
+: bytes
+| entsdl_fz_7/interface
+< row
+: bytes
+| entsdl_fz_7/item_preproc
+< row
+: bytes
+| entsdl_fz_7/item_tag
+< row
+: bytes
+| entsdl_fz_7/items
+< row
+: bytes
+| entsdl_fz_7/maintenances
+< row
+: bytes
+| entsdl_fz_7/media
+< row
+: bytes
+| entsdl_fz_7/media_type
+< row
+: bytes
+| entsdl_fz_7/proxy
+< row
+: bytes
+| entsdl_fz_7/proxy_group
+< row
+: bytes
+| entsdl_fz_7/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_7/role
+< row
+: bytes
+| entsdl_fz_7/token
+< row
+: bytes
+| entsdl_fz_7/users
+< row
+: bytes
+| entsdl_fz_7/valuemap
 > query
 |
 | 		SELECT
@@ -134694,14 +135612,123 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_7
 : string
 | entsdl_fz_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_7/changelog#p#p0
+< row
+: bytes
+| entsdl_fz_7/changelog#p#p1
+< row
+: bytes
+| entsdl_fz_7/changelog#p#p2
+< row
+: bytes
+| entsdl_fz_7/changelog#p#p3
+< row
+: bytes
+| entsdl_fz_7/connector
+< row
+: bytes
+| entsdl_fz_7/connector_tag
+< row
+: bytes
+| entsdl_fz_7/dchecks
+< row
+: bytes
+| entsdl_fz_7/drules
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_7/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_7/host_rtdata
+< row
+: bytes
+| entsdl_fz_7/hosts
+< row
+: bytes
+| entsdl_fz_7/hosts_groups
+< row
+: bytes
+| entsdl_fz_7/hstgrp
+< row
+: bytes
+| entsdl_fz_7/httpstep
+< row
+: bytes
+| entsdl_fz_7/httpstep_field
+< row
+: bytes
+| entsdl_fz_7/httpstepitem
+< row
+: bytes
+| entsdl_fz_7/httptest
+< row
+: bytes
+| entsdl_fz_7/httptest_field
+< row
+: bytes
+| entsdl_fz_7/httptestitem
+< row
+: bytes
+| entsdl_fz_7/interface
+< row
+: bytes
+| entsdl_fz_7/item_preproc
+< row
+: bytes
+| entsdl_fz_7/item_tag
+< row
+: bytes
+| entsdl_fz_7/items
+< row
+: bytes
+| entsdl_fz_7/maintenances
+< row
+: bytes
+| entsdl_fz_7/media
+< row
+: bytes
+| entsdl_fz_7/media_type
+< row
+: bytes
+| entsdl_fz_7/proxy
+< row
+: bytes
+| entsdl_fz_7/proxy_group
+< row
+: bytes
+| entsdl_fz_7/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_7/role
+< row
+: bytes
+| entsdl_fz_7/token
+< row
+: bytes
+| entsdl_fz_7/users
+< row
+: bytes
+| entsdl_fz_7/valuemap
 > query
 |
 | 		SELECT
@@ -148777,14 +149804,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_8
 : string
 | entsdl_fz_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_8/changelog
+< row
+: bytes
+| entsdl_fz_8/connector
+< row
+: bytes
+| entsdl_fz_8/connector_tag
+< row
+: bytes
+| entsdl_fz_8/dchecks
+< row
+: bytes
+| entsdl_fz_8/drules
+< row
+: bytes
+| entsdl_fz_8/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_8/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_8/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_8/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_8/host_rtdata
+< row
+: bytes
+| entsdl_fz_8/hosts
+< row
+: bytes
+| entsdl_fz_8/hosts_groups
+< row
+: bytes
+| entsdl_fz_8/hstgrp
+< row
+: bytes
+| entsdl_fz_8/httpstep
+< row
+: bytes
+| entsdl_fz_8/httpstep_field
+< row
+: bytes
+| entsdl_fz_8/httpstepitem
+< row
+: bytes
+| entsdl_fz_8/httptest
+< row
+: bytes
+| entsdl_fz_8/httptest_field
+< row
+: bytes
+| entsdl_fz_8/httptestitem
+< row
+: bytes
+| entsdl_fz_8/interface
+< row
+: bytes
+| entsdl_fz_8/item_preproc
+< row
+: bytes
+| entsdl_fz_8/item_tag
+< row
+: bytes
+| entsdl_fz_8/items
+< row
+: bytes
+| entsdl_fz_8/maintenances
+< row
+: bytes
+| entsdl_fz_8/media
+< row
+: bytes
+| entsdl_fz_8/media_type
+< row
+: bytes
+| entsdl_fz_8/proxy
+< row
+: bytes
+| entsdl_fz_8/proxy_group
+< row
+: bytes
+| entsdl_fz_8/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_8/role
+< row
+: bytes
+| entsdl_fz_8/token
+< row
+: bytes
+| entsdl_fz_8/users
+< row
+: bytes
+| entsdl_fz_8/valuemap
 > query
 |
 | 		SELECT
@@ -162885,14 +164012,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_8
 : string
 | entsdl_fz_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_8/changelog#p#p0
+< row
+: bytes
+| entsdl_fz_8/changelog#p#p1
+< row
+: bytes
+| entsdl_fz_8/changelog#p#p2
+< row
+: bytes
+| entsdl_fz_8/changelog#p#p3
+< row
+: bytes
+| entsdl_fz_8/connector
+< row
+: bytes
+| entsdl_fz_8/connector_tag
+< row
+: bytes
+| entsdl_fz_8/dchecks
+< row
+: bytes
+| entsdl_fz_8/drules
+< row
+: bytes
+| entsdl_fz_8/ent_fz_part
+< row
+: bytes
+| entsdl_fz_8/host_rtdata
+< row
+: bytes
+| entsdl_fz_8/hosts
+< row
+: bytes
+| entsdl_fz_8/hosts_groups
+< row
+: bytes
+| entsdl_fz_8/hstgrp
+< row
+: bytes
+| entsdl_fz_8/httpstep
+< row
+: bytes
+| entsdl_fz_8/httpstep_field
+< row
+: bytes
+| entsdl_fz_8/httpstepitem
+< row
+: bytes
+| entsdl_fz_8/httptest
+< row
+: bytes
+| entsdl_fz_8/httptest_field
+< row
+: bytes
+| entsdl_fz_8/httptestitem
+< row
+: bytes
+| entsdl_fz_8/interface
+< row
+: bytes
+| entsdl_fz_8/item_preproc
+< row
+: bytes
+| entsdl_fz_8/item_tag
+< row
+: bytes
+| entsdl_fz_8/items
+< row
+: bytes
+| entsdl_fz_8/maintenances
+< row
+: bytes
+| entsdl_fz_8/media
+< row
+: bytes
+| entsdl_fz_8/media_type
+< row
+: bytes
+| entsdl_fz_8/proxy
+< row
+: bytes
+| entsdl_fz_8/proxy_group
+< row
+: bytes
+| entsdl_fz_8/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_8/role
+< row
+: bytes
+| entsdl_fz_8/token
+< row
+: bytes
+| entsdl_fz_8/users
+< row
+: bytes
+| entsdl_fz_8/valuemap
 > query
 |
 | 		SELECT
@@ -176968,14 +178195,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_9
 : string
 | entsdl_fz_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_9/changelog
+< row
+: bytes
+| entsdl_fz_9/connector
+< row
+: bytes
+| entsdl_fz_9/connector_tag
+< row
+: bytes
+| entsdl_fz_9/dchecks
+< row
+: bytes
+| entsdl_fz_9/drules
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_9/host_rtdata
+< row
+: bytes
+| entsdl_fz_9/hosts
+< row
+: bytes
+| entsdl_fz_9/hosts_groups
+< row
+: bytes
+| entsdl_fz_9/hstgrp
+< row
+: bytes
+| entsdl_fz_9/httpstep
+< row
+: bytes
+| entsdl_fz_9/httpstep_field
+< row
+: bytes
+| entsdl_fz_9/httpstepitem
+< row
+: bytes
+| entsdl_fz_9/httptest
+< row
+: bytes
+| entsdl_fz_9/httptest_field
+< row
+: bytes
+| entsdl_fz_9/httptestitem
+< row
+: bytes
+| entsdl_fz_9/interface
+< row
+: bytes
+| entsdl_fz_9/item_preproc
+< row
+: bytes
+| entsdl_fz_9/item_tag
+< row
+: bytes
+| entsdl_fz_9/items
+< row
+: bytes
+| entsdl_fz_9/maintenances
+< row
+: bytes
+| entsdl_fz_9/media
+< row
+: bytes
+| entsdl_fz_9/media_type
+< row
+: bytes
+| entsdl_fz_9/proxy
+< row
+: bytes
+| entsdl_fz_9/proxy_group
+< row
+: bytes
+| entsdl_fz_9/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_9/role
+< row
+: bytes
+| entsdl_fz_9/token
+< row
+: bytes
+| entsdl_fz_9/users
+< row
+: bytes
+| entsdl_fz_9/valuemap
 > query
 |
 | 		SELECT
@@ -189902,14 +191229,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_9
 : string
 | entsdl_fz_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_9/changelog
+< row
+: bytes
+| entsdl_fz_9/connector
+< row
+: bytes
+| entsdl_fz_9/connector_tag
+< row
+: bytes
+| entsdl_fz_9/dchecks
+< row
+: bytes
+| entsdl_fz_9/drules
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_9/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_9/host_rtdata
+< row
+: bytes
+| entsdl_fz_9/hosts
+< row
+: bytes
+| entsdl_fz_9/hosts_groups
+< row
+: bytes
+| entsdl_fz_9/hstgrp
+< row
+: bytes
+| entsdl_fz_9/httpstep
+< row
+: bytes
+| entsdl_fz_9/httpstep_field
+< row
+: bytes
+| entsdl_fz_9/httpstepitem
+< row
+: bytes
+| entsdl_fz_9/httptest
+< row
+: bytes
+| entsdl_fz_9/httptest_field
+< row
+: bytes
+| entsdl_fz_9/httptestitem
+< row
+: bytes
+| entsdl_fz_9/interface
+< row
+: bytes
+| entsdl_fz_9/item_preproc
+< row
+: bytes
+| entsdl_fz_9/item_tag
+< row
+: bytes
+| entsdl_fz_9/items
+< row
+: bytes
+| entsdl_fz_9/maintenances
+< row
+: bytes
+| entsdl_fz_9/media
+< row
+: bytes
+| entsdl_fz_9/media_type
+< row
+: bytes
+| entsdl_fz_9/proxy
+< row
+: bytes
+| entsdl_fz_9/proxy_group
+< row
+: bytes
+| entsdl_fz_9/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_9/role
+< row
+: bytes
+| entsdl_fz_9/token
+< row
+: bytes
+| entsdl_fz_9/users
+< row
+: bytes
+| entsdl_fz_9/valuemap
 > query
 |
 | 		SELECT
@@ -203985,14 +205412,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_10
 : string
 | entsdl_fz_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_10/changelog
+< row
+: bytes
+| entsdl_fz_10/connector
+< row
+: bytes
+| entsdl_fz_10/connector_tag
+< row
+: bytes
+| entsdl_fz_10/dchecks
+< row
+: bytes
+| entsdl_fz_10/drules
+< row
+: bytes
+| entsdl_fz_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_10/host_rtdata
+< row
+: bytes
+| entsdl_fz_10/hosts
+< row
+: bytes
+| entsdl_fz_10/hosts_groups
+< row
+: bytes
+| entsdl_fz_10/hstgrp
+< row
+: bytes
+| entsdl_fz_10/httpstep
+< row
+: bytes
+| entsdl_fz_10/httpstep_field
+< row
+: bytes
+| entsdl_fz_10/httpstepitem
+< row
+: bytes
+| entsdl_fz_10/httptest
+< row
+: bytes
+| entsdl_fz_10/httptest_field
+< row
+: bytes
+| entsdl_fz_10/httptestitem
+< row
+: bytes
+| entsdl_fz_10/interface
+< row
+: bytes
+| entsdl_fz_10/item_preproc
+< row
+: bytes
+| entsdl_fz_10/item_tag
+< row
+: bytes
+| entsdl_fz_10/items
+< row
+: bytes
+| entsdl_fz_10/maintenances
+< row
+: bytes
+| entsdl_fz_10/media
+< row
+: bytes
+| entsdl_fz_10/media_type
+< row
+: bytes
+| entsdl_fz_10/proxy
+< row
+: bytes
+| entsdl_fz_10/proxy_group
+< row
+: bytes
+| entsdl_fz_10/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_10/role
+< row
+: bytes
+| entsdl_fz_10/token
+< row
+: bytes
+| entsdl_fz_10/users
+< row
+: bytes
+| entsdl_fz_10/valuemap
 > query
 |
 | 		SELECT
@@ -216697,14 +218224,105 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_10
 : string
 | entsdl_fz_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_10/changelog
+< row
+: bytes
+| entsdl_fz_10/connector
+< row
+: bytes
+| entsdl_fz_10/connector_tag
+< row
+: bytes
+| entsdl_fz_10/dchecks
+< row
+: bytes
+| entsdl_fz_10/drules
+< row
+: bytes
+| entsdl_fz_10/ent_fz_part
+< row
+: bytes
+| entsdl_fz_10/host_rtdata
+< row
+: bytes
+| entsdl_fz_10/hosts
+< row
+: bytes
+| entsdl_fz_10/hosts_groups
+< row
+: bytes
+| entsdl_fz_10/hstgrp
+< row
+: bytes
+| entsdl_fz_10/httpstep
+< row
+: bytes
+| entsdl_fz_10/httpstep_field
+< row
+: bytes
+| entsdl_fz_10/httpstepitem
+< row
+: bytes
+| entsdl_fz_10/httptest
+< row
+: bytes
+| entsdl_fz_10/httptest_field
+< row
+: bytes
+| entsdl_fz_10/httptestitem
+< row
+: bytes
+| entsdl_fz_10/interface
+< row
+: bytes
+| entsdl_fz_10/item_preproc
+< row
+: bytes
+| entsdl_fz_10/item_tag
+< row
+: bytes
+| entsdl_fz_10/items
+< row
+: bytes
+| entsdl_fz_10/maintenances
+< row
+: bytes
+| entsdl_fz_10/media
+< row
+: bytes
+| entsdl_fz_10/media_type
+< row
+: bytes
+| entsdl_fz_10/proxy
+< row
+: bytes
+| entsdl_fz_10/proxy_group
+< row
+: bytes
+| entsdl_fz_10/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_10/role
+< row
+: bytes
+| entsdl_fz_10/token
+< row
+: bytes
+| entsdl_fz_10/users
+< row
+: bytes
+| entsdl_fz_10/valuemap
 > query
 |
 | 		SELECT
@@ -230780,14 +232398,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_2
 : string
 | entsdl_fz_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_2/changelog
+< row
+: bytes
+| entsdl_fz_2/connector
+< row
+: bytes
+| entsdl_fz_2/connector_tag
+< row
+: bytes
+| entsdl_fz_2/dchecks
+< row
+: bytes
+| entsdl_fz_2/drules
+< row
+: bytes
+| entsdl_fz_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_2/host_rtdata
+< row
+: bytes
+| entsdl_fz_2/hosts
+< row
+: bytes
+| entsdl_fz_2/hosts_groups
+< row
+: bytes
+| entsdl_fz_2/hstgrp
+< row
+: bytes
+| entsdl_fz_2/httpstep
+< row
+: bytes
+| entsdl_fz_2/httpstep_field
+< row
+: bytes
+| entsdl_fz_2/httpstepitem
+< row
+: bytes
+| entsdl_fz_2/httptest
+< row
+: bytes
+| entsdl_fz_2/httptest_field
+< row
+: bytes
+| entsdl_fz_2/httptestitem
+< row
+: bytes
+| entsdl_fz_2/interface
+< row
+: bytes
+| entsdl_fz_2/item_preproc
+< row
+: bytes
+| entsdl_fz_2/item_tag
+< row
+: bytes
+| entsdl_fz_2/items
+< row
+: bytes
+| entsdl_fz_2/maintenances
+< row
+: bytes
+| entsdl_fz_2/media
+< row
+: bytes
+| entsdl_fz_2/media_type
+< row
+: bytes
+| entsdl_fz_2/proxy
+< row
+: bytes
+| entsdl_fz_2/proxy_group
+< row
+: bytes
+| entsdl_fz_2/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_2/role
+< row
+: bytes
+| entsdl_fz_2/token
+< row
+: bytes
+| entsdl_fz_2/users
+< row
+: bytes
+| entsdl_fz_2/valuemap
 > query
 |
 | 		SELECT
@@ -243597,14 +245315,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_11
 : string
 | entsdl_fz_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_11/changelog
+< row
+: bytes
+| entsdl_fz_11/connector
+< row
+: bytes
+| entsdl_fz_11/connector_tag
+< row
+: bytes
+| entsdl_fz_11/dchecks
+< row
+: bytes
+| entsdl_fz_11/drules
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_11/host_rtdata
+< row
+: bytes
+| entsdl_fz_11/hosts
+< row
+: bytes
+| entsdl_fz_11/hosts_groups
+< row
+: bytes
+| entsdl_fz_11/hstgrp
+< row
+: bytes
+| entsdl_fz_11/httpstep
+< row
+: bytes
+| entsdl_fz_11/httpstep_field
+< row
+: bytes
+| entsdl_fz_11/httpstepitem
+< row
+: bytes
+| entsdl_fz_11/httptest
+< row
+: bytes
+| entsdl_fz_11/httptest_field
+< row
+: bytes
+| entsdl_fz_11/httptestitem
+< row
+: bytes
+| entsdl_fz_11/interface
+< row
+: bytes
+| entsdl_fz_11/item_preproc
+< row
+: bytes
+| entsdl_fz_11/item_tag
+< row
+: bytes
+| entsdl_fz_11/items
+< row
+: bytes
+| entsdl_fz_11/maintenances
+< row
+: bytes
+| entsdl_fz_11/media
+< row
+: bytes
+| entsdl_fz_11/media_type
+< row
+: bytes
+| entsdl_fz_11/proxy
+< row
+: bytes
+| entsdl_fz_11/proxy_group
+< row
+: bytes
+| entsdl_fz_11/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_11/role
+< row
+: bytes
+| entsdl_fz_11/token
+< row
+: bytes
+| entsdl_fz_11/users
+< row
+: bytes
+| entsdl_fz_11/valuemap
 > query
 |
 | 		SELECT
@@ -256525,14 +258343,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_11
 : string
 | entsdl_fz_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_11/changelog
+< row
+: bytes
+| entsdl_fz_11/connector
+< row
+: bytes
+| entsdl_fz_11/connector_tag
+< row
+: bytes
+| entsdl_fz_11/dchecks
+< row
+: bytes
+| entsdl_fz_11/drules
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_11/host_rtdata
+< row
+: bytes
+| entsdl_fz_11/hosts
+< row
+: bytes
+| entsdl_fz_11/hosts_groups
+< row
+: bytes
+| entsdl_fz_11/hstgrp
+< row
+: bytes
+| entsdl_fz_11/httpstep
+< row
+: bytes
+| entsdl_fz_11/httpstep_field
+< row
+: bytes
+| entsdl_fz_11/httpstepitem
+< row
+: bytes
+| entsdl_fz_11/httptest
+< row
+: bytes
+| entsdl_fz_11/httptest_field
+< row
+: bytes
+| entsdl_fz_11/httptestitem
+< row
+: bytes
+| entsdl_fz_11/interface
+< row
+: bytes
+| entsdl_fz_11/item_preproc
+< row
+: bytes
+| entsdl_fz_11/item_tag
+< row
+: bytes
+| entsdl_fz_11/items
+< row
+: bytes
+| entsdl_fz_11/maintenances
+< row
+: bytes
+| entsdl_fz_11/media
+< row
+: bytes
+| entsdl_fz_11/media_type
+< row
+: bytes
+| entsdl_fz_11/proxy
+< row
+: bytes
+| entsdl_fz_11/proxy_group
+< row
+: bytes
+| entsdl_fz_11/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_11/role
+< row
+: bytes
+| entsdl_fz_11/token
+< row
+: bytes
+| entsdl_fz_11/users
+< row
+: bytes
+| entsdl_fz_11/valuemap
 > query
 |
 | 		SELECT
@@ -270608,14 +272526,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_12
 : string
 | entsdl_fz_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_12/changelog
+< row
+: bytes
+| entsdl_fz_12/connector
+< row
+: bytes
+| entsdl_fz_12/connector_tag
+< row
+: bytes
+| entsdl_fz_12/dchecks
+< row
+: bytes
+| entsdl_fz_12/drules
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_12/host_rtdata
+< row
+: bytes
+| entsdl_fz_12/hosts
+< row
+: bytes
+| entsdl_fz_12/hosts_groups
+< row
+: bytes
+| entsdl_fz_12/hstgrp
+< row
+: bytes
+| entsdl_fz_12/httpstep
+< row
+: bytes
+| entsdl_fz_12/httpstep_field
+< row
+: bytes
+| entsdl_fz_12/httpstepitem
+< row
+: bytes
+| entsdl_fz_12/httptest
+< row
+: bytes
+| entsdl_fz_12/httptest_field
+< row
+: bytes
+| entsdl_fz_12/httptestitem
+< row
+: bytes
+| entsdl_fz_12/interface
+< row
+: bytes
+| entsdl_fz_12/item_preproc
+< row
+: bytes
+| entsdl_fz_12/item_tag
+< row
+: bytes
+| entsdl_fz_12/items
+< row
+: bytes
+| entsdl_fz_12/maintenances
+< row
+: bytes
+| entsdl_fz_12/media
+< row
+: bytes
+| entsdl_fz_12/media_type
+< row
+: bytes
+| entsdl_fz_12/proxy
+< row
+: bytes
+| entsdl_fz_12/proxy_group
+< row
+: bytes
+| entsdl_fz_12/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_12/role
+< row
+: bytes
+| entsdl_fz_12/token
+< row
+: bytes
+| entsdl_fz_12/users
+< row
+: bytes
+| entsdl_fz_12/valuemap
 > query
 |
 | 		SELECT
@@ -283512,14 +285530,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_12
 : string
 | entsdl_fz_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_12/changelog
+< row
+: bytes
+| entsdl_fz_12/connector
+< row
+: bytes
+| entsdl_fz_12/connector_tag
+< row
+: bytes
+| entsdl_fz_12/dchecks
+< row
+: bytes
+| entsdl_fz_12/drules
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_12/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_12/host_rtdata
+< row
+: bytes
+| entsdl_fz_12/hosts
+< row
+: bytes
+| entsdl_fz_12/hosts_groups
+< row
+: bytes
+| entsdl_fz_12/hstgrp
+< row
+: bytes
+| entsdl_fz_12/httpstep
+< row
+: bytes
+| entsdl_fz_12/httpstep_field
+< row
+: bytes
+| entsdl_fz_12/httpstepitem
+< row
+: bytes
+| entsdl_fz_12/httptest
+< row
+: bytes
+| entsdl_fz_12/httptest_field
+< row
+: bytes
+| entsdl_fz_12/httptestitem
+< row
+: bytes
+| entsdl_fz_12/interface
+< row
+: bytes
+| entsdl_fz_12/item_preproc
+< row
+: bytes
+| entsdl_fz_12/item_tag
+< row
+: bytes
+| entsdl_fz_12/items
+< row
+: bytes
+| entsdl_fz_12/maintenances
+< row
+: bytes
+| entsdl_fz_12/media
+< row
+: bytes
+| entsdl_fz_12/media_type
+< row
+: bytes
+| entsdl_fz_12/proxy
+< row
+: bytes
+| entsdl_fz_12/proxy_group
+< row
+: bytes
+| entsdl_fz_12/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_12/role
+< row
+: bytes
+| entsdl_fz_12/token
+< row
+: bytes
+| entsdl_fz_12/users
+< row
+: bytes
+| entsdl_fz_12/valuemap
 > query
 |
 | 		SELECT
@@ -297595,14 +299713,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_13
 : string
 | entsdl_fz_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_13/changelog
+< row
+: bytes
+| entsdl_fz_13/connector
+< row
+: bytes
+| entsdl_fz_13/connector_tag
+< row
+: bytes
+| entsdl_fz_13/dchecks
+< row
+: bytes
+| entsdl_fz_13/drules
+< row
+: bytes
+| entsdl_fz_13/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_13/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_13/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_13/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_13/host_rtdata
+< row
+: bytes
+| entsdl_fz_13/hosts
+< row
+: bytes
+| entsdl_fz_13/hosts_groups
+< row
+: bytes
+| entsdl_fz_13/hstgrp
+< row
+: bytes
+| entsdl_fz_13/httpstep
+< row
+: bytes
+| entsdl_fz_13/httpstep_field
+< row
+: bytes
+| entsdl_fz_13/httpstepitem
+< row
+: bytes
+| entsdl_fz_13/httptest
+< row
+: bytes
+| entsdl_fz_13/httptest_field
+< row
+: bytes
+| entsdl_fz_13/httptestitem
+< row
+: bytes
+| entsdl_fz_13/interface
+< row
+: bytes
+| entsdl_fz_13/item_preproc
+< row
+: bytes
+| entsdl_fz_13/item_tag
+< row
+: bytes
+| entsdl_fz_13/items
+< row
+: bytes
+| entsdl_fz_13/maintenances
+< row
+: bytes
+| entsdl_fz_13/media
+< row
+: bytes
+| entsdl_fz_13/media_type
+< row
+: bytes
+| entsdl_fz_13/proxy
+< row
+: bytes
+| entsdl_fz_13/proxy_group
+< row
+: bytes
+| entsdl_fz_13/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_13/role
+< row
+: bytes
+| entsdl_fz_13/token
+< row
+: bytes
+| entsdl_fz_13/users
+< row
+: bytes
+| entsdl_fz_13/valuemap
 > query
 |
 | 		SELECT
@@ -310412,14 +312630,105 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_13
 : string
 | entsdl_fz_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_13/changelog
+< row
+: bytes
+| entsdl_fz_13/connector
+< row
+: bytes
+| entsdl_fz_13/connector_tag
+< row
+: bytes
+| entsdl_fz_13/dchecks
+< row
+: bytes
+| entsdl_fz_13/drules
+< row
+: bytes
+| entsdl_fz_13/ent_fz_part
+< row
+: bytes
+| entsdl_fz_13/host_rtdata
+< row
+: bytes
+| entsdl_fz_13/hosts
+< row
+: bytes
+| entsdl_fz_13/hosts_groups
+< row
+: bytes
+| entsdl_fz_13/hstgrp
+< row
+: bytes
+| entsdl_fz_13/httpstep
+< row
+: bytes
+| entsdl_fz_13/httpstep_field
+< row
+: bytes
+| entsdl_fz_13/httpstepitem
+< row
+: bytes
+| entsdl_fz_13/httptest
+< row
+: bytes
+| entsdl_fz_13/httptest_field
+< row
+: bytes
+| entsdl_fz_13/httptestitem
+< row
+: bytes
+| entsdl_fz_13/interface
+< row
+: bytes
+| entsdl_fz_13/item_preproc
+< row
+: bytes
+| entsdl_fz_13/item_tag
+< row
+: bytes
+| entsdl_fz_13/items
+< row
+: bytes
+| entsdl_fz_13/maintenances
+< row
+: bytes
+| entsdl_fz_13/media
+< row
+: bytes
+| entsdl_fz_13/media_type
+< row
+: bytes
+| entsdl_fz_13/proxy
+< row
+: bytes
+| entsdl_fz_13/proxy_group
+< row
+: bytes
+| entsdl_fz_13/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_13/role
+< row
+: bytes
+| entsdl_fz_13/token
+< row
+: bytes
+| entsdl_fz_13/users
+< row
+: bytes
+| entsdl_fz_13/valuemap
 > query
 |
 | 		SELECT
@@ -324495,14 +326804,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_14
 : string
 | entsdl_fz_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_14/changelog
+< row
+: bytes
+| entsdl_fz_14/connector
+< row
+: bytes
+| entsdl_fz_14/connector_tag
+< row
+: bytes
+| entsdl_fz_14/dchecks
+< row
+: bytes
+| entsdl_fz_14/drules
+< row
+: bytes
+| entsdl_fz_14/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_14/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_14/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_14/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_14/host_rtdata
+< row
+: bytes
+| entsdl_fz_14/hosts
+< row
+: bytes
+| entsdl_fz_14/hosts_groups
+< row
+: bytes
+| entsdl_fz_14/hstgrp
+< row
+: bytes
+| entsdl_fz_14/httpstep
+< row
+: bytes
+| entsdl_fz_14/httpstep_field
+< row
+: bytes
+| entsdl_fz_14/httpstepitem
+< row
+: bytes
+| entsdl_fz_14/httptest
+< row
+: bytes
+| entsdl_fz_14/httptest_field
+< row
+: bytes
+| entsdl_fz_14/httptestitem
+< row
+: bytes
+| entsdl_fz_14/interface
+< row
+: bytes
+| entsdl_fz_14/item_preproc
+< row
+: bytes
+| entsdl_fz_14/item_tag
+< row
+: bytes
+| entsdl_fz_14/items
+< row
+: bytes
+| entsdl_fz_14/maintenances
+< row
+: bytes
+| entsdl_fz_14/media
+< row
+: bytes
+| entsdl_fz_14/media_type
+< row
+: bytes
+| entsdl_fz_14/proxy
+< row
+: bytes
+| entsdl_fz_14/proxy_group
+< row
+: bytes
+| entsdl_fz_14/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_14/role
+< row
+: bytes
+| entsdl_fz_14/token
+< row
+: bytes
+| entsdl_fz_14/users
+< row
+: bytes
+| entsdl_fz_14/valuemap
 > query
 |
 | 		SELECT
@@ -337256,14 +339665,105 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_14
 : string
 | entsdl_fz_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_14/changelog
+< row
+: bytes
+| entsdl_fz_14/connector
+< row
+: bytes
+| entsdl_fz_14/connector_tag
+< row
+: bytes
+| entsdl_fz_14/dchecks
+< row
+: bytes
+| entsdl_fz_14/drules
+< row
+: bytes
+| entsdl_fz_14/ent_fz_part
+< row
+: bytes
+| entsdl_fz_14/host_rtdata
+< row
+: bytes
+| entsdl_fz_14/hosts
+< row
+: bytes
+| entsdl_fz_14/hosts_groups
+< row
+: bytes
+| entsdl_fz_14/hstgrp
+< row
+: bytes
+| entsdl_fz_14/httpstep
+< row
+: bytes
+| entsdl_fz_14/httpstep_field
+< row
+: bytes
+| entsdl_fz_14/httpstepitem
+< row
+: bytes
+| entsdl_fz_14/httptest
+< row
+: bytes
+| entsdl_fz_14/httptest_field
+< row
+: bytes
+| entsdl_fz_14/httptestitem
+< row
+: bytes
+| entsdl_fz_14/interface
+< row
+: bytes
+| entsdl_fz_14/item_preproc
+< row
+: bytes
+| entsdl_fz_14/item_tag
+< row
+: bytes
+| entsdl_fz_14/items
+< row
+: bytes
+| entsdl_fz_14/maintenances
+< row
+: bytes
+| entsdl_fz_14/media
+< row
+: bytes
+| entsdl_fz_14/media_type
+< row
+: bytes
+| entsdl_fz_14/proxy
+< row
+: bytes
+| entsdl_fz_14/proxy_group
+< row
+: bytes
+| entsdl_fz_14/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_14/role
+< row
+: bytes
+| entsdl_fz_14/token
+< row
+: bytes
+| entsdl_fz_14/users
+< row
+: bytes
+| entsdl_fz_14/valuemap
 > query
 |
 | 		SELECT
@@ -351339,14 +353839,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_15
 : string
 | entsdl_fz_15
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_15/changelog
+< row
+: bytes
+| entsdl_fz_15/connector
+< row
+: bytes
+| entsdl_fz_15/connector_tag
+< row
+: bytes
+| entsdl_fz_15/dchecks
+< row
+: bytes
+| entsdl_fz_15/drules
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_15/host_rtdata
+< row
+: bytes
+| entsdl_fz_15/hosts
+< row
+: bytes
+| entsdl_fz_15/hosts_groups
+< row
+: bytes
+| entsdl_fz_15/hstgrp
+< row
+: bytes
+| entsdl_fz_15/httpstep
+< row
+: bytes
+| entsdl_fz_15/httpstep_field
+< row
+: bytes
+| entsdl_fz_15/httpstepitem
+< row
+: bytes
+| entsdl_fz_15/httptest
+< row
+: bytes
+| entsdl_fz_15/httptest_field
+< row
+: bytes
+| entsdl_fz_15/httptestitem
+< row
+: bytes
+| entsdl_fz_15/interface
+< row
+: bytes
+| entsdl_fz_15/item_preproc
+< row
+: bytes
+| entsdl_fz_15/item_tag
+< row
+: bytes
+| entsdl_fz_15/items
+< row
+: bytes
+| entsdl_fz_15/maintenances
+< row
+: bytes
+| entsdl_fz_15/media
+< row
+: bytes
+| entsdl_fz_15/media_type
+< row
+: bytes
+| entsdl_fz_15/proxy
+< row
+: bytes
+| entsdl_fz_15/proxy_group
+< row
+: bytes
+| entsdl_fz_15/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_15/role
+< row
+: bytes
+| entsdl_fz_15/token
+< row
+: bytes
+| entsdl_fz_15/users
+< row
+: bytes
+| entsdl_fz_15/valuemap
 > query
 |
 | 		SELECT
@@ -364247,14 +366847,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_15
 : string
 | entsdl_fz_15
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_15/changelog
+< row
+: bytes
+| entsdl_fz_15/connector
+< row
+: bytes
+| entsdl_fz_15/connector_tag
+< row
+: bytes
+| entsdl_fz_15/dchecks
+< row
+: bytes
+| entsdl_fz_15/drules
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_15/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_15/host_rtdata
+< row
+: bytes
+| entsdl_fz_15/hosts
+< row
+: bytes
+| entsdl_fz_15/hosts_groups
+< row
+: bytes
+| entsdl_fz_15/hstgrp
+< row
+: bytes
+| entsdl_fz_15/httpstep
+< row
+: bytes
+| entsdl_fz_15/httpstep_field
+< row
+: bytes
+| entsdl_fz_15/httpstepitem
+< row
+: bytes
+| entsdl_fz_15/httptest
+< row
+: bytes
+| entsdl_fz_15/httptest_field
+< row
+: bytes
+| entsdl_fz_15/httptestitem
+< row
+: bytes
+| entsdl_fz_15/interface
+< row
+: bytes
+| entsdl_fz_15/item_preproc
+< row
+: bytes
+| entsdl_fz_15/item_tag
+< row
+: bytes
+| entsdl_fz_15/items
+< row
+: bytes
+| entsdl_fz_15/maintenances
+< row
+: bytes
+| entsdl_fz_15/media
+< row
+: bytes
+| entsdl_fz_15/media_type
+< row
+: bytes
+| entsdl_fz_15/proxy
+< row
+: bytes
+| entsdl_fz_15/proxy_group
+< row
+: bytes
+| entsdl_fz_15/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_15/role
+< row
+: bytes
+| entsdl_fz_15/token
+< row
+: bytes
+| entsdl_fz_15/users
+< row
+: bytes
+| entsdl_fz_15/valuemap
 > query
 |
 | 		SELECT
@@ -378123,14 +380823,105 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_2
 : string
 | entsdl_fz_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_2/changelog
+< row
+: bytes
+| entsdl_fz_2/connector
+< row
+: bytes
+| entsdl_fz_2/connector_tag
+< row
+: bytes
+| entsdl_fz_2/dchecks
+< row
+: bytes
+| entsdl_fz_2/drules
+< row
+: bytes
+| entsdl_fz_2/ent_fz_part
+< row
+: bytes
+| entsdl_fz_2/host_rtdata
+< row
+: bytes
+| entsdl_fz_2/hosts
+< row
+: bytes
+| entsdl_fz_2/hosts_groups
+< row
+: bytes
+| entsdl_fz_2/hstgrp
+< row
+: bytes
+| entsdl_fz_2/httpstep
+< row
+: bytes
+| entsdl_fz_2/httpstep_field
+< row
+: bytes
+| entsdl_fz_2/httpstepitem
+< row
+: bytes
+| entsdl_fz_2/httptest
+< row
+: bytes
+| entsdl_fz_2/httptest_field
+< row
+: bytes
+| entsdl_fz_2/httptestitem
+< row
+: bytes
+| entsdl_fz_2/interface
+< row
+: bytes
+| entsdl_fz_2/item_preproc
+< row
+: bytes
+| entsdl_fz_2/item_tag
+< row
+: bytes
+| entsdl_fz_2/items
+< row
+: bytes
+| entsdl_fz_2/maintenances
+< row
+: bytes
+| entsdl_fz_2/media
+< row
+: bytes
+| entsdl_fz_2/media_type
+< row
+: bytes
+| entsdl_fz_2/proxy
+< row
+: bytes
+| entsdl_fz_2/proxy_group
+< row
+: bytes
+| entsdl_fz_2/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_2/role
+< row
+: bytes
+| entsdl_fz_2/token
+< row
+: bytes
+| entsdl_fz_2/users
+< row
+: bytes
+| entsdl_fz_2/valuemap
 > query
 |
 | 		SELECT
@@ -390940,14 +393731,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_16
 : string
 | entsdl_fz_16
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_16/changelog
+< row
+: bytes
+| entsdl_fz_16/connector
+< row
+: bytes
+| entsdl_fz_16/connector_tag
+< row
+: bytes
+| entsdl_fz_16/dchecks
+< row
+: bytes
+| entsdl_fz_16/drules
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_16/host_rtdata
+< row
+: bytes
+| entsdl_fz_16/hosts
+< row
+: bytes
+| entsdl_fz_16/hosts_groups
+< row
+: bytes
+| entsdl_fz_16/hstgrp
+< row
+: bytes
+| entsdl_fz_16/httpstep
+< row
+: bytes
+| entsdl_fz_16/httpstep_field
+< row
+: bytes
+| entsdl_fz_16/httpstepitem
+< row
+: bytes
+| entsdl_fz_16/httptest
+< row
+: bytes
+| entsdl_fz_16/httptest_field
+< row
+: bytes
+| entsdl_fz_16/httptestitem
+< row
+: bytes
+| entsdl_fz_16/interface
+< row
+: bytes
+| entsdl_fz_16/item_preproc
+< row
+: bytes
+| entsdl_fz_16/item_tag
+< row
+: bytes
+| entsdl_fz_16/items
+< row
+: bytes
+| entsdl_fz_16/maintenances
+< row
+: bytes
+| entsdl_fz_16/media
+< row
+: bytes
+| entsdl_fz_16/media_type
+< row
+: bytes
+| entsdl_fz_16/proxy
+< row
+: bytes
+| entsdl_fz_16/proxy_group
+< row
+: bytes
+| entsdl_fz_16/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_16/role
+< row
+: bytes
+| entsdl_fz_16/token
+< row
+: bytes
+| entsdl_fz_16/users
+< row
+: bytes
+| entsdl_fz_16/valuemap
 > query
 |
 | 		SELECT
@@ -403768,14 +406659,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_16
 : string
 | entsdl_fz_16
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_16/changelog
+< row
+: bytes
+| entsdl_fz_16/connector
+< row
+: bytes
+| entsdl_fz_16/connector_tag
+< row
+: bytes
+| entsdl_fz_16/dchecks
+< row
+: bytes
+| entsdl_fz_16/drules
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_16/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_16/host_rtdata
+< row
+: bytes
+| entsdl_fz_16/hosts
+< row
+: bytes
+| entsdl_fz_16/hosts_groups
+< row
+: bytes
+| entsdl_fz_16/hstgrp
+< row
+: bytes
+| entsdl_fz_16/httpstep
+< row
+: bytes
+| entsdl_fz_16/httpstep_field
+< row
+: bytes
+| entsdl_fz_16/httpstepitem
+< row
+: bytes
+| entsdl_fz_16/httptest
+< row
+: bytes
+| entsdl_fz_16/httptest_field
+< row
+: bytes
+| entsdl_fz_16/httptestitem
+< row
+: bytes
+| entsdl_fz_16/interface
+< row
+: bytes
+| entsdl_fz_16/item_preproc
+< row
+: bytes
+| entsdl_fz_16/item_tag
+< row
+: bytes
+| entsdl_fz_16/items
+< row
+: bytes
+| entsdl_fz_16/maintenances
+< row
+: bytes
+| entsdl_fz_16/media
+< row
+: bytes
+| entsdl_fz_16/media_type
+< row
+: bytes
+| entsdl_fz_16/proxy
+< row
+: bytes
+| entsdl_fz_16/proxy_group
+< row
+: bytes
+| entsdl_fz_16/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_16/role
+< row
+: bytes
+| entsdl_fz_16/token
+< row
+: bytes
+| entsdl_fz_16/users
+< row
+: bytes
+| entsdl_fz_16/valuemap
 > query
 |
 | 		SELECT
@@ -417851,14 +420842,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_17
 : string
 | entsdl_fz_17
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_17/changelog
+< row
+: bytes
+| entsdl_fz_17/connector
+< row
+: bytes
+| entsdl_fz_17/connector_tag
+< row
+: bytes
+| entsdl_fz_17/dchecks
+< row
+: bytes
+| entsdl_fz_17/drules
+< row
+: bytes
+| entsdl_fz_17/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_17/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_17/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_17/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_17/host_rtdata
+< row
+: bytes
+| entsdl_fz_17/hosts
+< row
+: bytes
+| entsdl_fz_17/hosts_groups
+< row
+: bytes
+| entsdl_fz_17/hstgrp
+< row
+: bytes
+| entsdl_fz_17/httpstep
+< row
+: bytes
+| entsdl_fz_17/httpstep_field
+< row
+: bytes
+| entsdl_fz_17/httpstepitem
+< row
+: bytes
+| entsdl_fz_17/httptest
+< row
+: bytes
+| entsdl_fz_17/httptest_field
+< row
+: bytes
+| entsdl_fz_17/httptestitem
+< row
+: bytes
+| entsdl_fz_17/interface
+< row
+: bytes
+| entsdl_fz_17/item_preproc
+< row
+: bytes
+| entsdl_fz_17/item_tag
+< row
+: bytes
+| entsdl_fz_17/items
+< row
+: bytes
+| entsdl_fz_17/maintenances
+< row
+: bytes
+| entsdl_fz_17/media
+< row
+: bytes
+| entsdl_fz_17/media_type
+< row
+: bytes
+| entsdl_fz_17/proxy
+< row
+: bytes
+| entsdl_fz_17/proxy_group
+< row
+: bytes
+| entsdl_fz_17/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_17/role
+< row
+: bytes
+| entsdl_fz_17/token
+< row
+: bytes
+| entsdl_fz_17/users
+< row
+: bytes
+| entsdl_fz_17/valuemap
 > query
 |
 | 		SELECT
@@ -430655,14 +433746,105 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_17
 : string
 | entsdl_fz_17
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_17/changelog
+< row
+: bytes
+| entsdl_fz_17/connector
+< row
+: bytes
+| entsdl_fz_17/connector_tag
+< row
+: bytes
+| entsdl_fz_17/dchecks
+< row
+: bytes
+| entsdl_fz_17/drules
+< row
+: bytes
+| entsdl_fz_17/ent_fz_part
+< row
+: bytes
+| entsdl_fz_17/host_rtdata
+< row
+: bytes
+| entsdl_fz_17/hosts
+< row
+: bytes
+| entsdl_fz_17/hosts_groups
+< row
+: bytes
+| entsdl_fz_17/hstgrp
+< row
+: bytes
+| entsdl_fz_17/httpstep
+< row
+: bytes
+| entsdl_fz_17/httpstep_field
+< row
+: bytes
+| entsdl_fz_17/httpstepitem
+< row
+: bytes
+| entsdl_fz_17/httptest
+< row
+: bytes
+| entsdl_fz_17/httptest_field
+< row
+: bytes
+| entsdl_fz_17/httptestitem
+< row
+: bytes
+| entsdl_fz_17/interface
+< row
+: bytes
+| entsdl_fz_17/item_preproc
+< row
+: bytes
+| entsdl_fz_17/item_tag
+< row
+: bytes
+| entsdl_fz_17/items
+< row
+: bytes
+| entsdl_fz_17/maintenances
+< row
+: bytes
+| entsdl_fz_17/media
+< row
+: bytes
+| entsdl_fz_17/media_type
+< row
+: bytes
+| entsdl_fz_17/proxy
+< row
+: bytes
+| entsdl_fz_17/proxy_group
+< row
+: bytes
+| entsdl_fz_17/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_17/role
+< row
+: bytes
+| entsdl_fz_17/token
+< row
+: bytes
+| entsdl_fz_17/users
+< row
+: bytes
+| entsdl_fz_17/valuemap
 > query
 |
 | 		SELECT
@@ -444738,14 +447920,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_18
 : string
 | entsdl_fz_18
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_18/changelog
+< row
+: bytes
+| entsdl_fz_18/connector
+< row
+: bytes
+| entsdl_fz_18/connector_tag
+< row
+: bytes
+| entsdl_fz_18/dchecks
+< row
+: bytes
+| entsdl_fz_18/drules
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_18/host_rtdata
+< row
+: bytes
+| entsdl_fz_18/hosts
+< row
+: bytes
+| entsdl_fz_18/hosts_groups
+< row
+: bytes
+| entsdl_fz_18/hstgrp
+< row
+: bytes
+| entsdl_fz_18/httpstep
+< row
+: bytes
+| entsdl_fz_18/httpstep_field
+< row
+: bytes
+| entsdl_fz_18/httpstepitem
+< row
+: bytes
+| entsdl_fz_18/httptest
+< row
+: bytes
+| entsdl_fz_18/httptest_field
+< row
+: bytes
+| entsdl_fz_18/httptestitem
+< row
+: bytes
+| entsdl_fz_18/interface
+< row
+: bytes
+| entsdl_fz_18/item_preproc
+< row
+: bytes
+| entsdl_fz_18/item_tag
+< row
+: bytes
+| entsdl_fz_18/items
+< row
+: bytes
+| entsdl_fz_18/maintenances
+< row
+: bytes
+| entsdl_fz_18/media
+< row
+: bytes
+| entsdl_fz_18/media_type
+< row
+: bytes
+| entsdl_fz_18/proxy
+< row
+: bytes
+| entsdl_fz_18/proxy_group
+< row
+: bytes
+| entsdl_fz_18/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_18/role
+< row
+: bytes
+| entsdl_fz_18/token
+< row
+: bytes
+| entsdl_fz_18/users
+< row
+: bytes
+| entsdl_fz_18/valuemap
 > query
 |
 | 		SELECT
@@ -459031,14 +462313,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_18
 : string
 | entsdl_fz_18
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_18/changelog
+< row
+: bytes
+| entsdl_fz_18/connector
+< row
+: bytes
+| entsdl_fz_18/connector_tag
+< row
+: bytes
+| entsdl_fz_18/dchecks
+< row
+: bytes
+| entsdl_fz_18/drules
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_18/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_18/host_rtdata
+< row
+: bytes
+| entsdl_fz_18/hosts
+< row
+: bytes
+| entsdl_fz_18/hosts_groups
+< row
+: bytes
+| entsdl_fz_18/hstgrp
+< row
+: bytes
+| entsdl_fz_18/httpstep
+< row
+: bytes
+| entsdl_fz_18/httpstep_field
+< row
+: bytes
+| entsdl_fz_18/httpstepitem
+< row
+: bytes
+| entsdl_fz_18/httptest
+< row
+: bytes
+| entsdl_fz_18/httptest_field
+< row
+: bytes
+| entsdl_fz_18/httptestitem
+< row
+: bytes
+| entsdl_fz_18/interface
+< row
+: bytes
+| entsdl_fz_18/item_preproc
+< row
+: bytes
+| entsdl_fz_18/item_tag
+< row
+: bytes
+| entsdl_fz_18/items
+< row
+: bytes
+| entsdl_fz_18/maintenances
+< row
+: bytes
+| entsdl_fz_18/media
+< row
+: bytes
+| entsdl_fz_18/media_type
+< row
+: bytes
+| entsdl_fz_18/proxy
+< row
+: bytes
+| entsdl_fz_18/proxy_group
+< row
+: bytes
+| entsdl_fz_18/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_18/role
+< row
+: bytes
+| entsdl_fz_18/token
+< row
+: bytes
+| entsdl_fz_18/users
+< row
+: bytes
+| entsdl_fz_18/valuemap
 > query
 |
 | 		SELECT
@@ -473114,14 +476496,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_19
 : string
 | entsdl_fz_19
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_19/changelog
+< row
+: bytes
+| entsdl_fz_19/connector
+< row
+: bytes
+| entsdl_fz_19/connector_tag
+< row
+: bytes
+| entsdl_fz_19/dchecks
+< row
+: bytes
+| entsdl_fz_19/drules
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_19/host_rtdata
+< row
+: bytes
+| entsdl_fz_19/hosts
+< row
+: bytes
+| entsdl_fz_19/hosts_groups
+< row
+: bytes
+| entsdl_fz_19/hstgrp
+< row
+: bytes
+| entsdl_fz_19/httpstep
+< row
+: bytes
+| entsdl_fz_19/httpstep_field
+< row
+: bytes
+| entsdl_fz_19/httpstepitem
+< row
+: bytes
+| entsdl_fz_19/httptest
+< row
+: bytes
+| entsdl_fz_19/httptest_field
+< row
+: bytes
+| entsdl_fz_19/httptestitem
+< row
+: bytes
+| entsdl_fz_19/interface
+< row
+: bytes
+| entsdl_fz_19/item_preproc
+< row
+: bytes
+| entsdl_fz_19/item_tag
+< row
+: bytes
+| entsdl_fz_19/items
+< row
+: bytes
+| entsdl_fz_19/maintenances
+< row
+: bytes
+| entsdl_fz_19/media
+< row
+: bytes
+| entsdl_fz_19/media_type
+< row
+: bytes
+| entsdl_fz_19/proxy
+< row
+: bytes
+| entsdl_fz_19/proxy_group
+< row
+: bytes
+| entsdl_fz_19/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_19/role
+< row
+: bytes
+| entsdl_fz_19/token
+< row
+: bytes
+| entsdl_fz_19/users
+< row
+: bytes
+| entsdl_fz_19/valuemap
 > query
 |
 | 		SELECT
@@ -486149,14 +489631,123 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_19
 : string
 | entsdl_fz_19
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_19/changelog#p#p0
+< row
+: bytes
+| entsdl_fz_19/changelog#p#p1
+< row
+: bytes
+| entsdl_fz_19/changelog#p#p2
+< row
+: bytes
+| entsdl_fz_19/changelog#p#p3
+< row
+: bytes
+| entsdl_fz_19/connector
+< row
+: bytes
+| entsdl_fz_19/connector_tag
+< row
+: bytes
+| entsdl_fz_19/dchecks
+< row
+: bytes
+| entsdl_fz_19/drules
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_19/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_19/host_rtdata
+< row
+: bytes
+| entsdl_fz_19/hosts
+< row
+: bytes
+| entsdl_fz_19/hosts_groups
+< row
+: bytes
+| entsdl_fz_19/hstgrp
+< row
+: bytes
+| entsdl_fz_19/httpstep
+< row
+: bytes
+| entsdl_fz_19/httpstep_field
+< row
+: bytes
+| entsdl_fz_19/httpstepitem
+< row
+: bytes
+| entsdl_fz_19/httptest
+< row
+: bytes
+| entsdl_fz_19/httptest_field
+< row
+: bytes
+| entsdl_fz_19/httptestitem
+< row
+: bytes
+| entsdl_fz_19/interface
+< row
+: bytes
+| entsdl_fz_19/item_preproc
+< row
+: bytes
+| entsdl_fz_19/item_tag
+< row
+: bytes
+| entsdl_fz_19/items
+< row
+: bytes
+| entsdl_fz_19/maintenances
+< row
+: bytes
+| entsdl_fz_19/media
+< row
+: bytes
+| entsdl_fz_19/media_type
+< row
+: bytes
+| entsdl_fz_19/proxy
+< row
+: bytes
+| entsdl_fz_19/proxy_group
+< row
+: bytes
+| entsdl_fz_19/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_19/role
+< row
+: bytes
+| entsdl_fz_19/token
+< row
+: bytes
+| entsdl_fz_19/users
+< row
+: bytes
+| entsdl_fz_19/valuemap
 > query
 |
 | 		SELECT
@@ -500232,14 +503823,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_20
 : string
 | entsdl_fz_20
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_20/changelog
+< row
+: bytes
+| entsdl_fz_20/connector
+< row
+: bytes
+| entsdl_fz_20/connector_tag
+< row
+: bytes
+| entsdl_fz_20/dchecks
+< row
+: bytes
+| entsdl_fz_20/drules
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_20/host_rtdata
+< row
+: bytes
+| entsdl_fz_20/hosts
+< row
+: bytes
+| entsdl_fz_20/hosts_groups
+< row
+: bytes
+| entsdl_fz_20/hstgrp
+< row
+: bytes
+| entsdl_fz_20/httpstep
+< row
+: bytes
+| entsdl_fz_20/httpstep_field
+< row
+: bytes
+| entsdl_fz_20/httpstepitem
+< row
+: bytes
+| entsdl_fz_20/httptest
+< row
+: bytes
+| entsdl_fz_20/httptest_field
+< row
+: bytes
+| entsdl_fz_20/httptestitem
+< row
+: bytes
+| entsdl_fz_20/interface
+< row
+: bytes
+| entsdl_fz_20/item_preproc
+< row
+: bytes
+| entsdl_fz_20/item_tag
+< row
+: bytes
+| entsdl_fz_20/items
+< row
+: bytes
+| entsdl_fz_20/maintenances
+< row
+: bytes
+| entsdl_fz_20/media
+< row
+: bytes
+| entsdl_fz_20/media_type
+< row
+: bytes
+| entsdl_fz_20/proxy
+< row
+: bytes
+| entsdl_fz_20/proxy_group
+< row
+: bytes
+| entsdl_fz_20/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_20/role
+< row
+: bytes
+| entsdl_fz_20/token
+< row
+: bytes
+| entsdl_fz_20/users
+< row
+: bytes
+| entsdl_fz_20/valuemap
 > query
 |
 | 		SELECT
@@ -513113,14 +516804,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_20
 : string
 | entsdl_fz_20
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_20/changelog
+< row
+: bytes
+| entsdl_fz_20/connector
+< row
+: bytes
+| entsdl_fz_20/connector_tag
+< row
+: bytes
+| entsdl_fz_20/dchecks
+< row
+: bytes
+| entsdl_fz_20/drules
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_20/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_20/host_rtdata
+< row
+: bytes
+| entsdl_fz_20/hosts
+< row
+: bytes
+| entsdl_fz_20/hosts_groups
+< row
+: bytes
+| entsdl_fz_20/hstgrp
+< row
+: bytes
+| entsdl_fz_20/httpstep
+< row
+: bytes
+| entsdl_fz_20/httpstep_field
+< row
+: bytes
+| entsdl_fz_20/httpstepitem
+< row
+: bytes
+| entsdl_fz_20/httptest
+< row
+: bytes
+| entsdl_fz_20/httptest_field
+< row
+: bytes
+| entsdl_fz_20/httptestitem
+< row
+: bytes
+| entsdl_fz_20/interface
+< row
+: bytes
+| entsdl_fz_20/item_preproc
+< row
+: bytes
+| entsdl_fz_20/item_tag
+< row
+: bytes
+| entsdl_fz_20/items
+< row
+: bytes
+| entsdl_fz_20/maintenances
+< row
+: bytes
+| entsdl_fz_20/media
+< row
+: bytes
+| entsdl_fz_20/media_type
+< row
+: bytes
+| entsdl_fz_20/proxy
+< row
+: bytes
+| entsdl_fz_20/proxy_group
+< row
+: bytes
+| entsdl_fz_20/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_20/role
+< row
+: bytes
+| entsdl_fz_20/token
+< row
+: bytes
+| entsdl_fz_20/users
+< row
+: bytes
+| entsdl_fz_20/valuemap
 > query
 |
 | 		SELECT
@@ -527196,14 +530987,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_3
 : string
 | entsdl_fz_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_3/changelog
+< row
+: bytes
+| entsdl_fz_3/connector
+< row
+: bytes
+| entsdl_fz_3/connector_tag
+< row
+: bytes
+| entsdl_fz_3/dchecks
+< row
+: bytes
+| entsdl_fz_3/drules
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_3/host_rtdata
+< row
+: bytes
+| entsdl_fz_3/hosts
+< row
+: bytes
+| entsdl_fz_3/hosts_groups
+< row
+: bytes
+| entsdl_fz_3/hstgrp
+< row
+: bytes
+| entsdl_fz_3/httpstep
+< row
+: bytes
+| entsdl_fz_3/httpstep_field
+< row
+: bytes
+| entsdl_fz_3/httpstepitem
+< row
+: bytes
+| entsdl_fz_3/httptest
+< row
+: bytes
+| entsdl_fz_3/httptest_field
+< row
+: bytes
+| entsdl_fz_3/httptestitem
+< row
+: bytes
+| entsdl_fz_3/interface
+< row
+: bytes
+| entsdl_fz_3/item_preproc
+< row
+: bytes
+| entsdl_fz_3/item_tag
+< row
+: bytes
+| entsdl_fz_3/items
+< row
+: bytes
+| entsdl_fz_3/maintenances
+< row
+: bytes
+| entsdl_fz_3/media
+< row
+: bytes
+| entsdl_fz_3/media_type
+< row
+: bytes
+| entsdl_fz_3/proxy
+< row
+: bytes
+| entsdl_fz_3/proxy_group
+< row
+: bytes
+| entsdl_fz_3/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_3/role
+< row
+: bytes
+| entsdl_fz_3/token
+< row
+: bytes
+| entsdl_fz_3/users
+< row
+: bytes
+| entsdl_fz_3/valuemap
 > query
 |
 | 		SELECT
@@ -540013,14 +543904,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_21
 : string
 | entsdl_fz_21
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_21/changelog
+< row
+: bytes
+| entsdl_fz_21/connector
+< row
+: bytes
+| entsdl_fz_21/connector_tag
+< row
+: bytes
+| entsdl_fz_21/dchecks
+< row
+: bytes
+| entsdl_fz_21/drules
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_21/host_rtdata
+< row
+: bytes
+| entsdl_fz_21/hosts
+< row
+: bytes
+| entsdl_fz_21/hosts_groups
+< row
+: bytes
+| entsdl_fz_21/hstgrp
+< row
+: bytes
+| entsdl_fz_21/httpstep
+< row
+: bytes
+| entsdl_fz_21/httpstep_field
+< row
+: bytes
+| entsdl_fz_21/httpstepitem
+< row
+: bytes
+| entsdl_fz_21/httptest
+< row
+: bytes
+| entsdl_fz_21/httptest_field
+< row
+: bytes
+| entsdl_fz_21/httptestitem
+< row
+: bytes
+| entsdl_fz_21/interface
+< row
+: bytes
+| entsdl_fz_21/item_preproc
+< row
+: bytes
+| entsdl_fz_21/item_tag
+< row
+: bytes
+| entsdl_fz_21/items
+< row
+: bytes
+| entsdl_fz_21/maintenances
+< row
+: bytes
+| entsdl_fz_21/media
+< row
+: bytes
+| entsdl_fz_21/media_type
+< row
+: bytes
+| entsdl_fz_21/proxy
+< row
+: bytes
+| entsdl_fz_21/proxy_group
+< row
+: bytes
+| entsdl_fz_21/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_21/role
+< row
+: bytes
+| entsdl_fz_21/token
+< row
+: bytes
+| entsdl_fz_21/users
+< row
+: bytes
+| entsdl_fz_21/valuemap
 > query
 |
 | 		SELECT
@@ -552782,14 +556773,114 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_fz_21
 : string
 | entsdl_fz_21
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_fz_21/changelog
+< row
+: bytes
+| entsdl_fz_21/connector
+< row
+: bytes
+| entsdl_fz_21/connector_tag
+< row
+: bytes
+| entsdl_fz_21/dchecks
+< row
+: bytes
+| entsdl_fz_21/drules
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_fz_21/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_fz_21/host_rtdata
+< row
+: bytes
+| entsdl_fz_21/hosts
+< row
+: bytes
+| entsdl_fz_21/hosts_groups
+< row
+: bytes
+| entsdl_fz_21/hstgrp
+< row
+: bytes
+| entsdl_fz_21/httpstep
+< row
+: bytes
+| entsdl_fz_21/httpstep_field
+< row
+: bytes
+| entsdl_fz_21/httpstepitem
+< row
+: bytes
+| entsdl_fz_21/httptest
+< row
+: bytes
+| entsdl_fz_21/httptest_field
+< row
+: bytes
+| entsdl_fz_21/httptestitem
+< row
+: bytes
+| entsdl_fz_21/interface
+< row
+: bytes
+| entsdl_fz_21/item_preproc
+< row
+: bytes
+| entsdl_fz_21/item_tag
+< row
+: bytes
+| entsdl_fz_21/items
+< row
+: bytes
+| entsdl_fz_21/maintenances
+< row
+: bytes
+| entsdl_fz_21/media
+< row
+: bytes
+| entsdl_fz_21/media_type
+< row
+: bytes
+| entsdl_fz_21/proxy
+< row
+: bytes
+| entsdl_fz_21/proxy_group
+< row
+: bytes
+| entsdl_fz_21/proxy_rtdata
+< row
+: bytes
+| entsdl_fz_21/role
+< row
+: bytes
+| entsdl_fz_21/token
+< row
+: bytes
+| entsdl_fz_21/users
+< row
+: bytes
+| entsdl_fz_21/valuemap
 > query
 |
 | 		SELECT
