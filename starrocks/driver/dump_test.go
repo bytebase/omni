@@ -750,7 +750,7 @@ func TestDumpStatementRequests(t *testing.T) {
 		t.Errorf("%d requests, want 3", len(server.Requests))
 	}
 
-	refused = "SHOW CREATE TABLE `app`.`t150`"
+	refused = "SHOW CREATE TABLE `app`.`t1500`"
 	if err := d.dumpStatements(context.Background(), objects); err == nil || !strings.Contains(err.Error(), refused) {
 		t.Errorf("error %v, want one naming %s", err, refused)
 	}

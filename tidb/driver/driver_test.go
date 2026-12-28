@@ -352,10 +352,10 @@ func TestShowCreateRequests(t *testing.T) {
 		t.Errorf("read %d statements in %d requests, want %d in 3", read, len(server.Requests), len(names))
 	}
 
-	read, refused = 0, "SHOW CREATE TABLE `app`.`t150`"
+	read, refused = 0, "SHOW CREATE TABLE `app`.`t1500`"
 	err := d.showCreate(context.Background(), "TABLE", names, use)
-	if read != 150 || err == nil || !strings.Contains(err.Error(), refused) {
-		t.Errorf("read %d statements, then %v; want 150, then an error naming %s", read, err, refused)
+	if read != 1500 || err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("read %d statements, then %v; want 1500, then an error naming %s", read, err, refused)
 	}
 }
 
