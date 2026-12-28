@@ -2032,14 +2032,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_dump_roundtrip
 : string
 | omni_dump_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_dump_roundtrip/accounts
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_1
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_2
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_3
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_4
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_5
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_6
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_being_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_being_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_config
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p2
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p3
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_dump_roundtrip/orders
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip`.`accounts`
 < result
@@ -4242,14 +4306,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_dump_roundtrip
 : string
 | omni_dump_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_dump_roundtrip/accounts
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_1
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_2
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_3
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_4
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_5
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_6
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_being_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_being_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_config
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p2
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p3
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_dump_roundtrip/orders
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip`.`accounts`
 < result
@@ -6311,14 +6439,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_dump_roundtrip
 : string
 | omni_dump_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_dump_roundtrip/accounts
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_1
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_2
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_3
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_4
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_5
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_6
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_being_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_being_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_config
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p2
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p3
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_dump_roundtrip/orders
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip`.`accounts`
 < result
@@ -8521,14 +8713,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_dump_roundtrip
 : string
 | omni_dump_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_dump_roundtrip/accounts
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_1
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_2
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_3
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_4
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_5
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_6
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_being_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_being_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_config
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p2
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p3
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_dump_roundtrip/orders
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip`.`accounts`
 < result
@@ -10590,14 +10846,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_dump_roundtrip
 : string
 | omni_dump_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_dump_roundtrip/accounts
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_1
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_2
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_3
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_4
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_5
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_00000000000000ab_index_6
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_being_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_being_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_config
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_000000000000042c_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p2
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p3
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_dump_roundtrip/orders
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip`.`accounts`
 < result
@@ -12800,14 +13120,78 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_dump_roundtrip
 : string
 | omni_dump_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_dump_roundtrip/accounts
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_1
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_2
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_3
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_4
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_5
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_00000000000000ca_index_6
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_being_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_being_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_config
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_deleted
+< row
+: bytes
+| omni_dump_roundtrip/fts_0000000000000441_deleted_cache
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p2
+< row
+: bytes
+| omni_dump_roundtrip/metrics_hash#p#p3
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp0
+< row
+: bytes
+| omni_dump_roundtrip/metrics_range#p#p1#sp#p1sp1
+< row
+: bytes
+| omni_dump_roundtrip/orders
 > query
 | SHOW CREATE TABLE `omni_dump_roundtrip`.`accounts`
 < result

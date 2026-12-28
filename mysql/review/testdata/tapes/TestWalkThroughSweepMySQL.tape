@@ -50,8 +50,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | c
@@ -62,11 +62,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | c
@@ -103,11 +103,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | c
@@ -121,7 +121,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -130,35 +130,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -177,7 +177,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -192,7 +192,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -207,7 +207,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -222,7 +222,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -242,7 +242,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -262,7 +262,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -282,7 +282,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -302,7 +302,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -322,7 +322,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -344,7 +344,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -366,7 +366,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -388,7 +388,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -412,7 +412,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -436,7 +436,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -460,7 +460,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -484,7 +484,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -536,8 +536,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -564,8 +564,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -591,8 +591,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -619,8 +619,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -647,8 +647,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -675,8 +675,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -703,8 +703,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -730,8 +730,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -757,8 +757,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -784,8 +784,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -811,8 +811,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -838,10 +838,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -865,10 +865,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -893,10 +893,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -921,10 +921,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -999,8 +999,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -1016,11 +1016,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -1068,11 +1068,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -1095,7 +1095,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -1104,35 +1104,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -1151,7 +1151,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1168,7 +1168,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1185,7 +1185,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1202,7 +1202,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1219,7 +1219,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1236,7 +1236,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1253,7 +1253,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1270,7 +1270,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1287,7 +1287,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1304,7 +1304,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1321,7 +1321,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1338,7 +1338,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1355,7 +1355,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1372,7 +1372,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1389,7 +1389,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1406,7 +1406,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1423,7 +1423,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1440,7 +1440,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1457,7 +1457,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1474,7 +1474,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -1516,8 +1516,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1560,8 +1560,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1604,8 +1604,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1648,8 +1648,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1691,8 +1691,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1734,8 +1734,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1778,8 +1778,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1822,8 +1822,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1866,8 +1866,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1910,8 +1910,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1954,8 +1954,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -1998,8 +1998,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2042,8 +2042,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2086,8 +2086,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2130,8 +2130,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2174,8 +2174,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2218,8 +2218,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2262,8 +2262,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2306,8 +2306,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2350,8 +2350,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -2416,8 +2416,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -2428,11 +2428,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -2447,16 +2447,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -2465,35 +2465,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -2512,7 +2512,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -2524,7 +2524,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2538,7 +2538,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2552,7 +2552,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2566,7 +2566,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2580,7 +2580,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2594,7 +2594,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2608,7 +2608,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2622,7 +2622,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2636,7 +2636,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2650,7 +2650,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -2664,7 +2664,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -2680,7 +2680,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -2696,7 +2696,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -2712,7 +2712,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -2733,7 +2733,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -2754,7 +2754,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -2823,10 +2823,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -2863,10 +2863,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -2902,10 +2902,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -2942,10 +2942,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -2981,10 +2981,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3020,10 +3020,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3060,10 +3060,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3099,10 +3099,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3138,10 +3138,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3178,10 +3178,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3217,10 +3217,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3257,10 +3257,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3296,10 +3296,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3335,10 +3335,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3375,10 +3375,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3415,10 +3415,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -3499,8 +3499,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -3511,11 +3511,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -3552,11 +3552,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | A
@@ -3570,7 +3570,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -3579,35 +3579,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -3626,7 +3626,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3641,7 +3641,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3656,7 +3656,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3671,7 +3671,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3686,7 +3686,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3701,7 +3701,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3716,7 +3716,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3731,7 +3731,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3746,7 +3746,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3761,7 +3761,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3776,7 +3776,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3791,7 +3791,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3806,7 +3806,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3821,7 +3821,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -3836,7 +3836,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -3853,7 +3853,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -4179,31 +4179,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -4212,35 +4212,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -4254,7 +4254,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -4263,7 +4263,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -4272,7 +4272,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -4281,7 +4281,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -4290,7 +4290,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -4299,7 +4299,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -4308,7 +4308,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4319,7 +4319,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4330,7 +4330,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4341,7 +4341,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4352,7 +4352,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4363,7 +4363,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4374,7 +4374,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4385,7 +4385,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4396,7 +4396,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -4427,8 +4427,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4450,8 +4450,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4474,8 +4474,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4498,8 +4498,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4522,8 +4522,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4545,8 +4545,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4569,8 +4569,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4592,8 +4592,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4616,8 +4616,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4640,8 +4640,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4664,8 +4664,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4688,8 +4688,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4712,8 +4712,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4735,8 +4735,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -4828,8 +4828,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -4840,11 +4840,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -4881,11 +4881,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -4908,7 +4908,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -4917,35 +4917,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -4964,7 +4964,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -4979,7 +4979,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -4994,7 +4994,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5010,7 +5010,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5026,7 +5026,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5042,7 +5042,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5058,7 +5058,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5074,7 +5074,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5090,7 +5090,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5107,7 +5107,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5124,7 +5124,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5141,7 +5141,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5158,7 +5158,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5175,7 +5175,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5192,7 +5192,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -5209,7 +5209,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -5230,7 +5230,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -5251,7 +5251,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5267,7 +5267,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5283,7 +5283,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5299,7 +5299,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5315,7 +5315,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5331,7 +5331,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -5347,7 +5347,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -5368,7 +5368,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -5389,7 +5389,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -5403,7 +5403,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -5417,7 +5417,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -5431,7 +5431,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -5466,8 +5466,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5505,8 +5505,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5556,8 +5556,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5608,8 +5608,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5660,8 +5660,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5711,8 +5711,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5763,8 +5763,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5814,8 +5814,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5865,8 +5865,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5918,8 +5918,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -5971,8 +5971,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6024,8 +6024,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6077,8 +6077,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6130,8 +6130,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6182,8 +6182,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6222,8 +6222,8 @@
 > query
 | SHOW CREATE TABLE `q`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6244,8 +6244,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6285,8 +6285,8 @@
 > query
 | SHOW CREATE TABLE `q`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6307,8 +6307,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6347,8 +6347,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6387,8 +6387,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6428,8 +6428,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6468,8 +6468,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6509,8 +6509,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6550,8 +6550,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6586,8 +6586,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -6601,8 +6601,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6637,8 +6637,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -6652,8 +6652,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -6688,8 +6688,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -6727,8 +6727,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -6766,8 +6766,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -6804,8 +6804,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -6883,8 +6883,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -6910,11 +6910,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -7006,11 +7006,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | A
@@ -7051,7 +7051,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -7060,35 +7060,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -7117,7 +7117,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7141,7 +7141,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7165,7 +7165,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7189,7 +7189,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7213,7 +7213,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7237,7 +7237,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7261,7 +7261,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7285,7 +7285,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7309,7 +7309,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7333,7 +7333,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7357,7 +7357,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7381,7 +7381,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7405,7 +7405,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7429,7 +7429,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7453,7 +7453,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7477,7 +7477,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7501,7 +7501,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7525,7 +7525,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7549,7 +7549,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7573,7 +7573,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7597,7 +7597,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7621,7 +7621,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7645,7 +7645,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -7678,8 +7678,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -7692,8 +7692,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -7726,8 +7726,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -7740,8 +7740,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -7774,8 +7774,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -7788,8 +7788,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -7822,8 +7822,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -7836,8 +7836,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -7869,8 +7869,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -7883,8 +7883,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -7897,8 +7897,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -7929,8 +7929,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -7943,8 +7943,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -7957,8 +7957,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -7989,8 +7989,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8003,8 +8003,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8017,8 +8017,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8049,8 +8049,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8063,8 +8063,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8077,8 +8077,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8109,8 +8109,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8123,8 +8123,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8137,8 +8137,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8168,8 +8168,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8182,8 +8182,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8196,8 +8196,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8228,8 +8228,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8242,8 +8242,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8256,8 +8256,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8287,8 +8287,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8301,8 +8301,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8315,8 +8315,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8346,8 +8346,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8360,8 +8360,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8375,8 +8375,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8407,8 +8407,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8421,8 +8421,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8436,8 +8436,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8468,8 +8468,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8482,8 +8482,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8497,8 +8497,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8528,8 +8528,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8542,8 +8542,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8557,8 +8557,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8587,8 +8587,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8601,8 +8601,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8616,8 +8616,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8647,8 +8647,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8661,8 +8661,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8676,8 +8676,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8708,8 +8708,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8722,8 +8722,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8737,8 +8737,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8770,8 +8770,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8784,8 +8784,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8799,8 +8799,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8832,8 +8832,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8846,8 +8846,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8861,8 +8861,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8894,8 +8894,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8908,8 +8908,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8923,8 +8923,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -8956,8 +8956,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -8970,8 +8970,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -8985,8 +8985,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -9073,8 +9073,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -9085,11 +9085,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -9126,11 +9126,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | A
@@ -9144,7 +9144,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -9153,35 +9153,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -9200,7 +9200,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9214,7 +9214,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9233,7 +9233,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9252,7 +9252,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9271,7 +9271,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9290,7 +9290,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9309,7 +9309,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9328,7 +9328,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9347,7 +9347,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9366,7 +9366,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9385,7 +9385,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9404,7 +9404,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9423,7 +9423,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9442,7 +9442,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9461,7 +9461,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9480,7 +9480,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -9499,7 +9499,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9513,7 +9513,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9527,7 +9527,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9541,7 +9541,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9555,7 +9555,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9569,7 +9569,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9583,7 +9583,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9597,7 +9597,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9611,7 +9611,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9625,7 +9625,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9639,7 +9639,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -9835,8 +9835,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -9847,11 +9847,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -9866,16 +9866,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -9884,35 +9884,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -9926,7 +9926,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -9937,7 +9937,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -9948,7 +9948,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -9959,7 +9959,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -9970,7 +9970,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -9981,7 +9981,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -9992,7 +9992,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10003,7 +10003,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10014,7 +10014,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10025,7 +10025,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10036,7 +10036,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10047,7 +10047,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10058,7 +10058,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10069,7 +10069,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10080,7 +10080,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10091,7 +10091,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10102,7 +10102,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10113,7 +10113,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10124,7 +10124,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10135,7 +10135,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10146,7 +10146,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10157,7 +10157,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10168,7 +10168,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10179,7 +10179,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10190,7 +10190,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -10277,8 +10277,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -10309,8 +10309,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -10341,8 +10341,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -10373,8 +10373,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -10405,8 +10405,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -10804,31 +10804,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -10837,35 +10837,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -10879,7 +10879,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -10888,7 +10888,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -10897,7 +10897,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -10907,7 +10907,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -10917,7 +10917,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -10927,7 +10927,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -10937,7 +10937,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -10949,7 +10949,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -10961,7 +10961,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -10973,7 +10973,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -10985,7 +10985,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -10997,7 +10997,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -11013,7 +11013,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -11029,7 +11029,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -11045,7 +11045,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -11061,7 +11061,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -11077,7 +11077,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -11093,7 +11093,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -11113,7 +11113,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -11133,7 +11133,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -11304,8 +11304,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -11326,11 +11326,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -11389,11 +11389,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -11407,7 +11407,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -11416,35 +11416,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -11463,7 +11463,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11481,7 +11481,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11499,7 +11499,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11517,7 +11517,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11535,7 +11535,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11553,7 +11553,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11571,7 +11571,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11589,7 +11589,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11607,7 +11607,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -11625,7 +11625,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -11649,7 +11649,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -11673,7 +11673,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -11697,7 +11697,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -11721,7 +11721,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -11745,7 +11745,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -11775,7 +11775,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -11805,7 +11805,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -11951,8 +11951,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -11968,11 +11968,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -11998,16 +11998,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -12016,35 +12016,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -12058,7 +12058,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12071,7 +12071,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12084,7 +12084,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12097,7 +12097,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12110,7 +12110,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12123,7 +12123,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12136,7 +12136,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12149,7 +12149,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -12162,7 +12162,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -12176,7 +12176,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -12190,7 +12190,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -12204,7 +12204,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -12218,7 +12218,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -12238,7 +12238,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -12258,7 +12258,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -12278,7 +12278,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -12298,7 +12298,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -12318,7 +12318,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -12502,8 +12502,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12530,8 +12530,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12558,8 +12558,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12586,8 +12586,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12614,8 +12614,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12642,8 +12642,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -12735,8 +12735,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -12757,11 +12757,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -12798,16 +12798,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -12816,35 +12816,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -12863,7 +12863,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12878,7 +12878,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12893,7 +12893,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12908,7 +12908,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12923,7 +12923,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12938,7 +12938,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12953,7 +12953,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -12968,7 +12968,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -12985,7 +12985,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13003,7 +13003,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13021,7 +13021,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13039,7 +13039,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13057,7 +13057,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13075,7 +13075,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13093,7 +13093,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13111,7 +13111,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13129,7 +13129,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13147,7 +13147,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13165,7 +13165,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13183,7 +13183,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13201,7 +13201,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13219,7 +13219,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13237,7 +13237,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -13255,7 +13255,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -13272,7 +13272,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -13289,7 +13289,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -14184,31 +14184,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -14217,35 +14217,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -14259,7 +14259,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14268,7 +14268,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14277,7 +14277,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14286,7 +14286,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14295,7 +14295,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14304,7 +14304,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14313,7 +14313,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14322,7 +14322,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14331,7 +14331,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -14340,7 +14340,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14351,7 +14351,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14362,7 +14362,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14373,7 +14373,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14384,7 +14384,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14395,7 +14395,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14406,7 +14406,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14417,7 +14417,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14428,7 +14428,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14439,7 +14439,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14450,7 +14450,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -14461,7 +14461,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14474,7 +14474,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14487,7 +14487,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14500,7 +14500,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14513,7 +14513,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14526,7 +14526,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14539,7 +14539,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14552,7 +14552,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14565,7 +14565,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -14610,8 +14610,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14634,8 +14634,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14658,8 +14658,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14682,8 +14682,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14706,8 +14706,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14730,8 +14730,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14754,8 +14754,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14777,8 +14777,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14801,8 +14801,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14824,8 +14824,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14848,8 +14848,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14872,8 +14872,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14896,8 +14896,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14920,8 +14920,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14944,8 +14944,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14968,8 +14968,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -14992,8 +14992,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15015,8 +15015,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15038,8 +15038,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15062,8 +15062,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15086,8 +15086,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15110,8 +15110,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15133,8 +15133,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15157,8 +15157,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15180,8 +15180,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15203,8 +15203,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15227,8 +15227,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -15293,8 +15293,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | c
@@ -15305,11 +15305,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | c
@@ -15346,11 +15346,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | c
@@ -15364,7 +15364,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -15373,35 +15373,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -15420,7 +15420,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -15434,7 +15434,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -15448,7 +15448,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -15462,7 +15462,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -15476,7 +15476,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -15490,7 +15490,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -15506,7 +15506,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -15522,7 +15522,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -15538,7 +15538,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -15554,7 +15554,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -15570,7 +15570,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -15587,7 +15587,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -15604,7 +15604,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -15626,7 +15626,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -15653,7 +15653,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -15682,7 +15682,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -15755,8 +15755,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15778,8 +15778,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15800,8 +15800,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15823,8 +15823,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15846,8 +15846,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15869,8 +15869,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15892,8 +15892,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15918,8 +15918,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15944,8 +15944,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15970,8 +15970,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -15992,8 +15992,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -16007,8 +16007,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -16029,8 +16029,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -16044,8 +16044,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -16067,8 +16067,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -16082,8 +16082,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -16143,8 +16143,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -16155,11 +16155,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -16196,11 +16196,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -16223,7 +16223,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -16232,35 +16232,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -16279,7 +16279,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -16294,7 +16294,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -16309,7 +16309,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -16324,7 +16324,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -16339,7 +16339,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -16354,7 +16354,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -16369,7 +16369,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -16386,7 +16386,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -16403,7 +16403,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -16420,7 +16420,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16439,7 +16439,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16458,7 +16458,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16477,7 +16477,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16496,7 +16496,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16515,7 +16515,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16534,7 +16534,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16553,7 +16553,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16572,7 +16572,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16591,7 +16591,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16610,7 +16610,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16629,7 +16629,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16648,7 +16648,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16667,7 +16667,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16686,7 +16686,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16705,7 +16705,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16724,7 +16724,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16743,7 +16743,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -16762,7 +16762,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -17035,8 +17035,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17059,8 +17059,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17083,8 +17083,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17106,8 +17106,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17130,8 +17130,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17154,8 +17154,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17178,8 +17178,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -17259,31 +17259,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -17292,35 +17292,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -17334,7 +17334,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -17343,7 +17343,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -17352,7 +17352,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -17361,7 +17361,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -17374,7 +17374,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -17387,7 +17387,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -17400,7 +17400,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -17413,7 +17413,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17430,7 +17430,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17447,7 +17447,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17464,7 +17464,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17481,7 +17481,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17498,7 +17498,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17515,7 +17515,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17532,7 +17532,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17549,7 +17549,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -17567,7 +17567,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17584,7 +17584,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17601,7 +17601,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17618,7 +17618,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17635,7 +17635,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17792,8 +17792,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | v
@@ -17804,11 +17804,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | v
@@ -17834,11 +17834,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -17861,7 +17861,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -17881,35 +17881,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -17928,7 +17928,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -17943,7 +17943,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -17958,7 +17958,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -17975,7 +17975,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -17990,7 +17990,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18005,7 +18005,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18020,7 +18020,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18035,7 +18035,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18050,7 +18050,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18065,7 +18065,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18080,7 +18080,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18095,7 +18095,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18110,7 +18110,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18125,7 +18125,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18140,7 +18140,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -18274,8 +18274,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -18291,11 +18291,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -18365,11 +18365,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -18392,7 +18392,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -18401,35 +18401,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -18453,7 +18453,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -18472,7 +18472,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -18493,7 +18493,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -18514,7 +18514,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -18535,7 +18535,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -18558,7 +18558,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -18581,7 +18581,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -18604,7 +18604,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -18627,7 +18627,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -18654,7 +18654,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -18681,7 +18681,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -18708,7 +18708,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -18734,7 +18734,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -18760,7 +18760,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -18786,7 +18786,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -18812,7 +18812,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -18838,7 +18838,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -18877,8 +18877,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -18915,8 +18915,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -18954,8 +18954,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -18993,8 +18993,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19031,8 +19031,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19070,8 +19070,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19109,8 +19109,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19148,8 +19148,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19186,8 +19186,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19224,8 +19224,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19263,8 +19263,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19301,8 +19301,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19339,8 +19339,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19373,8 +19373,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -19388,8 +19388,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19422,8 +19422,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -19437,8 +19437,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19472,8 +19472,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -19487,8 +19487,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19521,8 +19521,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -19536,8 +19536,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -19638,8 +19638,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -19650,11 +19650,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -19680,11 +19680,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | A
@@ -19698,7 +19698,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -19707,35 +19707,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -19754,7 +19754,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19768,7 +19768,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19782,7 +19782,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19796,7 +19796,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19810,7 +19810,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19824,7 +19824,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19838,7 +19838,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19852,7 +19852,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19866,7 +19866,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19880,7 +19880,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19894,7 +19894,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19908,7 +19908,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19922,7 +19922,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19936,7 +19936,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19950,7 +19950,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -19964,7 +19964,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -19974,7 +19974,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -19989,7 +19989,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20004,7 +20004,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20019,7 +20019,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20034,7 +20034,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20049,7 +20049,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20064,7 +20064,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20079,7 +20079,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -20094,7 +20094,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -20115,7 +20115,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -20136,7 +20136,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -20157,7 +20157,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -20776,8 +20776,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -20816,8 +20816,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -20856,8 +20856,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -20891,8 +20891,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -20907,8 +20907,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -20942,8 +20942,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -20958,8 +20958,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -20974,8 +20974,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -21005,8 +21005,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -21021,8 +21021,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -21037,8 +21037,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -21067,8 +21067,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -21083,8 +21083,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -21099,8 +21099,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -21171,8 +21171,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | v
@@ -21183,11 +21183,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | v
@@ -21202,16 +21202,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -21220,35 +21220,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -21267,7 +21267,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21279,7 +21279,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21291,7 +21291,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21303,7 +21303,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21315,7 +21315,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21327,7 +21327,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21339,7 +21339,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -21351,7 +21351,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -21369,7 +21369,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -21387,7 +21387,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -21405,7 +21405,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -21423,7 +21423,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -21441,7 +21441,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21460,7 +21460,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21479,7 +21479,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21498,7 +21498,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21517,7 +21517,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21536,7 +21536,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21693,8 +21693,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | v
@@ -21705,11 +21705,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | v
@@ -21735,11 +21735,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -21753,7 +21753,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -21762,35 +21762,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -21809,7 +21809,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -21822,7 +21822,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -21835,7 +21835,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -21850,7 +21850,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -21865,7 +21865,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21884,7 +21884,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -21903,7 +21903,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -21926,7 +21926,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -21949,7 +21949,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -21972,7 +21972,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -21995,7 +21995,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -22018,7 +22018,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -22041,7 +22041,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -22064,7 +22064,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -22087,7 +22087,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -22114,7 +22114,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -22141,7 +22141,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -22168,7 +22168,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -22195,7 +22195,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -22345,8 +22345,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -22367,11 +22367,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -22452,11 +22452,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -22488,7 +22488,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -22497,35 +22497,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -22549,7 +22549,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22571,7 +22571,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22593,7 +22593,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22615,7 +22615,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22637,7 +22637,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22659,7 +22659,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22681,7 +22681,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22703,7 +22703,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22725,7 +22725,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22747,7 +22747,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22769,7 +22769,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22791,7 +22791,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22813,7 +22813,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22835,7 +22835,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -22857,7 +22857,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -22883,7 +22883,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -22909,7 +22909,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -22935,7 +22935,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -22966,7 +22966,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -22997,7 +22997,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -23028,7 +23028,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -23059,7 +23059,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23095,7 +23095,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23131,7 +23131,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23167,7 +23167,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 29
@@ -23212,8 +23212,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23236,8 +23236,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23260,8 +23260,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23284,8 +23284,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23308,8 +23308,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23332,8 +23332,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23356,8 +23356,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23380,8 +23380,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23404,8 +23404,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23428,8 +23428,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23452,8 +23452,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23476,8 +23476,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23500,8 +23500,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23524,8 +23524,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23547,8 +23547,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23571,8 +23571,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23595,8 +23595,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23618,8 +23618,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23642,8 +23642,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23666,8 +23666,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23690,8 +23690,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23713,8 +23713,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23737,8 +23737,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23760,8 +23760,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23784,8 +23784,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -23863,8 +23863,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -23875,11 +23875,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -23894,16 +23894,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -23912,35 +23912,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -23954,7 +23954,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -23965,7 +23965,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -23976,7 +23976,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -23987,7 +23987,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -23998,7 +23998,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -24009,7 +24009,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -24020,7 +24020,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24037,7 +24037,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24054,7 +24054,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24071,7 +24071,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24088,7 +24088,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24105,7 +24105,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24122,7 +24122,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24139,7 +24139,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24156,7 +24156,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24173,7 +24173,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24190,7 +24190,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24207,7 +24207,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24224,7 +24224,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24241,7 +24241,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24258,7 +24258,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24275,7 +24275,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24292,7 +24292,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24309,7 +24309,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24326,7 +24326,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -24347,7 +24347,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -24739,31 +24739,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -24772,35 +24772,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -24814,7 +24814,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24823,7 +24823,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24832,7 +24832,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24841,7 +24841,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24850,7 +24850,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24859,7 +24859,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24868,7 +24868,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24877,7 +24877,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24886,7 +24886,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -24895,7 +24895,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -24908,7 +24908,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -24921,7 +24921,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -24934,7 +24934,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -24947,7 +24947,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -24962,7 +24962,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -24977,7 +24977,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -24994,7 +24994,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25012,7 +25012,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25030,7 +25030,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25048,7 +25048,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25066,7 +25066,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25084,7 +25084,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25102,7 +25102,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25120,7 +25120,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -25409,8 +25409,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25436,8 +25436,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25463,8 +25463,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25490,8 +25490,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25517,8 +25517,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25544,8 +25544,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25571,8 +25571,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25602,8 +25602,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25633,8 +25633,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25665,8 +25665,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25697,8 +25697,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -25774,8 +25774,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -25786,11 +25786,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -25827,11 +25827,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -25845,7 +25845,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -25854,35 +25854,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -25901,7 +25901,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25915,7 +25915,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25929,7 +25929,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25943,7 +25943,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25957,7 +25957,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25971,7 +25971,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25985,7 +25985,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -25999,7 +25999,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26013,7 +26013,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26027,7 +26027,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26041,7 +26041,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26055,7 +26055,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26069,7 +26069,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26083,7 +26083,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26097,7 +26097,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -26112,7 +26112,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -26127,7 +26127,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -26567,8 +26567,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -26579,11 +26579,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -26609,11 +26609,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -26627,7 +26627,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -26636,35 +26636,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -26683,7 +26683,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26697,7 +26697,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26711,7 +26711,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -26725,7 +26725,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26743,7 +26743,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26761,7 +26761,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26779,7 +26779,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26797,7 +26797,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26815,7 +26815,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26833,7 +26833,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -26851,7 +26851,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -26871,7 +26871,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -26893,7 +26893,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -26915,7 +26915,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -26937,7 +26937,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -26959,7 +26959,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -26981,7 +26981,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -27003,7 +27003,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -27031,7 +27031,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -27059,7 +27059,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -27087,7 +27087,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -27115,7 +27115,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -27143,7 +27143,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -27176,7 +27176,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -27209,7 +27209,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -27242,7 +27242,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -27621,8 +27621,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27653,8 +27653,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27685,8 +27685,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27717,8 +27717,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27749,8 +27749,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27780,8 +27780,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27812,8 +27812,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27843,8 +27843,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27875,8 +27875,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -27947,8 +27947,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -27969,11 +27969,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -28043,11 +28043,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -28070,7 +28070,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -28079,35 +28079,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -28131,7 +28131,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -28151,7 +28151,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -28171,7 +28171,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -28191,7 +28191,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -28212,7 +28212,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -28234,7 +28234,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -28258,7 +28258,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28275,7 +28275,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28292,7 +28292,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28309,7 +28309,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28326,7 +28326,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28343,7 +28343,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28360,7 +28360,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -28377,7 +28377,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28396,7 +28396,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28415,7 +28415,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28434,7 +28434,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28453,7 +28453,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28472,7 +28472,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28491,7 +28491,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28510,7 +28510,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28529,7 +28529,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28548,7 +28548,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28567,7 +28567,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28586,7 +28586,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28605,7 +28605,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -28882,8 +28882,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -28894,11 +28894,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -28913,16 +28913,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -28931,35 +28931,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -28978,7 +28978,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -28989,7 +28989,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29000,7 +29000,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29011,7 +29011,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29022,7 +29022,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29033,7 +29033,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29044,7 +29044,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29055,7 +29055,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29066,7 +29066,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29077,7 +29077,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29088,7 +29088,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -29099,7 +29099,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -29112,7 +29112,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -29125,7 +29125,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29139,7 +29139,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29153,7 +29153,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29167,7 +29167,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29181,7 +29181,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29195,7 +29195,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29209,7 +29209,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29223,7 +29223,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29237,7 +29237,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29251,7 +29251,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -29265,7 +29265,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -29285,7 +29285,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -29303,7 +29303,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -29321,7 +29321,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -29340,7 +29340,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -29359,7 +29359,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -29770,8 +29770,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | c
@@ -29782,11 +29782,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | c
@@ -29812,16 +29812,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -29830,35 +29830,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -29877,7 +29877,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -29889,7 +29889,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -29901,7 +29901,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -29913,7 +29913,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -29930,7 +29930,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -29947,7 +29947,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -29964,7 +29964,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -29981,7 +29981,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -29998,7 +29998,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -30015,7 +30015,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -30031,7 +30031,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -30047,7 +30047,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -30063,7 +30063,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -30079,7 +30079,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -30095,7 +30095,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -30112,7 +30112,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -30138,8 +30138,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30166,8 +30166,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30195,8 +30195,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30223,8 +30223,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30252,8 +30252,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30281,8 +30281,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30310,8 +30310,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30339,8 +30339,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30368,8 +30368,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30396,8 +30396,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30425,8 +30425,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30454,8 +30454,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30483,8 +30483,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30512,8 +30512,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30540,8 +30540,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30569,8 +30569,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -30649,8 +30649,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -30671,11 +30671,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -30734,11 +30734,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | A
@@ -30752,7 +30752,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -30761,35 +30761,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -30813,7 +30813,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -30831,7 +30831,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -30849,7 +30849,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -30867,7 +30867,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -30886,7 +30886,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -30905,7 +30905,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -30924,7 +30924,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -30943,7 +30943,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -30962,7 +30962,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -30981,7 +30981,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31000,7 +31000,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31019,7 +31019,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31038,7 +31038,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31057,7 +31057,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31076,7 +31076,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31095,7 +31095,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31114,7 +31114,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31133,7 +31133,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31152,7 +31152,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31171,7 +31171,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31190,7 +31190,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31211,7 +31211,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31232,7 +31232,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31253,7 +31253,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31274,7 +31274,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31295,7 +31295,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31316,7 +31316,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31337,7 +31337,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -31534,8 +31534,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -31551,11 +31551,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -31614,11 +31614,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -31641,7 +31641,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -31650,35 +31650,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -31702,7 +31702,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31721,7 +31721,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31740,7 +31740,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31759,7 +31759,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31778,7 +31778,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31797,7 +31797,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31816,7 +31816,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -31835,7 +31835,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -31859,7 +31859,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -31883,7 +31883,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -31907,7 +31907,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -31931,7 +31931,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -31955,7 +31955,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -31979,7 +31979,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -32003,7 +32003,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -32028,7 +32028,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -32053,7 +32053,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -32078,7 +32078,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -32103,7 +32103,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -32128,7 +32128,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -32155,7 +32155,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -32182,7 +32182,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -32209,7 +32209,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -32231,7 +32231,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -32255,7 +32255,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -32279,7 +32279,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -32303,7 +32303,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -32327,7 +32327,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -32353,7 +32353,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -32379,7 +32379,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -32542,8 +32542,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32569,8 +32569,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32596,8 +32596,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32623,8 +32623,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32650,8 +32650,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32677,8 +32677,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32703,8 +32703,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32730,8 +32730,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32757,8 +32757,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32784,8 +32784,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32811,8 +32811,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32837,8 +32837,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32864,8 +32864,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32891,8 +32891,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32917,8 +32917,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32943,8 +32943,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32970,8 +32970,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -32997,8 +32997,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -33024,8 +33024,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -33050,8 +33050,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -33077,8 +33077,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -33104,8 +33104,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -33171,31 +33171,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -33204,35 +33204,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -33246,7 +33246,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -33255,7 +33255,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -33264,7 +33264,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -33273,7 +33273,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33286,7 +33286,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33299,7 +33299,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33312,7 +33312,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33325,7 +33325,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33338,7 +33338,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33351,7 +33351,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33364,7 +33364,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33377,7 +33377,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33390,7 +33390,7 @@
 | relation	shop		A	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33408,7 +33408,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33426,7 +33426,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33444,7 +33444,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33462,7 +33462,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33480,7 +33480,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33498,7 +33498,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33516,7 +33516,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33534,7 +33534,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33552,7 +33552,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33570,7 +33570,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33588,7 +33588,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33606,7 +33606,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33624,7 +33624,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -33789,8 +33789,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -33801,11 +33801,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -33820,16 +33820,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -33838,35 +33838,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -33885,7 +33885,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33896,7 +33896,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33907,7 +33907,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33918,7 +33918,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33929,7 +33929,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33940,7 +33940,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33951,7 +33951,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33962,7 +33962,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33973,7 +33973,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -33984,7 +33984,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -33997,7 +33997,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34010,7 +34010,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34023,7 +34023,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34036,7 +34036,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34051,7 +34051,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34066,7 +34066,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34081,7 +34081,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34096,7 +34096,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34111,7 +34111,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34126,7 +34126,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34141,7 +34141,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34156,7 +34156,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34171,7 +34171,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34186,7 +34186,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -34201,7 +34201,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34214,7 +34214,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34227,7 +34227,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34240,7 +34240,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34253,7 +34253,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -34436,8 +34436,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -34453,11 +34453,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -34527,11 +34527,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | A
@@ -34554,7 +34554,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -34563,35 +34563,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -34615,7 +34615,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34634,7 +34634,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34653,7 +34653,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34672,7 +34672,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34691,7 +34691,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34710,7 +34710,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34729,7 +34729,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -34748,7 +34748,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -34768,7 +34768,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -34790,7 +34790,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -34814,7 +34814,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -34838,7 +34838,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -34862,7 +34862,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -34887,7 +34887,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -34912,7 +34912,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -34937,7 +34937,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -34962,7 +34962,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -34989,7 +34989,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35016,7 +35016,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35043,7 +35043,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35070,7 +35070,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -35098,7 +35098,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -35126,7 +35126,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -35154,7 +35154,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -35182,7 +35182,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -35210,7 +35210,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35237,7 +35237,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35264,7 +35264,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35291,7 +35291,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -35517,8 +35517,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35543,8 +35543,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35570,8 +35570,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35596,8 +35596,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35623,8 +35623,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35649,8 +35649,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35676,8 +35676,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35703,8 +35703,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35730,8 +35730,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35757,8 +35757,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35783,8 +35783,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35809,8 +35809,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35836,8 +35836,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35863,8 +35863,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -35946,8 +35946,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -35973,11 +35973,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -36058,11 +36058,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -36076,7 +36076,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -36085,35 +36085,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -36147,7 +36147,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -36168,7 +36168,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -36189,7 +36189,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -36210,7 +36210,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -36231,7 +36231,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36246,7 +36246,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36261,7 +36261,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36276,7 +36276,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36291,7 +36291,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36306,7 +36306,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36321,7 +36321,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36336,7 +36336,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36351,7 +36351,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -36370,7 +36370,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -36389,7 +36389,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36404,7 +36404,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36419,7 +36419,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36434,7 +36434,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36449,7 +36449,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36464,7 +36464,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -36610,31 +36610,31 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -36643,35 +36643,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 > query
 | SELECT COUNT(*), GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\n') FROM (
@@ -36685,7 +36685,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -36694,7 +36694,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -36703,7 +36703,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -36712,7 +36712,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -36721,7 +36721,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36734,7 +36734,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36747,7 +36747,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36760,7 +36760,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -36778,7 +36778,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36791,7 +36791,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36804,7 +36804,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36817,7 +36817,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36830,7 +36830,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36843,7 +36843,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36856,7 +36856,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36869,7 +36869,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36882,7 +36882,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36895,7 +36895,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36908,7 +36908,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -36921,7 +36921,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -37122,8 +37122,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37172,8 +37172,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37222,8 +37222,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37263,8 +37263,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -37282,8 +37282,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37331,8 +37331,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37381,8 +37381,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37431,8 +37431,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37480,8 +37480,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37529,8 +37529,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37579,8 +37579,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37629,8 +37629,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37679,8 +37679,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37729,8 +37729,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37774,8 +37774,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -37790,8 +37790,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37831,8 +37831,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -37846,8 +37846,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -37862,8 +37862,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -37904,8 +37904,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -37919,8 +37919,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -37935,8 +37935,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -38016,8 +38016,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -38028,11 +38028,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -38069,11 +38069,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -38087,7 +38087,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -38096,35 +38096,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -38143,7 +38143,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -38163,7 +38163,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -38189,7 +38189,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -38215,7 +38215,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -38241,7 +38241,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -38268,7 +38268,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -38295,7 +38295,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -38328,7 +38328,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -38361,7 +38361,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -38398,7 +38398,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -38435,7 +38435,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -38474,7 +38474,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -38513,7 +38513,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -38552,7 +38552,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -38591,7 +38591,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -38630,7 +38630,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -38669,7 +38669,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -38709,7 +38709,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -38749,7 +38749,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -38789,7 +38789,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -38829,7 +38829,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -38869,7 +38869,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -39048,8 +39048,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -39060,11 +39060,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -39101,11 +39101,11 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -39119,7 +39119,7 @@
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -39128,35 +39128,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -39175,7 +39175,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39189,7 +39189,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39203,7 +39203,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -39219,7 +39219,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -39235,7 +39235,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -39251,7 +39251,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -39267,7 +39267,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -39283,7 +39283,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -39299,7 +39299,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39313,7 +39313,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39327,7 +39327,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39341,7 +39341,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39355,7 +39355,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -39369,7 +39369,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -39387,7 +39387,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -39405,7 +39405,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -39423,7 +39423,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -39441,7 +39441,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -39573,8 +39573,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39596,8 +39596,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39619,8 +39619,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39642,8 +39642,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39664,8 +39664,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39687,8 +39687,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39709,8 +39709,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39732,8 +39732,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39755,8 +39755,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -39831,8 +39831,8 @@
 > query
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | A
@@ -39853,11 +39853,11 @@
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
 | 		FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | A
@@ -39894,16 +39894,16 @@
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
 < column "REFERENCED_TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
@@ -39912,35 +39912,35 @@
 | SELECT c.TABLE_NAME, c.CONSTRAINT_NAME, k.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS c JOIN information_schema.CHECK_CONSTRAINTS k
 | 		ON k.CONSTRAINT_SCHEMA = c.CONSTRAINT_SCHEMA AND k.CONSTRAINT_NAME = c.CONSTRAINT_NAME WHERE c.CONSTRAINT_SCHEMA = 'shop' AND c.CONSTRAINT_TYPE = 'CHECK' ORDER BY c.TABLE_NAME, c.CONSTRAINT_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
-< column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "ENGINE" "VARCHAR"
 < row
 : bytes
@@ -39969,7 +39969,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -39984,7 +39984,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -39999,7 +39999,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -40014,7 +40014,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -40029,7 +40029,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -40046,7 +40046,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40068,7 +40068,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40090,7 +40090,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40112,7 +40112,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40134,7 +40134,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40156,7 +40156,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40178,7 +40178,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40200,7 +40200,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40222,7 +40222,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40244,7 +40244,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -40266,7 +40266,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -40290,7 +40290,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -40314,7 +40314,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -40338,7 +40338,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -40362,7 +40362,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -40395,8 +40395,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40415,8 +40415,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40435,8 +40435,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40454,8 +40454,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40476,8 +40476,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40498,8 +40498,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40520,8 +40520,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40543,8 +40543,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40566,8 +40566,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40589,8 +40589,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40611,8 +40611,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40634,8 +40634,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40657,8 +40657,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40680,8 +40680,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40703,8 +40703,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40725,8 +40725,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40748,8 +40748,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40770,8 +40770,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40792,8 +40792,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40815,8 +40815,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -40882,7 +40882,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | c
@@ -40895,9 +40895,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | c
@@ -40936,9 +40936,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | c
@@ -40963,29 +40963,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -41008,7 +41008,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -41023,7 +41023,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -41038,7 +41038,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -41053,7 +41053,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -41073,7 +41073,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -41093,7 +41093,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -41113,7 +41113,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -41133,7 +41133,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -41153,7 +41153,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41175,7 +41175,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41197,7 +41197,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41219,7 +41219,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41241,7 +41241,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41263,7 +41263,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41285,7 +41285,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41307,7 +41307,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -41357,8 +41357,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41385,8 +41385,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41412,8 +41412,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41440,8 +41440,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41468,8 +41468,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41496,8 +41496,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41524,8 +41524,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41551,8 +41551,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41578,8 +41578,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41605,8 +41605,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41633,8 +41633,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41660,8 +41660,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41683,8 +41683,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41707,8 +41707,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41731,8 +41731,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -41806,7 +41806,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -41824,9 +41824,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -41876,9 +41876,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -41912,29 +41912,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -41957,7 +41957,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -41974,7 +41974,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -41991,7 +41991,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42008,7 +42008,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42025,7 +42025,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42042,7 +42042,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42059,7 +42059,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42076,7 +42076,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42093,7 +42093,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42110,7 +42110,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42127,7 +42127,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42144,7 +42144,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42161,7 +42161,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42178,7 +42178,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42195,7 +42195,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42212,7 +42212,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42229,7 +42229,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42246,7 +42246,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42263,7 +42263,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42280,7 +42280,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -42322,8 +42322,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42366,8 +42366,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42410,8 +42410,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42454,8 +42454,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42497,8 +42497,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42540,8 +42540,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42584,8 +42584,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42628,8 +42628,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42672,8 +42672,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42716,8 +42716,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42760,8 +42760,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42804,8 +42804,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42848,8 +42848,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42892,8 +42892,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42936,8 +42936,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -42980,8 +42980,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -43024,8 +43024,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -43068,8 +43068,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -43112,8 +43112,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -43156,8 +43156,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -43223,7 +43223,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -43236,9 +43236,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -43255,9 +43255,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -43273,29 +43273,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -43318,7 +43318,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -43330,7 +43330,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -43344,7 +43344,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43360,7 +43360,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43376,7 +43376,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43392,7 +43392,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43408,7 +43408,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43424,7 +43424,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43440,7 +43440,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43456,7 +43456,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43472,7 +43472,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43488,7 +43488,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43504,7 +43504,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43520,7 +43520,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -43536,7 +43536,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -43557,7 +43557,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -43578,7 +43578,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -43647,10 +43647,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43686,10 +43686,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43725,10 +43725,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43765,10 +43765,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43804,10 +43804,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43843,10 +43843,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43883,10 +43883,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43922,10 +43922,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -43961,10 +43961,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44001,10 +44001,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44041,10 +44041,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44081,10 +44081,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44120,10 +44120,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44159,10 +44159,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44199,10 +44199,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44239,10 +44239,10 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "View" "VARCHAR"
-< column "Create View" "VARCHAR"
-< column "character_set_client" "VARCHAR"
-< column "collation_connection" "VARCHAR"
+< column "View" "VARCHAR" "string"
+< column "Create View" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -44324,7 +44324,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -44337,9 +44337,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -44378,9 +44378,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -44405,29 +44405,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -44450,7 +44450,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44465,7 +44465,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44480,7 +44480,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44495,7 +44495,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44510,7 +44510,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44525,7 +44525,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44540,7 +44540,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44555,7 +44555,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44570,7 +44570,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44585,7 +44585,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44600,7 +44600,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44615,7 +44615,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44630,7 +44630,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44645,7 +44645,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -44660,7 +44660,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -44677,7 +44677,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -45004,7 +45004,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -45012,17 +45012,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -45038,29 +45038,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -45078,7 +45078,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -45087,7 +45087,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -45096,7 +45096,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -45105,7 +45105,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -45114,7 +45114,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -45123,7 +45123,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -45132,7 +45132,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45143,7 +45143,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45154,7 +45154,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45165,7 +45165,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45176,7 +45176,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45187,7 +45187,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45198,7 +45198,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45209,7 +45209,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45220,7 +45220,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -45251,8 +45251,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45274,8 +45274,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45298,8 +45298,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45322,8 +45322,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45346,8 +45346,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45369,8 +45369,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45393,8 +45393,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45416,8 +45416,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45440,8 +45440,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45464,8 +45464,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45488,8 +45488,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45512,8 +45512,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45536,8 +45536,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45559,8 +45559,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -45653,7 +45653,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -45666,9 +45666,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -45707,9 +45707,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -45743,29 +45743,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -45788,7 +45788,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -45803,7 +45803,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -45818,7 +45818,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -45834,7 +45834,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -45850,7 +45850,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -45866,7 +45866,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -45882,7 +45882,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -45898,7 +45898,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -45914,7 +45914,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -45931,7 +45931,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -45948,7 +45948,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -45965,7 +45965,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -45982,7 +45982,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -45999,7 +45999,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -46016,7 +46016,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -46033,7 +46033,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -46054,7 +46054,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -46075,7 +46075,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -46091,7 +46091,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -46107,7 +46107,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -46123,7 +46123,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -46139,7 +46139,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -46155,7 +46155,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -46171,7 +46171,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -46192,7 +46192,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -46213,7 +46213,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -46227,7 +46227,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -46241,7 +46241,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -46255,7 +46255,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -46290,8 +46290,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46329,8 +46329,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46380,8 +46380,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46432,8 +46432,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46484,8 +46484,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46535,8 +46535,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46587,8 +46587,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46638,8 +46638,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46689,8 +46689,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46742,8 +46742,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46795,8 +46795,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46848,8 +46848,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46901,8 +46901,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -46954,8 +46954,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47006,8 +47006,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47046,8 +47046,8 @@
 > query
 | SHOW CREATE TABLE `q`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47068,8 +47068,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47109,8 +47109,8 @@
 > query
 | SHOW CREATE TABLE `q`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47131,8 +47131,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47171,8 +47171,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47211,8 +47211,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47252,8 +47252,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47292,8 +47292,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47333,8 +47333,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47374,8 +47374,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47410,8 +47410,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -47425,8 +47425,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47461,8 +47461,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -47476,8 +47476,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -47512,8 +47512,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -47551,8 +47551,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -47590,8 +47590,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -47628,8 +47628,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -47709,7 +47709,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -47732,9 +47732,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -47795,9 +47795,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -47831,29 +47831,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -47881,7 +47881,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -47900,7 +47900,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -47919,7 +47919,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -47938,7 +47938,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -47957,7 +47957,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -47976,7 +47976,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -47995,7 +47995,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48014,7 +48014,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48033,7 +48033,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48052,7 +48052,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48071,7 +48071,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48090,7 +48090,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48109,7 +48109,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48128,7 +48128,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48147,7 +48147,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48166,7 +48166,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48185,7 +48185,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48204,7 +48204,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48223,7 +48223,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48242,7 +48242,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48261,7 +48261,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48280,7 +48280,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48299,7 +48299,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -48327,8 +48327,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48341,8 +48341,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48375,8 +48375,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48389,8 +48389,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48423,8 +48423,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48437,8 +48437,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48471,8 +48471,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48485,8 +48485,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48518,8 +48518,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48532,8 +48532,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48546,8 +48546,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48578,8 +48578,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48592,8 +48592,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48606,8 +48606,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48638,8 +48638,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48652,8 +48652,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48666,8 +48666,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48698,8 +48698,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48712,8 +48712,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48726,8 +48726,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48758,8 +48758,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48772,8 +48772,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48786,8 +48786,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48817,8 +48817,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48831,8 +48831,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48845,8 +48845,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48877,8 +48877,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48891,8 +48891,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48905,8 +48905,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48936,8 +48936,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -48950,8 +48950,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -48964,8 +48964,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -48995,8 +48995,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49009,8 +49009,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49024,8 +49024,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49056,8 +49056,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49070,8 +49070,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49085,8 +49085,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49117,8 +49117,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49131,8 +49131,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49146,8 +49146,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49177,8 +49177,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49191,8 +49191,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49206,8 +49206,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49236,8 +49236,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49250,8 +49250,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49265,8 +49265,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49296,8 +49296,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49310,8 +49310,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49325,8 +49325,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49357,8 +49357,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49371,8 +49371,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49386,8 +49386,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49419,8 +49419,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49433,8 +49433,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49448,8 +49448,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49481,8 +49481,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49495,8 +49495,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49510,8 +49510,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49543,8 +49543,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49557,8 +49557,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49572,8 +49572,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49605,8 +49605,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -49619,8 +49619,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -49634,8 +49634,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -49723,7 +49723,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -49736,9 +49736,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -49777,9 +49777,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -49804,29 +49804,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -49849,7 +49849,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -49863,7 +49863,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49882,7 +49882,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49901,7 +49901,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49920,7 +49920,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49939,7 +49939,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49958,7 +49958,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49977,7 +49977,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -49996,7 +49996,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50015,7 +50015,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50034,7 +50034,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50053,7 +50053,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50072,7 +50072,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50091,7 +50091,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50110,7 +50110,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50129,7 +50129,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -50148,7 +50148,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50162,7 +50162,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50176,7 +50176,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50190,7 +50190,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50204,7 +50204,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50218,7 +50218,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50232,7 +50232,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50246,7 +50246,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50260,7 +50260,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50274,7 +50274,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50288,7 +50288,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -50484,7 +50484,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -50497,9 +50497,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -50516,9 +50516,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -50534,29 +50534,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -50574,7 +50574,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50585,7 +50585,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50596,7 +50596,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50607,7 +50607,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50618,7 +50618,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50629,7 +50629,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50640,7 +50640,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50651,7 +50651,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50662,7 +50662,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50673,7 +50673,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50684,7 +50684,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50695,7 +50695,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50706,7 +50706,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50717,7 +50717,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50728,7 +50728,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50739,7 +50739,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50750,7 +50750,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50761,7 +50761,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50772,7 +50772,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50783,7 +50783,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50794,7 +50794,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50805,7 +50805,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50816,7 +50816,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50827,7 +50827,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50838,7 +50838,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -50925,8 +50925,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -50957,8 +50957,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -50989,8 +50989,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -51021,8 +51021,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -51053,8 +51053,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -51453,7 +51453,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -51461,17 +51461,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -51487,29 +51487,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -51527,7 +51527,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -51536,7 +51536,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -51545,7 +51545,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -51555,7 +51555,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -51565,7 +51565,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -51575,7 +51575,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -51585,7 +51585,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -51597,7 +51597,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -51609,7 +51609,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -51621,7 +51621,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -51633,7 +51633,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -51645,7 +51645,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -51661,7 +51661,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -51677,7 +51677,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -51693,7 +51693,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -51709,7 +51709,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -51725,7 +51725,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -51741,7 +51741,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -51761,7 +51761,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -51781,7 +51781,7 @@
 | relation	q		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -51953,7 +51953,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -51976,9 +51976,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -52039,9 +52039,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -52066,29 +52066,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -52111,7 +52111,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52129,7 +52129,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52147,7 +52147,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52165,7 +52165,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52183,7 +52183,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52201,7 +52201,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52219,7 +52219,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52237,7 +52237,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52255,7 +52255,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -52273,7 +52273,7 @@
 | relation	shop		b	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -52297,7 +52297,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -52321,7 +52321,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -52345,7 +52345,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -52369,7 +52369,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -52393,7 +52393,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -52423,7 +52423,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -52453,7 +52453,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -52600,7 +52600,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -52618,9 +52618,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -52648,9 +52648,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -52666,29 +52666,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -52706,7 +52706,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52719,7 +52719,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52732,7 +52732,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52745,7 +52745,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52758,7 +52758,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52771,7 +52771,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52784,7 +52784,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52797,7 +52797,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -52810,7 +52810,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -52824,7 +52824,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -52838,7 +52838,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -52852,7 +52852,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -52866,7 +52866,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -52886,7 +52886,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -52906,7 +52906,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -52926,7 +52926,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -52946,7 +52946,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -52966,7 +52966,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -53150,8 +53150,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -53178,8 +53178,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -53206,8 +53206,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -53234,8 +53234,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -53262,8 +53262,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -53290,8 +53290,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -53384,7 +53384,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -53407,9 +53407,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -53448,9 +53448,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -53466,29 +53466,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -53511,7 +53511,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53526,7 +53526,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53541,7 +53541,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53556,7 +53556,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53571,7 +53571,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53586,7 +53586,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53601,7 +53601,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -53616,7 +53616,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -53633,7 +53633,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53651,7 +53651,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53669,7 +53669,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53687,7 +53687,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53705,7 +53705,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53723,7 +53723,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53741,7 +53741,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53759,7 +53759,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53777,7 +53777,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53795,7 +53795,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53813,7 +53813,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53831,7 +53831,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53849,7 +53849,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53867,7 +53867,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53885,7 +53885,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -53903,7 +53903,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -53920,7 +53920,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -53937,7 +53937,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -53975,8 +53975,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54014,8 +54014,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54054,8 +54054,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54094,8 +54094,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54133,8 +54133,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54173,8 +54173,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54213,8 +54213,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54252,8 +54252,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54291,8 +54291,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54331,8 +54331,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54371,8 +54371,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54411,8 +54411,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54450,8 +54450,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54490,8 +54490,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54530,8 +54530,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54570,8 +54570,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54610,8 +54610,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54650,8 +54650,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54690,8 +54690,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54729,8 +54729,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54769,8 +54769,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54809,8 +54809,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54848,8 +54848,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54887,8 +54887,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54927,8 +54927,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -54967,8 +54967,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -55040,7 +55040,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -55048,17 +55048,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -55074,29 +55074,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -55114,7 +55114,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55123,7 +55123,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55132,7 +55132,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55141,7 +55141,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55150,7 +55150,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55159,7 +55159,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55168,7 +55168,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55177,7 +55177,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55186,7 +55186,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -55195,7 +55195,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55206,7 +55206,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55217,7 +55217,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55228,7 +55228,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55239,7 +55239,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55250,7 +55250,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55261,7 +55261,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55272,7 +55272,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55283,7 +55283,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55294,7 +55294,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55305,7 +55305,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -55316,7 +55316,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55329,7 +55329,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55342,7 +55342,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55355,7 +55355,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55368,7 +55368,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55381,7 +55381,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55394,7 +55394,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55407,7 +55407,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55420,7 +55420,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -55465,8 +55465,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55489,8 +55489,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55513,8 +55513,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55537,8 +55537,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55561,8 +55561,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55585,8 +55585,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55609,8 +55609,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55632,8 +55632,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55656,8 +55656,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55679,8 +55679,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55703,8 +55703,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55727,8 +55727,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55751,8 +55751,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55775,8 +55775,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55799,8 +55799,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55823,8 +55823,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55847,8 +55847,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55870,8 +55870,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55893,8 +55893,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55917,8 +55917,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55941,8 +55941,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55965,8 +55965,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -55988,8 +55988,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -56012,8 +56012,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -56035,8 +56035,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -56058,8 +56058,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -56082,8 +56082,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -56149,7 +56149,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | c
@@ -56162,9 +56162,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | c
@@ -56203,9 +56203,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | c
@@ -56230,29 +56230,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -56275,7 +56275,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -56289,7 +56289,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -56303,7 +56303,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -56317,7 +56317,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -56331,7 +56331,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -56345,7 +56345,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -56361,7 +56361,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -56377,7 +56377,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -56393,7 +56393,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -56409,7 +56409,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -56425,7 +56425,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -56442,7 +56442,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -56459,7 +56459,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -56481,7 +56481,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -56508,7 +56508,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -56537,7 +56537,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -56610,8 +56610,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56633,8 +56633,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56655,8 +56655,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56678,8 +56678,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56701,8 +56701,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56724,8 +56724,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56747,8 +56747,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56773,8 +56773,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56799,8 +56799,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56825,8 +56825,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56847,8 +56847,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56862,8 +56862,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56884,8 +56884,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56899,8 +56899,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56922,8 +56922,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56937,8 +56937,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -56999,7 +56999,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -57012,9 +57012,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -57053,9 +57053,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -57089,29 +57089,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -57134,7 +57134,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -57149,7 +57149,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -57164,7 +57164,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -57179,7 +57179,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -57194,7 +57194,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -57209,7 +57209,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -57224,7 +57224,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -57241,7 +57241,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -57258,7 +57258,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -57275,7 +57275,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57294,7 +57294,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57313,7 +57313,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57332,7 +57332,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57351,7 +57351,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57370,7 +57370,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57389,7 +57389,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57408,7 +57408,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57427,7 +57427,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57446,7 +57446,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57465,7 +57465,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57484,7 +57484,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57503,7 +57503,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57522,7 +57522,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57541,7 +57541,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57560,7 +57560,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57579,7 +57579,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57598,7 +57598,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57617,7 +57617,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -57890,8 +57890,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -57914,8 +57914,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -57938,8 +57938,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -57961,8 +57961,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -57985,8 +57985,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -58009,8 +58009,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -58033,8 +58033,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -58115,7 +58115,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -58123,17 +58123,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -58149,29 +58149,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -58189,7 +58189,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -58198,7 +58198,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -58207,7 +58207,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -58216,7 +58216,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -58229,7 +58229,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -58242,7 +58242,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -58255,7 +58255,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -58268,7 +58268,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58285,7 +58285,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58302,7 +58302,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58319,7 +58319,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58336,7 +58336,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58353,7 +58353,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58370,7 +58370,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58387,7 +58387,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58404,7 +58404,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -58422,7 +58422,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58439,7 +58439,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58456,7 +58456,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58473,7 +58473,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58490,7 +58490,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58648,7 +58648,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | v
@@ -58661,9 +58661,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | v
@@ -58691,9 +58691,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -58738,29 +58738,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -58783,7 +58783,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58798,7 +58798,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58813,7 +58813,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -58830,7 +58830,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58845,7 +58845,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58860,7 +58860,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58875,7 +58875,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58890,7 +58890,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58905,7 +58905,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58920,7 +58920,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58935,7 +58935,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58950,7 +58950,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58965,7 +58965,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58980,7 +58980,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -58995,7 +58995,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -59130,7 +59130,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59148,9 +59148,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59222,9 +59222,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -59258,29 +59258,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -59308,7 +59308,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -59327,7 +59327,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -59348,7 +59348,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -59369,7 +59369,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -59390,7 +59390,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -59413,7 +59413,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -59436,7 +59436,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -59459,7 +59459,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -59482,7 +59482,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -59509,7 +59509,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -59536,7 +59536,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -59563,7 +59563,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -59589,7 +59589,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -59615,7 +59615,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -59641,7 +59641,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -59667,7 +59667,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -59693,7 +59693,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -59732,8 +59732,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59770,8 +59770,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59809,8 +59809,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59848,8 +59848,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59886,8 +59886,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59925,8 +59925,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -59964,8 +59964,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60003,8 +60003,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60037,8 +60037,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60051,8 +60051,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60085,8 +60085,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60099,8 +60099,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60134,8 +60134,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60148,8 +60148,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60182,8 +60182,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60196,8 +60196,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60230,8 +60230,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60244,8 +60244,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60278,8 +60278,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60293,8 +60293,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60327,8 +60327,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60342,8 +60342,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60377,8 +60377,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60392,8 +60392,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60426,8 +60426,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -60441,8 +60441,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -60544,7 +60544,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -60557,9 +60557,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -60587,9 +60587,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -60614,29 +60614,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -60659,7 +60659,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60673,7 +60673,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60687,7 +60687,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60701,7 +60701,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60715,7 +60715,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60729,7 +60729,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60743,7 +60743,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60757,7 +60757,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60771,7 +60771,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60785,7 +60785,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60799,7 +60799,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60813,7 +60813,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60827,7 +60827,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60841,7 +60841,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60855,7 +60855,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -60869,7 +60869,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 3
@@ -60879,7 +60879,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60894,7 +60894,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60909,7 +60909,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60924,7 +60924,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60939,7 +60939,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60954,7 +60954,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60969,7 +60969,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60984,7 +60984,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -60999,7 +60999,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -61020,7 +61020,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -61041,7 +61041,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -61062,7 +61062,7 @@
 | relation	q		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -61100,8 +61100,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61137,8 +61137,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61175,8 +61175,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61213,8 +61213,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61251,8 +61251,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61289,8 +61289,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61327,8 +61327,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61365,8 +61365,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61403,8 +61403,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61441,8 +61441,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61478,8 +61478,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61515,8 +61515,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61553,8 +61553,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61591,8 +61591,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61629,8 +61629,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61831,8 +61831,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61871,8 +61871,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61911,8 +61911,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61946,8 +61946,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -61962,8 +61962,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -61997,8 +61997,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -62013,8 +62013,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -62029,8 +62029,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -62060,8 +62060,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -62076,8 +62076,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -62092,8 +62092,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -62122,8 +62122,8 @@
 > query
 | SHOW CREATE TABLE `q`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -62138,8 +62138,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -62154,8 +62154,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a_ibfk_1`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -62227,7 +62227,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | v
@@ -62240,9 +62240,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | v
@@ -62259,9 +62259,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -62277,29 +62277,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -62322,7 +62322,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62334,7 +62334,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62346,7 +62346,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62358,7 +62358,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62370,7 +62370,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62382,7 +62382,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62394,7 +62394,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -62406,7 +62406,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -62424,7 +62424,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -62442,7 +62442,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -62460,7 +62460,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -62478,7 +62478,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -62496,7 +62496,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62515,7 +62515,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62534,7 +62534,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62553,7 +62553,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62572,7 +62572,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62591,7 +62591,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62750,7 +62750,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | v
@@ -62763,9 +62763,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | v
@@ -62793,9 +62793,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -62820,29 +62820,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -62865,7 +62865,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -62878,7 +62878,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -62891,7 +62891,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -62906,7 +62906,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -62921,7 +62921,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62940,7 +62940,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -62959,7 +62959,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -62982,7 +62982,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63005,7 +63005,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63028,7 +63028,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63051,7 +63051,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63074,7 +63074,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63097,7 +63097,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63120,7 +63120,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 16
@@ -63143,7 +63143,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -63170,7 +63170,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -63197,7 +63197,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -63224,7 +63224,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -63251,7 +63251,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -63402,7 +63402,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -63425,9 +63425,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -63510,9 +63510,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -63555,29 +63555,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -63605,7 +63605,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63627,7 +63627,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63649,7 +63649,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63671,7 +63671,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63693,7 +63693,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63715,7 +63715,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63737,7 +63737,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63759,7 +63759,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63781,7 +63781,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63803,7 +63803,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63825,7 +63825,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63847,7 +63847,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63869,7 +63869,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63891,7 +63891,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -63913,7 +63913,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -63939,7 +63939,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -63965,7 +63965,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -63991,7 +63991,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -64017,7 +64017,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -64043,7 +64043,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -64069,7 +64069,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -64095,7 +64095,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -64126,7 +64126,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -64157,7 +64157,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -64188,7 +64188,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 24
@@ -64228,8 +64228,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64252,8 +64252,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64276,8 +64276,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64300,8 +64300,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64324,8 +64324,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64348,8 +64348,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64372,8 +64372,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64396,8 +64396,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64420,8 +64420,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64444,8 +64444,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64468,8 +64468,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64492,8 +64492,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64516,8 +64516,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64540,8 +64540,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64563,8 +64563,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64587,8 +64587,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64611,8 +64611,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64635,8 +64635,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64659,8 +64659,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64683,8 +64683,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64707,8 +64707,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64730,8 +64730,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64754,8 +64754,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64777,8 +64777,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64801,8 +64801,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`b`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | b
@@ -64881,7 +64881,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -64894,9 +64894,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -64913,9 +64913,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -64931,29 +64931,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -64971,7 +64971,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -64982,7 +64982,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -64993,7 +64993,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -65004,7 +65004,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -65015,7 +65015,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -65026,7 +65026,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -65037,7 +65037,7 @@
 | relation	shop		a_ibfk_1	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65054,7 +65054,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65071,7 +65071,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65088,7 +65088,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65105,7 +65105,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65122,7 +65122,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65139,7 +65139,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65156,7 +65156,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65173,7 +65173,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65190,7 +65190,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65207,7 +65207,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65224,7 +65224,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65241,7 +65241,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65258,7 +65258,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65275,7 +65275,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65292,7 +65292,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65309,7 +65309,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65326,7 +65326,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -65343,7 +65343,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -65364,7 +65364,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -65693,8 +65693,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -65767,7 +65767,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -65775,17 +65775,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -65801,29 +65801,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -65841,7 +65841,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65850,7 +65850,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65859,7 +65859,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65868,7 +65868,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65877,7 +65877,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65886,7 +65886,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65895,7 +65895,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65904,7 +65904,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65913,7 +65913,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -65922,7 +65922,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -65935,7 +65935,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -65948,7 +65948,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -65961,7 +65961,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -65974,7 +65974,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -65989,7 +65989,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -66004,7 +66004,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -66021,7 +66021,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66039,7 +66039,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66057,7 +66057,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66075,7 +66075,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66093,7 +66093,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66111,7 +66111,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66129,7 +66129,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66147,7 +66147,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -66436,8 +66436,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66463,8 +66463,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66490,8 +66490,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66517,8 +66517,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66544,8 +66544,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66571,8 +66571,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66598,8 +66598,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66629,8 +66629,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66660,8 +66660,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66692,8 +66692,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66724,8 +66724,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -66802,7 +66802,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -66815,9 +66815,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -66856,9 +66856,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -66883,29 +66883,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -66928,7 +66928,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -66942,7 +66942,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -66956,7 +66956,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -66970,7 +66970,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -66984,7 +66984,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -66998,7 +66998,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67012,7 +67012,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67026,7 +67026,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67040,7 +67040,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67054,7 +67054,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67068,7 +67068,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67082,7 +67082,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67096,7 +67096,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67110,7 +67110,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67124,7 +67124,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -67139,7 +67139,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -67154,7 +67154,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -67595,7 +67595,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -67608,9 +67608,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -67638,9 +67638,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -67665,29 +67665,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -67710,7 +67710,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67724,7 +67724,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67738,7 +67738,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -67752,7 +67752,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67770,7 +67770,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67788,7 +67788,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67806,7 +67806,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67824,7 +67824,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67842,7 +67842,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67860,7 +67860,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -67878,7 +67878,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -67898,7 +67898,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -67920,7 +67920,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -67942,7 +67942,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -67964,7 +67964,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -67986,7 +67986,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -68008,7 +68008,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -68030,7 +68030,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -68058,7 +68058,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -68086,7 +68086,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -68114,7 +68114,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -68142,7 +68142,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -68170,7 +68170,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -68203,7 +68203,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -68236,7 +68236,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -68269,7 +68269,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -68648,8 +68648,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68680,8 +68680,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68712,8 +68712,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68744,8 +68744,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68776,8 +68776,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68807,8 +68807,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68839,8 +68839,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68870,8 +68870,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68902,8 +68902,8 @@
 > query
 | SHOW CREATE TABLE `q`.`v`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | v
@@ -68975,7 +68975,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -68998,9 +68998,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -69072,9 +69072,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -69108,29 +69108,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -69158,7 +69158,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -69178,7 +69178,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -69198,7 +69198,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -69218,7 +69218,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -69239,7 +69239,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -69261,7 +69261,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -69285,7 +69285,7 @@
 | trigger	shop		TR	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69300,7 +69300,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69315,7 +69315,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69330,7 +69330,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69345,7 +69345,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69360,7 +69360,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69375,7 +69375,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -69390,7 +69390,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69407,7 +69407,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69424,7 +69424,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69441,7 +69441,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69458,7 +69458,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69475,7 +69475,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69492,7 +69492,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69509,7 +69509,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69526,7 +69526,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69543,7 +69543,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69560,7 +69560,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69577,7 +69577,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69594,7 +69594,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -69870,7 +69870,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -69883,9 +69883,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -69902,9 +69902,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -69920,29 +69920,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -69965,7 +69965,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -69976,7 +69976,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -69987,7 +69987,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -69998,7 +69998,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -70009,7 +70009,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -70020,7 +70020,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -70031,7 +70031,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -70042,7 +70042,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -70053,7 +70053,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -70064,7 +70064,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70076,7 +70076,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70088,7 +70088,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70100,7 +70100,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70112,7 +70112,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70125,7 +70125,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70138,7 +70138,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70151,7 +70151,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70164,7 +70164,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70177,7 +70177,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70190,7 +70190,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70203,7 +70203,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70216,7 +70216,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70229,7 +70229,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -70242,7 +70242,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -70261,7 +70261,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -70277,7 +70277,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -70293,7 +70293,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70310,7 +70310,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70327,7 +70327,7 @@
 | trigger	shop		tr2	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70737,7 +70737,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | c
@@ -70750,9 +70750,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | c
@@ -70780,9 +70780,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -70798,29 +70798,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -70843,7 +70843,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70855,7 +70855,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70867,7 +70867,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 5
@@ -70879,7 +70879,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70896,7 +70896,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70913,7 +70913,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70930,7 +70930,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70947,7 +70947,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70964,7 +70964,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -70981,7 +70981,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -70997,7 +70997,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -71013,7 +71013,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -71029,7 +71029,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -71045,7 +71045,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -71061,7 +71061,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -71078,7 +71078,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 10
@@ -71104,8 +71104,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71132,8 +71132,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71161,8 +71161,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71189,8 +71189,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71218,8 +71218,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71247,8 +71247,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71276,8 +71276,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71305,8 +71305,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71334,8 +71334,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71362,8 +71362,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71391,8 +71391,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71420,8 +71420,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71449,8 +71449,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71478,8 +71478,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71506,8 +71506,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71535,8 +71535,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -71616,7 +71616,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -71639,9 +71639,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -71702,9 +71702,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -71729,29 +71729,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -71779,7 +71779,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -71797,7 +71797,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -71815,7 +71815,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -71833,7 +71833,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -71852,7 +71852,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -71871,7 +71871,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -71890,7 +71890,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -71909,7 +71909,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -71929,7 +71929,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -71949,7 +71949,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -71969,7 +71969,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -71989,7 +71989,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72009,7 +72009,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72029,7 +72029,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72049,7 +72049,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72069,7 +72069,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72089,7 +72089,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72109,7 +72109,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72129,7 +72129,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72149,7 +72149,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -72169,7 +72169,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72191,7 +72191,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72213,7 +72213,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72235,7 +72235,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72257,7 +72257,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72279,7 +72279,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72301,7 +72301,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72323,7 +72323,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -72520,7 +72520,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -72538,9 +72538,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -72601,9 +72601,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a_ibfk_1
@@ -72637,29 +72637,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -72687,7 +72687,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72711,7 +72711,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72735,7 +72735,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72759,7 +72759,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72783,7 +72783,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72807,7 +72807,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72831,7 +72831,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -72855,7 +72855,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -72884,7 +72884,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -72913,7 +72913,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -72942,7 +72942,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -72971,7 +72971,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73000,7 +73000,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73029,7 +73029,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73058,7 +73058,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -73088,7 +73088,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -73118,7 +73118,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -73148,7 +73148,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -73178,7 +73178,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 23
@@ -73208,7 +73208,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -73240,7 +73240,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -73272,7 +73272,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 25
@@ -73304,7 +73304,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -73331,7 +73331,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73360,7 +73360,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73389,7 +73389,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73418,7 +73418,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73447,7 +73447,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73476,7 +73476,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73505,7 +73505,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 22
@@ -73671,8 +73671,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73698,8 +73698,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73725,8 +73725,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73752,8 +73752,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73779,8 +73779,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73806,8 +73806,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73832,8 +73832,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73859,8 +73859,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73886,8 +73886,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73913,8 +73913,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73940,8 +73940,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73966,8 +73966,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -73993,8 +73993,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74020,8 +74020,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74046,8 +74046,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74072,8 +74072,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74099,8 +74099,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74126,8 +74126,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74153,8 +74153,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74180,8 +74180,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74207,8 +74207,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74234,8 +74234,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -74302,7 +74302,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -74310,17 +74310,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -74336,29 +74336,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -74376,7 +74376,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -74385,7 +74385,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -74394,7 +74394,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -74403,7 +74403,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74416,7 +74416,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74429,7 +74429,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74442,7 +74442,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74455,7 +74455,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74468,7 +74468,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74481,7 +74481,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74494,7 +74494,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74507,7 +74507,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -74520,7 +74520,7 @@
 | relation	shop		a	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74538,7 +74538,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74556,7 +74556,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74574,7 +74574,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74592,7 +74592,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74610,7 +74610,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74628,7 +74628,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74646,7 +74646,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74664,7 +74664,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74682,7 +74682,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74700,7 +74700,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74718,7 +74718,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74736,7 +74736,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74754,7 +74754,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -74920,7 +74920,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -74933,9 +74933,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a_ibfk_1
@@ -74952,9 +74952,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -74970,29 +74970,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -75015,7 +75015,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75026,7 +75026,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75037,7 +75037,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75048,7 +75048,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75059,7 +75059,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75070,7 +75070,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75081,7 +75081,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75092,7 +75092,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75103,7 +75103,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 4
@@ -75114,7 +75114,7 @@
 | relation	shop		a_ibfk_1	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75127,7 +75127,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75140,7 +75140,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75153,7 +75153,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75166,7 +75166,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75181,7 +75181,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75196,7 +75196,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75211,7 +75211,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75226,7 +75226,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75241,7 +75241,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75256,7 +75256,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75271,7 +75271,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75286,7 +75286,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75301,7 +75301,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75316,7 +75316,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -75331,7 +75331,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75344,7 +75344,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75357,7 +75357,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75370,7 +75370,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75383,7 +75383,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -75567,7 +75567,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -75585,9 +75585,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -75659,9 +75659,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | a
@@ -75695,29 +75695,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -75745,7 +75745,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75764,7 +75764,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75783,7 +75783,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75802,7 +75802,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75821,7 +75821,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75840,7 +75840,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75859,7 +75859,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -75878,7 +75878,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -75898,7 +75898,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -75920,7 +75920,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -75944,7 +75944,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -75968,7 +75968,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 17
@@ -75992,7 +75992,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -76017,7 +76017,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -76042,7 +76042,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -76067,7 +76067,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 18
@@ -76092,7 +76092,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76119,7 +76119,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76146,7 +76146,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76173,7 +76173,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76200,7 +76200,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -76228,7 +76228,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -76256,7 +76256,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -76284,7 +76284,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -76312,7 +76312,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 21
@@ -76340,7 +76340,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76367,7 +76367,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76394,7 +76394,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76421,7 +76421,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -76645,8 +76645,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76671,8 +76671,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76698,8 +76698,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76724,8 +76724,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76751,8 +76751,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76777,8 +76777,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76804,8 +76804,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76830,8 +76830,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76857,8 +76857,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76884,8 +76884,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76910,8 +76910,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76936,8 +76936,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76963,8 +76963,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -76990,8 +76990,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -77073,7 +77073,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -77101,9 +77101,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -77186,9 +77186,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | v
@@ -77213,29 +77213,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -77273,7 +77273,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -77294,7 +77294,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -77315,7 +77315,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -77336,7 +77336,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 14
@@ -77357,7 +77357,7 @@
 | relation	shop		v	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77372,7 +77372,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77387,7 +77387,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77402,7 +77402,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77417,7 +77417,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77432,7 +77432,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77447,7 +77447,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77462,7 +77462,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77477,7 +77477,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -77496,7 +77496,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 12
@@ -77515,7 +77515,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77530,7 +77530,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77545,7 +77545,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77560,7 +77560,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77575,7 +77575,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -77721,7 +77721,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 > query
 | SELECT TABLE_NAME, COLUMN_NAME, COALESCE(GENERATION_EXPRESSION, ''), EXTRA,
 | 		COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')
@@ -77729,17 +77729,17 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 > query
 | SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')')), COALESCE(SUB_PART, -1) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -77755,29 +77755,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -77795,7 +77795,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -77804,7 +77804,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -77813,7 +77813,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -77822,7 +77822,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 2
@@ -77831,7 +77831,7 @@
 | database	test			
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77844,7 +77844,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77857,7 +77857,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77870,7 +77870,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -77888,7 +77888,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77901,7 +77901,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77914,7 +77914,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77927,7 +77927,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77940,7 +77940,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77953,7 +77953,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77966,7 +77966,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77979,7 +77979,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -77992,7 +77992,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -78005,7 +78005,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -78018,7 +78018,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -78031,7 +78031,7 @@
 | relation	shop		c	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -78232,8 +78232,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78282,8 +78282,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78332,8 +78332,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78373,8 +78373,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -78388,8 +78388,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -78403,8 +78403,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78452,8 +78452,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78502,8 +78502,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78552,8 +78552,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78601,8 +78601,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78650,8 +78650,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78700,8 +78700,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78750,8 +78750,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78800,8 +78800,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78850,8 +78850,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78891,8 +78891,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -78907,8 +78907,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -78923,8 +78923,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -78965,8 +78965,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -78981,8 +78981,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -78997,8 +78997,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -79039,8 +79039,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -79055,8 +79055,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -79071,8 +79071,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`c`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | c
@@ -79153,7 +79153,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -79166,9 +79166,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -79207,9 +79207,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -79234,29 +79234,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -79279,7 +79279,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -79299,7 +79299,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -79325,7 +79325,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -79351,7 +79351,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 19
@@ -79377,7 +79377,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -79404,7 +79404,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 20
@@ -79431,7 +79431,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -79464,7 +79464,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -79497,7 +79497,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -79534,7 +79534,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 30
@@ -79571,7 +79571,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -79610,7 +79610,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -79649,7 +79649,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -79688,7 +79688,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -79727,7 +79727,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -79766,7 +79766,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 32
@@ -79805,7 +79805,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -79845,7 +79845,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -79885,7 +79885,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -79925,7 +79925,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -79965,7 +79965,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 33
@@ -80005,7 +80005,7 @@
 | trigger	shop		tr	
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 26
@@ -80184,7 +80184,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | b
@@ -80197,9 +80197,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | b
@@ -80238,9 +80238,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 < row
 : bytes
 | b
@@ -80265,29 +80265,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -80310,7 +80310,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80324,7 +80324,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80338,7 +80338,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -80354,7 +80354,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -80370,7 +80370,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -80386,7 +80386,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -80402,7 +80402,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -80418,7 +80418,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 9
@@ -80434,7 +80434,7 @@
 | relation	shop		c	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80448,7 +80448,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80462,7 +80462,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80476,7 +80476,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80490,7 +80490,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 7
@@ -80504,7 +80504,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -80522,7 +80522,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -80540,7 +80540,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -80558,7 +80558,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -80576,7 +80576,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 11
@@ -80708,8 +80708,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80731,8 +80731,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80754,8 +80754,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80777,8 +80777,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80799,8 +80799,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80822,8 +80822,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80844,8 +80844,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80867,8 +80867,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80890,8 +80890,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`A`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | A
@@ -80968,7 +80968,7 @@
 | SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
-< column "TABLE_TYPE" "ENUM"
+< column "TABLE_TYPE" "ENUM" "string"
 < row
 : bytes
 | a
@@ -80986,9 +80986,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "COLUMN_NAME" "VARCHAR"
-< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(GENERATION_EXPRESSION, '')" "TEXT" "string"
 < column "EXTRA" "VARCHAR"
-< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT"
+< column "COALESCE(CASE WHEN EXTRA LIKE '%DEFAULT_GENERATED%' THEN CONCAT('(', COLUMN_DEFAULT, ')') ELSE QUOTE(COLUMN_DEFAULT) END, '')" "TEXT" "string"
 < row
 : bytes
 | a
@@ -81016,9 +81016,9 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "INDEX_NAME" "VARCHAR"
-< column "NON_UNIQUE" "INT"
+< column "NON_UNIQUE" "INT" "int32"
 < column "COALESCE(COLUMN_NAME, CONCAT('(', EXPRESSION, ')'))" "TEXT"
-< column "COALESCE(SUB_PART, -1)" "BIGINT"
+< column "COALESCE(SUB_PART, -1)" "BIGINT" "int64"
 > query
 | SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, COLUMN_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 | 		WHERE TABLE_SCHEMA = 'shop' AND POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION
@@ -81034,29 +81034,29 @@
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "CONSTRAINT_NAME" "VARCHAR"
-< column "CHECK_CLAUSE" "TEXT"
+< column "CHECK_CLAUSE" "TEXT" "string"
 > query
 | SELECT EVENT_OBJECT_TABLE, TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = 'shop' ORDER BY TRIGGER_NAME
 < result
 < column "EVENT_OBJECT_TABLE" "VARCHAR"
-< column "TRIGGER_NAME" "VARCHAR"
+< column "TRIGGER_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, PARTITION_NAME, COALESCE(PARTITION_EXPRESSION, '') FROM information_schema.PARTITIONS
 | 		WHERE TABLE_SCHEMA = 'shop' AND PARTITION_NAME IS NOT NULL ORDER BY TABLE_NAME, PARTITION_ORDINAL_POSITION
 < result
-< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_NAME" "VARCHAR" "string"
 < column "PARTITION_NAME" "VARCHAR"
-< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT"
+< column "COALESCE(PARTITION_EXPRESSION, '')" "TEXT" "string"
 > query
 | SELECT ROUTINE_TYPE, ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'shop' ORDER BY ROUTINE_TYPE, ROUTINE_NAME
 < result
-< column "ROUTINE_TYPE" "ENUM"
-< column "ROUTINE_NAME" "VARCHAR"
+< column "ROUTINE_TYPE" "ENUM" "string"
+< column "ROUTINE_NAME" "VARCHAR" "string"
 > query
 | SELECT 'EVENT', EVENT_NAME FROM information_schema.EVENTS WHERE EVENT_SCHEMA = 'shop' ORDER BY EVENT_NAME
 < result
-< column "EVENT" "VARCHAR"
-< column "EVENT_NAME" "VARCHAR"
+< column "EVENT" "VARCHAR" "string"
+< column "EVENT_NAME" "VARCHAR" "string"
 > query
 | SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'shop' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME
 < result
@@ -81084,7 +81084,7 @@
 | UNION ALL SELECT CONCAT_WS('\t', 'event', EVENT_SCHEMA, '', EVENT_NAME, ''), EVENT_SCHEMA FROM information_schema.EVENTS
 | ) o WHERE o.db NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -81097,7 +81097,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -81110,7 +81110,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -81123,7 +81123,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 6
@@ -81136,7 +81136,7 @@
 | relation	shop		b	BASE TABLE
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 8
@@ -81151,7 +81151,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81171,7 +81171,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81191,7 +81191,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81211,7 +81211,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81231,7 +81231,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81251,7 +81251,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81271,7 +81271,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81291,7 +81291,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81311,7 +81311,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81331,7 +81331,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 13
@@ -81351,7 +81351,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -81373,7 +81373,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -81395,7 +81395,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -81417,7 +81417,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -81439,7 +81439,7 @@
 | relation	shop		v	VIEW
 > query ^
 < result
-< column "COUNT(*)" "BIGINT"
+< column "COUNT(*)" "BIGINT" "int64"
 < column "GROUP_CONCAT(o.line ORDER BY BINARY o.line SEPARATOR '\\n')" "LONGTEXT"
 < row
 : int64 15
@@ -81470,8 +81470,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81490,8 +81490,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81510,8 +81510,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81529,8 +81529,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81551,8 +81551,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81573,8 +81573,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81595,8 +81595,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81618,8 +81618,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81641,8 +81641,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81664,8 +81664,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81686,8 +81686,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81709,8 +81709,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81732,8 +81732,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81755,8 +81755,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81778,8 +81778,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81800,8 +81800,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81823,8 +81823,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81845,8 +81845,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81867,8 +81867,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
@@ -81890,8 +81890,8 @@
 > query
 | SHOW CREATE TABLE `shop`.`a`
 < result
-< column "Table" "VARCHAR"
-< column "Create Table" "VARCHAR"
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
 < row
 : bytes
 | a
