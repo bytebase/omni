@@ -220,21 +220,14 @@ func Split(sql string) []Segment {
 	i := 0
 	depth := 0   // compound block nesting depth
 	delim := ";" // active delimiter
-	// atStmtStart tracks whether the next keyword/token would appear at a
-	// statement-start position (after ';', after BEGIN/THEN/ELSE/ELSEIF/DO/
-	// LOOP/REPEAT/UNTIL, after a label ':', at start of input, or across
-	// whitespace/comments). Used to disambiguate IF-as-compound from
-	// IF-as-function-call / DDL-modifier — mirrors MySQL's yacc grammar-
-	// position disambiguation at the text-scan level.
+	// An expression can contain nested CASE expressions but no statements.
+	// Remember the outermost one's depth until its matching END.
+	caseExprDepth := 0
+	// A statement may start after a delimiter, label or block opener.
+	// Whitespace and comments preserve that position.
 	atStmtStart := true
-	// routineHeaderParen tracks the parameter list of a CREATE PROCEDURE so its
-	// body position is known: -1 outside a header, 0 after "PROCEDURE" before
-	// the '(' opens, then the open-paren depth. When it returns to 0 the body
-	// (or optional routine characteristics before it) begins at a
-	// statement-start position, so a bare IF body (IF ... END IF) reads as a
-	// compound opener rather than the IF() function or IF EXISTS.
-	// WHILE/CASE/LOOP/REPEAT bodies already open unconditionally; only IF needs
-	// this.
+	// Track the routine parameter list so BEGIN and IF after it can open
+	// the body: -1 outside a header, 0 before '(', then the paren depth.
 	routineHeaderParen := -1
 	// inRoutineChars is true right after a CREATE PROCEDURE's parameter list ')'
 	// while scanning optional routine characteristics (DETERMINISTIC, COMMENT
@@ -242,7 +235,7 @@ func Split(sql string) []Segment {
 	inRoutineChars := false
 	// beforeFunctionBody is true from a CREATE FUNCTION's FUNCTION to its body. The
 	// body is a compound statement or a RETURN, so past the parameter list the
-	// first IF ahead of a RETURN is the compound one.
+	// first BEGIN or IF ahead of a RETURN opens the body.
 	beforeFunctionBody := false
 	expectCharString := false
 
@@ -309,6 +302,8 @@ func Split(sql string) []Segment {
 			inRoutineChars = false
 		}
 
+		// A function's RETURNS clause separates its body from the parameter list.
+		atBodyStart := atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0
 		switch {
 		// Single-quoted string — non-stmt-start after.
 		case b == '\'':
@@ -337,15 +332,17 @@ func Split(sql string) []Segment {
 		case b == '#':
 			i = skipHashComment(sql, i)
 
-		// BEGIN — compound block opener (depth++) unless it's a transaction
-		// (BEGIN WORK, lone BEGIN, XA BEGIN). After a compound BEGIN, the
-		// next token is at stmt-start; after a transaction BEGIN, it's not.
+		// BEGIN can be an unquoted name. It opens a block only at a
+		// statement position (MySQL sql/sql_yacc.yy, sp_unlabeled_block).
+		// BEGIN WORK, a lone BEGIN and XA BEGIN start transactions.
 		case (b == 'b' || b == 'B') && matchWord(sql, i, "BEGIN"):
 			endOfWord := skipToEndOfWord(sql, i)
 			next := nextWordAfter(sql, endOfWord)
 			prev := prevWord(sql, i)
-			isCompound := next != "WORK" && prev != "XA" && nextNonSpaceChar(sql, endOfWord) != ';' && nextNonSpaceChar(sql, endOfWord) != 0
+			after := nextNonSpaceChar(sql, endOfWord)
+			isCompound := atBodyStart && next != "WORK" && prev != "XA" && after != ';' && after != 0
 			if isCompound {
+				beforeFunctionBody = false
 				depth++
 				atStmtStart = true
 			} else {
@@ -375,7 +372,7 @@ func Split(sql string) []Segment {
 		case (b == 'i' || b == 'I') && matchWord(sql, i, "IF"):
 			endOfWord := skipToEndOfWord(sql, i)
 			prev := prevWord(sql, i)
-			if prev != "END" && (atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0) {
+			if prev != "END" && atBodyStart {
 				depth++
 				beforeFunctionBody = false
 			}
@@ -406,6 +403,9 @@ func Split(sql string) []Segment {
 			endOfWord := skipToEndOfWord(sql, i)
 			if prevWord(sql, i) != "END" {
 				depth++
+				if !atBodyStart && caseExprDepth == 0 {
+					caseExprDepth = depth
+				}
 			}
 			atStmtStart = false
 			i = endOfWord
@@ -451,26 +451,28 @@ func Split(sql string) []Segment {
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "END"):
 			endOfWord := skipToEndOfWord(sql, i)
 			if depth > 0 && prevWord(sql, i) != "XA" {
+				if depth == caseExprDepth {
+					caseExprDepth = 0
+				}
 				depth--
 			}
 			atStmtStart = false
 			i = endOfWord
 
-		// THEN / ELSE / ELSEIF / DO / UNTIL — these keywords introduce
-		// statement lists (IF branches, WHILE loop body, REPEAT predicate).
-		// Explicitly mark atStmtStart=true after consuming.
+		// THEN and ELSE introduce statements except in a CASE expression.
 		case (b == 't' || b == 'T') && matchWord(sql, i, "THEN"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			atStmtStart = caseExprDepth == 0
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "ELSE"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			atStmtStart = caseExprDepth == 0
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "ELSEIF"):
 			i = skipToEndOfWord(sql, i)
 			atStmtStart = false // ELSEIF is followed by its own condition expr
 		case (b == 'd' || b == 'D') && matchWord(sql, i, "DO"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			// A standalone DO takes an expression. WHILE ... DO takes statements.
+			atStmtStart = !atStmtStart
 		case (b == 'u' || b == 'U') && matchWord(sql, i, "UNTIL"):
 			i = skipToEndOfWord(sql, i)
 			atStmtStart = false // UNTIL is followed by its predicate expr
@@ -598,7 +600,11 @@ func skipHandlerConditions(sql string, i int) int {
 			}
 		case i < len(sql) && sql[i] == '`':
 			i = skipBacktick(sql, i)
-		default: // an error number, a condition's name, SQLWARNING or SQLEXCEPTION
+		case i < len(sql) && sql[i] >= '0' && sql[i] <= '9':
+			// sp_cond takes a whole numeric token, including the fraction
+			// in HANDLER FOR 1.5 BEGIN ... END.
+			i += NewLexer(sql[i:]).NextToken().End
+		default: // a condition's name, SQLWARNING or SQLEXCEPTION
 			for i < len(sql) && isIdentChar(sql[i]) {
 				i++
 			}
