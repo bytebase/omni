@@ -546,7 +546,7 @@ func (d *Driver) dumpProcedureNames(ctx context.Context) ([]string, error) {
 }
 
 // queryBatch is how many statements one request of queryEach holds.
-const queryBatch = 100
+const queryBatch = 1000
 
 // queryEach runs queries, queryBatch to a request, since a dump asks about
 // every object and a round trip for each takes minutes across regions. read

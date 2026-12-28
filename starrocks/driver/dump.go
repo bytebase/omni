@@ -174,7 +174,7 @@ func (d *Driver) dumpMaterializedViewNames(ctx context.Context) (map[string]bool
 }
 
 // queryBatch is how many statements one request of queryEach holds.
-const queryBatch = 100
+const queryBatch = 1000
 
 // queryEach runs queries, queryBatch to a request, since a dump asks about
 // every object and a sync about every account, and a round trip for each takes

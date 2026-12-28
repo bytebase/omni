@@ -254,7 +254,7 @@ func syncSession[T any](ctx context.Context, d *Driver, read func(*Driver, conte
 }
 
 // queryBatch is how many statements one request of queryEach holds.
-const queryBatch = 100
+const queryBatch = 1000
 
 // queryEach runs queries, queryBatch to a request, since a sync asks about every
 // table and a round trip for each takes minutes across regions. read takes the
