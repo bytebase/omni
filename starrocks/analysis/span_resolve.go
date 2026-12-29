@@ -707,14 +707,19 @@ func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanCol
 		var query ast.Node
 		if err == nil && file != nil && len(file.Stmts) == 1 {
 			query = file.Stmts[0]
-			// A materialized view's stored definition is its whole CREATE
-			// statement; its query and column list are what it reads.
-			if mv, ok := query.(*ast.CreateMTMVStmt); ok {
-				query = mv.Query
-				if len(columns) == 0 {
-					for _, c := range mv.Columns {
-						columns = append(columns, &metadata.ColumnMetadata{Name: c.Name})
-					}
+			// The sync stores the whole CREATE statement; its query and column
+			// list are what the view reads. Metadata synced before that holds a
+			// view's query alone.
+			var named []*ast.ViewColumn
+			switch create := query.(type) {
+			case *ast.CreateViewStmt:
+				query, named = create.Query, create.Columns
+			case *ast.CreateMTMVStmt:
+				query, named = create.Query, create.Columns
+			}
+			if len(columns) == 0 {
+				for _, c := range named {
+					columns = append(columns, &metadata.ColumnMetadata{Name: c.Name})
 				}
 			}
 		}

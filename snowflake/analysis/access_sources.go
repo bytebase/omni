@@ -371,10 +371,18 @@ func identifierLiteral(call string) (string, bool) {
 		return "", false
 	}
 	identifier, ok := sel.Targets[0].Expr.(*ast.FuncCallExpr)
-	if !ok || len(identifier.Args) != 1 {
+	if !ok {
 		return "", false
 	}
-	literal, ok := identifier.Args[0].(*ast.Literal)
+	return stringArgument(identifier)
+}
+
+// stringArgument returns the string call has for its one argument.
+func stringArgument(call *ast.FuncCallExpr) (string, bool) {
+	if len(call.Args) != 1 {
+		return "", false
+	}
+	literal, ok := call.Args[0].(*ast.Literal)
 	if !ok || literal.Kind != ast.LitString {
 		return "", false
 	}

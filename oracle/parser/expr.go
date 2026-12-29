@@ -1363,39 +1363,167 @@ func (p *Parser) parseExtractExpr(start int) (nodes.ExprNode, error) {
 	}, nil
 }
 
+// parseXMLQueryExpr parses XMLQUERY from its '(', the name before it starting
+// at start.
+//
+// Ref: https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/XMLQUERY.html
+//
+//	XMLQUERY ( XQuery_string [ XML_passing_clause ] RETURNING CONTENT [ NULL ON EMPTY ] )
+//	XML_passing_clause: PASSING [ BY VALUE ] expr [ AS identifier ] [, expr [ AS identifier ] ]...
+//
+// Oracle 23.26.3 also takes BY REF for BY VALUE, and RETURNING SEQUENCE, with
+// or without BY VALUE or BY REF, for RETURNING CONTENT; RETURNING is required
+// (ORA-19109).
 func (p *Parser) parseXMLQueryExpr(start int) (nodes.ExprNode, error) {
-	return p.parseXMLSpecialFunc("XMLQUERY", start)
+	fc := p.startSpecialCall("XMLQUERY", start)
+	query, err := p.parseRequiredExpr()
+	if err != nil {
+		return nil, err
+	}
+	fc.Args.Items = append(fc.Args.Items, query)
+	if p.cur.Type == kwPASSING {
+		p.advance()
+		if err := p.parseXMLPassingMechanism(); err != nil {
+			return nil, err
+		}
+		if err := p.parsePassedArguments(fc, false); err != nil {
+			return nil, err
+		}
+	}
+	if err := p.anExpect(kwRETURNING); err != nil {
+		return nil, err
+	}
+	if p.isKeywordStr("SEQUENCE") {
+		p.advance()
+		if err := p.parseXMLPassingMechanism(); err != nil {
+			return nil, err
+		}
+	} else if err := p.anExpect(kwCONTENT); err != nil {
+		return nil, err
+	}
+	if p.cur.Type == kwNULL {
+		p.advance()
+		if err := p.anExpect(kwON); err != nil {
+			return nil, err
+		}
+		if err := p.anExpectWord("EMPTY"); err != nil {
+			return nil, err
+		}
+	}
+	return p.endSpecialCall(fc)
 }
 
+// parseXMLCastExpr parses XMLCAST from its '(', the name before it starting at
+// start. The type it casts to is the call's Returning.
+//
+// Ref: https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/XMLCAST.html
+//
+//	XMLCAST ( value_expression AS datatype )
+//
+// Oracle 23.26.3 also takes CAST's DEFAULT value ON CONVERSION ERROR, whose
+// value is a literal or a bind variable (ORA-43907).
 func (p *Parser) parseXMLCastExpr(start int) (nodes.ExprNode, error) {
-	return p.parseXMLSpecialFunc("XMLCAST", start)
+	fc := p.startSpecialCall("XMLCAST", start)
+	value, err := p.parseRequiredExpr()
+	if err != nil {
+		return nil, err
+	}
+	fc.Args.Items = append(fc.Args.Items, value)
+	if err := p.anExpect(kwAS); err != nil {
+		return nil, err
+	}
+	if fc.Returning, err = p.parseTypeName(); err != nil {
+		return nil, err
+	}
+	if fc.Returning == nil || fc.Returning.Names.Len() == 0 {
+		return nil, p.syntaxErrorAtCur()
+	}
+	if p.cur.Type == kwDEFAULT {
+		p.advance()
+		value, err := p.parseRequiredExpr()
+		if err != nil {
+			return nil, err
+		}
+		fc.Args.Items = append(fc.Args.Items, value)
+		if err := p.anExpect(kwON); err != nil {
+			return nil, err
+		}
+		for _, word := range []string{"CONVERSION", "ERROR"} {
+			if err := p.anExpectWord(word); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return p.endSpecialCall(fc)
 }
 
-func (p *Parser) parseXMLSpecialFunc(name string, start int) (nodes.ExprNode, error) {
+// startSpecialCall starts a call of a function with a syntax of its own at its
+// '(', which it consumes.
+func (p *Parser) startSpecialCall(name string, start int) *nodes.FuncCallExpr {
 	fc := &nodes.FuncCallExpr{
 		FuncName: &nodes.ObjectName{Name: name, Loc: nodes.Loc{Start: start, End: p.prev.End}},
 		Args:     &nodes.List{},
 		Loc:      nodes.Loc{Start: start},
 	}
 	p.advance() // consume '('
-	depth := 0
-	for p.cur.Type != tokEOF {
-		if p.cur.Type == '(' {
-			depth++
-		} else if p.cur.Type == ')' {
-			if depth == 0 {
-				break
+	return fc
+}
+
+// endSpecialCall reads the ')' that ends fc.
+func (p *Parser) endSpecialCall(fc *nodes.FuncCallExpr) (nodes.ExprNode, error) {
+	if err := p.anExpect(')'); err != nil {
+		return nil, err
+	}
+	fc.Loc.End = p.prev.End
+	return p.parseFuncCallPostfix(fc)
+}
+
+// parseXMLPassingMechanism reads an optional BY VALUE or BY REF.
+func (p *Parser) parseXMLPassingMechanism() error {
+	if p.cur.Type != kwBY {
+		return nil
+	}
+	p.advance()
+	if !p.isKeywordStr("VALUE") && !p.isKeywordStr("REF") {
+		return p.syntaxErrorAtCur()
+	}
+	p.advance()
+	return nil
+}
+
+// parsePassedArguments parses the list of a PASSING clause into fc's
+// arguments, after the ones it has. A SQL/JSON function requires the AS
+// (ORA-02000), an XML one does not. A comparison is no argument (ORA-02000,
+// ORA-19100).
+//
+//	expr [ AS identifier ] [, expr [ AS identifier ] ]...
+func (p *Parser) parsePassedArguments(fc *nodes.FuncCallExpr, named bool) error {
+	for {
+		arg, err := p.parseExprPrec(precConcat)
+		if err != nil {
+			return err
+		}
+		if arg == nil {
+			return p.syntaxErrorAtCur()
+		}
+		fc.Args.Items = append(fc.Args.Items, arg)
+		if named || p.cur.Type == kwAS {
+			if err := p.anExpect(kwAS); err != nil {
+				return err
 			}
-			depth--
+			name, err := p.parseObjectNameIdentifier()
+			if err != nil {
+				return err
+			}
+			if name == "" {
+				return p.syntaxErrorAtCur()
+			}
+		}
+		if p.cur.Type != ',' {
+			return nil
 		}
 		p.advance()
 	}
-	if p.cur.Type != ')' {
-		return nil, p.syntaxErrorAtCur()
-	}
-	p.advance()
-	fc.Loc.End = p.prev.End
-	return p.parseFuncCallPostfix(fc)
 }
 
 // parseSubscriptIfPresent checks if the current token is '[' and parses a
@@ -3182,10 +3310,11 @@ func (p *Parser) parseOptionalFormatJSON() error {
 //
 // Ref: https://docs.oracle.com/en/database/oracle/oracle-database/23/sqlrf/JSON_VALUE.html
 //
-//	JSON_VALUE ( expr, path_string [ RETURNING type ] [ error_clause ] )
-//	JSON_QUERY ( expr, path_string [ RETURNING type ] [ wrapper_clause ] [ error_clause ] )
-//	JSON_EXISTS ( expr, path_string [ error_clause ] )
-//	JSON_MERGEPATCH ( expr, expr [ RETURNING type ] )
+//	JSON_VALUE ( expr [ FORMAT JSON ], path_string [ JSON_passing_clause ] [ RETURNING type ] [ error_clause ] )
+//	JSON_QUERY ( expr [ FORMAT JSON ], path_string [ JSON_passing_clause ] [ RETURNING type ] [ wrapper_clause ] [ error_clause ] )
+//	JSON_EXISTS ( expr [ FORMAT JSON ], path_string [ JSON_passing_clause ] [ error_clause ] )
+//	JSON_MERGEPATCH ( expr [ FORMAT JSON ], expr [ RETURNING type ] )
+//	JSON_passing_clause: PASSING expr AS identifier [, expr AS identifier ]...
 func (p *Parser) parseJsonPathFunc(name string) (nodes.ExprNode, error) {
 	start := p.pos()
 	p.advance() // consume keyword
@@ -3210,6 +3339,9 @@ func (p *Parser) parseJsonPathFunc(name string) (nodes.ExprNode, error) {
 	if arg != nil {
 		fc.Args.Items = append(fc.Args.Items, arg)
 	}
+	if err := p.parseOptionalFormatJSON(); err != nil {
+		return nil, err
+	}
 
 	if p.cur.Type == ',' {
 		p.advance()
@@ -3220,6 +3352,15 @@ func (p *Parser) parseJsonPathFunc(name string) (nodes.ExprNode, error) {
 		}
 		if arg2 != nil {
 			fc.Args.Items = append(fc.Args.Items, arg2)
+		}
+	}
+
+	// The values the path's variables take. Oracle takes the clause here
+	// alone, not after RETURNING or an error clause (ORA-00907).
+	if p.cur.Type == kwPASSING && name != "JSON_MERGEPATCH" {
+		p.advance()
+		if err := p.parsePassedArguments(fc, true); err != nil {
+			return nil, err
 		}
 	}
 
@@ -3234,11 +3375,14 @@ func (p *Parser) parseJsonPathFunc(name string) (nodes.ExprNode, error) {
 	}
 
 	// Skip trailing keywords: error clauses, wrapper clauses
-	// These may include keywords like ERROR, NULL, DEFAULT, EMPTY, etc.
+	// These may include keywords like ERROR, NULL, DEFAULT, EMPTY, etc.,
+	// and no expression but DEFAULT's constant (ORA-40455), so no query.
 	// We consume everything until the closing paren.
 	depth := 0
 	for p.cur.Type != tokEOF {
-		if p.cur.Type == '(' {
+		if p.cur.Type == kwSELECT || p.cur.Type == kwFROM {
+			return nil, p.syntaxErrorAtCur()
+		} else if p.cur.Type == '(' {
 			depth++
 		} else if p.cur.Type == ')' {
 			if depth == 0 {

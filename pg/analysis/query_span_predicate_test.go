@@ -224,8 +224,9 @@ func TestGetQuerySpanKeepsSQLBodyAccesses(t *testing.T) {
 	schema.Schemas[0].Functions = []*metadatapb.FunctionMetadata{
 		{Name: "probe_sql", Definition: "CREATE FUNCTION public.probe_sql() RETURNS int LANGUAGE sql AS $$ SELECT 1 FROM t WHERE secret = 'guess' $$"},
 	}
-	span := spanFor(t, "SELECT probe_sql() AS x", schema)
-	require.Contains(t, span.SourceColumns, analysis.ColumnResource{Database: "db", Schema: "public", Table: "t"})
+	span, functionTables := spanWithFunctionTables(t, "SELECT probe_sql() AS x", schema)
+	require.Empty(t, span.SourceColumns)
+	require.Equal(t, []string{"db.public.t"}, columnNames(functionTables))
 	require.NotNil(t, span.UnresolvedColumnsError, "t, read only in the body's condition, was synced with no columns")
 }
 
@@ -235,8 +236,9 @@ func TestGetQuerySpanFallbackKeepsFunctionAccesses(t *testing.T) {
 		{Name: "probe_t", Definition: "CREATE FUNCTION public.probe_t() RETURNS TABLE(id int) LANGUAGE plpgsql AS $$ BEGIN RETURN QUERY SELECT 1 FROM t WHERE secret = 'guess'; END; $$"},
 	}
 	// * over an unknown function sends the statement to the fallback.
-	span := spanFor(t, "SELECT * FROM probe_t() p CROSS JOIN unknown_rows() u", schema)
-	require.Contains(t, span.SourceColumns, analysis.ColumnResource{Database: "db", Schema: "public", Table: "t"})
+	span, functionTables := spanWithFunctionTables(t, "SELECT * FROM probe_t() p CROSS JOIN unknown_rows() u", schema)
+	require.Empty(t, span.SourceColumns)
+	require.Equal(t, []string{"db.public.t"}, columnNames(functionTables))
 	require.NotNil(t, span.UnresolvedColumnsError, "t, read only inside the function, was synced with no columns")
 }
 
@@ -353,8 +355,9 @@ func TestGetQuerySpanReadsFunctionsOutsideTheOutput(t *testing.T) {
 		"SELECT s.id FROM (SELECT id FROM o ORDER BY probe() LIMIT 1) s",
 	} {
 		t.Run(statement, func(t *testing.T) {
-			span := spanFor(t, statement, schema)
-			require.Contains(t, span.SourceColumns, analysis.ColumnResource{Database: "db", Schema: "public", Table: "t"})
+			span, functionTables := spanWithFunctionTables(t, statement, schema)
+			require.Equal(t, []string{"db.public.o"}, columnNames(span.SourceColumns))
+			require.Equal(t, []string{"db.public.t"}, columnNames(functionTables))
 			require.Equal(t, []string{"t.ssn"}, predicateColumnNames(span.PredicateColumns))
 		})
 	}

@@ -86,7 +86,7 @@ func TestRedshiftQuerySpanSupportedShapes(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := q.getQuerySpan(test.statement)
+			span, err := checkedSpan(t, q, test.statement)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Equal(t, analysis.Select, span.Type)
@@ -190,7 +190,7 @@ func TestRedshiftQuerySpanNonSelectTypes(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := q.getQuerySpan(test.statement)
+			span, err := checkedSpan(t, q, test.statement)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Equal(t, test.want, span.Type)
@@ -273,7 +273,7 @@ func TestRedshiftQuerySpanRootAndQueryTypeCoverage(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := q.getQuerySpan(test.statement)
+			span, err := checkedSpan(t, q, test.statement)
 			require.NoError(t, err)
 			require.Equal(t, test.want, span.Type)
 			require.Empty(t, span.Results)
@@ -355,7 +355,7 @@ func TestRedshiftQuerySpanExpressionCoverage(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := q.getQuerySpan(test.statement)
+			span, err := checkedSpan(t, q, test.statement)
 			require.NoError(t, err)
 			require.Equal(t, test.want, span.Results)
 		})
@@ -429,7 +429,7 @@ func TestRedshiftQuerySpanJoinAndScopeCoverage(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := q.getQuerySpan(test.statement)
+			span, err := checkedSpan(t, q, test.statement)
 			require.NoError(t, err)
 			require.Equal(t, test.wantResults, span.Results)
 			require.Equal(t, redshiftSourceColumnSetFromList(test.wantSource), span.SourceColumns)
@@ -501,7 +501,7 @@ func TestRedshiftQuerySpanSubqueryAndCTECoverage(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := q.getQuerySpan(test.statement)
+			span, err := checkedSpan(t, q, test.statement)
 			require.NoError(t, err)
 			require.Equal(t, test.want, span.Results)
 			require.Equal(t, redshiftSourceColumnSetFromList(test.wantSource), span.SourceColumns)
@@ -594,19 +594,19 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "aliased_orders_mv"}}), span.SourceColumns)
 	})
 
-	t.Run("sql udf body contributes source columns", func(t *testing.T) {
+	t.Run("sql udf body contributes result sources", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT reporting_fn()")
 		require.NoError(t, err)
-		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders"}}), span.SourceColumns)
+		require.Empty(t, span.SourceColumns, "the statement does not name what the body reads")
 		require.Equal(t, []analysis.QuerySpanResult{
 			{Name: "reporting_fn", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "public", Table: "orders", Column: "id"}})},
 		}, span.Results)
 	})
 
-	t.Run("schema qualified sql udf body contributes source columns", func(t *testing.T) {
+	t.Run("schema qualified sql udf body contributes result sources", func(t *testing.T) {
 		span, err := q.getQuerySpan("SELECT analytics.reporting_fn()")
 		require.NoError(t, err)
-		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "analytics", Table: "events"}}), span.SourceColumns)
+		require.Empty(t, span.SourceColumns, "the statement does not name what the body reads")
 		require.Equal(t, []analysis.QuerySpanResult{
 			{Name: "reporting_fn", SourceColumns: redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db", Schema: "analytics", Table: "events", Column: "event_id"}})},
 		}, span.Results)
@@ -634,7 +634,7 @@ func TestRedshiftQuerySpanMetadataAndErrorCoverage(t *testing.T) {
 		require.Error(t, span.LookupFailure())
 		require.ErrorContains(t, span.LookupFailure(), "missing_orders")
 		require.Equal(t, analysis.Select, span.Type)
-		require.Equal(t, redshiftSourceColumnSetFromList([]analysis.ColumnResource{{Database: "db"}}), span.SourceColumns)
+		require.Empty(t, span.SourceColumns)
 	})
 
 	t.Run("unsupported sql udf body returns function not supported span", func(t *testing.T) {

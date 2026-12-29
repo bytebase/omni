@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,8 +15,8 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/bytebase/omni/doris/internal/testcontainer"
-	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/enginetest/stub"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 const dumpCorpusPath = "testdata/dump/corpus.sql"
@@ -120,19 +119,6 @@ func awaitSyncMaterializedView(t *testing.T, dbName, table string, want ...strin
 			time.Sleep(time.Second)
 		}
 	})
-}
-
-// TestDumpMissing holds a database the connection names but the server does not
-// have to the not-found error, rather than to an empty script.
-func TestDumpMissing(t *testing.T) {
-	d := openTestDriver(t, "omni_dump_missing")
-	if _, err := d.db.ExecContext(context.Background(), "DROP DATABASE "+quoteBacktick(d.databaseName)); err != nil {
-		t.Fatal(err)
-	}
-	var dumped strings.Builder
-	if err := d.Dump(context.Background(), &dumped, nil); !errors.Is(err, driver.ErrNotFound) {
-		t.Fatalf("Dump of a missing database = %v, want ErrNotFound", err)
-	}
 }
 
 // TestDumpGaps holds each shape the pinned server's own DDL does not carry, so
@@ -324,11 +310,16 @@ func readDumpCorpus(t *testing.T) string {
 	return string(corpus)
 }
 
-// dumpScript returns the driver's dump of its database.
+// dumpScript returns the driver's dump of its database, from what a sync of it
+// reads.
 func dumpScript(t *testing.T, d *Driver) string {
 	t.Helper()
+	db, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
 	var dumped strings.Builder
-	if err := d.Dump(context.Background(), &dumped, nil); err != nil {
+	if err := d.Dump(context.Background(), &dumped, db); err != nil {
 		t.Fatal(err)
 	}
 	return dumped.String()
@@ -392,187 +383,10 @@ func rollupChangePending(ctx context.Context, db *sql.DB, dbName, table string) 
 	return false, rows.Err()
 }
 
-// TestDumpDefinitionReads holds the references a definition names to the
-// objects in the dumped database, so the dump's order is built from the
-// parser's view of the server's statement rather than from its text, and the
-// functions it calls, which the dump has to create before the definition
-// replays.
-func TestDumpDefinitionReads(t *testing.T) {
-	tests := []struct {
-		name     string
-		stmt     string
-		catalog  string
-		database string
-		want     []string
-		wantCall []string
-	}{
-		{
-			name:     "view reads a table",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `internal`.`db`.`t`.`k` AS `k` FROM `internal`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"t"},
-		},
-		{
-			name:     "view reads a view",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `internal`.`db`.`w`.`k` AS `k` FROM `internal`.`db`.`w`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "another database is not the dump's object",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `k` FROM `other`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     nil,
-		},
-		{
-			name:     "another catalog with the same database name is not the dump's object",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `k` FROM `external`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     nil,
-		},
-		{
-			name:     "a CTE is not an object",
-			stmt:     "CREATE VIEW `v` (k) AS WITH `w` AS (SELECT 1 AS k) SELECT k FROM w",
-			catalog:  "internal",
-			database: "db",
-			want:     nil,
-		},
-		{
-			name:     "a CTE body reads a view",
-			stmt:     "CREATE VIEW `v` (k) AS WITH `c` AS (SELECT `internal`.`db`.`w`.`k` AS `k` FROM `internal`.`db`.`w`) SELECT `c`.`k` AS `k` FROM c",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "a set operation's operand reads a view",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `internal`.`db`.`w`.`k` AS `k` FROM `internal`.`db`.`w` UNION ALL SELECT `internal`.`db`.`w`.`k` AS `k` FROM `internal`.`db`.`w`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"w", "w"},
-		},
-		{
-			name:     "a subquery reads a view",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT (SELECT max(`internal`.`db`.`w`.`k`) FROM `internal`.`db`.`w`) AS `k`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "materialized view reads a table",
-			stmt:     "CREATE MATERIALIZED VIEW mv (k) BUILD DEFERRED REFRESH COMPLETE ON MANUAL DISTRIBUTED BY HASH(k) BUCKETS 1 AS SELECT `internal`.`db`.`t`.`k` AS `k` FROM `internal`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"t"},
-		},
-		{
-			name:     "a database function's call is qualified with its database",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `db`.`alias_abs`(`internal`.`db`.`t`.`k`) AS `k` FROM `internal`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"t"},
-			wantCall: []string{"alias_abs"},
-		},
-		{
-			name:     "a database function's call is qualified with its catalog and database",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `internal`.`db`.`alias_abs`(`internal`.`db`.`t`.`k`) AS `k` FROM `internal`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"t"},
-			wantCall: []string{"alias_abs"},
-		},
-		{
-			name:     "a built-in call is bare and is not a routine",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT abs(`internal`.`db`.`t`.`k`) AS `k` FROM `internal`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"t"},
-		},
-		{
-			name:     "another database's function is not the dump's",
-			stmt:     "CREATE VIEW `v` (k) AS SELECT `other`.`alias_abs`(`internal`.`db`.`t`.`k`) AS `k` FROM `internal`.`db`.`t`",
-			catalog:  "internal",
-			database: "db",
-			want:     []string{"t"},
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			got, calls, err := dumpDefinitionReads(test.stmt, test.catalog, test.database)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(test.want, got); diff != "" {
-				t.Errorf("reads differ (-want +got):\n%s", diff)
-			}
-			if diff := cmp.Diff(test.wantCall, calls); diff != "" {
-				t.Errorf("calls differ (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-// TestOrderDumpDefinitions holds definitions to a dependency order: a
-// definition follows every definition in the set that it reads, and the order
-// does not depend on the order the objects were collected in. A reference cycle
-// ends in name order rather than dropping a definition.
-func TestOrderDumpDefinitions(t *testing.T) {
-	objects := []*dumpObject{
-		{kind: dumpView, name: "a_child", reads: []string{"z_parent"}},
-		{kind: dumpView, name: "z_parent"},
-		{kind: dumpMaterializedView, name: "m_child", reads: []string{"m_parent"}},
-		{kind: dumpMaterializedView, name: "m_parent"},
-		{kind: dumpView, name: "b_cycle", reads: []string{"c_cycle"}},
-		{kind: dumpView, name: "c_cycle", reads: []string{"b_cycle"}},
-	}
-	names := make(map[string]bool, len(objects))
-	for _, o := range objects {
-		names[o.name] = true
-	}
-	// The cycle cannot be satisfied; it holds only that no definition is
-	// dropped and that the order is stable.
-	cycle := map[string]bool{"b_cycle": true, "c_cycle": true}
-
-	order := dumpObjectNames(orderDumpDefinitions(objects))
-	if len(order) != len(objects) {
-		t.Fatalf("ordered %d of %d definitions: %v", len(order), len(objects), order)
-	}
-	position := make(map[string]int, len(order))
-	for i, name := range order {
-		position[name] = i
-	}
-	for _, o := range objects {
-		for _, read := range o.reads {
-			if names[read] && !cycle[o.name] && !cycle[read] && position[read] > position[o.name] {
-				t.Errorf("%s reads %s, but is ordered before it: %v", o.name, read, order)
-			}
-		}
-	}
-
-	reversed := make([]*dumpObject, 0, len(objects))
-	for i := len(objects) - 1; i >= 0; i-- {
-		reversed = append(reversed, objects[i])
-	}
-	if again := dumpObjectNames(orderDumpDefinitions(reversed)); !slices.Equal(again, order) {
-		t.Errorf("order depends on the collection order: %v, then %v", order, again)
-	}
-}
-
-func dumpObjectNames(objects []*dumpObject) []string {
-	names := make([]string, 0, len(objects))
-	for _, o := range objects {
-		names = append(names, o.name)
-	}
-	return names
-}
-
 // TestDumpGlobalFunction holds the dump of a view that calls a global function:
-// the dump states the function, with IF NOT EXISTS, before the view, and leaves
-// out a global function no definition calls. The script restores twice to the
+// the dump states the function, with IF NOT EXISTS, before the view, and one that
+// only another function calls, and leaves out a global function no definition
+// calls. The script restores twice to the
 // same bytes: on the server it came from, where the function is still there,
 // and on one without the function, which the test makes by dropping it.
 func TestDumpGlobalFunction(t *testing.T) {
@@ -588,12 +402,16 @@ func TestDumpGlobalFunction(t *testing.T) {
 	execDumpScript(t, d.db, `CREATE GLOBAL ALIAS FUNCTION dump_global_called(INT) WITH PARAMETER(x) AS abs(x);
 CREATE GLOBAL ALIAS FUNCTION dump_global_called(INT, INT) WITH PARAMETER(x, y) AS abs(x - y);
 CREATE GLOBAL ALIAS FUNCTION dump_global_unused(INT) WITH PARAMETER(x) AS abs(x);
-CREATE ALIAS FUNCTION dump_local(INT) WITH PARAMETER(x) AS abs(x);
+CREATE GLOBAL ALIAS FUNCTION dump_global_inner(INT) WITH PARAMETER(x) AS abs(x);
+CREATE GLOBAL ALIAS FUNCTION dump_global_outer(INT) WITH PARAMETER(x) AS dump_global_inner(x);
+CREATE ALIAS FUNCTION dump_local(INT) WITH PARAMETER(x) AS dump_global_outer(x);
 CREATE VIEW calls_functions AS SELECT dump_global_called(-1) AS g, dump_local(-2) AS l`)
 	first := dumpScript(t, d)
 	for _, want := range []string{
 		"-- Global function structure for dump_global_called(int)\n--\nCREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS dump_global_called(int)",
 		"-- Global function structure for dump_global_called(int, int)\n--\nCREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS dump_global_called(int, int)",
+		"CREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS dump_global_inner(int)",
+		"CREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS dump_global_outer(int)",
 		"-- Function structure for dump_local(int)",
 	} {
 		if !strings.Contains(first, want) {
@@ -630,32 +448,6 @@ CREATE VIEW calls_functions AS SELECT dump_global_called(-1) AS g, dump_local(-2
 	restore(true)
 }
 
-func TestGlobalFunctionIfNotExists(t *testing.T) {
-	tests := []struct{ stmt, want string }{
-		{
-			stmt: "CREATE GLOBAL ALIAS FUNCTION gf(int) WITH PARAMETER(x) AS abs(`x`)",
-			want: "CREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS gf(int) WITH PARAMETER(x) AS abs(`x`)",
-		},
-		{
-			stmt: `CREATE GLOBAL AGGREGATE FUNCTION ga(int) RETURNS bigint PROPERTIES ("file"="file:///f.jar", "symbol"="S", "type"="JAVA_UDF")`,
-			want: `CREATE GLOBAL AGGREGATE FUNCTION IF NOT EXISTS ga(int) RETURNS bigint PROPERTIES ("file"="file:///f.jar", "symbol"="S", "type"="JAVA_UDF")`,
-		},
-		{
-			stmt: "CREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS gf(int) WITH PARAMETER(x) AS abs(`x`)",
-			want: "CREATE GLOBAL ALIAS FUNCTION IF NOT EXISTS gf(int) WITH PARAMETER(x) AS abs(`x`)",
-		},
-	}
-	for _, test := range tests {
-		got, err := globalFunctionIfNotExists(test.stmt)
-		if err != nil || got != test.want {
-			t.Errorf("globalFunctionIfNotExists(%q) = %q, %v; want %q", test.stmt, got, err, test.want)
-		}
-	}
-	if got, err := globalFunctionIfNotExists("CREATE ALIAS FUNCTION f(int) WITH PARAMETER(x) AS abs(`x`)"); err == nil {
-		t.Errorf("globalFunctionIfNotExists of a database function = %q, want an error", got)
-	}
-}
-
 // dumpIndexNames returns the names of the indexes query describes.
 func dumpIndexNames(ctx context.Context, db *sql.DB, query string) ([]string, error) {
 	rows, err := db.QueryContext(ctx, query)
@@ -666,27 +458,34 @@ func dumpIndexNames(ctx context.Context, db *sql.DB, query string) ([]string, er
 	return readIndexNames(rows)
 }
 
-// TestDumpStatementRequests holds a dump to one request for each queryBatch of
-// its objects, and an error to the statement it is about.
-func TestDumpStatementRequests(t *testing.T) {
+// TestStatementRequests holds a sync to one request for each queryBatch of its
+// objects, and an error to the statement it is about.
+func TestStatementRequests(t *testing.T) {
 	refused := ""
 	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
 		if query == refused {
 			return nil, nil, errors.New("refused")
 		}
-		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query}}, nil
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query + ";"}}, nil
 	}}
 	d := &Driver{db: server.Open(t), databaseName: "app"}
-	objects := make([]*dumpObject, 2*queryBatch+1)
-	for i := range objects {
-		objects[i] = &dumpObject{kind: dumpTable, name: fmt.Sprintf("t%d", i)}
+	schema := &metadatapb.SchemaMetadata{Tables: make([]*metadatapb.TableMetadata, 2*queryBatch+1)}
+	for i := range schema.Tables {
+		schema.Tables[i] = &metadatapb.TableMetadata{Name: fmt.Sprintf("t%d", i)}
 	}
-	if err := d.dumpStatements(context.Background(), objects); err != nil {
+	read := func() error {
+		statements := make([]statement, len(schema.Tables))
+		for i, table := range schema.Tables {
+			statements[i] = statement{query: "SHOW CREATE TABLE `app`.`" + table.Name + "`", column: 1, set: func(stmt string) { table.CreateOptions = stmt }}
+		}
+		return d.readStatements(context.Background(), statements)
+	}
+	if err := read(); err != nil {
 		t.Fatal(err)
 	}
-	for _, o := range objects {
-		if want := "SHOW CREATE TABLE `app`.`" + o.name + "`"; o.stmt != want {
-			t.Fatalf("%s is stated as %q, want %q", o.name, o.stmt, want)
+	for _, table := range schema.Tables {
+		if want := "SHOW CREATE TABLE `app`.`" + table.Name + "`"; table.CreateOptions != want {
+			t.Fatalf("%s is stated as %q, want %q", table.Name, table.CreateOptions, want)
 		}
 	}
 	if len(server.Requests) != 3 {
@@ -694,7 +493,7 @@ func TestDumpStatementRequests(t *testing.T) {
 	}
 
 	refused = "SHOW CREATE TABLE `app`.`t1500`"
-	if err := d.dumpStatements(context.Background(), objects); err == nil || !strings.Contains(err.Error(), refused) {
+	if err := read(); err == nil || !strings.Contains(err.Error(), refused) {
 		t.Errorf("error %v, want one naming %s", err, refused)
 	}
 }

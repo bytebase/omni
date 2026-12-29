@@ -103,6 +103,12 @@ func (q *querySpanExtractor) collectConditionColumns(expr ast.Node) {
 // of the lambdas enclosing expr, which name no column.
 func (q *querySpanExtractor) conditionColumns(expr ast.Node, bound map[string]bool) {
 	ast.Inspect(expr, func(node ast.Node) bool {
+		if ref, ok := identifierColumn(node); ok {
+			if ref == nil || !q.recordResolvedColumn(ref) {
+				q.setUntraced(node)
+			}
+			return false
+		}
 		switch n := node.(type) {
 		case *ast.ColumnRef:
 			q.recordColumnRef(n, bound)
@@ -177,17 +183,26 @@ func (q *querySpanExtractor) collectNestedQuery(query ast.Node, compared bool) {
 	}
 }
 
-// recordColumnRef records the columns ref reads: those of the column it
-// resolves to in the innermost FROM scope that has it, else of the select
-// item it names, else every column it could mean by name.
+// recordColumnRef records the columns ref reads: those of the column or the
+// select item it resolves to, else every column it could mean by name.
 func (q *querySpanExtractor) recordColumnRef(ref *ast.ColumnRef, bound map[string]bool) {
-	database, schema, table, column := normalizeColumnRef(ref)
+	_, _, table, column := normalizeColumnRef(ref)
 	if len(ref.Parts) == 1 && bound[column] {
 		return
 	}
+	if !q.recordResolvedColumn(ref) {
+		q.recordColumnsNamed(table, column)
+	}
+}
+
+// recordResolvedColumn records the columns behind the one ref resolves to in
+// the innermost FROM scope that has it, else behind the select item it names.
+// It reports whether ref names either.
+func (q *querySpanExtractor) recordResolvedColumn(ref *ast.ColumnRef) bool {
+	database, schema, table, column := normalizeColumnRef(ref)
 	if field, err := q.getField(database, schema, table, column); err == nil {
 		mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
-		return
+		return true
 	}
 	if table == "" {
 		// Snowflake lets a condition name a select-list alias.
@@ -195,24 +210,31 @@ func (q *querySpanExtractor) recordColumnRef(ref *ast.ColumnRef, bound map[strin
 			for _, item := range q.fromScopes[i].items {
 				if item.Name == column {
 					mergeSourceColumnSetInto(q.predicateColumns, item.SourceColumns)
-					return
+					return true
 				}
 			}
 		}
 	}
-	q.recordColumnsNamed(table, column)
+	return false
 }
 
 // recordColumnsNamedIn over-approximates the columns node reads by name, for
 // a nested query that could not be resolved.
 func (q *querySpanExtractor) recordColumnsNamedIn(node ast.Node) {
 	ast.Inspect(node, func(n ast.Node) bool {
-		if ref, ok := n.(*ast.ColumnRef); ok {
-			_, _, table, column := normalizeColumnRef(ref)
-			q.recordColumnsNamed(table, column)
+		ref, ok := identifierColumn(n)
+		if ok && ref == nil {
+			q.setUntraced(n)
 			return false
 		}
-		return true
+		if !ok {
+			ref, ok = n.(*ast.ColumnRef)
+		}
+		if ok {
+			_, _, table, column := normalizeColumnRef(ref)
+			q.recordColumnsNamed(table, column)
+		}
+		return !ok
 	})
 }
 

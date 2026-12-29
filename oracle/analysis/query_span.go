@@ -2256,8 +2256,8 @@ func (q *querySpanExtractor) subAVTableSource(clause *oracleast.SubAVClause) (sp
 
 // subAVMeasures returns the columns an ADD MEASURES clause adds, each with
 // the source columns its expression reads in the derived view: the base
-// relation and the measures added before it. A measure whose expression the
-// parser read whole (SubAVClause.OpaqueMeasure) carries none.
+// relation and the measures added before it. Of an expression the parser read
+// whole (AnalyticViewExpr), those are its subqueries' alone.
 func (q *querySpanExtractor) subAVMeasures(clause *oracleast.SubAVClause, base spanTable) []analysis.QuerySpanResult {
 	for _, node := range listItems(clause.Options) {
 		option, ok := node.(*oracleast.DDLOption)

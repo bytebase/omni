@@ -25,6 +25,7 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	if c == nil {
 		return dbMeta
 	}
+	c = c.withTargetMemo()
 	db := c.GetDatabase(dbName)
 	if db == nil {
 		return dbMeta
@@ -362,6 +363,77 @@ func resolveQueryTargetShape(c *Catalog, db *Database, q *Query, idx int, widenO
 // share the memo and the columns being resolved of the resolution they are
 // part of.
 func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, widenOptionalJoin bool, cols *viewColumnCollations) (viewTargetMeta, bool) {
+	if c == nil || c.targetMeta == nil || q == nil {
+		return resolveQueryTargetMetaOnce(c, db, q, idx, widenOptionalJoin, cols)
+	}
+	key := targetMetaKey{q: q, db: db, idx: idx, widenOptionalJoin: widenOptionalJoin, collation: cols != nil}
+	if r, ok := c.targetMeta.meta[key]; ok {
+		return r.meta, r.ok
+	}
+	meta, ok := resolveQueryTargetMetaOnce(c, db, q, idx, widenOptionalJoin, cols)
+	c.targetMeta.meta[key] = targetMetaResult{meta: meta, ok: ok}
+	return meta, ok
+}
+
+// A targetMetaMemo holds the query columns one reading of a query's columns
+// resolved: a DatabaseMetadata call, a view's creation, or a CREATE TABLE
+// ... SELECT's. A common table expression's references share its query, so
+// without it a chain of expressions that each read the one before twice
+// takes time exponential in its length.
+type targetMetaMemo struct {
+	meta  map[targetMetaKey]targetMetaResult
+	types map[columnTypeKey]*ResolvedType
+}
+
+// withTargetMemo is c when it holds a targetMetaMemo, and otherwise a copy
+// of it that holds a new one, as followView copies the catalog: a reader of
+// a query's columns resolves through it, while the catalog does not change.
+func (c *Catalog) withTargetMemo() *Catalog {
+	if c == nil || c.targetMeta != nil {
+		return c
+	}
+	resolving := *c
+	resolving.targetMeta = &targetMetaMemo{meta: map[targetMetaKey]targetMetaResult{}, types: map[columnTypeKey]*ResolvedType{}}
+	return &resolving
+}
+
+type columnTypeKey struct {
+	q   *Query
+	db  *Database
+	idx int
+}
+
+// columnResolvedType is the resolved type of q's idx-th column, which a
+// reference to a view, a derived table or a common table expression reads,
+// as resolve resolves it once per reading (targetMetaMemo): an expression
+// such as x + x reads the column once for each operand.
+func columnResolvedType(c *Catalog, db *Database, q *Query, idx int, resolve func() *ResolvedType) *ResolvedType {
+	if c == nil || c.targetMeta == nil {
+		return resolve()
+	}
+	key := columnTypeKey{q: q, db: db, idx: idx}
+	if rt, ok := c.targetMeta.types[key]; ok {
+		return rt
+	}
+	rt := resolve()
+	c.targetMeta.types[key] = rt
+	return rt
+}
+
+type targetMetaKey struct {
+	q                 *Query
+	db                *Database
+	idx               int
+	widenOptionalJoin bool
+	collation         bool
+}
+
+type targetMetaResult struct {
+	meta viewTargetMeta
+	ok   bool
+}
+
+func resolveQueryTargetMetaOnce(c *Catalog, db *Database, q *Query, idx int, widenOptionalJoin bool, cols *viewColumnCollations) (viewTargetMeta, bool) {
 	if q == nil {
 		return viewTargetMeta{}, false
 	}
@@ -526,6 +598,9 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 					}
 				}
 			}
+			if meta, ok := rteColumnMeta(c, db, rte, e.AttNum-1, widenOptionalJoin, false); ok {
+				return meta.nullable
+			}
 		}
 		return false
 	case *CastExprQ:
@@ -611,6 +686,11 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 			return true
 		}
 		switch strings.ToLower(e.Name) {
+		case "isnull", "field", "interval":
+			// They test or compare their arguments and return a number
+			// whatever those are: mysql:8.0.46 stores ISNULL(a), FIELD(a,
+			// 1) and INTERVAL(a, 1, 2) of a nullable a as NOT NULL.
+			return false
 		case "nullif", "mod",
 			"date_add", "date_sub", "adddate", "subdate",
 			"timestampadd", "timestampdiff", "datediff", "timediff", "addtime", "subtime":
@@ -1129,46 +1209,74 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 			}
 		}
 	case RTESubquery, RTECTE:
-		// A CTE's reference mirrors the CTE's body in Subquery.
-		if rte.Subquery == nil {
-			break
-		}
-		if anchor, ok := recursiveCTEAnchor(rte); ok {
-			// A CTE that reads itself takes its columns' types from the
-			// part that does not, as a member of its UNION, and every column
-			// is nullable: mysql:8.0.46 makes `WITH RECURSIVE r(n) AS (SELECT
-			// 1 UNION ALL SELECT n+1 FROM r ...) SELECT n FROM r` a nullable
-			// bigint, and r(x) over SELECT a FROM t, an INT NOT NULL a, a
-			// nullable int, whatever x+1 is.
-			if meta, ok := resolveQueryTargetMeta(c, db, anchor, ve.AttNum-1, widenOptionalJoin); ok {
-				if anchor.SetOp == SetOpNone && isIntegerType(meta.colType) && !strings.Contains(meta.colType, "unsigned") && isIntLiteral(meta.expr) {
-					meta.colType = "bigint"
-				}
-				meta.nullable = true
-				meta.expr = nil
-				return meta, true
-			}
-			break
-		}
-		if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, ve.AttNum-1, widenOptionalJoin); ok {
+		if meta, ok := rteColumnMeta(c, db, rte, ve.AttNum-1, widenOptionalJoin, true); ok {
 			meta.nullable = meta.nullable || opt
-			meta.expr = nil
 			return meta, true
 		}
 	}
 	return viewTargetMeta{}, false
 }
 
+// rteColumnMeta resolves the idx-th column of a reference to a derived table
+// or a CTE, the one place that reads a CTE's columns: its collation too
+// when collation is set (resolveQueryTargetShape).
+func rteColumnMeta(c *Catalog, db *Database, rte *RangeTableEntryQ, idx int, widenOptionalJoin, collation bool) (viewTargetMeta, bool) {
+	sub, recursive := rteColumnsQuery(rte)
+	if sub == nil {
+		return viewTargetMeta{}, false
+	}
+	resolve := resolveQueryTargetShape
+	if collation {
+		resolve = resolveQueryTargetMeta
+	}
+	meta, ok := resolve(c, db, sub, idx, widenOptionalJoin)
+	if !ok {
+		return viewTargetMeta{}, false
+	}
+	if recursive {
+		// A CTE that reads itself takes its columns' types from the
+		// part that does not, as a member of its UNION, and every column
+		// is nullable: mysql:8.0.46 makes `WITH RECURSIVE r(n) AS (SELECT
+		// 1 UNION ALL SELECT n+1 FROM r ...) SELECT n FROM r` a nullable
+		// bigint, and r(x) over SELECT a FROM t, an INT NOT NULL a, a
+		// nullable int, whatever x+1 is.
+		if sub.SetOp == SetOpNone && isIntegerType(meta.colType) && !strings.Contains(meta.colType, "unsigned") && isIntLiteral(meta.expr) {
+			meta.colType = "bigint"
+		}
+		meta.nullable = true
+	}
+	meta.expr = nil
+	return meta, true
+}
+
+// rteColumnsQuery is the query whose columns a reference to a derived table
+// or a CTE reads, or nil, and whether the CTE reads itself (recursiveCTEAnchor).
+func rteColumnsQuery(rte *RangeTableEntryQ) (*Query, bool) {
+	if rte == nil || rte.Subquery == nil || (rte.Kind != RTESubquery && rte.Kind != RTECTE) {
+		return nil, false
+	}
+	// A CTE's reference mirrors the CTE's body in Subquery.
+	if anchor, ok := recursiveCTEAnchor(rte); ok {
+		return anchor, true
+	}
+	return rte.Subquery, false
+}
+
 // recursiveCTEAnchor returns the part of a CTE's body that does not read the
 // CTE, for a reference to a CTE that reads itself, and false for any other
 // reference.
 func recursiveCTEAnchor(rte *RangeTableEntryQ) (*Query, bool) {
-	if rte.Kind != RTECTE || rte.Subquery == nil || !queryReadsCTE(rte.Subquery, rte.CTEName) {
+	if rte.Kind != RTECTE || rte.Subquery == nil || rte.Subquery.SetOp == SetOpNone {
 		return nil, false
 	}
+	// The analyzer gives the CTE's references to itself the body's first
+	// query block as their query (analyzeRecursiveSetOp), so a reference of
+	// that query is one to the CTE, and one to another CTE of its name,
+	// declared inside the body, is not.
+	self := leftmostAnalyzedQuery(rte.Subquery)
 	q := rte.Subquery
-	for q.SetOp != SetOpNone && q.LArg != nil && queryReadsCTE(q, rte.CTEName) {
-		if !queryReadsCTE(q.LArg, rte.CTEName) {
+	for q.SetOp != SetOpNone && q.LArg != nil && queryReadsCTE(q, self) {
+		if !queryReadsCTE(q.LArg, self) {
 			return q.LArg, true
 		}
 		q = q.LArg
@@ -1177,16 +1285,16 @@ func recursiveCTEAnchor(rte *RangeTableEntryQ) (*Query, bool) {
 }
 
 // queryReadsCTE reports whether a query, or a branch of its set operation,
-// reads the CTE named name in its FROM.
-func queryReadsCTE(q *Query, name string) bool {
+// reads in its FROM the CTE whose references to itself have query self.
+func queryReadsCTE(q *Query, self *Query) bool {
 	if q == nil {
 		return false
 	}
 	if q.SetOp != SetOpNone {
-		return queryReadsCTE(q.LArg, name) || queryReadsCTE(q.RArg, name)
+		return queryReadsCTE(q.LArg, self) || queryReadsCTE(q.RArg, self)
 	}
 	for _, rte := range q.RangeTable {
-		if rte != nil && rte.Kind == RTECTE && strings.EqualFold(rte.CTEName, name) {
+		if rte != nil && rte.Kind == RTECTE && rte.Subquery == self {
 			return true
 		}
 	}
@@ -1313,8 +1421,9 @@ func (r *viewColumnCollations) varCollation(db *Database, q *Query, e *VarExprQ)
 		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
 			return r.column(origDB, sv.AnalyzedQuery, e.AttNum-1)
 		}
-	case RTESubquery:
-		return r.column(db, rte.Subquery, e.AttNum-1)
+	case RTESubquery, RTECTE:
+		sub, _ := rteColumnsQuery(rte)
+		return r.column(db, sub, e.AttNum-1)
 	}
 	return viewCollationInfo{}
 }
@@ -1344,10 +1453,8 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 			}
 		}
 	}
-	if rte.Kind == RTESubquery && rte.Subquery != nil {
-		if meta, ok := resolveQueryTargetShape(c, db, rte.Subquery, e.AttNum-1, true); ok && meta.colType != "" {
-			return meta.colType
-		}
+	if meta, ok := rteColumnMeta(c, db, rte, e.AttNum-1, true, false); ok && meta.colType != "" {
+		return meta.colType
 	}
 	return ""
 }
@@ -1603,16 +1710,39 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 					if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil && sv.AnalyzedQuery != nil {
 						if subTE := nthNonJunkTarget(sv.AnalyzedQuery, e.AttNum-1); subTE != nil {
 							if c, ok := c.followView(sv); ok {
-								return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+								return columnResolvedType(c, origDB, sv.AnalyzedQuery, e.AttNum-1, func() *ResolvedType {
+									return resolveExprResolvedType(c, origDB, sv.AnalyzedQuery, subTE.Expr)
+								})
 							}
 						}
 					}
 				}
 			}
-			if rte.Kind == RTESubquery && rte.Subquery != nil {
-				if subTE := nthNonJunkTarget(rte.Subquery, e.AttNum-1); subTE != nil {
-					return resolveExprResolvedType(c, db, rte.Subquery, subTE.Expr)
-				}
+			if sub, recursive := rteColumnsQuery(rte); sub != nil {
+				// Keyed by the reference's query: a CTE's references to itself
+				// read its first query block, which an anchor can be.
+				return columnResolvedType(c, db, rte.Subquery, e.AttNum-1, func() *ResolvedType {
+					// A set operation's column has the type its query blocks
+					// combine to: SUM over a UNION ALL of two DECIMAL(6,2) is
+					// a decimal(28,2) on mysql:8.0.46, and of a DECIMAL(6,2)
+					// and a DECIMAL(8,3) a decimal(30,3). A CTE that reads
+					// itself types its columns as rteColumnMeta does.
+					// A combined type parseColumnResolvedType does not read,
+					// such as a binary string, falls back to the first query
+					// block's: x + 1 over a UNION ALL of two BINARY(3) is a
+					// double on mysql:8.0.46, as over one.
+					if sub.SetOp != SetOpNone || recursive {
+						if meta, ok := rteColumnMeta(c, db, rte, e.AttNum-1, true, false); ok && meta.colType != "" {
+							if rt := parseColumnResolvedType(meta.colType); rt != nil {
+								return rt
+							}
+						}
+					}
+					if subTE := nthNonJunkTarget(sub, e.AttNum-1); subTE != nil {
+						return resolveExprResolvedType(c, db, sub, subTE.Expr)
+					}
+					return nil
+				})
 			}
 		}
 		return nil

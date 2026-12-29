@@ -71,11 +71,14 @@ func (c *Catalog) selectTableColumns(db *Database, stmt *nodes.CreateTableStmt, 
 	c.readingSessionQuery = true
 	defer func() { c.readingSessionQuery = reading }()
 	_, _, names := c.deparseViewSelect(stmt.Select, "", source, qdb)
-	meta, err := inferViewColumnMetadata(c, stmt.Select, names, qdb, q)
+	// The query's columns are read as a view's, through one memo
+	// (withTargetMemo) for both.
+	reader := c.withTargetMemo()
+	meta, err := inferViewColumnMetadata(reader, stmt.Select, names, qdb, q)
 	if err != nil {
 		return nil, nil, false, err
 	}
-	results := c.viewColumnsToProto(qdb, &View{Database: qdb, Columns: names, ColumnMetadata: meta, AnalyzedQuery: q})
+	results := reader.viewColumnsToProto(qdb, &View{Database: qdb, Columns: names, ColumnMetadata: meta, AnalyzedQuery: q})
 	if len(results) != len(names) {
 		return nil, nil, false, nil
 	}

@@ -149,7 +149,7 @@
 | CREATE ALIAS FUNCTION alias_36(INT, INT) WITH PARAMETER(x, y) AS concat('tab	and -- dashes', x, y);
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_alias_function
 < result
@@ -158,23 +158,67 @@
 : bytes
 | omni_dump_alias_function
 > query
-| SELECT current_catalog()
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_alias_function'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "current_catalog()" "CHAR"
-< row
-: bytes
-| internal
+< column "TABLE_NAME" "CHAR"
+< column "IFNULL(COLUMN_NAME, '')" "CHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "CHAR"
+< column "IS_NULLABLE" "CHAR"
+< column "COLUMN_TYPE" "CHAR"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "CHAR"
+< column "IFNULL(COLLATION_NAME, '')" "CHAR"
+< column "COLUMN_COMMENT" "CHAR"
+< column "EXTRA" "CHAR"
 > query
 | SELECT Name FROM mv_infos("database"="omni_dump_alias_function") ORDER BY Name
 < result
 < column "Name" "TEXT"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_alias_function
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_alias_function'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "CHAR"
 < column "TABLE_TYPE" "CHAR"
+< column "IFNULL(ENGINE, '')" "CHAR"
+< column "IFNULL(TABLE_COLLATION, '')" "CHAR"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT"
+< column "IFNULL(TABLE_COMMENT, '')" "CHAR"
+> query
+| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
+: string
+| omni_dump_alias_function
+< result
+< column "SPECIFIC_NAME" "CHAR"
 > query
 | SHOW FULL FUNCTIONS FROM `omni_dump_alias_function`
 < result
@@ -591,12 +635,6 @@
 : bytes
 | {"parameter":"x, y","origin_function":"concat(`tab\tand -- dashes`, `x`, `y`)"}
 > query
-| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
-: string
-| omni_dump_alias_function
-< result
-< column "SPECIFIC_NAME" "CHAR"
-> query
 | SHOW CREATE FUNCTION alias_00(int, int);
 | SHOW CREATE FUNCTION alias_01(int, int);
 | SHOW CREATE FUNCTION alias_02(int, int);
@@ -930,6 +968,14 @@
 | alias_36(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_36(int, int) WITH PARAMETER(x, y) AS concat('tab	and -- dashes', `x`, `y`);
+> query
+| SHOW GLOBAL FULL FUNCTIONS
+< result
+< column "Signature" "CHAR"
+< column "Return Type" "CHAR"
+< column "Function Type" "CHAR"
+< column "Intermediate Type" "CHAR"
+< column "Properties" "CHAR"
 > exec
 | DROP DATABASE `omni_dump_alias_function`
 < ok 0 0
@@ -1234,7 +1280,7 @@
 | CREATE ALIAS FUNCTION alias_36(int, int) WITH PARAMETER(x, y) AS concat('tab	and -- dashes', `x`, `y`);
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_alias_function
 < result
@@ -1243,23 +1289,67 @@
 : bytes
 | omni_dump_alias_function
 > query
-| SELECT current_catalog()
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_alias_function'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "current_catalog()" "CHAR"
-< row
-: bytes
-| internal
+< column "TABLE_NAME" "CHAR"
+< column "IFNULL(COLUMN_NAME, '')" "CHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "CHAR"
+< column "IS_NULLABLE" "CHAR"
+< column "COLUMN_TYPE" "CHAR"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "CHAR"
+< column "IFNULL(COLLATION_NAME, '')" "CHAR"
+< column "COLUMN_COMMENT" "CHAR"
+< column "EXTRA" "CHAR"
 > query
 | SELECT Name FROM mv_infos("database"="omni_dump_alias_function") ORDER BY Name
 < result
 < column "Name" "TEXT"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_alias_function
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_alias_function'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "CHAR"
 < column "TABLE_TYPE" "CHAR"
+< column "IFNULL(ENGINE, '')" "CHAR"
+< column "IFNULL(TABLE_COLLATION, '')" "CHAR"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT"
+< column "IFNULL(TABLE_COMMENT, '')" "CHAR"
+> query
+| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
+: string
+| omni_dump_alias_function
+< result
+< column "SPECIFIC_NAME" "CHAR"
 > query
 | SHOW FULL FUNCTIONS FROM `omni_dump_alias_function`
 < result
@@ -1676,12 +1766,6 @@
 : bytes
 | {"parameter":"x, y","origin_function":"concat(`tab\tand -- dashes`, `x`, `y`)"}
 > query
-| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
-: string
-| omni_dump_alias_function
-< result
-< column "SPECIFIC_NAME" "CHAR"
-> query
 | SHOW CREATE FUNCTION alias_00(int, int);
 | SHOW CREATE FUNCTION alias_01(int, int);
 | SHOW CREATE FUNCTION alias_02(int, int);
@@ -2015,3 +2099,11 @@
 | alias_36(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_36(int, int) WITH PARAMETER(x, y) AS concat('tab	and -- dashes', `x`, `y`);
+> query
+| SHOW GLOBAL FULL FUNCTIONS
+< result
+< column "Signature" "CHAR"
+< column "Return Type" "CHAR"
+< column "Function Type" "CHAR"
+< column "Intermediate Type" "CHAR"
+< column "Properties" "CHAR"
