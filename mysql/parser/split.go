@@ -690,17 +690,16 @@ func skipBacktick(sql string, i int) int {
 }
 
 // isDashComment returns true if position i starts a MySQL -- comment.
-// MySQL requires -- to be followed by a space, tab, newline, or end-of-input.
+// After --, the server accepts whitespace, an ASCII control byte or EOF.
 func isDashComment(sql string, i int) bool {
 	if sql[i] != '-' || i+1 >= len(sql) || sql[i+1] != '-' {
 		return false
 	}
-	// Must be followed by whitespace or end of input.
-	if i+2 >= len(sql) {
+	if i+2 == len(sql) {
 		return true
 	}
 	c := sql[i+2]
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+	return (c > 0 && c <= ' ') || c == 0x7f
 }
 
 // skipDashComment skips a -- line comment starting at position i.
