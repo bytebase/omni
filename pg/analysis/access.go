@@ -25,13 +25,6 @@ func (e *querySpanExtractor) resolveAccess(statement string) (*analysis.Statemen
 	if err != nil {
 		return nil, err
 	}
-	switch access.Type {
-	case analysis.DML, analysis.DDL, analysis.Explain:
-	default:
-		if function := dblinkRead(root); function != "" {
-			return nil, fmt.Errorf("%s reads the tables of another server, which cannot be authorized here", function)
-		}
-	}
 	access.Unexpanded = analysis.ColumnSet{}
 	if err := e.addUnknownNames(access.Tables, access.Unexpanded, root, missing, e.searchPath); err != nil {
 		return nil, err
@@ -290,24 +283,6 @@ func definedQuery(definition string) ast.Node {
 		return n.Query
 	}
 	return nil
-}
-
-// dblinkRead returns the function of the dblink extension through which node
-// runs a query on another server, or "".
-//
-// https://www.postgresql.org/docs/18/dblink.html
-func dblinkRead(node ast.Node) string {
-	found := ""
-	ast.Inspect(node, func(n ast.Node) bool {
-		if call, ok := n.(*ast.FuncCall); ok {
-			switch _, name := functionName(call); name {
-			case "dblink", "dblink_exec", "dblink_open", "dblink_fetch", "dblink_send_query", "dblink_get_result":
-				found = name
-			}
-		}
-		return found == ""
-	})
-	return found
 }
 
 // builtinFunctionsReturnSet holds the names of the functions PostgreSQL itself
