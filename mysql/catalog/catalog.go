@@ -102,6 +102,12 @@ type Catalog struct {
 	// copies of the catalog that followView makes and nil on the catalog itself.
 	following *followedView
 
+	// targetMeta holds the columns one DatabaseMetadata call resolved, set on
+	// the copy of the catalog it resolves with and nil on the catalog itself,
+	// so that a common table expression or view a query reads twice is
+	// resolved once.
+	targetMeta *targetMetaMemo
+
 	// installingSyncedView is true while LoadMetadata installs a synced view,
 	// whose creating session it does not know.
 	installingSyncedView bool
