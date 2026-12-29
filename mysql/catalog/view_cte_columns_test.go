@@ -129,10 +129,11 @@ func TestViewColumnsThroughCTE(t *testing.T) {
 	}
 }
 
-// TestViewColumnsThroughCTEChain holds DatabaseMetadata, and a CREATE TABLE
-// ... SELECT, to time linear in a chain of common table expressions that
-// each read the one before twice: they share its query, which is resolved
-// once. Resolved once per reference, 40 of them would take 2^40
+// TestViewColumnsThroughCTEChain holds DatabaseMetadata, a CREATE TABLE
+// ... SELECT, and a CREATE VIEW and ALTER VIEW whose column is a string (read
+// by inferViewColumnMetadata), to time linear in a chain of common table
+// expressions that each read the one before twice: they share its query,
+// which is resolved once. Resolved once per reference, 40 of them would take 2^40
 // resolutions. mysql:8.0.46 itself expands each reference and runs out of
 // memory creating these views, so only how long the catalog takes is held
 // here; TestViewColumnsThroughCTE holds the columns of shorter chains to the
@@ -149,25 +150,32 @@ func TestViewColumnsThroughCTEChain(t *testing.T) {
 			b.WriteString(", ")
 			fmt.Fprintf(&b, step, i, i-1, i-1)
 		}
-		fmt.Fprintf(&b, " SELECT x FROM c%d", n)
+		with := b.String()
+		body := fmt.Sprintf("%s SELECT x FROM c%d", with, n)
+		concat := fmt.Sprintf("%s SELECT CONCAT('a', x) AS y FROM c%d", with, n)
 		c := New()
-		mustExec(t, c, "CREATE DATABASE rel; USE rel; CREATE TABLE t (b INT NOT NULL); CREATE VIEW v AS "+b.String())
+		mustExec(t, c, "CREATE DATABASE rel; USE rel; CREATE TABLE t (b INT NOT NULL); CREATE VIEW v AS "+body)
+		exec := func(sql string) func() error {
+			return func() error {
+				results, err := c.Exec(sql, nil)
+				if err != nil {
+					return err
+				}
+				for _, r := range results {
+					if r.Error != nil {
+						return r.Error
+					}
+				}
+				return nil
+			}
+		}
 		within(t, "DatabaseMetadata", n, step, func() error {
 			c.DatabaseMetadata("rel")
 			return nil
 		})
-		within(t, "CREATE TABLE ... SELECT", n, step, func() error {
-			results, err := c.Exec("CREATE TABLE k AS "+b.String(), nil)
-			if err != nil {
-				return err
-			}
-			for _, r := range results {
-				if r.Error != nil {
-					return r.Error
-				}
-			}
-			return nil
-		})
+		within(t, "CREATE TABLE ... SELECT", n, step, exec("CREATE TABLE k AS "+body))
+		within(t, "CREATE VIEW", n, step, exec("CREATE VIEW w AS "+concat))
+		within(t, "ALTER VIEW", n, step, exec("ALTER VIEW w AS "+concat))
 	}
 }
 
