@@ -76,6 +76,7 @@ db.drop.schema	DropDatabaseStmt	success		CREATE DATABASE d_new	DROP SCHEMA d_new
 db.drop.missing	DropDatabaseStmt	error 1008			DROP DATABASE db_missing
 db.drop.empty	DropDatabaseStmt	error 1102			DROP DATABASE ``
 db.drop.referenced	DropDatabaseStmt	6.5 success | error 3730			DROP DATABASE rel
+db.drop.referenced.enabled	DropDatabaseStmt	error 3730	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON; CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))	DROP DATABASE d_new
 db.drop.referenced.checksoff	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a)); SET SESSION foreign_key_checks = OFF	DROP DATABASE d_new
 db.drop.referenced.within	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))	DROP DATABASE d_new
 db.drop.cached	DropDatabaseStmt	success		CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT); ALTER TABLE d_new.t_new CACHE	DROP DATABASE d_new
