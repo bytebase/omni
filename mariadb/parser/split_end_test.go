@@ -4,6 +4,7 @@ import "testing"
 
 func TestSplitEndName(t *testing.T) {
 	for _, stmt := range []string{
+		"CREATE PACKAGE pk END",
 		"CREATE PROCEDURE p() BEGIN SELECT 1 AS end; SELECT 2; END",
 		"CREATE PROCEDURE p() BEGIN SELECT end FROM t; SELECT 2; END",
 		"CREATE PROCEDURE p() BEGIN SELECT t.end FROM t; SELECT 2; END",

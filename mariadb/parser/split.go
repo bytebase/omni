@@ -526,7 +526,8 @@ func Split(sql string) []Segment {
 			// start. The exceptions are an expression's CASE ... END
 			// and REPEAT ... UNTIL expr END REPEAT. Elsewhere END can
 			// name a column, variable or alias, even inside a routine.
-			closes := atStmtStart || caseExprDepth != 0 || nextWordAfter(sql, endOfWord) == "REPEAT"
+			// An empty package specification can end right after its name.
+			closes := atStmtStart || caseExprDepth != 0 || inPackage && depth == 1 || nextWordAfter(sql, endOfWord) == "REPEAT"
 			if depth > 0 && closes && prevWord(sql, i) != "XA" {
 				if depth == caseExprDepth {
 					caseExprDepth = 0
