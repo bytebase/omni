@@ -308,6 +308,8 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM t JOIN TABLE(fn(t.a)) f ON 1 = 1", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM t x CROSS APPLY (SELECT * FROM TABLE(fn(x.a)))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT (SELECT COUNT(*) FROM TABLE(fn(x.a))) FROM t x", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t x WHERE EXISTS (SELECT 1 FROM (SELECT 1 FROM TABLE(fn(x.a))) d)", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t x, LATERAL (SELECT 1 FROM (SELECT 1 FROM TABLE(fn(x.a))) d)", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "WITH w (sec) AS (SELECT a FROM t) SELECT * FROM (SELECT * FROM w) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT t.* FROM t JOIN t2 ON t.a = t2.a) x, TABLE(fn(x.a))", tables: names("DB.T", "DB.T2", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT * FROM t JOIN t2 USING (a)) x, TABLE(fn(x.a))", tables: names("DB.T", "DB.T2", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
@@ -374,6 +376,8 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM TABLE(fn(pkg.c))", tables: names("DB.FN", "PKG.C"), unexpanded: names("DB.FN", "PKG.C"), conditions: true},
 		{statement: "SELECT * FROM mac(app2.sec), (SELECT 1 sec FROM dual) app2", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2, (SELECT * FROM mac(app2.sec))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2, (SELECT 1 FROM (SELECT * FROM mac(app2.sec)))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2 WHERE EXISTS (WITH w AS (SELECT * FROM mac(app2.sec)) SELECT 1 FROM w)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT * FROM created) app2, mac(app2.sec)", tables: names("DB.CREATED", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.CREATED", "DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM mac(+app2.sec), mac(t => +(t2)), mac(s_t(+)), mac(-app2.t)", tables: names("DB.MAC", "APP2.SEC", "DB.T2", "DB.T"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM t AS OF SCN 1 app2, mac(app2.versions_xid)", tables: names("DB.T", "DB.MAC", "APP2.VERSIONS_XID"), unexpanded: names("DB.MAC", "APP2.VERSIONS_XID"), conditions: true},
@@ -402,6 +406,8 @@ func TestResolveAccess(t *testing.T) {
 
 		// Conditions.
 		{statement: "SELECT * FROM t WHERE ROWNUM <= 10", tables: names("DB.T")},
+		{statement: "SELECT * FROM t WHERE 1 IN (1, 2) AND 1 IS NOT NULL AND 'a' LIKE 'a%'", tables: names("DB.T")},
+		{statement: "SELECT * FROM t WHERE 1 IN (1, a)", tables: names("DB.T"), conditions: true},
 		{statement: `SELECT * FROM t WHERE "ROWNUM" <= 10`, tables: names("DB.T"), conditions: true},
 		{statement: "SELECT * FROM t ORDER BY a OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY", tables: names("DB.T")},
 		{statement: "SELECT * FROM t FETCH FIRST (SELECT MAX(a) FROM t2) ROWS ONLY", tables: names("DB.T", "DB.T2"), conditions: true},
@@ -429,8 +435,12 @@ func TestResolveAccess(t *testing.T) {
 		// calls or is passed; the schema's of the same name takes its schema.
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; w AS (SELECT * FROM TABLE(fn)) SELECT * FROM w, TABLE(fn()), (SELECT * FROM fn(app2.sec))", queryType: analysis.DML, tables: names("APP2.SEC"), conditions: true},
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; SELECT * FROM TABLE(db.fn())", queryType: analysis.DML, tables: names("DB.FN"), unexpanded: names("DB.FN")},
-		// What TABLE reads in PL/SQL may be a variable.
+		// What TABLE reads in PL/SQL, and what a function is passed there, is a
+		// variable unless the catalog knows it.
 		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},
+		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rec.rows), TABLE(app2.l_rec.rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},
+		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(fn), TABLE(pkg.f), TABLE(db.mac), TABLE(db.pkg.g), TABLE(s_fn), TABLE(s_pkg.h)) LOOP NULL; END LOOP; END;", queryType: analysis.DML, tables: names("DB.FN", "DB.PKG.F", "DB.MAC", "DB.PKG.G", "APP2.FN", "APP2.PKG2.H"), unexpanded: names("DB.FN", "DB.PKG.F", "DB.MAC", "DB.PKG.G", "APP2.FN", "APP2.PKG2.H")},
+		{statement: "BEGIN FOR r IN (SELECT * FROM mac(t2), mac(pub_sec), mac(app2.t), TABLE(fn(l_id, l_rec.id))) LOOP NULL; END LOOP; END;", queryType: analysis.DML, tables: names("DB.MAC", "DB.FN", "DB.T2", "APP2.SEC", "APP2.T"), unexpanded: names("DB.MAC", "DB.FN"), conditions: true},
 		{statement: "ALTER SESSION SET CURRENT_SCHEMA = app2"},
 		{statement: "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'", queryType: analysis.DDL},
 		{statement: "-- nothing", queryType: analysis.QueryTypeUnknown},

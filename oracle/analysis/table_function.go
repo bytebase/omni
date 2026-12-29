@@ -16,6 +16,11 @@ type routineDatabase interface {
 	HasPackage(name string) bool
 }
 
+type noRoutines struct{}
+
+func (noRoutines) HasFunction(string) bool { return false }
+func (noRoutines) HasPackage(string) bool  { return false }
+
 // collectionFunctions are Oracle's own functions that return the collection,
 // or one of the collections, they are given. A function of a schema cannot
 // take one of these names unqualified.
@@ -95,16 +100,23 @@ type queryScope struct {
 	elements []*ast.CTE
 	// functions are the names of those the statement's WITH clause declares.
 	functions []string
-	// variables is set in PL/SQL, whose variables a name may be.
+	// variables is set in PL/SQL, where a name the catalog does not know is a
+	// variable.
 	variables bool
 	// expressions is set in a select list, where no name is a table.
 	expressions bool
 }
 
-// isolated is the scope of an inline view or a WITH element in s, which sees
-// no column of the query around it.
+// isolated is the scope of an inline view in s, which sees the queries around
+// the one of s and no column of that one.
 func (s *queryScope) isolated() *queryScope {
-	return &queryScope{elements: s.elements, functions: s.functions, variables: s.variables}
+	return &queryScope{outer: s.outer, elements: s.elements, functions: s.functions, variables: s.variables}
+}
+
+// inElement is the scope inside the WITH element at i, which sees no column of
+// any query around it. A recursive element reads itself.
+func (s *queryScope) inElement(i int) *queryScope {
+	return &queryScope{elements: s.elements[:i+1], functions: s.functions, variables: s.variables}
 }
 
 // declare adds the functions and elements of a WITH clause to s.
@@ -200,14 +212,12 @@ func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryS
 		}
 		s.declare(with)
 		for i := len(outer.elements); i < len(s.elements); i++ {
-			scope := s.isolated()
-			scope.elements = s.elements[:i+1]
-			c.visit(s.elements[i], scope)
+			c.visit(s.elements[i], s.inElement(i))
 		}
 	}
 	for _, branch := range []*ast.SelectStmt{query.Larg, query.Rarg} {
 		if branch != nil {
-			c.visitQuery(branch, &queryScope{outer: outer, elements: s.elements, functions: s.functions, variables: s.variables})
+			c.visitQuery(branch, s.isolated())
 		}
 	}
 	for _, item := range listItems(query.FromClause) {
@@ -303,12 +313,14 @@ func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *querySc
 		// nested table in a column.
 		if item, name, scope := c.columnItem(expr, s); item != nil {
 			c.collectColumn(item, outputColumn{name: name}, scope)
-		} else if !s.variables {
-			qualifier := expr.Table
-			if expr.Schema != "" {
-				qualifier = expr.Schema + "." + qualifier
-			}
-			c.addFunction(&ast.ObjectName{Schema: qualifier, Name: expr.Column}, s)
+			return
+		}
+		name := &ast.ObjectName{Schema: expr.Table, Name: expr.Column}
+		if expr.Schema != "" {
+			name.Schema = expr.Schema + "." + expr.Table
+		}
+		if _, known := c.q.functionResource(name); known || !s.variables {
+			c.addFunction(name, s)
 		}
 	case *ast.SubqueryExpr:
 		// Its one column holds the collection, which a call in its select list
@@ -370,8 +382,7 @@ func (c *tableFunctionCollector) collectColumn(item ast.TableExpr, column output
 		if element.Columns != nil && column.name != "" {
 			column = outputColumn{position: slices.Index(stringList(element.Columns), column.name)}
 		}
-		// A recursive element reads itself.
-		c.collectOutput(element.Query, column, &queryScope{elements: s.elements[:i+1], functions: s.functions, variables: s.variables})
+		c.collectOutput(element.Query, column, s.inElement(i))
 	case *ast.SubqueryRef:
 		c.collectOutput(item.Subquery, column, s.isolated())
 	case *ast.LateralRef:
@@ -415,7 +426,7 @@ func (c *tableFunctionCollector) collectOutput(query ast.StmtNode, column output
 	// parenthesized one.
 	for ; sel != nil; sel = sel.Rarg {
 		s.declare(sel.WithClause)
-		operand := &queryScope{outer: s.outer, elements: s.elements, functions: s.functions, variables: s.variables}
+		operand := s.isolated()
 		if sel.Larg != nil {
 			column = c.collectOutput(sel.Larg, column, operand)
 			continue
@@ -527,7 +538,8 @@ func (c *tableFunctionCollector) addFunction(name *ast.ObjectName, s *queryScope
 	if name.Schema == "" && name.DBLink == "" && slices.Contains(s.functions, name.Name) {
 		return
 	}
-	c.functions = append(c.functions, c.q.functionResource(name))
+	function, _ := c.q.functionResource(name)
+	c.functions = append(c.functions, function)
 }
 
 // collectArgument adds the table a table function's argument names. Oracle
@@ -547,10 +559,10 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 			c.collectArgument(arg.Operand, s)
 		}
 	case *ast.ColumnRef:
-		if s.variables || s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 {
+		if s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 {
 			return
 		}
-		if item, _, _ := c.columnItem(arg, s); item == nil {
+		if item, _, _ := c.columnItem(arg, s); item == nil && (!s.variables || c.q.knownTable(arg)) {
 			c.addArgument(arg)
 		}
 	default:
@@ -561,14 +573,26 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 // current schema, called without parentheses. PKG.FN counts as a table: Oracle
 // reads the table of a schema named like a package first.
 func (c *tableFunctionCollector) addArgument(name *ast.ColumnRef) {
-	table := accessResource{Database: name.Table, Table: name.Column}
-	if name.Table == "" {
-		table.Database, table.Unqualified = c.q.defaultDatabase, true
-		if routines := c.q.routines(); routines != nil && routines.HasFunction(name.Column) && !c.q.existsTableMetadata(table) {
-			return
-		}
+	table := c.q.tableNamed(name)
+	if table.Unqualified && c.q.routines(table.Database).HasFunction(table.Table) && !c.q.existsTableMetadata(table) {
+		return
 	}
 	c.arguments = append(c.arguments, table)
+}
+
+// tableNamed is the table name names where it names one.
+func (q *querySpanExtractor) tableNamed(name *ast.ColumnRef) accessResource {
+	if name.Table == "" {
+		return accessResource{Database: q.defaultDatabase, Table: name.Column, Unqualified: true}
+	}
+	return accessResource{Database: name.Table, Table: name.Column}
+}
+
+// knownTable reports whether the catalog has a table, a view or a synonym
+// called name.
+func (q *querySpanExtractor) knownTable(name *ast.ColumnRef) bool {
+	written, target, err := q.followSynonyms(q.tableNamed(name))
+	return err == nil && (target.database != nil || target.column != written.column)
 }
 
 // columnItem returns the FROM item that name, in scope s, is known to be a
@@ -857,22 +881,23 @@ func fromItems(nodes []ast.Node) []ast.TableExpr {
 	return items
 }
 
-// routines is the current schema's functions and packages, or nil when the
+// routines is a schema's functions and packages, of which it has none when the
 // catalog does not know them.
-func (q *querySpanExtractor) routines() routineDatabase {
-	database, err := q.getDatabaseMetadata(q.defaultDatabase)
-	if err != nil {
-		return nil
+func (q *querySpanExtractor) routines(schema string) routineDatabase {
+	if database, err := q.getDatabaseMetadata(schema); err == nil {
+		if routines, ok := database.(routineDatabase); ok {
+			return routines
+		}
 	}
-	routines, _ := database.(routineDatabase)
-	return routines
+	return noRoutines{}
 }
 
 // functionResource names the function name calls as a table is named: FN of a
 // schema, or PKG.FN of one for a package's function. Oracle reads the first
 // part of a name as an object of the current schema, then as a public synonym,
-// then as a schema, whose object may be a synonym too.
-func (q *querySpanExtractor) functionResource(name *ast.ObjectName) analysis.ColumnResource {
+// then as a schema, whose object may be a synonym too. known is set when the
+// catalog has the function, its package or a synonym of either.
+func (q *querySpanExtractor) functionResource(name *ast.ObjectName) (function analysis.ColumnResource, known bool) {
 	schema, pkg, qualified := strings.Cut(name.Schema, ".")
 	if name.DBLink != "" {
 		written := accessResource{Database: schema, Table: name.Name, LinkedServer: name.DBLink}
@@ -880,9 +905,9 @@ func (q *querySpanExtractor) functionResource(name *ast.ObjectName) analysis.Col
 			written.Table = pkg + "." + name.Name
 		}
 		if column, err := q.linkedAccessColumn(written); err == nil {
-			return column
+			return column, false
 		}
-		return analysis.ColumnResource{Server: name.DBLink, Database: written.Database, Table: written.Table}
+		return analysis.ColumnResource{Server: name.DBLink, Database: written.Database, Table: written.Table}, false
 	}
 	// target returns member of what an object of a schema stands for, and
 	// whether the object is a synonym.
@@ -895,25 +920,24 @@ func (q *querySpanExtractor) functionResource(name *ast.ObjectName) analysis.Col
 		stands.column.Table += member
 		return stands.column, true
 	}
-	routines := q.routines()
 	member := "." + name.Name
+	current := q.routines(q.defaultDatabase)
 	switch {
 	case qualified:
-		column, _ := target(accessResource{Database: schema, Table: pkg}, member)
-		return column
+		column, synonym := target(accessResource{Database: schema, Table: pkg}, member)
+		return column, synonym || q.routines(schema).HasPackage(pkg)
 	case schema == "":
-		if routines != nil && routines.HasFunction(name.Name) {
-			return analysis.ColumnResource{Database: q.defaultDatabase, Table: name.Name}
+		if current.HasFunction(name.Name) {
+			return analysis.ColumnResource{Database: q.defaultDatabase, Table: name.Name}, true
 		}
-		column, _ := target(accessResource{Database: q.defaultDatabase, Table: name.Name, Unqualified: true}, "")
-		return column
-	case routines != nil && routines.HasPackage(schema):
-		return analysis.ColumnResource{Database: q.defaultDatabase, Table: schema + member}
+		return target(accessResource{Database: q.defaultDatabase, Table: name.Name, Unqualified: true}, "")
+	case current.HasPackage(schema):
+		return analysis.ColumnResource{Database: q.defaultDatabase, Table: schema + member}, true
 	default:
 		if column, synonym := target(accessResource{Database: q.defaultDatabase, Table: schema, Unqualified: true}, member); synonym {
-			return column
+			return column, true
 		}
-		column, _ := target(accessResource{Database: schema, Table: name.Name}, "")
-		return column
+		column, synonym := target(accessResource{Database: schema, Table: name.Name}, "")
+		return column, synonym || q.routines(schema).HasFunction(name.Name)
 	}
 }

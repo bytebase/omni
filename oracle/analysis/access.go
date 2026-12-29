@@ -330,7 +330,8 @@ func constant(nodes ...ast.Node) bool {
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.NumberLiteral, *ast.StringLiteral, *ast.NullLiteral, *ast.DateTimeLiteral, *ast.IntervalExpr,
-				*ast.List, *ast.ResTarget, *ast.NamedArgExpr, *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr, *ast.BoolExpr, *ast.BetweenExpr:
+				*ast.List, *ast.ResTarget, *ast.NamedArgExpr, *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr, *ast.BoolExpr, *ast.BetweenExpr,
+				*ast.InExpr, *ast.IsExpr, *ast.LikeExpr:
 			case *ast.PseudoColumn:
 				only = only && (n.Type == ast.PSEUDO_ROWNUM || n.Type == ast.PSEUDO_LEVEL)
 			default:
