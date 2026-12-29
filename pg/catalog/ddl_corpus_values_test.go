@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"encoding/hex"
+	nodes "github.com/bytebase/omni/pg/ast"
 	"regexp"
 	"slices"
 	"strconv"
@@ -20,6 +21,12 @@ import (
 // compares: the ones the catalog holds, or derives without doubt from what
 // it holds.
 var comparedColumns = map[string][]string{
+	"pg_ts_parser":         {"prsname", "prsnamespace", "prsstart", "prstoken", "prsend", "prsheadline", "prslextype"},
+	"pg_ts_template":       {"tmplname", "tmplnamespace", "tmplinit", "tmpllexize"},
+	"pg_ts_dict":           {"dictname", "dictnamespace", "dictowner", "dicttemplate", "dictinitoption"},
+	"pg_ts_config":         {"cfgname", "cfgnamespace", "cfgowner", "cfgparser"},
+	"pg_ts_config_map":     nil,
+	"pg_conversion":        {"conname", "connamespace", "conowner", "conforencoding", "contoencoding", "conproc", "condefault"},
 	"pg_enum":              {"enumlabel", "enumsortorder", "enumtypid"},
 	"pg_range":             {"rngsubtype", "rngcollation", "rngcanonical", "rngsubdiff", "rngmultitypid"},
 	"pg_aggregate":         {"aggkind", "aggnumdirectargs"},
@@ -1794,4 +1801,111 @@ func (n *namer) indexKeyRef(idx *Index, i int) (opClassRef, *AccessMethod) {
 		}
 	}
 	return ref, c.accessMethodByName[amName]
+}
+
+// pgEncodings are PostgreSQL's encodings by number, as pg_conversion keeps
+// them.
+//
+// pg: src/include/mb/pg_wchar.h — pg_enc
+var pgEncodings = []string{"SQL_ASCII", "EUC_JP", "EUC_CN", "EUC_KR", "EUC_TW", "EUC_JIS_2004", "UTF8",
+	"MULE_INTERNAL", "LATIN1", "LATIN2", "LATIN3", "LATIN4", "LATIN5", "LATIN6", "LATIN7", "LATIN8", "LATIN9",
+	"LATIN10", "WIN1256", "WIN1258", "WIN866", "WIN874", "KOI8R", "WIN1251", "WIN1252", "ISO_8859_5",
+	"ISO_8859_6", "ISO_8859_7", "ISO_8859_8", "WIN1250", "WIN1253", "WIN1254", "WIN1255", "WIN1257", "KOI8U",
+	"SJIS", "BIG5", "GBK", "UHC", "GB18030", "JOHAB", "SHIFT_JIS_2004"}
+
+func encodingNumber(name string) string {
+	if i := slices.Index(pgEncodings, name); i >= 0 {
+		return strconv.Itoa(i)
+	}
+	return name
+}
+
+// nsName is a text search object's or a conversion's type and identity.
+func (n *namer) nsName(o *nsObject) string {
+	return o.desc() + " " + qualified(n.c.schemas[o.Namespace], o.Name)
+}
+
+func (n *namer) nsRef(oid uint32) string {
+	if o := n.c.namedObjects().byOID[oid]; o != nil {
+		return refTo(n.nsName(o), o.dep(), oid)
+	}
+	if oid == 0 {
+		return "-"
+	}
+	return "#" + strconv.FormatUint(uint64(oid), 10)
+}
+
+// dictOptionText is pg_ts_dict.dictinitoption: name = value, a number bare,
+// any other value quoted.
+//
+// pg: src/backend/commands/tsearchcmds.c — serialize_deflist
+func dictOptionText(opts []tsOption) string {
+	if len(opts) == 0 {
+		return "∅"
+	}
+	var parts []string
+	for _, o := range opts {
+		v := ""
+		switch a := o.arg.(type) {
+		case *nodes.Integer:
+			v = strconv.FormatInt(a.Ival, 10)
+		case *nodes.Float:
+			v = a.Fval
+		case *nodes.String:
+			v = "'" + strings.ReplaceAll(a.Str, "'", "''") + "'"
+			if strings.Contains(a.Str, `\`) {
+				v = "E" + strings.ReplaceAll(v, `\`, `\\`)
+			}
+		default:
+			v = "'?'"
+		}
+		parts = append(parts, quoteIdentifier(o.name)+" = "+v)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// nsValues are a text search object's or a conversion's row's values.
+//
+// pg: src/backend/commands/tsearchcmds.c — DefineTSParser and the rest; src/backend/catalog/pg_conversion.c — ConversionCreate
+func (n *namer) nsValues(o *nsObject) map[string]string {
+	ns := n.schemaRef(n.c.schemas[o.Namespace])
+	fn := func(i int) string {
+		if i < len(o.funcs) && o.funcs[i] != 0 {
+			return n.procRef(o.funcs[i])
+		}
+		return "-"
+	}
+	switch o.kind {
+	case nodes.OBJECT_TSPARSER:
+		return map[string]string{"prsname": o.Name, "prsnamespace": ns, "prsstart": fn(0), "prstoken": fn(1),
+			"prsend": fn(2), "prsheadline": fn(3), "prslextype": n.procRef(o.lextype)}
+	case nodes.OBJECT_TSTEMPLATE:
+		init := "-"
+		if o.hasInit && o.initFunc != 0 {
+			init = n.procRef(o.initFunc)
+		}
+		return map[string]string{"tmplname": o.Name, "tmplnamespace": ns, "tmplinit": init, "tmpllexize": fn(1)}
+	case nodes.OBJECT_TSDICTIONARY:
+		return map[string]string{"dictname": o.Name, "dictnamespace": ns, "dictowner": ownerRef(o.OwnerName),
+			"dicttemplate": n.nsRef(o.template), "dictinitoption": dictOptionText(o.options)}
+	case nodes.OBJECT_TSCONFIGURATION:
+		return map[string]string{"cfgname": o.Name, "cfgnamespace": ns, "cfgowner": ownerRef(o.OwnerName), "cfgparser": n.nsRef(o.parser)}
+	case nodes.OBJECT_CONVERSION:
+		return map[string]string{"conname": o.Name, "connamespace": ns, "conowner": ownerRef(o.OwnerName),
+			"conforencoding": encodingNumber(o.from), "contoencoding": encodingNumber(o.to), "conproc": fn(0),
+			"condefault": boolText(o.isDefault)}
+	}
+	return nil
+}
+
+// tokenNumber is the number a configuration's parser gives a token type.
+func (n *namer) tokenNumber(cfg *nsObject, alias string) (int32, bool) {
+	if p := n.c.namedObjects().byOID[cfg.parser]; p != nil {
+		for _, t := range p.tokens {
+			if t.alias == alias {
+				return t.id, true
+			}
+		}
+	}
+	return 0, false
 }

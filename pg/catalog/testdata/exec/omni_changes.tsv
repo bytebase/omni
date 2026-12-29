@@ -899,10 +899,20 @@ cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarit
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cmt.column/system:rel.t_plain.a=ctid	12-18	pg	+ pg_description  table column rel.t_plain.ctid
+cmt.conversion	12-18	pg	+ pg_description  conversion ts.conv_plain
+cmt.conversion/nameres:ts.conv_plain=found	12-18	pg	+ pg_description  conversion ts.conv_plain
 cmt.extension	12-18	pg	+ pg_description  extension tablefunc
 cmt.rule.view_return	12-18	pg	+ pg_description  rule "_RETURN" on rel.v_plain
 cmt.table/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
 cmt.table/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
+cmt.ts_config	12-18	pg	+ pg_description  text search configuration ts.tsc_plain
+cmt.ts_config/nameres:ts.tsc_plain=found	12-18	pg	+ pg_description  text search configuration ts.tsc_plain
+cmt.ts_dictionary	12-18	pg	+ pg_description  text search dictionary ts.tsd_plain
+cmt.ts_dictionary/nameres:ts.tsd_plain=found	12-18	pg	+ pg_description  text search dictionary ts.tsd_plain
+cmt.ts_parser	12-18	pg	+ pg_description  text search parser ts.tsp_plain
+cmt.ts_parser/nameres:ts.tsp_plain=found	12-18	pg	+ pg_description  text search parser ts.tsp_plain
+cmt.ts_template	12-18	pg	+ pg_description  text search template ts.tst_plain
+cmt.ts_template/nameres:ts.tst_plain=found	12-18	pg	+ pg_description  text search template ts.tst_plain
 cmv.create_matview	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
 cmv.create_matview	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
 cmv.create_matview	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
@@ -965,6 +975,12 @@ cmv.create_matview/long:mv_ctas_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on r
 cmv.create_matview/long:mv_ctas_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     b
 cmv.create_matview/long:mv_ctas_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT t_plain.a
 cmv.create_matview/long:mv_ctas_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     t_plain.b
+conv.create	12-13	omni	+ pg_conversion  conversion ts.conv_new  conproc = -
+conv.create	12-13	pg	+ pg_conversion  conversion ts.conv_new  conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+conv.create.default	12-13	omni	+ pg_conversion  conversion ts.conv_new  conproc = -
+conv.create.default	12-13	pg	+ pg_conversion  conversion ts.conv_new  conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
+conv.create/long:conv_new	12-13	omni	+ pg_conversion  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  conproc = -
+conv.create/long:conv_new	12-13	pg	+ pg_conversion  conversion ts.conv_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  conproc = function pg_catalog.utf8_to_iso8859_1(integer,integer,pg_catalog.cstring,pg_catalog.internal,integer)
 csch.create.elements	12-15	omni	+ pg_rewrite  rule "_RETURN" on sch_pm_elements.v_pm_element  ruledef_text +     ON SELECT TO sch_pm_elements.v_pm_element DO INSTEAD  SELECT a
 csch.create.elements	12-15	pg	+ pg_rewrite  rule "_RETURN" on sch_pm_elements.v_pm_element  ruledef_text +     ON SELECT TO sch_pm_elements.v_pm_element DO INSTEAD  SELECT t_pm_element.a
 ct.create.check_whole_row	12-18	omni	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = ∅
