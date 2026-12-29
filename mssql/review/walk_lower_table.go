@@ -222,9 +222,40 @@ var walkConstraintKinds = map[ast.ConstraintType]string{
 type tableDef struct {
 	columns     []*ast.ColumnDef
 	constraints []*ast.ConstraintDef
+	// bare is the first key written as the table's, not a column's, that
+	// names no column.
+	bare *ast.ConstraintDef
 	// defaults holds the columns with an unnamed DEFAULT.
 	defaults int
 	indexes  []*ast.InlineIndexDef
+}
+
+// newTableDef reads the items of a table's body, which lists hold.
+func newTableDef(lists ...*ast.List) *tableDef {
+	d := &tableDef{}
+	for _, list := range lists {
+		if list == nil {
+			continue
+		}
+		for _, item := range list.Items {
+			switch item := item.(type) {
+			case *ast.ColumnDef:
+				d.addColumn(item)
+			case *ast.ConstraintDef:
+				d.addConstraint(item)
+			case *ast.InlineIndexDef:
+				d.indexes = append(d.indexes, item)
+			}
+		}
+	}
+	return d
+}
+
+func (d *tableDef) addConstraint(c *ast.ConstraintDef) {
+	d.constraints = append(d.constraints, c)
+	if d.bare == nil && (c.Type == ast.ConstraintPrimaryKey || c.Type == ast.ConstraintUnique) && c.Columns == nil {
+		d.bare = c
+	}
 }
 
 func (d *tableDef) addColumn(c *ast.ColumnDef) {
@@ -370,16 +401,54 @@ func (b *builder) defTextFails(r objRef, d *tableDef, verb string) bool {
 		b.fail(b.anchor(), review.NameTaken, "This statement gives "+review.Code(r.written)+" two primary keys.")
 		return true
 	}
+	if b.bareFails(d) {
+		return true
+	}
 	for _, i := range d.indexes {
-		if !i.Columnstore && (i.Columns == nil || len(i.Columns.Items) == 0) {
-			b.fail(rangeOf(i.Loc), review.UnsupportedForm, "Index "+review.Code(ident(i.Name))+" must specify at least one column.")
-			return true
-		}
 		if dup, dupRng, hasDup := dupColumnInLists(i.Columns, i.IncludeCols); hasDup {
 			if dupRng.Start == 0 && dupRng.End == 0 {
 				dupRng = rangeOf(i.Loc)
 			}
 			b.fail(dupRng, review.DuplicateName, msgTwice("lists", "column", ident(dup)))
+			return true
+		}
+	}
+	return false
+}
+
+// bareFails reports whether a table's body has a key or an index that names no
+// column (8135).
+func (b *builder) bareFails(d *tableDef) bool {
+	if d.bare != nil {
+		kind := "The primary key"
+		if d.bare.Type == ast.ConstraintUnique {
+			kind = "The unique constraint"
+		}
+		b.fail(rangeOf(d.bare.Loc), review.UnsupportedForm, kind+" must specify at least one column.")
+		return true
+	}
+	for _, i := range d.indexes {
+		if !i.Columnstore && (i.Columns == nil || len(i.Columns.Items) == 0) {
+			b.fail(rangeOf(i.Loc), review.UnsupportedForm, "Index "+review.Code(ident(i.Name))+" must specify at least one column.")
+			return true
+		}
+	}
+	return false
+}
+
+// hashFails reports whether the body of a table that is not a
+// memory-optimized one has a hash key or index (10791).
+func (b *builder) hashFails(d *tableDef) bool {
+	const msg = "A hash index needs a memory-optimized table."
+	for _, c := range d.constraints {
+		if c.Hash {
+			b.fail(rangeOf(c.Loc), review.UnsupportedForm, msg)
+			return true
+		}
+	}
+	for _, i := range d.indexes {
+		if i.Hash {
+			b.fail(rangeOf(i.Loc), review.UnsupportedForm, msg)
 			return true
 		}
 	}
@@ -555,29 +624,12 @@ func (b *builder) createTable(v *ast.CreateTableStmt) bool {
 		b.Last = true
 		return true
 	}
-	d := &tableDef{}
-	if v.Columns != nil {
-		for _, item := range v.Columns.Items {
-			if c, ok := item.(*ast.ColumnDef); ok {
-				d.addColumn(c)
-			}
-		}
-	}
-	if v.Constraints != nil {
-		for _, item := range v.Constraints.Items {
-			if c, ok := item.(*ast.ConstraintDef); ok {
-				d.constraints = append(d.constraints, c)
-			}
-		}
-	}
-	if v.Indexes != nil {
-		for _, item := range v.Indexes.Items {
-			if i, ok := item.(*ast.InlineIndexDef); ok {
-				d.indexes = append(d.indexes, i)
-			}
-		}
-	}
+	d := newTableDef(v.Columns, v.Constraints, v.Indexes)
 	if b.defTextFails(r, d, "declares") {
+		return true
+	}
+	// A memory-optimized table ended the walk above.
+	if b.hashFails(d) {
 		return true
 	}
 	// The table's expressions are bound before its name is resolved, once
@@ -668,7 +720,7 @@ func (b *builder) alterTextFails(r objRef, actions []*ast.AlterTableAction) bool
 			}
 		case ast.ATAddConstraint:
 			if a.Constraint != nil {
-				d.constraints = append(d.constraints, a.Constraint)
+				d.addConstraint(a.Constraint)
 			}
 		case ast.ATDropColumn, ast.ATDropConstraint, ast.ATDropIndex:
 			nm, kind := a.ColName, "column"
@@ -906,7 +958,7 @@ func (b *builder) alterAction(r objRef, path string, known bool, a *ast.AlterTab
 				b.needs(spaceColumn, path, cn, nil, note(rng, msgMissingIn("column", ident(c.Column), r.written), nil))
 			}
 		}
-	case ast.ATDisableTrigger, ast.ATEnableChangeTracking, ast.ATDisableChangeTracking:
+	case ast.ATDisableTrigger, ast.ATEnableChangeTracking, ast.ATDisableChangeTracking, ast.ATRebuildIndex:
 	case ast.ATSet:
 		if a.Options != nil {
 			for _, item := range a.Options.Items {

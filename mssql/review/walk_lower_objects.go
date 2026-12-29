@@ -120,8 +120,9 @@ func (b *builder) dropTypes(v *ast.DropStmt) bool {
 }
 
 // createType follows CREATE TYPE, alias or table: a type of the name must
-// not exist (219), which only the change's own facts tell, and an alias
-// type's base type must be a built-in SQL Server system type (222).
+// not exist (219), which only the change's own facts tell, an alias type's
+// base type must be a built-in SQL Server system type (222), and a table
+// type's keys and indexes are checked before its name (measured).
 func (b *builder) createType(v *ast.CreateTypeStmt) bool {
 	if v.BaseType != nil && !isSystemBaseType(v.BaseType) {
 		b.fail(rangeOf(v.BaseType.Loc), review.UnsupportedForm, "Base type "+review.Code(typeDisplay(v.BaseType))+" is not a system data type.")
@@ -139,6 +140,9 @@ func (b *builder) createType(v *ast.CreateTypeStmt) bool {
 		return true
 	}
 	if b.refTooLong(v.Name, r) {
+		return true
+	}
+	if d := newTableDef(v.TableDef); b.bareFails(d) || !v.MemoryOptimized && b.hashFails(d) {
 		return true
 	}
 	b.schemaNeeds(r)

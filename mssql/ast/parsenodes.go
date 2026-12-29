@@ -296,7 +296,8 @@ type CreateTableStmt struct {
 
 func (n *CreateTableStmt) stmtNode() {}
 
-// InlineIndexDef represents an inline INDEX definition inside a CREATE TABLE body.
+// InlineIndexDef represents an inline INDEX definition inside a CREATE TABLE
+// body, a table type's, a table variable's or a function's return table.
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-transact-sql
 //
@@ -396,7 +397,11 @@ type GeneratedAlwaysSpec struct {
 // TableOption represents a single option in WITH (...) for CREATE TABLE.
 type TableOption struct {
 	Name  string // e.g. MEMORY_OPTIMIZED, DURABILITY, SYSTEM_VERSIONING, DATA_COMPRESSION
-	Value string // e.g. ON, OFF, SCHEMA_ONLY, ROW, PAGE
+	Value string // e.g. ON, OFF, SCHEMA_ONLY, ROW, PAGE; "" for REMOTE_DATA_ARCHIVE ( ... )
+
+	// For DATA_COMPRESSION and XML_COMPRESSION = ... ON PARTITIONS ( ... ):
+	// list of *PartitionRange.
+	Partitions *List
 
 	// For SYSTEM_VERSIONING = ON (HISTORY_TABLE = schema.table, ...), kept
 	// apart because a delimited name may hold a dot.
@@ -405,6 +410,32 @@ type TableOption struct {
 	DataConsistencyCheck   string // ON or OFF
 	HistoryRetentionPeriod string
 
+	// For REMOTE_DATA_ARCHIVE [ = ON | OFF ] (MIGRATION_STATE = ..., FILTER_PREDICATE = ...)
+	MigrationState  string   // OUTBOUND, INBOUND or PAUSED
+	FilterPredicate ExprNode // *FuncCallExpr, or a NULL *Literal
+
+	// For LEDGER = ON (LEDGER_VIEW = ..., APPEND_ONLY = ...)
+	LedgerView *LedgerViewDef
+	AppendOnly string // ON or OFF
+
+	Loc
+}
+
+// PartitionRange is number [ TO number ] of an ON PARTITIONS ( ... ) list.
+type PartitionRange struct {
+	From ExprNode
+	To   ExprNode // nil when the range is one partition
+	Loc
+}
+
+// LedgerViewDef is the LEDGER_VIEW of CREATE TABLE ... WITH (LEDGER = ON
+// (...)): the view's name and the names its columns are given.
+type LedgerViewDef struct {
+	Name                    *TableRef
+	TransactionIDColumn     string // TRANSACTION_ID_COLUMN_NAME
+	SequenceNumberColumn    string // SEQUENCE_NUMBER_COLUMN_NAME
+	OperationTypeColumn     string // OPERATION_TYPE_COLUMN_NAME
+	OperationTypeDescColumn string // OPERATION_TYPE_DESC_COLUMN_NAME
 	Loc
 }
 
@@ -420,6 +451,7 @@ type ConstraintDef struct {
 	OnDelete          ReferentialAction
 	OnUpdate          ReferentialAction
 	Clustered         *bool  // true=CLUSTERED, false=NONCLUSTERED, nil=unspecified
+	Hash              bool   // HASH key (memory-optimized)
 	NotForReplication bool   // NOT FOR REPLICATION (CHECK, FK)
 	IndexOptions      *List  // WITH ( index_option [,...n] )
 	Fillfactor        int    // WITH FILLFACTOR = N
@@ -477,7 +509,7 @@ type AlterTableAction struct {
 	ColName    string
 	Constraint *ConstraintDef
 	Index      *InlineIndexDef // ADD INDEX ...
-	IndexName  string          // DROP INDEX name
+	IndexName  string          // DROP INDEX name, ALTER INDEX name REBUILD
 	DataType   *DataType
 	Collation  string    // ALTER COLUMN ... COLLATE collation_name
 	Options    *List     // generic options list (e.g., SET options, REBUILD options, WITH options)
@@ -516,6 +548,7 @@ const (
 	ATDropPeriod                // DROP PERIOD FOR SYSTEM_TIME, or a bare name after it in the DROP list (in Names)
 	ATSplitRange                // SPLIT RANGE (boundary_value)
 	ATMergeRange                // MERGE RANGE (boundary_value)
+	ATRebuildIndex              // ALTER INDEX name REBUILD WITH (...)
 	ATAddIndex                  // ADD INDEX name [UNIQUE] [CLUSTERED|NONCLUSTERED] (...) [WHERE ...]
 	ATDropIndex                 // DROP INDEX name
 )
@@ -1375,25 +1408,6 @@ type CreateTypeStmt struct {
 }
 
 func (n *CreateTypeStmt) stmtNode() {}
-
-// TableTypeIndex represents an INDEX clause within CREATE TYPE AS TABLE.
-//
-// BNF:
-//
-//	INDEX index_name [ CLUSTERED | NONCLUSTERED ]
-//	    [ HASH WITH ( BUCKET_COUNT = count ) ]
-//	    ( column_name [ ASC | DESC ] [ ,...n ] )
-//	    [ INCLUDE ( column_name [ ,...n ] ) ]
-type TableTypeIndex struct {
-	Name        string   // index name
-	Unique      bool     // UNIQUE
-	Clustered   *bool    // true=CLUSTERED, false=NONCLUSTERED, nil=unspecified
-	Hash        bool     // HASH index (memory-optimized)
-	BucketCount ExprNode // BUCKET_COUNT for hash index
-	Columns     *List    // IndexColumn list
-	IncludeCols *List    // INCLUDE columns (string names)
-	Loc
-}
 
 // CreateSequenceStmt represents CREATE SEQUENCE.
 //

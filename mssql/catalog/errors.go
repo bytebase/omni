@@ -47,6 +47,7 @@ const (
 	ErrIndexColumnNotFound            = 1911
 	ErrDupIndex                       = 1913
 	ErrIndexInvalidObject             = 1914
+	ErrIgnoreDupKeyNonunique          = 1916
 	ErrInvalidFilegroup               = 1921
 	ErrViewNotSchemaBound             = 1939
 	ErrIndexOnViewNotAllowed          = 1940
@@ -95,7 +96,11 @@ const (
 	ErrXmlIndexMissingPrimary         = 6333
 	ErrXmlIndexNotTable               = 6334
 	ErrAssemblyNotFound               = 6528
+	ErrCompressionTwice               = 7711
+	ErrPartitionRangeReversed         = 7728
 	ErrRebuildPartitionInvalid        = 7729
+	ErrXMLCompressionTwice            = 7741
+	ErrXMLPartitionRangeReversed      = 7742
 	ErrDropExistingIndexNotFound      = 7999
 	ErrMultipleSelectIntoIdentities   = 8109
 	ErrAlterTableAddIndexSyntax       = 8135
@@ -105,6 +110,7 @@ const (
 	ErrFilteredIndexOnView            = 10610
 	ErrNoResumableIndexOp             = 10638
 	ErrAlterTableIndexDiskTable       = 10785
+	ErrHashIndexDiskTable             = 10791
 	ErrCheckConstraintWrongKind       = 11415
 	ErrSequenceDataType               = 11702
 	ErrSequenceMinGreaterThanMax      = 11703
@@ -131,6 +137,9 @@ const (
 	ErrFileTableDirectoryNonFT        = 33411
 	ErrClusteredCSOnView              = 35305
 	ErrClusteredCSExists              = 35372
+	ErrLedgerNoVersioning             = 37349
+	ErrLedgerAppendOnlyVersioned      = 37350
+	ErrLedgerViewOnePart              = 37402
 )
 
 func mssqlErr(code int, format string, args ...any) *Error {

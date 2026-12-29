@@ -687,9 +687,7 @@ func (p *Parser) routineParseTableDefinition() (*nodes.List, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	saved := p.tableTypeBody
-	p.tableTypeBody = true
-	defer func() { p.tableTypeBody = saved }()
+	defer p.enterTableBody(tableVariableBody)()
 	var items []nodes.Node
 	for {
 		var item nodes.Node
