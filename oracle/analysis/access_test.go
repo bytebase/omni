@@ -559,12 +559,22 @@ func TestResolveAccessRefuses(t *testing.T) {
 }
 
 // TestResolveQuerySpanViewWithoutQuery reads a view whose stored definition
-// holds no query: an error of the statement's lineage.
+// holds no query: an error of the statement's lineage. One without a
+// definition has the columns the catalog has of it.
 func TestResolveQuerySpanViewWithoutQuery(t *testing.T) {
 	for _, statement := range []string{"SELECT * FROM v_comment", "SELECT * FROM mv_comment"} {
 		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil || !strings.Contains(err.Error(), "holds no query") {
 			t.Errorf("%s: got %+v, %v", statement, span, err)
 		}
+	}
+	for _, statement := range []string{"SELECT * FROM v_cut", "SELECT a FROM v_cut WHERE a = 1", "SELECT * FROM v_missing", "SELECT nosuch.* FROM t"} {
+		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil && span.LookupFailure() == nil {
+			t.Errorf("%s: got %+v, want a failure", statement, span)
+		}
+	}
+	span, err := ResolveQuerySpan("SELECT * FROM v_columns", accessOptions())
+	if err != nil || len(span.Results) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "DB", Table: "V_COLUMNS", Column: "A"}] {
+		t.Errorf("a view without a definition: got %+v, %v", span, err)
 	}
 }
 
