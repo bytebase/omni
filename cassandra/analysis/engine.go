@@ -84,19 +84,30 @@ func syntaxError(text string, err error, start analysis.Position) error {
 // QuerySpans resolves each statement in the default keyspace, expanding a star
 // from the keyspace's synced metadata as stored.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	return resolveStatements(ctx, request, statements, resolveQuerySpan)
+}
+
+// resolveStatements resolves each statement in the default keyspace. A USE does
+// not switch it for the next: the driver's sessions refuse the statement.
+func resolveStatements[T any](
+	ctx context.Context,
+	request analysis.QuerySpanRequest,
+	statements []analysis.QuerySpanStatement,
+	resolve func(statement string, opts resolveOptions) (T, error),
+) ([]T, error) {
 	opts := resolveOptions{DefaultKeyspace: request.DefaultDatabase}
 	if load := request.Catalog.MetadataLoader(); load != nil {
 		opts.GetDatabaseMetadata = func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			return load(ctx, keyspace)
 		}
 	}
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	results := make([]T, 0, len(statements))
 	for _, statement := range statements {
-		span, err := resolveQuerySpan(statement.Text, opts)
+		result, err := resolve(statement.Text, opts)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
+	return results, nil
 }
