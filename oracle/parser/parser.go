@@ -57,6 +57,10 @@ type Parser struct {
 	// its datatype, as a bare ADD column does.
 	alterTableAddList bool
 
+	// measures holds the calculated measures read so far, by the offset of
+	// their '(', while parseCalculatedMeasureExpr reads the outermost one.
+	measures map[int]calculatedMeasure
+
 	// upgradeIncludingData is set while the column_properties of ALTER
 	// TABLE's upgrade_table_clause (UPGRADE [ NOT ] INCLUDING DATA ...) are
 	// parsed. Oracle answers ORA-01735 at byte 0 for the option and reads no

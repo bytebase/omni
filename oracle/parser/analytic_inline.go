@@ -240,25 +240,47 @@ func (p *Parser) parseSubAVFilters(clause *nodes.SubAVClause) error {
 // parseCalculatedMeasureExpr reads a calculated measure's ( expression ).
 // An expression this grammar reads is kept, so a consumer that judges calls
 // sees them; an analytic_view_expression no page here derives (LAG(sales)
-// OVER (HIERARCHY time_hier OFFSET 1)) is read whole and answered with
-// parsed false.
-func (p *Parser) parseCalculatedMeasureExpr() (nodes.ExprNode, bool, error) {
+// OVER (HIERARCHY time_hier OFFSET 1)) is read whole as an AnalyticViewExpr.
+func (p *Parser) parseCalculatedMeasureExpr() (nodes.ExprNode, error) {
+	start := p.pos()
+	// A subquery in the second kind of expression is read twice, so the
+	// measures inside it keep what the first reading found and where it ended:
+	// without that, each level of nesting would double the work.
+	if p.measures == nil {
+		p.measures = map[int]calculatedMeasure{}
+		defer func() { p.measures = nil }()
+	} else if m, ok := p.measures[start]; ok {
+		p.restore(m.after)
+		return m.expr, m.err
+	}
 	snap := p.snapshot()
+	expr, err := p.parsePlainMeasureExpr()
+	if err != nil {
+		p.restore(snap)
+		expr, err = p.parseAnalyticViewExpression()
+	}
+	p.measures[start] = calculatedMeasure{expr: expr, err: err, after: p.snapshot()}
+	return expr, err
+}
+
+// calculatedMeasure is what parseCalculatedMeasureExpr returned, and the state
+// it left the parser in.
+type calculatedMeasure struct {
+	expr  nodes.ExprNode
+	err   error
+	after parseSnapshot
+}
+
+// parsePlainMeasureExpr reads ( expression ) of this grammar.
+func (p *Parser) parsePlainMeasureExpr() (nodes.ExprNode, error) {
 	if err := p.anExpect('('); err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	if p.cur.Type == ')' {
-		return nil, false, p.syntaxErrorAtCur()
+	expr, err := p.parseRequiredExpr()
+	if err != nil {
+		return nil, err
 	}
-	if expr, err := p.parseExpr(); err == nil && p.cur.Type == ')' {
-		p.advance()
-		return expr, true, nil
-	}
-	p.restore(snap)
-	if err := p.skipAnalyticViewExpression(); err != nil {
-		return nil, false, err
-	}
-	return nil, false, nil
+	return expr, p.anExpect(')')
 }
 
 // parseSubAVAddMeasures reads add_meas_clause, whose items are cube_meas.
@@ -289,12 +311,9 @@ func (p *Parser) parseSubAVAddMeasures(clause *nodes.SubAVClause) error {
 		switch {
 		case p.cur.Type == kwAS:
 			p.advance()
-			expr, parsed, err := p.parseCalculatedMeasureExpr()
-			if err != nil {
+			if measureTarget.Expr, err = p.parseCalculatedMeasureExpr(); err != nil {
 				return err
 			}
-			measureTarget.Expr = expr
-			clause.OpaqueMeasure = clause.OpaqueMeasure || !parsed
 		default:
 			// A base measure aggregates a fact column: the one FACT names,
 			// or the one of the measure's own name.

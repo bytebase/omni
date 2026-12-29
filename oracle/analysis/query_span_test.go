@@ -134,6 +134,29 @@ func TestResolveQuerySpanLineage(t *testing.T) {
 	require.Equal(t, column("DB", "EXT", "E"), span.Results[1].SourceColumns)
 }
 
+// TestResolveQuerySpanSpecialCalls gives the result of a call with a syntax of
+// its own the columns of each expression it takes.
+func TestResolveQuerySpanSpecialCalls(t *testing.T) {
+	for _, expr := range []string{
+		"XMLQUERY('$x' PASSING A AS \"x\", (SELECT B FROM T) AS \"y\" RETURNING CONTENT)",
+		"XMLCAST(XMLQUERY(A PASSING B RETURNING CONTENT) AS NUMBER)",
+		"JSON_VALUE(A FORMAT JSON, '$.x' PASSING B AS \"v\")",
+		"JSON_QUERY('{}', '$.x' PASSING A AS \"v\", (SELECT B FROM T) AS \"w\" WITH WRAPPER)",
+		"JSON_MERGEPATCH(A FORMAT JSON, B)",
+	} {
+		span := resolve(t, "SELECT "+expr+" FROM T")
+		require.Equal(t, analysis.ColumnSet{
+			{Database: "DB", Table: "T", Column: "A"}: true,
+			{Database: "DB", Table: "T", Column: "B"}: true,
+		}, span.Results[0].SourceColumns, expr)
+	}
+	span := resolve(t, "SELECT H FROM T WHERE JSON_EXISTS(A FORMAT JSON, '$.x' PASSING B AS \"v\")")
+	require.Equal(t, analysis.ColumnSet{
+		{Database: "DB", Table: "T", Column: "A"}: true,
+		{Database: "DB", Table: "T", Column: "B"}: true,
+	}, span.PredicateColumns)
+}
+
 // TestResolveQuerySpanDerivedAnalyticView holds both forms of a derived
 // analytic view to the persistent analytic view each names: an inline one in
 // a FROM clause, and a WITH element, whose span is the base view's under the
@@ -167,7 +190,7 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 	require.Empty(t, span.Results[1].SourceColumns)
 
 	// A parsed measure carries the lineage of what it reads, the measures
-	// before it included; one the parser read whole carries none.
+	// before it included; one the parser read whole carries its subqueries'.
 	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M AS(A)))")
 	require.Equal(t, []analysis.QuerySpanResult{{Name: "M", SourceColumns: column("DB", "T", "A")}}, span.Results)
 
@@ -176,6 +199,10 @@ func TestResolveQuerySpanDerivedAnalyticView(t *testing.T) {
 
 	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M AS(LAG(S) OVER (HIERARCHY H OFFSET 1))))")
 	require.Equal(t, []analysis.QuerySpanResult{{Name: "M", SourceColumns: analysis.ColumnSet{}}}, span.Results)
+
+	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M AS(LAG((SELECT B FROM T)) OVER (HIERARCHY H OFFSET 1))))")
+	require.Equal(t, []analysis.QuerySpanResult{{Name: "M", SourceColumns: column("DB", "T", "B")}}, span.Results)
+	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "V"}: true, {Database: "DB", Table: "T"}: true}, span.SourceColumns)
 
 	// A base measure aggregates its FACT column, or the one of its own name.
 	span = resolve(t, "SELECT M FROM ANALYTIC VIEW(USING V ADD MEASURES(M FACT A AGGREGATE BY SUM))")
