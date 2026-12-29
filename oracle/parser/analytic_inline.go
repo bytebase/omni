@@ -250,7 +250,12 @@ func (p *Parser) parseCalculatedMeasureExpr() (nodes.ExprNode, error) {
 		p.measures = map[int]calculatedMeasure{}
 		defer func() { p.measures = nil }()
 	} else if m, ok := p.measures[start]; ok {
+		// The position alone: how deep the parser is, and what encloses it,
+		// are this reading's.
+		state := *p
 		p.restore(m.after)
+		state.cur, state.prev, state.nextBuf, state.hasNext = p.cur, p.prev, p.nextBuf, p.hasNext
+		*p = state
 		return m.expr, m.err
 	}
 	snap := p.snapshot()
@@ -263,8 +268,8 @@ func (p *Parser) parseCalculatedMeasureExpr() (nodes.ExprNode, error) {
 	return expr, err
 }
 
-// calculatedMeasure is what parseCalculatedMeasureExpr returned, and the state
-// it left the parser in.
+// calculatedMeasure is what parseCalculatedMeasureExpr returned, and where it
+// left the parser.
 type calculatedMeasure struct {
 	expr  nodes.ExprNode
 	err   error

@@ -148,6 +148,11 @@ func TestParseAnalyticViewExprNesting(t *testing.T) {
 	}
 	ParseAndCheck(t, sql)
 	ParseShouldFail(t, strings.Replace(sql, "1 FROM u", "FROM u", 1))
+
+	// A measure leaves the nesting depth as it was.
+	setNestingLimit(t, 100)
+	nested := "SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG((SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG(a) OVER (HIERARCHY h OFFSET 1)))))) OVER (HIERARCHY h OFFSET 1))));\n"
+	ParseAndCheck(t, strings.Repeat(nested, 200)+"SELECT "+nest(20, "(", "1", ")")+" FROM dual")
 }
 
 // TestParseSubAVMeasureLocs holds each cube_meas to the whole text of the
