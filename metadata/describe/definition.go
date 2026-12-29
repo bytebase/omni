@@ -435,8 +435,8 @@ func plainConstraints[T interface {
 	})
 }
 
-// plainPartitions writes only the parts of a partition the sync holds. Hive
-// syncs the names alone.
+// plainPartitions writes only the parts of a partition the sync holds. Of a
+// Hive partition it writes the name, and not the statements that restore it.
 func plainPartitions(partitions []*metadata.TablePartitionMetadata) string {
 	return list(partitions, "\n", func(partition *metadata.TablePartitionMetadata) string {
 		definition := "PARTITION " + ident(partition.GetName())
@@ -594,6 +594,9 @@ func plainExternalTable(e engine.Kind, schemaName string, table *metadata.Extern
 		fmt.Fprintf(&b, " DATABASE %s", ident(database))
 	}
 	fmt.Fprintf(&b, " (%s)", plainColumns(e, table.GetColumns()))
+	if options := table.GetCreateOptions(); options != "" {
+		b.WriteString(" " + options)
+	}
 	return b.String()
 }
 

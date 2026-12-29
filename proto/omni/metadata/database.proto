@@ -1022,6 +1022,15 @@ message ExternalTableMetadata {
 
   // The comment on the table, PostgreSQL's COMMENT ON FOREIGN TABLE.
   string comment = 13;
+
+  // The statement the engine states for the table (Hive's SHOW CREATE TABLE,
+  // with the constraints it states after it), as TableMetadata.create_options
+  // holds a managed table's. Empty for an engine whose other fields state the
+  // table.
+  string create_options = 14;
+
+  // The partitions of the table (Hive).
+  repeated TablePartitionMetadata partitions = 15;
 }
 
 // TablePartitionMetadata is the metadata for table partitions.
@@ -1142,6 +1151,14 @@ message TablePartitionMetadata {
   // from an earlier release, and a write-back leaves out a copy whose name
   // it does not know.
   repeated NotNullConstraintMetadata not_null_constraints = 20;
+
+  // The statements that give the table this partition, for an engine whose
+  // table statement does not state its partitions (Hive): the ALTER TABLE that
+  // adds it at its location, and those that set the file format and SerDe
+  // properties it does not share with its table. A semicolon and a blank line
+  // separate them. Empty for a partition Hive has no statement for, the one a
+  // null value lives in.
+  string definition = 21;
 }
 
 // ColumnMetadata is the metadata for columns.
@@ -1389,7 +1406,8 @@ message DependencyColumn {
   // The table is the table of a reference column.
   string table = 2;
 
-  // The column is the name of a reference column.
+  // The column is the name of a reference column. Empty for Hive, which states
+  // the tables and views a view reaches and not their columns.
   string column = 3;
 }
 

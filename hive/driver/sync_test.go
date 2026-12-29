@@ -145,15 +145,24 @@ func TestSyncMaterializedView(t *testing.T) {
 CREATE MATERIALIZED VIEW src_mv DISABLE REWRITE COMMENT 'a materialized view' AS SELECT id
 FROM src`)
 
-	got, err := d.SyncDatabase(context.Background())
-	require.NoError(t, err)
-	require.Len(t, got.Schemas, 1)
-	want := &metadatapb.MaterializedViewMetadata{
-		Name:       "src_mv",
-		Definition: "SELECT id\nFROM src",
-		Comment:    "a materialized view",
-	}
-	require.Equal(t, []*metadatapb.MaterializedViewMetadata{want}, got.Schemas[0].MaterializedViews)
+	views := syncDatabase(t, d).Schemas[0].MaterializedViews
+	require.Len(t, views, 1)
+	require.Equal(t, "src_mv", views[0].Name)
+	require.Equal(t, "a materialized view", views[0].Comment)
+	require.True(t, strings.HasPrefix(views[0].Definition, "CREATE MATERIALIZED VIEW `omni_sync_materialized_view`.`src_mv` DISABLE REWRITE\nCOMMENT 'a materialized view'\n"), views[0].Definition)
+	require.True(t, strings.HasSuffix(views[0].Definition, "\nAS SELECT `src`.`id`\nFROM `omni_sync_materialized_view`.`src`"), views[0].Definition)
+}
+
+// TestSyncMissingDatabase holds a database the server does not have to an error
+// rather than to an empty schema. Hive renders a failed statement as a TStatus
+// whose message gohive keeps in a field it does not export, so a caller cannot
+// recognize the answer as driver.ErrNotFound; the sync returns it as it comes.
+func TestSyncMissingDatabase(t *testing.T) {
+	db := testcontainer.Open(t, "omni_missing_database")
+	defer func() { _ = db.Close() }()
+
+	_, err := (&Driver{db: db, databaseName: "omni_missing_database"}).SyncDatabase(context.Background())
+	require.Error(t, err)
 }
 
 func readGolden(t *testing.T, path string) *metadatapb.DatabaseSchemaMetadata {

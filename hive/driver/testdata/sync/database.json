@@ -26,9 +26,11 @@
           "engine":  "HDFS",
           "rowCount":  "2",
           "dataSize":  "557",
+          "createOptions":  "CREATE TABLE `omni_sync`.`events`(\n  `id` int, \n  `body` string)\nPARTITIONED BY ( \n  `dt` string)\nROW FORMAT SERDE \n  'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' \nSTORED AS INPUTFORMAT \n  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' \nOUTPUTFORMAT \n  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'\nLOCATION\n  'file:/opt/hive/data/warehouse/omni_sync.db/events'\nTBLPROPERTIES (\n  'TRANSLATED_TO_EXTERNAL'='TRUE', \n  'bucketing_version'='2', \n  'external.table.purge'='TRUE', \n  'last_modified_by'='hive', \n  'last_modified_time'='1000000000', \n  'transient_lastDdlTime'='1000000000')",
           "partitions":  [
             {
-              "name":  "dt=2024-01-01"
+              "name":  "dt=2024-01-01",
+              "definition":  "ALTER TABLE `omni_sync`.`events` ADD PARTITION (`dt`='2024-01-01') LOCATION 'file:/opt/hive/data/warehouse/omni_sync.db/events/dt=2024-01-01'"
             }
           ]
         },
@@ -54,7 +56,8 @@
           ],
           "engine":  "HDFS",
           "rowCount":  "1",
-          "dataSize":  "774"
+          "dataSize":  "774",
+          "createOptions":  "CREATE TABLE `omni_sync`.`orders`(\n  `id` bigint, \n  `amount` decimal(10,2), \n  `note` string COMMENT 'a note')\nROW FORMAT SERDE \n  'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' \nSTORED AS INPUTFORMAT \n  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' \nOUTPUTFORMAT \n  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'\nLOCATION\n  'file:/opt/hive/data/warehouse/omni_sync.db/orders'\nTBLPROPERTIES (\n  'TRANSLATED_TO_EXTERNAL'='TRUE', \n  'bucketing_version'='2', \n  'external.table.purge'='TRUE', \n  'last_modified_by'='hive', \n  'last_modified_time'='1000000000', \n  'transient_lastDdlTime'='1000000000')"
         }
       ],
       "externalTables":  [
@@ -72,13 +75,20 @@
               "position":  2,
               "type":  "string"
             }
-          ]
+          ],
+          "createOptions":  "CREATE EXTERNAL TABLE `omni_sync`.`ext_users`(\n  `id` int COMMENT 'the id', \n  `name` string)\nROW FORMAT SERDE \n  'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' \nWITH SERDEPROPERTIES ( \n  'field.delim'=',', \n  'serialization.format'=',') \nSTORED AS INPUTFORMAT \n  'org.apache.hadoop.mapred.TextInputFormat' \nOUTPUTFORMAT \n  'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'\nLOCATION\n  'file:/tmp/omni/ext_users'\nTBLPROPERTIES (\n  'bucketing_version'='2', \n  'transient_lastDdlTime'='1000000000')"
         }
       ],
       "views":  [
         {
           "name":  "v_users",
-          "definition":  "SELECT id, name FROM ext_users"
+          "definition":  "CREATE VIEW `omni_sync`.`v_users` AS SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_sync`.`ext_users`",
+          "dependencyColumns":  [
+            {
+              "schema":  "omni_sync",
+              "table":  "ext_users"
+            }
+          ]
         }
       ]
     }

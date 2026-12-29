@@ -5,14 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
-	"slices"
 	"strconv"
 	"strings"
 
-	metadatapb "github.com/bytebase/omni/metadata"
-
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/hive/deparse"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // SyncInstance reads the server version and its databases. Hive has no role a
@@ -42,7 +40,7 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	return &instanceMetadata, nil
 }
 
-// databaseNameOrDefault is the database a sync or a dump reads: the one the
+// databaseNameOrDefault is the database a sync reads: the one the
 // driver was opened on, or Hive's own default.
 func (d *Driver) databaseNameOrDefault() string {
 	if d.databaseName != "" {
@@ -114,121 +112,34 @@ func (d *Driver) listTablesNames(ctx context.Context, databaseName string) ([]st
 	return tableNames, nil
 }
 
-// getTables fetches table info and returns structed table data.
-func (d *Driver) getTables(ctx context.Context, databaseName string) (
-	[]*metadatapb.TableMetadata,
-	[]*metadatapb.ExternalTableMetadata,
-	[]*metadatapb.ViewMetadata,
-	[]*metadatapb.MaterializedViewMetadata,
-	error,
-) {
-	var (
-		tableMetadatas    []*metadatapb.TableMetadata
-		extTableMetadatas []*metadatapb.ExternalTableMetadata
-		viewMetadatas     []*metadatapb.ViewMetadata
-		mtViewMetadatas   []*metadatapb.MaterializedViewMetadata
-	)
-
-	// list tables' names.
-	tableNames, err := d.listTablesNames(ctx, databaseName)
-	if err != nil {
-		return nil, nil, nil, nil, fmt.Errorf("failed to list tables: %w", err)
-	}
-
-	// filter out index table names.
-	tableNames = slices.DeleteFunc(tableNames, func(name string) bool { return strings.HasSuffix(name, "__") })
-	tableInfos := make([]*TableInfo, len(tableNames))
-	tablePartitions := make([][]*metadatapb.TablePartitionMetadata, len(tableNames))
-	if err := driver.ForEach(ctx, len(tableNames), d.parallel, func(ctx context.Context, i int) error {
-		var err error
-		if tableInfos[i], err = d.getTableInfo(ctx, tableNames[i], databaseName); err != nil {
-			return fmt.Errorf("failed to describe table %s's type: %w", tableNames[i], err)
-		}
-		if tableInfos[i].tableType == "MANAGED_TABLE" {
-			// A table without partitions answers SHOW PARTITIONS with an error,
-			// which is why a table carries no partitions rather than no rows.
-			tablePartitions[i] = d.getPartitions(ctx, databaseName, tableNames[i])
-		}
-		return nil
-	}); err != nil {
-		return nil, nil, nil, nil, err
-	}
-
-	// iterations in tables of certain database.
-	for i, tableName := range tableNames {
-		tableInfo := tableInfos[i]
-		// different processing way according to the type of the table.
-		switch tableInfo.tableType {
-		case "MATERIALIZED_VIEW":
-			mtViewMetadatas = append(mtViewMetadatas, &metadatapb.MaterializedViewMetadata{
-				Name:       tableName,
-				Definition: tableInfo.viewDef,
-				Comment:    tableInfo.comment,
-			})
-		case "VIRTUAL_VIEW":
-			viewMetadatas = append(viewMetadatas, &metadatapb.ViewMetadata{
-				Name:       tableName,
-				Definition: tableInfo.viewDef,
-				Comment:    tableInfo.comment,
-			})
-		case "EXTERNAL_TABLE":
-			extTableMetadatas = append(extTableMetadatas, &metadatapb.ExternalTableMetadata{
-				Name:    tableName,
-				Columns: tableInfo.colMetadatas,
-			})
-		case "MANAGED_TABLE":
-			tableMetadatas = append(tableMetadatas, &metadatapb.TableMetadata{
-				Engine:     "HDFS",
-				Comment:    tableInfo.comment,
-				Columns:    tableInfo.colMetadatas,
-				DataSize:   int64(tableInfo.totalSize),
-				RowCount:   int64(tableInfo.numRows),
-				Partitions: tablePartitions[i],
-				Name:       tableName,
-			})
-		default:
-			// ignore other types of tables.
-		}
-	}
-
-	return tableMetadatas, extTableMetadatas, viewMetadatas, mtViewMetadatas, nil
-}
-
-// getPartitions reads a managed table's partitions. Hive answers a table that
-// is not partitioned with an error, which is the same as having none.
-func (d *Driver) getPartitions(ctx context.Context, databaseName, tableName string) []*metadatapb.TablePartitionMetadata {
-	result, err := d.queryStatement(ctx, fmt.Sprintf("SHOW PARTITIONS `%s`.`%s`", databaseName, tableName), 0)
-	if err != nil {
-		slog.Debug("failed to get partitions", "error", err)
-		return nil
-	}
-	partitions := make([]*metadatapb.TablePartitionMetadata, 0, len(result.Rows))
-	for _, row := range result.Rows {
-		if len(row) == 0 {
-			continue
-		}
-		partitions = append(partitions, &metadatapb.TablePartitionMetadata{
-			Name: row[0].String,
-		})
-	}
-	return partitions
-}
-
-// This function gets certain database info by name.
+// getDatabaseInfoByName reads every table and view of a database.
 func (d *Driver) getDatabaseInfoByName(ctx context.Context, databaseName string) (*metadatapb.SchemaMetadata, error) {
-	// fetch table metadata.
-	tableMetadata, extTabMetadata, viewMetadata, mtViewMetadata, err := d.getTables(ctx, databaseName)
+	names, err := d.listTablesNames(ctx, databaseName)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get table metadata from database %s: %w", databaseName, err)
+		return nil, fmt.Errorf("failed to list tables: %w", err)
 	}
-
-	return &metadatapb.SchemaMetadata{
-		Name:              databaseName,
-		Tables:            tableMetadata,
-		ExternalTables:    extTabMetadata,
-		Views:             viewMetadata,
-		MaterializedViews: mtViewMetadata,
-	}, nil
+	objects := make([]any, len(names))
+	if err := driver.ForEach(ctx, len(names), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		objects[i], err = d.readObject(ctx, databaseName, names[i])
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	schema := &metadatapb.SchemaMetadata{Name: databaseName}
+	for _, object := range objects {
+		switch object := object.(type) {
+		case *metadatapb.TableMetadata:
+			schema.Tables = append(schema.Tables, object)
+		case *metadatapb.ExternalTableMetadata:
+			schema.ExternalTables = append(schema.ExternalTables, object)
+		case *metadatapb.ViewMetadata:
+			schema.Views = append(schema.Views, object)
+		case *metadatapb.MaterializedViewMetadata:
+			schema.MaterializedViews = append(schema.MaterializedViews, object)
+		}
+	}
+	return schema, nil
 }
 
 // TableInfo is what one DESCRIBE FORMATTED answer says about a table.
@@ -241,13 +152,13 @@ type TableInfo struct {
 	// viewDef is the query a view or materialized view was created with.
 	viewDef string
 	// expandedViewDef is the query as the server renders it, with every
-	// identifier quoted: the text a dump replays.
+	// identifier quoted.
 	expandedViewDef string
 	totalSize       int
 	comment         string
 	// storage is what DESCRIBE FORMATTED states about how the table reads its
-	// files, which a dump compares each partition's against.
-	storage dumpStorage
+	// files, which each partition's is compared against.
+	storage deparse.Storage
 	// params is the Table Parameters section DESCRIBE FORMATTED states,
 	// unescaped from the formatter's rendering.
 	params map[string]string
@@ -276,7 +187,7 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 
 	section := columnSection
 	inTableParams := false
-	storageReader := dumpStorageReader{}
+	var storage storageReader
 	// reading is the field the view section states over several rows.
 	var reading *string
 	for rows.Next() {
@@ -325,7 +236,7 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 				tableInfo.colMetadatas = append(tableInfo.colMetadatas, &metadatapb.ColumnMetadata{
 					Name:     colNameValue,
 					Type:     dataTypeValue,
-					Comment:  commentValue,
+					Comment:  unescapeDescribed(commentValue),
 					Position: int32(position),
 				})
 			}
@@ -341,13 +252,13 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 			switch {
 			case label == "Database:":
 				// The database as the server stores its name, which a statement
-				// the dump writes qualifies with.
+				// a definition qualifies with.
 				tableInfo.database = trimField(dataTypeValue)
 			case label == "Table Type:":
 				tableInfo.tableType = trimField(dataTypeValue)
 			case inTableParams && label == "" && trimField(dataTypeValue) != "":
-				key := dumpUnescapeDescribed(trimField(dataTypeValue))
-				val := dumpUnescapeDescribed(trimField(commentValue))
+				key := unescapeDescribed(trimField(dataTypeValue))
+				val := unescapeDescribed(trimField(commentValue))
 				if tableInfo.params == nil {
 					tableInfo.params = map[string]string{}
 				}
@@ -374,7 +285,7 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 				// No action needed for other table info fields
 			}
 		case storageSection:
-			storageReader.read(trimField(colNameValue), trimField(dataTypeValue), trimField(commentValue))
+			storage.read(trimField(colNameValue), trimField(dataTypeValue), trimField(commentValue))
 		case viewSection:
 			switch {
 			case strings.HasPrefix(colNameValue, "View Original Text:"):
@@ -387,7 +298,7 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 				tableInfo.expandedViewDef = trimField(dataTypeValue)
 				reading = &tableInfo.expandedViewDef
 			case reading != nil:
-				line, ok := dumpQueryRow(colNameValue, dataType, comment)
+				line, ok := queryRow(colNameValue, dataType, comment)
 				if !ok {
 					reading = nil
 					continue
@@ -404,17 +315,17 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("error iterating rows: %w", err)
 	}
-	tableInfo.storage = storageReader.storage
+	tableInfo.storage = storage.storage
 
 	return tableInfo, nil
 }
 
-// dumpQueryRow reads one row of a DESCRIBE FORMATTED view section as a line of
+// queryRow reads one row of a DESCRIBE FORMATTED view section as a line of
 // the query being read, and false for a row that states none of it: the query
 // continues in rows whose label is empty, and the rows that end the section
 // leave every cell absent where a line the query holds empty states blank ones.
 // The layout pads a line on the right, so the line's own indent stands.
-func dumpQueryRow(label string, dataType, comment sql.NullString) (string, bool) {
+func queryRow(label string, dataType, comment sql.NullString) (string, bool) {
 	if trimField(label) != "" {
 		return "", false
 	}
