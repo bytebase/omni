@@ -89,8 +89,8 @@ var accessResolvers = map[string]accessEngine{
 // t, view cut whose definition does not parse, view hidden whose definition is
 // the comment a sync stores for one the server does not show, view blank whose
 // definition is empty, view outerv, which reads t, cut and a table gone that no
-// longer exists, view mixedv over t and a system table, and view sysv over a
-// system table alone.
+// longer exists, view mixedv over t and a system table, view sysv over a system
+// table alone, and view oversysv over sysv.
 func accessCatalog(e accessEngine) analysis.Catalog {
 	columns := []*metadata.ColumnMetadata{{Name: e.name("id"), Type: "int"}, {Name: e.name("name"), Type: "text"}}
 	view := func(name, query string) *metadata.ViewMetadata {
@@ -109,6 +109,7 @@ func accessCatalog(e accessEngine) analysis.Catalog {
 			view("outerv", "SELECT t.id, cut.name FROM t, cut, gone"),
 			view("mixedv", "SELECT t.id FROM t, INFORMATION_SCHEMA.TABLES"),
 			view("sysv", "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"),
+			view("oversysv", "SELECT * FROM sysv"),
 			{Name: e.name("blank"), Columns: columns},
 		}}}},
 		db2: {Name: db2, Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables}}},
@@ -376,12 +377,14 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 // whose definition the catalog lacks.
 func TestSpansOfViewOverSystemTables(t *testing.T) {
 	for _, name := range []string{"mysql", "mariadb", "oceanbase"} {
-		t.Run(name, func(t *testing.T) {
-			e := accessResolvers[name]
-			spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements("SELECT * FROM sysv"))
-			require.NoError(t, err)
-			require.NoError(t, spans[0].LookupFailure())
-		})
+		for _, view := range []string{"sysv", "oversysv"} {
+			t.Run(name+"/"+view, func(t *testing.T) {
+				e := accessResolvers[name]
+				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements("SELECT * FROM "+view))
+				require.NoError(t, err)
+				require.NoError(t, spans[0].LookupFailure())
+			})
+		}
 	}
 }
 
