@@ -1,7 +1,8 @@
 // Package driver is CockroachDB's implementation of the driver contract in
 // github.com/bytebase/omni/driver: it connects through pgx, the wire protocol
-// CockroachDB speaks, syncs a server's catalogs into omni/metadata, dumps the
-// server's own DDL, and runs interactive queries and change scripts.
+// CockroachDB speaks, syncs a server's catalogs into omni/metadata, dumps that
+// metadata through cockroachdb/catalog, and runs interactive queries and change
+// scripts.
 //
 // CockroachDB is not an alias of pg. Its wire protocol is PostgreSQL's, but
 // what it stores, reports and plans with is its own: pg_database has no

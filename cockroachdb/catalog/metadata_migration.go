@@ -834,7 +834,11 @@ func findForeignKey(table *metadatapb.TableMetadata, name string) *metadatapb.Fo
 	return nil
 }
 
+// foreignKeyClause is a foreign key's definition for comparison, without
+// whether it is validated, which SDL does not declare.
 func foreignKeyClause(fk *metadatapb.ForeignKeyMetadata) string {
+	fk = proto.CloneOf(fk)
+	fk.NotValidated = false
 	var buf strings.Builder
 	writeForeignKey(&buf, "", "", fk)
 	return buf.String()
@@ -1115,7 +1119,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 
 	for _, check := range newChecks {
 		if c := findCheck(oldChecks, check.Name); c == nil || exprKey(c.Expression, columnTypes(oldColumns)) != exprKey(check.Expression, columnTypes(newColumns)) || textReads(c.Expression, retyped) || d.callsDropped(c.Expression) {
-			alter(phaseCreateIndexes, OpAddConstraint, check.Name, fmt.Sprintf("ADD CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression))
+			alter(phaseCreateIndexes, OpAddConstraint, check.Name, "ADD "+checkClause(check))
 		}
 	}
 	for _, fk := range new.ForeignKeys {
@@ -2020,6 +2024,9 @@ func (d *differ) createObjects() {
 	}
 	for _, deferred := range r.flushDefaults() {
 		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
+	}
+	for _, lock := range r.flushLocks() {
+		d.add(phaseComments, MigrationOp{Type: OpAlterTable, SchemaName: lock.schema, ObjectName: lock.table, ParentObject: lock.table, SQL: lock.sql})
 	}
 }
 

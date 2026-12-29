@@ -147,7 +147,12 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 			writeConstraintComment(buf, schema, table.Name, fk.Name, fk.Comment)
 		}
 	}
-	r.writeIndexes(buf, schema, table.Name, table.Indexes)
+	// SDL declares no partitions.
+	indexes := make([]*metadatapb.IndexMetadata, len(table.Indexes))
+	for i, index := range table.Indexes {
+		indexes[i] = unpartitioned(index)
+	}
+	r.writeIndexes(buf, schema, table.Name, indexes)
 }
 
 func (r renderer) writeMaterializedViewSDL(buf *strings.Builder, schema string, view *metadatapb.MaterializedViewMetadata) {

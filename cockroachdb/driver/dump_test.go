@@ -3,33 +3,38 @@ package driver
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/testing/protocmp"
 
-	"github.com/bytebase/omni/cockroachdb/internal/testcontainer"
+	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
 )
 
-// TestDump writes the server's own DDL, holds it to testdata/dump/default.sql,
+// TestDump renders the synced schema, holds it to testdata/dump/default.sql,
 // then drops the schema, restores that text, and requires the same metadata
-// back. CockroachDB publishes no DDL for functions or user types, so the
-// corpus holds the object kinds SHOW CREATE ALL TABLES can recreate.
+// back, and from the server the same CREATE TABLE for each table: metadata
+// that leaves something out is the same before and after without it.
 func TestDump(t *testing.T) {
-	corpus, err := os.ReadFile(filepath.Join("testdata", "dump", "corpus.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	d := openTestDriver(t)
 	ctx := context.Background()
-	mustExec(t, d.db, string(corpus))
+	for _, name := range []string{"corpus.sql", "partitions.sql"} {
+		corpus, err := os.ReadFile(filepath.Join("testdata", "dump", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		execScript(t, d.db, string(corpus))
+	}
 
 	before, err := d.SyncDatabase(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
+	statements := createTableStatements(t, d.db)
 
 	var out bytes.Buffer
 	if err := d.Dump(ctx, &out, before); err != nil {
@@ -54,7 +59,7 @@ func TestDump(t *testing.T) {
 	}
 
 	mustExec(t, d.db, "DROP SCHEMA app CASCADE;")
-	mustExec(t, d.db, out.String())
+	execScript(t, d.db, out.String())
 	after, err := d.SyncDatabase(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -62,57 +67,43 @@ func TestDump(t *testing.T) {
 	if diff := cmp.Diff(before, after, protocmp.Transform()); diff != "" {
 		t.Errorf("the dump did not restore the schema (-before +after):\n%s", diff)
 	}
+	if diff := cmp.Diff(statements, createTableStatements(t, d.db)); diff != "" {
+		t.Errorf("the dump did not restore the tables (-before +after):\n%s", diff)
+	}
 }
 
-// TestCreateStatementsMatchShowCreateAllTables holds the statements the dump
-// reads in one scan to what the server's own SHOW CREATE ALL TABLES answers.
-func TestCreateStatementsMatchShowCreateAllTables(t *testing.T) {
-	// 24.1 has neither row-level security nor triggers.
-	const since252 = `
-CREATE TABLE secured (id INT PRIMARY KEY, owner STRING);
-ALTER TABLE secured ENABLE ROW LEVEL SECURITY;
-CREATE POLICY own_rows ON secured USING (owner = current_user);
-CREATE FUNCTION touch() RETURNS TRIGGER LANGUAGE PLpgSQL AS $$ BEGIN RETURN NEW; END $$;
-CREATE TRIGGER touched BEFORE INSERT ON secured FOR EACH ROW EXECUTE FUNCTION touch();`
-	for role, extra := range map[string]string{"default": since252, testcontainer.V241: ""} {
-		t.Run(role, func(t *testing.T) {
-			db := testcontainer.OpenRole(t, role)
-			t.Cleanup(func() { _ = db.Close() })
-			d := &Driver{db: db, databaseName: testcontainer.Database(t)}
-			ctx := context.Background()
-			corpus, err := os.ReadFile(filepath.Join("testdata", "dump", "order.sql"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			mustExec(t, d.db, string(corpus)+extra)
-			txn, err := d.db.BeginTx(ctx, nil)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer txn.Rollback()
-			got, err := listCreateStatements(ctx, txn)
-			if err != nil {
-				t.Fatal(err)
-			}
-			rows, err := txn.QueryContext(ctx, "SELECT create_statement FROM [SHOW CREATE ALL TABLES];")
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer rows.Close()
-			var want []string
-			for rows.Next() {
-				var statement string
-				if err := rows.Scan(&statement); err != nil {
-					t.Fatal(err)
-				}
-				want = append(want, statement)
-			}
-			if err := rows.Err(); err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(want, got); diff != "" {
-				t.Errorf("statements differ from SHOW CREATE ALL TABLES (-want +got):\n%s", diff)
-			}
-		})
+// execScript runs a script one statement at a time: CockroachDB sets
+// schema_locked only in a statement of its own.
+func execScript(t *testing.T, db *sql.DB, script string) {
+	t.Helper()
+	for _, stmt := range crrawanalysis.Split(script) {
+		if strings.TrimSpace(stmt) != "" {
+			mustExec(t, db, stmt)
+		}
 	}
+}
+
+// createTableStatements returns the server's CREATE TABLE of each table of the
+// schema app, by name.
+func createTableStatements(t *testing.T, db *sql.DB) map[string]string {
+	t.Helper()
+	rows, err := db.Query(`SELECT descriptor_name, create_statement FROM crdb_internal.create_statements
+		WHERE database_name = current_database() AND schema_name = 'app' AND descriptor_type = 'table'
+		ORDER BY descriptor_name`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	statements := make(map[string]string)
+	for rows.Next() {
+		var name, statement string
+		if err := rows.Scan(&name, &statement); err != nil {
+			t.Fatal(err)
+		}
+		statements[name] = statement
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return statements
 }

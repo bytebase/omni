@@ -567,7 +567,7 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 		return fmt.Errorf("table %s: LOCALITY is not supported", n.Table.String())
 	}
 	if n.PartitionByTable != nil {
-		// Nor partitioning.
+		// A migration compares no partitions, so it could not change them.
 		return fmt.Errorf("table %s: PARTITION BY is not supported", n.Table.String())
 	}
 	schema := schemaOf(&n.Table)
@@ -1034,13 +1034,16 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 	for _, cmd := range n.Cmds {
 		switch c := cmd.(type) {
 		case *tree.AlterTableAddConstraint:
-			if c.ValidationBehavior == tree.ValidationSkip {
-				// The sync reads no validation state, so a migration
-				// would validate it.
-				return fmt.Errorf("NOT VALID is not supported")
-			}
 			if err := l.addTableDef(schema, table, c.ConstraintDef); err != nil {
 				return err
+			}
+			if c.ValidationBehavior == tree.ValidationSkip {
+				switch c.ConstraintDef.(type) {
+				case *tree.CheckConstraintTableDef:
+					table.CheckConstraints[len(table.CheckConstraints)-1].NotValidated = true
+				case *tree.ForeignKeyConstraintTableDef:
+					table.ForeignKeys[len(table.ForeignKeys)-1].NotValidated = true
+				}
 			}
 		case *tree.AlterTableAddColumn:
 			if c.IfNotExists && findColumn(table, string(c.ColumnDef.Name)) != nil {
@@ -1054,7 +1057,22 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 				return err
 			}
 		case *tree.AlterTableValidateConstraint:
-			// A dump validates the foreign keys it added; SDL holds them valid.
+			if check := findCheck(table.CheckConstraints, string(c.Constraint)); check != nil {
+				check.NotValidated = false
+			}
+			if fk := findForeignKey(table, string(c.Constraint)); fk != nil {
+				fk.NotValidated = false
+			}
+		case *tree.AlterTableSetStorageParams:
+			// A dump locks a table once nothing else changes it.
+			params, err := storageParams(table.CreateOptions)
+			if err != nil {
+				return err
+			}
+			for _, param := range c.StorageParams {
+				params = append(slices.DeleteFunc(params, func(old tree.StorageParam) bool { return old.Key == param.Key }), param)
+			}
+			table.CreateOptions = formatStorageParams(storedParams(params))
 		case *tree.AlterTableSetDefault:
 			column := findColumn(table, string(c.Column))
 			if column == nil {

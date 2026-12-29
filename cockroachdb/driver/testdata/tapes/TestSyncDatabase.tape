@@ -1279,62 +1279,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| app
-: string
-| counter
-: string
-| sequence
-: string
-| CREATE SEQUENCE app.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
-< row
-: string
-| app
-: string
-| emptied
-: string
-| table
-: string
-| CREATE TABLE app.emptied (
-| 	id INT8 NOT NULL,
-| 	kept STRING NULL,
-| 	CONSTRAINT emptied_pkey PRIMARY KEY (id ASC),
-| 	FAMILY "First" (),
-| 	FAMILY rest (id, kept)
-| )
-< row
-: string
-| audit
-: string
-| sessions
-: string
-| table
-: string
-| CREATE TABLE audit.sessions (
-| 	id INT8 NOT NULL,
-| 	touched TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ ON UPDATE now():::TIMESTAMPTZ,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL,
-| 	CONSTRAINT sessions_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '30 days':::INTERVAL, ttl_job_cron = '@daily')
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -1524,7 +1468,143 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| app
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE app.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
+< row
+: string
+| app
+: string
+| customer
+: string
+| table
+: string
+| CREATE TABLE app.customer (
+| 	id INT8 NOT NULL DEFAULT unique_rowid(),
+| 	alt_id INT8 NULL,
+| 	email STRING NOT NULL,
+| 	name VARCHAR(50) COLLATE en_US NOT NULL DEFAULT 'anon':::STRING COLLATE en_US,
+| 	mood app.mood NULL DEFAULT 'happy':::app.mood,
+| 	home app.address NULL,
+| 	tags STRING[] NULL DEFAULT ARRAY[]:::STRING[],
+| 	balance DECIMAL(12,2) NULL DEFAULT 0:::DECIMAL,
+| 	ratio FLOAT8 NULL,
+| 	small INT2 NULL,
+| 	created TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ,
+| 	crdb_internal_created_shard_4 INT8 NOT VISIBLE NOT NULL AS (mod(fnv32(md5(crdb_internal.datums_to_bytes(created))), 4:::INT8)) VIRTUAL,
+| 	CONSTRAINT customer_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX customer_alt_id_key (alt_id ASC),
+| 	INDEX customer_name_idx (name DESC) STORING (balance),
+| 	INDEX by_time (created ASC) USING HASH STORING (ratio) WITH (bucket_count=4),
+| 	CONSTRAINT customer_email_check CHECK (email != '':::STRING),
+| 	CONSTRAINT check_balance CHECK (balance >= 0:::DECIMAL)
+| );
+| COMMENT ON TABLE app.customer IS 'a customer';
+| COMMENT ON COLUMN app.customer.email IS 'login';
+| COMMENT ON INDEX app.customer@customer_name_idx IS 'names'
+< row
+: string
+| app
+: string
+| emptied
+: string
+| table
+: string
+| CREATE TABLE app.emptied (
+| 	id INT8 NOT NULL,
+| 	kept STRING NULL,
+| 	CONSTRAINT emptied_pkey PRIMARY KEY (id ASC),
+| 	FAMILY "First" (),
+| 	FAMILY rest (id, kept)
+| )
+< row
+: string
+| app
+: string
+| orders
+: string
+| table
+: string
+| CREATE TABLE app.orders (
+| 	id INT8 NOT NULL,
+| 	customer_id INT8 NOT NULL,
+| 	amount DECIMAL(10,2) NOT NULL,
+| 	placed_at TIMESTAMP NULL,
+| 	amount_cents INT8 NULL AS ((amount * 100:::DECIMAL)::INT8) STORED,
+| 	doubled DECIMAL NULL AS (amount * 2:::DECIMAL) VIRTUAL,
+| 	CONSTRAINT orders_pkey PRIMARY KEY (id ASC),
+| 	INDEX orders_customer_idx (customer_id ASC),
+| 	INDEX by_time (placed_at ASC),
+| 	CONSTRAINT orders_amount_positive CHECK (amount > 0:::DECIMAL)
+| );
+| COMMENT ON TABLE app.orders IS 'an order';
+| COMMENT ON INDEX app.orders@by_time IS 'when placed';
+| COMMENT ON CONSTRAINT orders_customer_id_fkey ON app.orders IS 'its customer'
+< row
+: string
+| audit
+: string
+| events
+: string
+| table
+: string
+| CREATE TABLE audit.events (
+| 	at TIMESTAMPTZ NULL,
+| 	note STRING NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT events_pkey PRIMARY KEY (rowid ASC)
+| )
+< row
+: string
+| audit
+: string
+| sessions
+: string
+| table
+: string
+| CREATE TABLE audit.sessions (
+| 	id INT8 NOT NULL,
+| 	touched TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ ON UPDATE now():::TIMESTAMPTZ,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '30 days':::INTERVAL,
+| 	CONSTRAINT sessions_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '30 days':::INTERVAL, ttl_job_cron = '@daily')
+< row
+: string
+| audit
+: string
+| tickets
+: string
+| table
+: string
+| CREATE TABLE audit.tickets (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL,
+| 	CONSTRAINT tickets_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -1536,6 +1616,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -1546,6 +1627,7 @@
 | check_balance
 : string
 | CHECK ((balance >= 0))
+: bool true
 : null
 < row
 : string
@@ -1556,6 +1638,7 @@
 | check_crdb_internal_created_shard_4
 : string
 | CHECK ((crdb_internal_created_shard_4 IN (0, 1, 2, 3)))
+: bool true
 : null
 < row
 : string
@@ -1566,6 +1649,7 @@
 | customer_email_check
 : string
 | CHECK ((email != ''::STRING))
+: bool true
 : null
 < row
 : string
@@ -1576,6 +1660,7 @@
 | orders_amount_positive
 : string
 | CHECK ((amount > 0))
+: bool true
 : null
 > query
 |
@@ -1589,6 +1674,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -1611,6 +1697,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 < row
 : string
@@ -1631,6 +1718,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES app.customer(id) ON DELETE CASCADE ON UPDATE RESTRICT
+: bool false
 : string
 | its customer
 > query
@@ -2028,10 +2116,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"

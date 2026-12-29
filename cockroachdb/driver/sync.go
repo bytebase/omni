@@ -154,13 +154,13 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
 	}
-	familyMap, sequenceCaches, err := getCreateClauses(txn, columnMap)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get column ON UPDATE expressions, families and sequence caches from database %q: %w", d.databaseName, err)
-	}
 	indexMap, err := getIndexes(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indexes from database %q: %w", d.databaseName, err)
+	}
+	familyMap, sequenceCaches, err := getCreateClauses(txn, columnMap, indexMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get what only CREATE statements state from database %q: %w", d.databaseName, err)
 	}
 	checksMap, err := getChecks(txn)
 	if err != nil {
@@ -285,6 +285,7 @@ SELECT
 	confupdtype AS update_option,
 	confmatchtype AS match_option,
 	pg_get_constraintdef(c.oid) AS fk_def,
+	NOT c.convalidated AS not_validated,
 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 FROM
 	pg_constraint c
@@ -320,6 +321,7 @@ func getForeignKeys(txn *sql.Tx) (map[tableKey][]*metadatapb.ForeignKeyMetadata,
 			&fkMetadata.OnUpdate,
 			&fkMetadata.MatchType,
 			&fkDefinition,
+			&fkMetadata.NotValidated,
 			&comment,
 		); err != nil {
 			return nil, err
@@ -841,8 +843,8 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, ma
 }
 
 // ownCreateStatements is crdb_internal.create_statements for the database's own
-// tables, views and sequences. Reading the table itself has the server write
-// the statements of its 300 or more virtual tables too, about half a second
+// tables and sequences. Reading the table itself has the server write the
+// statements of its 300 or more virtual tables too, about half a second
 // whatever the database holds; a lookup by descriptor_id writes only the ones
 // asked for. The ids come from pg_class because crdb_internal.tables leaves out
 // the tables the login has no privilege on.
@@ -850,26 +852,25 @@ var ownCreateStatements = fmt.Sprintf(`(
 	SELECT c.oid::INT8 AS id
 	FROM pg_catalog.pg_class c
 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN (%s)
+	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN (%s)
 ) own
 INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id`, crrawanalysis.SystemSchemaWhereClause)
 
-// listCreateClausesQuery reads the CREATE TABLE of each table that may have a
-// column with ON UPDATE or more than the one family named primary, and the
-// CREATE SEQUENCE of each sequence that may have a CACHE, which no catalog
-// table states. create_nofks leaves out foreign keys, whose ON UPDATE is an
-// action.
+// listCreateClausesQuery reads the CREATE TABLE of each table, and the CREATE
+// SEQUENCE of each sequence that may have a CACHE. create_nofks leaves out
+// foreign keys, whose ON UPDATE is an action.
 var listCreateClausesQuery = `
 SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
 FROM ` + ownCreateStatements + `
-WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 ORDER BY schema_name, descriptor_name;`
 
-// getCreateClauses sets each column's ON UPDATE expression from its table's
-// CREATE TABLE, and returns each table's column families and each sequence's
-// CACHE as their statements state them.
-func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]string, error) {
+// getCreateClauses reads what no catalog table states. It sets each column's
+// ON UPDATE expression and the modifiers of its type, and each index's storage
+// parameters and partitions, from its table's CREATE TABLE, and returns each
+// table's column families and each sequence's CACHE as their statements state
+// them.
+func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata) (map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]string, error) {
 	rows, err := txn.Query(listCreateClausesQuery)
 	if err != nil {
 		return nil, nil, err
@@ -892,6 +893,13 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 		statement, empty := withoutEmptyFamily(statement)
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
+			// A server newer than the parser may state a clause it does not
+			// know. The catalogs have the table but for what is read here, so
+			// it is synced as they state it, unless that would lose a clause
+			// a migration then drops.
+			if !strings.Contains(statement, "ON UPDATE") && !strings.Contains(statement, "FAMILY") {
+				continue
+			}
 			return nil, nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
 		}
 		if empty != "" {
@@ -902,6 +910,14 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 			if !ok {
 				continue
 			}
+			columns := make(map[string]*metadatapb.ColumnMetadata)
+			for _, column := range columnMap[key] {
+				columns[column.Name] = column
+			}
+			indexes := make(map[string]*metadatapb.IndexMetadata)
+			for _, index := range indexMap[key] {
+				indexes[index.Name] = index
+			}
 			for _, def := range create.Defs {
 				switch d := def.(type) {
 				case *tree.FamilyTableDef:
@@ -911,19 +927,83 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 					}
 					families[key] = append(families[key], family)
 				case *tree.ColumnTableDef:
-					if d.OnUpdateExpr.Expr == nil {
+					column := columns[string(d.Name)]
+					if column == nil {
 						continue
 					}
-					for _, c := range columnMap[key] {
-						if c.Name == string(d.Name) {
-							c.OnUpdate = tree.AsString(d.OnUpdateExpr.Expr)
-						}
+					column.Type = statedType(column.Type, d.Type)
+					if d.OnUpdateExpr.Expr != nil {
+						column.OnUpdate = tree.AsString(d.OnUpdateExpr.Expr)
+					}
+				case *tree.IndexTableDef:
+					if err := completeIndex(indexes[string(d.Name)], d.StorageParams, d.PartitionByIndex); err != nil {
+						return nil, nil, err
+					}
+				case *tree.UniqueConstraintTableDef:
+					partition := d.PartitionByIndex
+					if d.PrimaryKey && create.PartitionByTable.ContainsPartitions() && !create.PartitionByTable.All {
+						// A table's partitions are its primary key's.
+						partition = &tree.PartitionByIndex{PartitionBy: create.PartitionByTable.PartitionBy}
+					}
+					if err := completeIndex(indexes[string(d.Name)], d.StorageParams, partition); err != nil {
+						return nil, nil, err
 					}
 				}
 			}
 		}
 	}
 	return families, caches, rows.Err()
+}
+
+// statedType returns a column's type as its CREATE TABLE states it where the
+// catalogs leave out a modifier: the precision of a time, timestamp or
+// interval, the length of a collated string, the dimensions of a vector, and
+// any modifier of an array's element, or the schema of a user-defined type an
+// array holds. Any other type stays as the catalogs spell it.
+func statedType(catalogType string, ref tree.ResolvableTypeReference) string {
+	if array, ok := ref.(*tree.ArrayTypeReference); ok {
+		if element, ok := array.ElementType.(*tree.UnresolvedObjectName); ok && element.HasExplicitSchema() {
+			return element.Schema() + "." + element.Object() + "[]"
+		}
+	}
+	stated, ok := tree.GetStaticallyKnownType(ref)
+	if !ok {
+		return catalogType
+	}
+	// A collation is a field of its own.
+	text, _, _ := strings.Cut(stated.SQLString(), " COLLATE ")
+	if !typeModifiers.MatchString(text) || typeModifiers.MatchString(catalogType) {
+		return catalogType
+	}
+	return text
+}
+
+// typeModifiers matches what follows a type's name to narrow it: (10,2), or an
+// interval's fields.
+var typeModifiers = regexp.MustCompile(`\([^)]*\)|^INTERVAL (?:YEAR|MONTH|DAY|HOUR|MINUTE|SECOND)\b.*`)
+
+// completeIndex adds the storage parameters and partitions its table states to
+// an index's definition, which the catalogs state without them.
+func completeIndex(index *metadatapb.IndexMetadata, params tree.StorageParams, partition *tree.PartitionByIndex) error {
+	if index == nil || len(params) == 0 && !partition.ContainsPartitions() {
+		return nil
+	}
+	stmt, err := crparser.ParseOne(index.Definition)
+	if err != nil {
+		return fmt.Errorf("index %s: %w", index.Name, err)
+	}
+	create, ok := stmt.AST.(*tree.CreateIndex)
+	if !ok {
+		return fmt.Errorf("index %s: %s is not an index definition", index.Name, index.Definition)
+	}
+	if len(create.StorageParams) > 0 && !partition.ContainsPartitions() {
+		// The catalogs state a hash-sharded index's bucket_count.
+		return nil
+	}
+	create.StorageParams = params
+	create.PartitionByIndex = partition
+	index.Definition = tree.AsString(create)
+	return nil
 }
 
 // emptyFamily matches the clause SHOW CREATE states for a table's first
@@ -1145,7 +1225,7 @@ func getExtensions(txn *sql.Tx) ([]*metadatapb.ExtensionMetadata, error) {
 }
 
 var listCheckConstraintQuery = `
-SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 FROM pg_catalog.pg_constraint con
 JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace` + fmt.Sprintf(`
@@ -1163,11 +1243,13 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 	for rows.Next() {
 		check := &metadatapb.CheckConstraintMetadata{}
 		var schemaName, tableName, definition string
+		var validated bool
 		var comment sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &check.Name, &definition, &comment); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &check.Name, &definition, &validated, &comment); err != nil {
 			return nil, err
 		}
-		check.Expression = strings.TrimPrefix(definition, "CHECK ")
+		check.Expression = strings.TrimSuffix(strings.TrimPrefix(definition, "CHECK "), " NOT VALID")
+		check.NotValidated = !validated
 		if comment.Valid {
 			check.Comment = comment.String
 		}
@@ -1182,10 +1264,10 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 var listEnumTypeQuery = `
 SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-FROM pg_enum pe
-JOIN pg_type pt ON pe.enumtypid = pt.oid
-JOIN pg_namespace pn ON pt.typnamespace = pn.oid` + fmt.Sprintf(`
-WHERE pn.nspname NOT IN (%s)
+FROM pg_type pt
+JOIN pg_namespace pn ON pt.typnamespace = pn.oid
+LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid` + fmt.Sprintf(`
+WHERE pt.typtype = 'e' AND pn.nspname NOT IN (%s)
 ORDER BY pn.nspname, pt.typname, pe.enumsortorder;`, crrawanalysis.SystemSchemaWhereClause)
 
 func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error) {
@@ -1204,8 +1286,9 @@ func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error
 		enumMap[currentSchema] = append(enumMap[currentSchema], &metadatapb.EnumTypeMetadata{Name: currentName, Values: values, Comment: currentComment})
 	}
 	for rows.Next() {
-		var schemaName, typeName, value string
-		var comment sql.NullString
+		var schemaName, typeName string
+		// An enum may have no value.
+		var value, comment sql.NullString
 		if err := rows.Scan(&schemaName, &typeName, &value, &comment); err != nil {
 			return nil, err
 		}
@@ -1213,7 +1296,9 @@ func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error
 			flush()
 			currentSchema, currentName, currentComment, values = schemaName, typeName, comment.String, nil
 		}
-		values = append(values, value)
+		if value.Valid {
+			values = append(values, value.String)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

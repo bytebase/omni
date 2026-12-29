@@ -197,7 +197,7 @@ CREATE USER no_privileges;`)
 					t.Fatal(err)
 				}
 				at := &metadatapb.ColumnMetadata{Name: "at"}
-				families, caches, err := getCreateClauses(txn, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}})
+				families, caches, err := getCreateClauses(txn, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}}, nil)
 				if err != nil {
 					t.Fatal(err)
 				}

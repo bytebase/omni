@@ -1486,42 +1486,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_m
-: string
-| cached_seq
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
-< row
-: string
-| fid_m
-: string
-| ids
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -1864,7 +1828,294 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| amounts
+: string
+| table
+: string
+| CREATE TABLE fid_m.amounts (
+| 	id INT8 NOT NULL,
+| 	amount STRING NULL,
+| 	CONSTRAINT amounts_pkey PRIMARY KEY (id ASC),
+| 	INDEX amounts_amount_idx (amount ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| calc
+: string
+| table
+: string
+| CREATE TABLE fid_m.calc (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT calc_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| child2
+: string
+| table
+: string
+| CREATE TABLE fid_m.child2 (
+| 	id INT8 NOT NULL,
+| 	pid INT8 NULL,
+| 	CONSTRAINT child2_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| codes
+: string
+| table
+: string
+| CREATE TABLE fid_m.codes (
+| 	id INT8 NOT NULL,
+| 	code STRING NOT NULL,
+| 	label STRING NULL,
+| 	CONSTRAINT codes_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX codes_code_key (code ASC) STORING (label)
+| )
+< row
+: string
+| fid_m
+: string
+| customers
+: string
+| table
+: string
+| CREATE TABLE fid_m.customers (
+| 	id INT8 NOT NULL,
+| 	email STRING NULL,
+| 	nick STRING NOT VISIBLE NULL,
+| 	age INT8 NOT NULL DEFAULT 18:::INT8,
+| 	joined TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ,
+| 	CONSTRAINT customers_pkey PRIMARY KEY (id ASC),
+| 	INDEX customers_nick_idx (nick DESC),
+| 	UNIQUE INDEX customers_joined_key (joined ASC) STORING (email),
+| 	CONSTRAINT customers_age_check CHECK (age >= 18:::INT8),
+| 	CONSTRAINT customers_email_check CHECK (email != '':::STRING)
+| );
+| COMMENT ON TABLE fid_m.customers IS 'new';
+| COMMENT ON COLUMN fid_m.customers.email IS 'login';
+| COMMENT ON INDEX fid_m.customers@customers_joined_key IS 'joins'
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
+< row
+: string
+| fid_m
+: string
+| moods
+: string
+| table
+: string
+| CREATE TABLE fid_m.moods (
+| 	id INT8 NOT NULL,
+| 	m fid_m."Mood" NULL DEFAULT 'ok':::fid_m."Mood",
+| 	CONSTRAINT moods_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| orders
+: string
+| table
+: string
+| CREATE TABLE fid_m.orders (
+| 	id INT8 NOT NULL,
+| 	customer_id INT8 NULL,
+| 	status fid_m.status NULL DEFAULT 'paid':::fid_m.status,
+| 	line INT8 NOT NULL DEFAULT 1:::INT8,
+| 	CONSTRAINT orders_pkey PRIMARY KEY (id ASC, line ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| owners
+: string
+| table
+: string
+| CREATE TABLE fid_m.owners (
+| 	id INT8 NOT NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT owners_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| paints
+: string
+| table
+: string
+| CREATE TABLE fid_m.paints (
+| 	id INT8 NOT NULL,
+| 	shade STRING NULL,
+| 	CONSTRAINT paints_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| parent2
+: string
+| table
+: string
+| CREATE TABLE fid_m.parent2 (
+| 	id INT8 NOT NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT parent2_pkey PRIMARY KEY (replacement ASC),
+| 	UNIQUE INDEX parent2_id_key (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| prices
+: string
+| table
+: string
+| CREATE TABLE fid_m.prices (
+| 	id INT8 NOT NULL,
+| 	price FLOAT8 NULL,
+| 	CONSTRAINT prices_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT prices_price_check CHECK (price > 0.0:::FLOAT8)
+| );
+| COMMENT ON CONSTRAINT prices_price_check ON fid_m.prices IS 'positive'
+< row
+: string
+| fid_m
+: string
+| rekey
+: string
+| table
+: string
+| CREATE TABLE fid_m.rekey (
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT rekey_pkey PRIMARY KEY (replacement ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| rekey2
+: string
+| table
+: string
+| CREATE TABLE fid_m.rekey2 (
+| 	id INT8 NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT rekey2_pkey PRIMARY KEY (replacement ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| seqkey
+: string
+| table
+: string
+| CREATE TABLE fid_m.seqkey (
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT seqkey_pkey PRIMARY KEY (replacement ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| stt
+: string
+| table
+: string
+| CREATE TABLE fid_m.stt (
+| 	id INT8 NOT NULL,
+| 	s fid_m.st NULL DEFAULT 'new':::fid_m.st,
+| 	CONSTRAINT stt_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| tickets
+: string
+| table
+: string
+| CREATE TABLE fid_m.tickets (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL,
+| 	CONSTRAINT tickets_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| uses
+: string
+| table
+: string
+| CREATE TABLE fid_m.uses (
+| 	id INT8 NOT NULL,
+| 	code STRING NULL,
+| 	CONSTRAINT uses_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_new
+: string
+| audit
+: string
+| table
+: string
+| CREATE TABLE fid_new.audit (
+| 	at TIMESTAMPTZ NULL,
+| 	customer_id INT8 NULL,
+| 	id INT8 NULL DEFAULT nextval('fid_m.ids'::REGCLASS),
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT audit_pkey PRIMARY KEY (rowid ASC)
+| );
+| COMMENT ON TABLE fid_new.audit IS e'first;\n\nsecond'
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -1876,6 +2127,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -1886,6 +2138,7 @@
 | customers_age_check
 : string
 | CHECK ((age >= 18))
+: bool true
 : null
 < row
 : string
@@ -1896,6 +2149,7 @@
 | customers_email_check
 : string
 | CHECK ((email != ''::STRING))
+: bool true
 : null
 < row
 : string
@@ -1906,6 +2160,7 @@
 | prices_price_check
 : string
 | CHECK ((price > 0.0))
+: bool true
 : string
 | positive
 > query
@@ -1920,6 +2175,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -1942,6 +2198,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 < row
 : string
@@ -1962,6 +2219,7 @@
 | s
 : string
 | FOREIGN KEY (pid) REFERENCES fid_m.parent2(id)
+: bool false
 : null
 < row
 : string
@@ -1982,6 +2240,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id) ON DELETE CASCADE
+: bool false
 : null
 < row
 : string
@@ -2002,6 +2261,7 @@
 | s
 : string
 | FOREIGN KEY (code) REFERENCES fid_m.codes(code)
+: bool false
 : null
 < row
 : string
@@ -2022,6 +2282,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: bool false
 : null
 > query
 | SELECT
@@ -2401,10 +2662,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -4062,42 +4323,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_m
-: string
-| cached_seq
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
-< row
-: string
-| fid_m
-: string
-| reset_seq
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -4426,7 +4651,292 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| amounts
+: string
+| table
+: string
+| CREATE TABLE fid_m.amounts (
+| 	id INT8 NOT NULL,
+| 	amount DECIMAL NULL,
+| 	CONSTRAINT amounts_pkey PRIMARY KEY (id ASC),
+| 	INDEX amounts_amount_idx (amount ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
+< row
+: string
+| fid_m
+: string
+| calc
+: string
+| table
+: string
+| CREATE TABLE fid_m.calc (
+| 	id INT8 NOT NULL,
+| 	a INT8 NULL,
+| 	b INT8 NULL AS (a + 1:::INT8) STORED,
+| 	CONSTRAINT calc_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| child2
+: string
+| table
+: string
+| CREATE TABLE fid_m.child2 (
+| 	id INT8 NOT NULL,
+| 	pid INT8 NULL,
+| 	CONSTRAINT child2_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| codes
+: string
+| table
+: string
+| CREATE TABLE fid_m.codes (
+| 	id INT8 NOT NULL,
+| 	code STRING NOT NULL,
+| 	label STRING NULL,
+| 	CONSTRAINT codes_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX codes_code_key (code ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| customers
+: string
+| table
+: string
+| CREATE TABLE fid_m.customers (
+| 	id INT8 NOT NULL,
+| 	email STRING NOT NULL,
+| 	nick STRING NULL,
+| 	age INT4 NULL DEFAULT 0:::INT8,
+| 	legacy STRING NULL,
+| 	CONSTRAINT customers_pkey PRIMARY KEY (id ASC),
+| 	INDEX customers_nick_idx (nick ASC),
+| 	INDEX customers_email_idx (email ASC),
+| 	CONSTRAINT customers_age_check CHECK (age >= 0:::INT8)
+| );
+| COMMENT ON TABLE fid_m.customers IS 'old';
+| COMMENT ON COLUMN fid_m.customers.legacy IS 'going'
+< row
+: string
+| fid_m
+: string
+| gone
+: string
+| table
+: string
+| CREATE TABLE fid_m.gone (
+| 	id INT8 NOT NULL,
+| 	customer_id INT8 NULL,
+| 	CONSTRAINT gone_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| gone_owner
+: string
+| table
+: string
+| CREATE TABLE fid_m.gone_owner (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL,
+| 	CONSTRAINT gone_owner_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| orders
+: string
+| table
+: string
+| CREATE TABLE fid_m.orders (
+| 	id INT8 NOT NULL,
+| 	customer_id INT8 NULL,
+| 	status fid_m.status NULL DEFAULT 'new':::fid_m.status,
+| 	CONSTRAINT orders_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| owners
+: string
+| table
+: string
+| CREATE TABLE fid_m.owners (
+| 	id INT8 NOT NULL,
+| 	a INT8 NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT owners_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| paints
+: string
+| table
+: string
+| CREATE TABLE fid_m.paints (
+| 	id INT8 NOT NULL,
+| 	shade fid_m.shade NULL,
+| 	CONSTRAINT paints_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| parent2
+: string
+| table
+: string
+| CREATE TABLE fid_m.parent2 (
+| 	id INT8 NOT NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT parent2_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| prices
+: string
+| table
+: string
+| CREATE TABLE fid_m.prices (
+| 	id INT8 NOT NULL,
+| 	price DECIMAL NULL,
+| 	CONSTRAINT prices_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT prices_price_check CHECK (price > 0:::DECIMAL)
+| );
+| COMMENT ON CONSTRAINT prices_price_check ON fid_m.prices IS 'positive'
+< row
+: string
+| fid_m
+: string
+| rekey
+: string
+| table
+: string
+| CREATE TABLE fid_m.rekey (
+| 	id INT8 NOT NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT rekey_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| rekey2
+: string
+| table
+: string
+| CREATE TABLE fid_m.rekey2 (
+| 	id INT8 NOT NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT rekey2_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| reset_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
+< row
+: string
+| fid_m
+: string
+| seqkey
+: string
+| table
+: string
+| CREATE TABLE fid_m.seqkey (
+| 	id INT8 NOT NULL DEFAULT nextval('fid_m.sk_seq'::REGCLASS),
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT seqkey_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| stt
+: string
+| table
+: string
+| CREATE TABLE fid_m.stt (
+| 	id INT8 NOT NULL,
+| 	s fid_m.st NULL DEFAULT 'old':::fid_m.st,
+| 	CONSTRAINT stt_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| tickets
+: string
+| table
+: string
+| CREATE TABLE fid_m.tickets (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_m.ticket_seq'::REGCLASS),
+| 	CONSTRAINT tickets_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| uses
+: string
+| table
+: string
+| CREATE TABLE fid_m.uses (
+| 	id INT8 NOT NULL,
+| 	code STRING NULL,
+| 	CONSTRAINT uses_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -4438,6 +4948,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -4448,6 +4959,7 @@
 | customers_age_check
 : string
 | CHECK ((age >= 0))
+: bool true
 : null
 < row
 : string
@@ -4458,6 +4970,7 @@
 | prices_price_check
 : string
 | CHECK ((price > 0))
+: bool true
 : string
 | positive
 > query
@@ -4472,6 +4985,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -4494,6 +5008,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 < row
 : string
@@ -4514,6 +5029,7 @@
 | s
 : string
 | FOREIGN KEY (pid) REFERENCES fid_m.parent2(id)
+: bool false
 : null
 < row
 : string
@@ -4534,6 +5050,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: bool false
 : null
 < row
 : string
@@ -4554,6 +5071,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: bool false
 : null
 < row
 : string
@@ -4574,6 +5092,7 @@
 | s
 : string
 | FOREIGN KEY (code) REFERENCES fid_m.codes(code)
+: bool false
 : null
 > query
 | SELECT
@@ -5009,10 +5528,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -6733,42 +7252,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_m
-: string
-| cached_seq
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
-< row
-: string
-| fid_m
-: string
-| ids
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -7111,7 +7594,294 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| amounts
+: string
+| table
+: string
+| CREATE TABLE fid_m.amounts (
+| 	id INT8 NOT NULL,
+| 	amount STRING NULL,
+| 	CONSTRAINT amounts_pkey PRIMARY KEY (id ASC),
+| 	INDEX amounts_amount_idx (amount ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| calc
+: string
+| table
+: string
+| CREATE TABLE fid_m.calc (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT calc_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| child2
+: string
+| table
+: string
+| CREATE TABLE fid_m.child2 (
+| 	id INT8 NOT NULL,
+| 	pid INT8 NULL,
+| 	CONSTRAINT child2_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| codes
+: string
+| table
+: string
+| CREATE TABLE fid_m.codes (
+| 	id INT8 NOT NULL,
+| 	code STRING NOT NULL,
+| 	label STRING NULL,
+| 	CONSTRAINT codes_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX codes_code_key (code ASC) STORING (label)
+| )
+< row
+: string
+| fid_m
+: string
+| customers
+: string
+| table
+: string
+| CREATE TABLE fid_m.customers (
+| 	id INT8 NOT NULL,
+| 	email STRING NULL,
+| 	nick STRING NOT VISIBLE NULL,
+| 	age INT8 NOT NULL DEFAULT 18:::INT8,
+| 	joined TIMESTAMPTZ NULL DEFAULT now():::TIMESTAMPTZ,
+| 	CONSTRAINT customers_pkey PRIMARY KEY (id ASC),
+| 	INDEX customers_nick_idx (nick DESC),
+| 	UNIQUE INDEX customers_joined_key (joined ASC) STORING (email),
+| 	CONSTRAINT customers_age_check CHECK (age >= 18:::INT8),
+| 	CONSTRAINT customers_email_check CHECK (email != '':::STRING)
+| );
+| COMMENT ON TABLE fid_m.customers IS 'new';
+| COMMENT ON COLUMN fid_m.customers.email IS 'login';
+| COMMENT ON INDEX fid_m.customers@customers_joined_key IS 'joins'
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
+< row
+: string
+| fid_m
+: string
+| moods
+: string
+| table
+: string
+| CREATE TABLE fid_m.moods (
+| 	id INT8 NOT NULL,
+| 	m fid_m."Mood" NULL DEFAULT 'ok':::fid_m."Mood",
+| 	CONSTRAINT moods_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| orders
+: string
+| table
+: string
+| CREATE TABLE fid_m.orders (
+| 	id INT8 NOT NULL,
+| 	customer_id INT8 NULL,
+| 	status fid_m.status NULL DEFAULT 'paid':::fid_m.status,
+| 	line INT8 NOT NULL DEFAULT 1:::INT8,
+| 	CONSTRAINT orders_pkey PRIMARY KEY (id ASC, line ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| owners
+: string
+| table
+: string
+| CREATE TABLE fid_m.owners (
+| 	id INT8 NOT NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT owners_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| paints
+: string
+| table
+: string
+| CREATE TABLE fid_m.paints (
+| 	id INT8 NOT NULL,
+| 	shade STRING NULL,
+| 	CONSTRAINT paints_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| parent2
+: string
+| table
+: string
+| CREATE TABLE fid_m.parent2 (
+| 	id INT8 NOT NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT parent2_pkey PRIMARY KEY (replacement ASC),
+| 	UNIQUE INDEX parent2_id_key (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| prices
+: string
+| table
+: string
+| CREATE TABLE fid_m.prices (
+| 	id INT8 NOT NULL,
+| 	price FLOAT8 NULL,
+| 	CONSTRAINT prices_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT prices_price_check CHECK (price > 0.0:::FLOAT8)
+| );
+| COMMENT ON CONSTRAINT prices_price_check ON fid_m.prices IS 'positive'
+< row
+: string
+| fid_m
+: string
+| rekey
+: string
+| table
+: string
+| CREATE TABLE fid_m.rekey (
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT rekey_pkey PRIMARY KEY (replacement ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| rekey2
+: string
+| table
+: string
+| CREATE TABLE fid_m.rekey2 (
+| 	id INT8 NULL,
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT rekey2_pkey PRIMARY KEY (replacement ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| seqkey
+: string
+| table
+: string
+| CREATE TABLE fid_m.seqkey (
+| 	replacement INT8 NOT NULL,
+| 	CONSTRAINT seqkey_pkey PRIMARY KEY (replacement ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| stt
+: string
+| table
+: string
+| CREATE TABLE fid_m.stt (
+| 	id INT8 NOT NULL,
+| 	s fid_m.st NULL DEFAULT 'new':::fid_m.st,
+| 	CONSTRAINT stt_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| tickets
+: string
+| table
+: string
+| CREATE TABLE fid_m.tickets (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL,
+| 	CONSTRAINT tickets_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_m
+: string
+| uses
+: string
+| table
+: string
+| CREATE TABLE fid_m.uses (
+| 	id INT8 NOT NULL,
+| 	code STRING NULL,
+| 	CONSTRAINT uses_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_new
+: string
+| audit
+: string
+| table
+: string
+| CREATE TABLE fid_new.audit (
+| 	at TIMESTAMPTZ NULL,
+| 	customer_id INT8 NULL,
+| 	id INT8 NULL DEFAULT nextval('fid_m.ids'::REGCLASS),
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT audit_pkey PRIMARY KEY (rowid ASC)
+| );
+| COMMENT ON TABLE fid_new.audit IS e'first;\n\nsecond'
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -7123,6 +7893,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -7133,6 +7904,7 @@
 | customers_age_check
 : string
 | CHECK ((age >= 18))
+: bool true
 : null
 < row
 : string
@@ -7143,6 +7915,7 @@
 | customers_email_check
 : string
 | CHECK ((email != ''::STRING))
+: bool true
 : null
 < row
 : string
@@ -7153,6 +7926,7 @@
 | prices_price_check
 : string
 | CHECK ((price > 0.0))
+: bool true
 : string
 | positive
 > query
@@ -7167,6 +7941,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -7189,6 +7964,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 < row
 : string
@@ -7209,6 +7985,7 @@
 | s
 : string
 | FOREIGN KEY (pid) REFERENCES fid_m.parent2(id)
+: bool false
 : null
 < row
 : string
@@ -7229,6 +8006,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id) ON DELETE CASCADE
+: bool false
 : null
 < row
 : string
@@ -7249,6 +8027,7 @@
 | s
 : string
 | FOREIGN KEY (code) REFERENCES fid_m.codes(code)
+: bool false
 : null
 < row
 : string
@@ -7269,6 +8048,7 @@
 | s
 : string
 | FOREIGN KEY (customer_id) REFERENCES fid_m.customers(id)
+: bool false
 : null
 > query
 | SELECT
@@ -7648,10 +8428,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -9130,24 +9910,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -9353,7 +10115,147 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_v
+: string
+| ab
+: string
+| table
+: string
+| CREATE TABLE fid_v.ab (
+| 	id INT8 NOT NULL,
+| 	b INT8 NULL,
+| 	x INT8 NULL DEFAULT fid_v.xa(),
+| 	CONSTRAINT ab_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| table
+: string
+| CREATE TABLE fid_v.grow (
+| 	id INT8 NOT NULL,
+| 	s INT8 NULL DEFAULT fid_v.seven(),
+| 	e INT8 NOT NULL DEFAULT fid_v.eight(),
+| 	z INT8 NOT NULL DEFAULT fid_v.nine(),
+| 	CONSTRAINT grow_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| items
+: string
+| table
+: string
+| CREATE TABLE fid_v.items (
+| 	id INT8 NOT NULL,
+| 	name STRING NULL,
+| 	price DECIMAL(10,2) NULL,
+| 	bonus INT8 NULL DEFAULT fid_v.bonus(),
+| 	doubled DECIMAL NULL AS (price * 2:::DECIMAL) VIRTUAL,
+| 	CONSTRAINT items_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| keep
+: string
+| table
+: string
+| CREATE TABLE fid_v.keep (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT keep_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| keyed
+: string
+| table
+: string
+| CREATE TABLE fid_v.keyed (
+| 	id INT8 NOT NULL,
+| 	n INT8 NOT NULL DEFAULT fid_v.next_id(),
+| 	CONSTRAINT keyed_pkey PRIMARY KEY (n ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| pab
+: string
+| table
+: string
+| CREATE TABLE fid_v.pab (
+| 	id INT8 NOT NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT pab_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| puse
+: string
+| table
+: string
+| CREATE TABLE fid_v.puse (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT fid_v.pf(),
+| 	CONSTRAINT puse_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT puse_v_check CHECK (v >= (fid_v.pf() - 1000:::INT8))
+| )
+< row
+: string
+| fid_v
+: string
+| scored
+: string
+| table
+: string
+| CREATE TABLE fid_v.scored (
+| 	id INT8 NOT NULL,
+| 	score INT8 NULL DEFAULT fid_v.add(1:::INT8, 2:::INT8),
+| 	CONSTRAINT scored_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| tagged
+: string
+| table
+: string
+| CREATE TABLE fid_v.tagged (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL,
+| 	CONSTRAINT tagged_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -9365,6 +10267,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -9375,6 +10278,7 @@
 | puse_v_check
 : string
 | CHECK ((v >= (fid_v.pf() - 1000)))
+: bool true
 : null
 > query
 |
@@ -9388,6 +10292,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -9410,6 +10315,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -10198,10 +11104,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -11571,24 +12477,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -11808,7 +12696,170 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_v
+: string
+| ab
+: string
+| table
+: string
+| CREATE TABLE fid_v.ab (
+| 	id INT8 NOT NULL,
+| 	a INT8 NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT ab_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| ct1
+: string
+| table
+: string
+| CREATE TABLE fid_v.ct1 (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT fid_v.c_const(),
+| 	CONSTRAINT ct1_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| ct2
+: string
+| table
+: string
+| CREATE TABLE fid_v.ct2 (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT fid_v.cz_read(),
+| 	CONSTRAINT ct2_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| table
+: string
+| CREATE TABLE fid_v.grow (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT grow_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| items
+: string
+| table
+: string
+| CREATE TABLE fid_v.items (
+| 	id INT8 NOT NULL,
+| 	name STRING NULL,
+| 	price DECIMAL(10,2) NULL,
+| 	legacy INT8 NULL,
+| 	bonus INT8 NULL,
+| 	CONSTRAINT items_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| keep
+: string
+| table
+: string
+| CREATE TABLE fid_v.keep (
+| 	id INT8 NOT NULL,
+| 	x INT8 NULL DEFAULT fid_v.colfn(),
+| 	CONSTRAINT keep_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| keyed
+: string
+| table
+: string
+| CREATE TABLE fid_v.keyed (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT keyed_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| old_items
+: string
+| table
+: string
+| CREATE TABLE fid_v.old_items (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT old_items_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| pab
+: string
+| table
+: string
+| CREATE TABLE fid_v.pab (
+| 	id INT8 NOT NULL,
+| 	a INT8 NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT pab_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| puse
+: string
+| table
+: string
+| CREATE TABLE fid_v.puse (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT fid_v.pf(),
+| 	CONSTRAINT puse_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT puse_v_check CHECK (v >= (fid_v.pf() - 1000:::INT8))
+| )
+< row
+: string
+| fid_v
+: string
+| tagged
+: string
+| table
+: string
+| CREATE TABLE fid_v.tagged (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT fid_v.gone(),
+| 	CONSTRAINT tagged_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -11820,6 +12871,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -11830,6 +12882,7 @@
 | puse_v_check
 : string
 | CHECK ((v >= (fid_v.pf() - 1000)))
+: bool true
 : null
 > query
 |
@@ -11843,6 +12896,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -11865,6 +12919,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -12692,10 +13747,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -14274,24 +15329,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -14497,7 +15534,147 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_v
+: string
+| ab
+: string
+| table
+: string
+| CREATE TABLE fid_v.ab (
+| 	id INT8 NOT NULL,
+| 	b INT8 NULL,
+| 	x INT8 NULL DEFAULT fid_v.xa(),
+| 	CONSTRAINT ab_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| grow
+: string
+| table
+: string
+| CREATE TABLE fid_v.grow (
+| 	id INT8 NOT NULL,
+| 	s INT8 NULL DEFAULT fid_v.seven(),
+| 	e INT8 NOT NULL DEFAULT fid_v.eight(),
+| 	z INT8 NOT NULL DEFAULT fid_v.nine(),
+| 	CONSTRAINT grow_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| items
+: string
+| table
+: string
+| CREATE TABLE fid_v.items (
+| 	id INT8 NOT NULL,
+| 	name STRING NULL,
+| 	price DECIMAL(10,2) NULL,
+| 	bonus INT8 NULL DEFAULT fid_v.bonus(),
+| 	doubled DECIMAL NULL AS (price * 2:::DECIMAL) VIRTUAL,
+| 	CONSTRAINT items_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| keep
+: string
+| table
+: string
+| CREATE TABLE fid_v.keep (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT keep_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| keyed
+: string
+| table
+: string
+| CREATE TABLE fid_v.keyed (
+| 	id INT8 NOT NULL,
+| 	n INT8 NOT NULL DEFAULT fid_v.next_id(),
+| 	CONSTRAINT keyed_pkey PRIMARY KEY (n ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| pab
+: string
+| table
+: string
+| CREATE TABLE fid_v.pab (
+| 	id INT8 NOT NULL,
+| 	b INT8 NULL,
+| 	CONSTRAINT pab_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| puse
+: string
+| table
+: string
+| CREATE TABLE fid_v.puse (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT fid_v.pf(),
+| 	CONSTRAINT puse_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT puse_v_check CHECK (v >= (fid_v.pf() - 1000:::INT8))
+| )
+< row
+: string
+| fid_v
+: string
+| scored
+: string
+| table
+: string
+| CREATE TABLE fid_v.scored (
+| 	id INT8 NOT NULL,
+| 	score INT8 NULL DEFAULT fid_v.add(1:::INT8, 2:::INT8),
+| 	CONSTRAINT scored_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_v
+: string
+| tagged
+: string
+| table
+: string
+| CREATE TABLE fid_v.tagged (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL,
+| 	CONSTRAINT tagged_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -14509,6 +15686,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 < row
 : string
@@ -14519,6 +15697,7 @@
 | puse_v_check
 : string
 | CHECK ((v >= (fid_v.pf() - 1000)))
+: bool true
 : null
 > query
 |
@@ -14532,6 +15711,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -14554,6 +15734,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -15342,10 +16523,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -16051,88 +17232,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_i
-: string
-| plain
-: string
-| table
-: string
-| CREATE TABLE fid_i.plain (
-| 	id INT8 NOT NULL,
-| 	n INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
-| 	s STRING NULL,
-| 	CONSTRAINT plain_pkey PRIMARY KEY (id ASC),
-| 	FAMILY "primary" (id, n),
-| 	FAMILY side (s)
-| )
-< row
-: string
-| fid_i
-: string
-| refill
-: string
-| table
-: string
-| CREATE TABLE fid_i.refill (
-| 	id INT8 NOT NULL,
-| 	y2 STRING NULL,
-| 	CONSTRAINT refill_pkey PRIMARY KEY (id ASC),
-| 	FAMILY p (id),
-| 	FAMILY q (y2)
-| )
-< row
-: string
-| fid_i
-: string
-| t
-: string
-| table
-: string
-| CREATE TABLE fid_i.t (
-| 	id INT8 NOT NULL,
-| 	a INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (INCREMENT BY 3 MAXVALUE 500 CACHE 10),
-| 	b INT8 NOT NULL DEFAULT 7:::INT8,
-| 	c INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 100),
-| 	d INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (MINVALUE 0 START WITH 0),
-| 	x STRING NULL,
-| 	y STRING NULL,
-| 	z STRING NULL,
-| 	w STRING NULL,
-| 	v STRING NULL,
-| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
-| 	FAMILY f1 (id, a, b, c, d, y),
-| 	FAMILY f2 (x, z),
-| 	FAMILY f3 (w, v)
-| )
-< row
-: string
-| fid_i
-: string
-| t_a_seq
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -16213,7 +17312,101 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_i
+: string
+| keeps
+: string
+| table
+: string
+| CREATE TABLE fid_i.keeps (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL,
+| 	CONSTRAINT keeps_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_i
+: string
+| plain
+: string
+| table
+: string
+| CREATE TABLE fid_i.plain (
+| 	id INT8 NOT NULL,
+| 	n INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+| 	s STRING NULL,
+| 	CONSTRAINT plain_pkey PRIMARY KEY (id ASC),
+| 	FAMILY "primary" (id, n),
+| 	FAMILY side (s)
+| )
+< row
+: string
+| fid_i
+: string
+| refill
+: string
+| table
+: string
+| CREATE TABLE fid_i.refill (
+| 	id INT8 NOT NULL,
+| 	y2 STRING NULL,
+| 	CONSTRAINT refill_pkey PRIMARY KEY (id ASC),
+| 	FAMILY p (id),
+| 	FAMILY q (y2)
+| )
+< row
+: string
+| fid_i
+: string
+| t
+: string
+| table
+: string
+| CREATE TABLE fid_i.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (INCREMENT BY 3 MAXVALUE 500 CACHE 10),
+| 	b INT8 NOT NULL DEFAULT 7:::INT8,
+| 	c INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 100),
+| 	d INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (MINVALUE 0 START WITH 0),
+| 	x STRING NULL,
+| 	y STRING NULL,
+| 	z STRING NULL,
+| 	w STRING NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id, a, b, c, d, y),
+| 	FAMILY f2 (x, z),
+| 	FAMILY f3 (w, v)
+| )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -16225,6 +17418,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -16238,6 +17432,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -16260,6 +17455,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -16511,10 +17707,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -17091,58 +18287,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_i
-: string
-| refill
-: string
-| table
-: string
-| CREATE TABLE fid_i.refill (
-| 	id INT8 NOT NULL,
-| 	y STRING NULL,
-| 	CONSTRAINT refill_pkey PRIMARY KEY (id ASC),
-| 	FAMILY p (id),
-| 	FAMILY q (y)
-| )
-< row
-: string
-| fid_i
-: string
-| t
-: string
-| table
-: string
-| CREATE TABLE fid_i.t (
-| 	id INT8 NOT NULL,
-| 	a INT8 NOT NULL GENERATED ALWAYS AS IDENTITY,
-| 	b INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (START WITH 5),
-| 	c INT8 NOT NULL DEFAULT 0:::INT8,
-| 	d INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
-| 	x STRING NULL,
-| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
-| 	FAMILY f1 (id, a, b, c, d),
-| 	FAMILY f2 (x)
-| )
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -17237,7 +18381,96 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_i
+: string
+| keeps
+: string
+| table
+: string
+| CREATE TABLE fid_i.keeps (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL DEFAULT nextval('fid_i.owner_gone_id_seq'::REGCLASS),
+| 	CONSTRAINT keeps_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_i
+: string
+| owner_gone
+: string
+| table
+: string
+| CREATE TABLE fid_i.owner_gone (
+| 	id INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+| 	CONSTRAINT owner_gone_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_i
+: string
+| plain
+: string
+| table
+: string
+| CREATE TABLE fid_i.plain (
+| 	id INT8 NOT NULL,
+| 	n INT4 NOT NULL,
+| 	CONSTRAINT plain_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_i
+: string
+| refill
+: string
+| table
+: string
+| CREATE TABLE fid_i.refill (
+| 	id INT8 NOT NULL,
+| 	y STRING NULL,
+| 	CONSTRAINT refill_pkey PRIMARY KEY (id ASC),
+| 	FAMILY p (id),
+| 	FAMILY q (y)
+| )
+< row
+: string
+| fid_i
+: string
+| t
+: string
+| table
+: string
+| CREATE TABLE fid_i.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL GENERATED ALWAYS AS IDENTITY,
+| 	b INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (START WITH 5),
+| 	c INT8 NOT NULL DEFAULT 0:::INT8,
+| 	d INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+| 	x STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id, a, b, c, d),
+| 	FAMILY f2 (x)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -17249,6 +18482,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -17262,6 +18496,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -17284,6 +18519,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -17543,10 +18779,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -18269,88 +19505,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_i
-: string
-| plain
-: string
-| table
-: string
-| CREATE TABLE fid_i.plain (
-| 	id INT8 NOT NULL,
-| 	n INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
-| 	s STRING NULL,
-| 	CONSTRAINT plain_pkey PRIMARY KEY (id ASC),
-| 	FAMILY "primary" (id, n),
-| 	FAMILY side (s)
-| )
-< row
-: string
-| fid_i
-: string
-| refill
-: string
-| table
-: string
-| CREATE TABLE fid_i.refill (
-| 	id INT8 NOT NULL,
-| 	y2 STRING NULL,
-| 	CONSTRAINT refill_pkey PRIMARY KEY (id ASC),
-| 	FAMILY p (id),
-| 	FAMILY q (y2)
-| )
-< row
-: string
-| fid_i
-: string
-| t
-: string
-| table
-: string
-| CREATE TABLE fid_i.t (
-| 	id INT8 NOT NULL,
-| 	a INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (CACHE 10 MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1),
-| 	b INT8 NOT NULL DEFAULT 7:::INT8,
-| 	c INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 100),
-| 	d INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0),
-| 	x STRING NULL,
-| 	y STRING NULL,
-| 	z STRING NULL,
-| 	w STRING NULL,
-| 	v STRING NULL,
-| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
-| 	FAMILY f1 (id, a, b, c, d, y),
-| 	FAMILY f2 (x, z),
-| 	FAMILY f3 (w, v)
-| )
-< row
-: string
-| fid_i
-: string
-| t_a_seq
-: string
-| sequence
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -18431,7 +19585,101 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_i
+: string
+| keeps
+: string
+| table
+: string
+| CREATE TABLE fid_i.keeps (
+| 	id INT8 NOT NULL,
+| 	v INT8 NULL,
+| 	CONSTRAINT keeps_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_i
+: string
+| plain
+: string
+| table
+: string
+| CREATE TABLE fid_i.plain (
+| 	id INT8 NOT NULL,
+| 	n INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
+| 	s STRING NULL,
+| 	CONSTRAINT plain_pkey PRIMARY KEY (id ASC),
+| 	FAMILY "primary" (id, n),
+| 	FAMILY side (s)
+| )
+< row
+: string
+| fid_i
+: string
+| refill
+: string
+| table
+: string
+| CREATE TABLE fid_i.refill (
+| 	id INT8 NOT NULL,
+| 	y2 STRING NULL,
+| 	CONSTRAINT refill_pkey PRIMARY KEY (id ASC),
+| 	FAMILY p (id),
+| 	FAMILY q (y2)
+| )
+< row
+: string
+| fid_i
+: string
+| t
+: string
+| table
+: string
+| CREATE TABLE fid_i.t (
+| 	id INT8 NOT NULL,
+| 	a INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (CACHE 10 MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1),
+| 	b INT8 NOT NULL DEFAULT 7:::INT8,
+| 	c INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 100),
+| 	d INT8 NOT NULL GENERATED BY DEFAULT AS IDENTITY (MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0),
+| 	x STRING NULL,
+| 	y STRING NULL,
+| 	z STRING NULL,
+| 	w STRING NULL,
+| 	v STRING NULL,
+| 	CONSTRAINT t_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id, a, b, c, d, y),
+| 	FAMILY f2 (x, z),
+| 	FAMILY f3 (w, v)
+| )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -18443,6 +19691,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -18456,6 +19705,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -18478,6 +19728,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -18729,10 +19980,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -19429,92 +20680,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_o
-: string
-| add_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.add_ttl (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
-| 	CONSTRAINT add_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| change_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.change_ttl (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
-| 	CONSTRAINT change_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '5 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| created
-: string
-| table
-: string
-| CREATE TABLE fid_o.created (
-| 	id INT8 NOT NULL,
-| 	x INT8 NULL ON UPDATE 3:::INT8,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL,
-| 	CONSTRAINT created_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '2 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| drop_batch
-: string
-| table
-: string
-| CREATE TABLE fid_o.drop_batch (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT drop_batch_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| touched
-: string
-| table
-: string
-| CREATE TABLE fid_o.touched (
-| 	id INT8 NOT NULL,
-| 	a TIMESTAMPTZ NULL ON UPDATE now():::TIMESTAMPTZ,
-| 	b TIMESTAMPTZ NULL,
-| 	c INT8 NULL ON UPDATE 2:::INT8,
-| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
-| )
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -19651,7 +20816,129 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_o
+: string
+| add_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.add_ttl (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
+| 	CONSTRAINT add_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| change_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.change_ttl (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
+| 	CONSTRAINT change_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '5 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| created
+: string
+| table
+: string
+| CREATE TABLE fid_o.created (
+| 	id INT8 NOT NULL,
+| 	x INT8 NULL ON UPDATE 3:::INT8,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL,
+| 	CONSTRAINT created_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '2 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| drop_batch
+: string
+| table
+: string
+| CREATE TABLE fid_o.drop_batch (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT drop_batch_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| drop_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.drop_ttl (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT drop_ttl_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_o
+: string
+| switch_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.switch_ttl (
+| 	id INT8 NOT NULL,
+| 	expires TIMESTAMPTZ NOT NULL,
+| 	CONSTRAINT switch_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expiration_expression = 'expires')
+< row
+: string
+| fid_o
+: string
+| touched
+: string
+| table
+: string
+| CREATE TABLE fid_o.touched (
+| 	id INT8 NOT NULL,
+| 	a TIMESTAMPTZ NULL ON UPDATE now():::TIMESTAMPTZ,
+| 	b TIMESTAMPTZ NULL,
+| 	c INT8 NULL ON UPDATE 2:::INT8,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_o
+: string
+| tuned
+: string
+| table
+: string
+| CREATE TABLE fid_o.tuned (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT tuned_pkey PRIMARY KEY (id ASC)
+| ) WITH (exclude_data_from_backup = true)
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -19663,6 +20950,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -19676,6 +20964,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -19698,6 +20987,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -19903,10 +21193,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -20538,92 +21828,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_o
-: string
-| change_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.change_ttl (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT change_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_job_cron = '@daily')
-< row
-: string
-| fid_o
-: string
-| drop_batch
-: string
-| table
-: string
-| CREATE TABLE fid_o.drop_batch (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT drop_batch_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_select_batch_size = 50)
-< row
-: string
-| fid_o
-: string
-| drop_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.drop_ttl (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT drop_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_select_batch_size = 50)
-< row
-: string
-| fid_o
-: string
-| switch_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.switch_ttl (
-| 	id INT8 NOT NULL,
-| 	expires TIMESTAMPTZ NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT switch_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| touched
-: string
-| table
-: string
-| CREATE TABLE fid_o.touched (
-| 	id INT8 NOT NULL,
-| 	a TIMESTAMPTZ NULL,
-| 	b TIMESTAMPTZ NULL ON UPDATE now():::TIMESTAMPTZ,
-| 	c INT8 NULL ON UPDATE 1:::INT8,
-| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
-| )
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -20746,7 +21950,116 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_o
+: string
+| add_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.add_ttl (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT add_ttl_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_o
+: string
+| change_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.change_ttl (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT change_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_job_cron = '@daily')
+< row
+: string
+| fid_o
+: string
+| drop_batch
+: string
+| table
+: string
+| CREATE TABLE fid_o.drop_batch (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT drop_batch_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_select_batch_size = 50)
+< row
+: string
+| fid_o
+: string
+| drop_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.drop_ttl (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT drop_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_select_batch_size = 50)
+< row
+: string
+| fid_o
+: string
+| switch_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.switch_ttl (
+| 	id INT8 NOT NULL,
+| 	expires TIMESTAMPTZ NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT switch_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| touched
+: string
+| table
+: string
+| CREATE TABLE fid_o.touched (
+| 	id INT8 NOT NULL,
+| 	a TIMESTAMPTZ NULL,
+| 	b TIMESTAMPTZ NULL ON UPDATE now():::TIMESTAMPTZ,
+| 	c INT8 NULL ON UPDATE 1:::INT8,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_o
+: string
+| tuned
+: string
+| table
+: string
+| CREATE TABLE fid_o.tuned (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT tuned_pkey PRIMARY KEY (id ASC)
+| ) WITH (sql_stats_automatic_collection_enabled = false)
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -20758,6 +22071,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -20771,6 +22085,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -20793,6 +22108,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -20989,10 +22305,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -21700,92 +23016,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_o
-: string
-| add_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.add_ttl (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
-| 	CONSTRAINT add_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| change_ttl
-: string
-| table
-: string
-| CREATE TABLE fid_o.change_ttl (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
-| 	CONSTRAINT change_ttl_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '5 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| created
-: string
-| table
-: string
-| CREATE TABLE fid_o.created (
-| 	id INT8 NOT NULL,
-| 	x INT8 NULL ON UPDATE 3:::INT8,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL,
-| 	CONSTRAINT created_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '2 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| drop_batch
-: string
-| table
-: string
-| CREATE TABLE fid_o.drop_batch (
-| 	id INT8 NOT NULL,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT drop_batch_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-< row
-: string
-| fid_o
-: string
-| touched
-: string
-| table
-: string
-| CREATE TABLE fid_o.touched (
-| 	id INT8 NOT NULL,
-| 	a TIMESTAMPTZ NULL ON UPDATE now():::TIMESTAMPTZ,
-| 	b TIMESTAMPTZ NULL,
-| 	c INT8 NULL ON UPDATE 2:::INT8,
-| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
-| )
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -21922,7 +23152,129 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_o
+: string
+| add_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.add_ttl (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '1 day':::INTERVAL,
+| 	CONSTRAINT add_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| change_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.change_ttl (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
+| 	CONSTRAINT change_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '5 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| created
+: string
+| table
+: string
+| CREATE TABLE fid_o.created (
+| 	id INT8 NOT NULL,
+| 	x INT8 NULL ON UPDATE 3:::INT8,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '2 days':::INTERVAL,
+| 	CONSTRAINT created_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '2 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| drop_batch
+: string
+| table
+: string
+| CREATE TABLE fid_o.drop_batch (
+| 	id INT8 NOT NULL,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT drop_batch_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_o
+: string
+| drop_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.drop_ttl (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT drop_ttl_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_o
+: string
+| switch_ttl
+: string
+| table
+: string
+| CREATE TABLE fid_o.switch_ttl (
+| 	id INT8 NOT NULL,
+| 	expires TIMESTAMPTZ NOT NULL,
+| 	CONSTRAINT switch_ttl_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expiration_expression = 'expires')
+< row
+: string
+| fid_o
+: string
+| touched
+: string
+| table
+: string
+| CREATE TABLE fid_o.touched (
+| 	id INT8 NOT NULL,
+| 	a TIMESTAMPTZ NULL ON UPDATE now():::TIMESTAMPTZ,
+| 	b TIMESTAMPTZ NULL,
+| 	c INT8 NULL ON UPDATE 2:::INT8,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_o
+: string
+| tuned
+: string
+| table
+: string
+| CREATE TABLE fid_o.tuned (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT tuned_pkey PRIMARY KEY (id ASC)
+| ) WITH (exclude_data_from_backup = true)
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -21934,6 +23286,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -21947,6 +23300,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -21969,6 +23323,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -22174,10 +23529,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -23103,53 +24458,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_s
-: string
-| touched
-: string
-| table
-: string
-| CREATE TABLE fid_s.touched (
-| 	id INT8 NOT NULL,
-| 	u INT8 NULL ON UPDATE 0:::INT8,
-| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-< row
-: string
-| fid_s
-: string
-| ttl_new
-: string
-| table
-: string
-| CREATE TABLE fid_s.ttl_new (
-| 	id INT8 NOT NULL,
-| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -23285,7 +24593,82 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_s
+: string
+| empty
+: string
+| table
+: string
+| CREATE TABLE fid_s.empty (
+| 	id INT8 NOT NULL,
+| 	n INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	CONSTRAINT empty_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| table
+: string
+| CREATE TABLE fid_s.filled (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	m INT8 NOT NULL DEFAULT nextval('fid_s.m_seq'::REGCLASS) + 1:::INT8,
+| 	k INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	CONSTRAINT filled_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX filled_k_key (k ASC)
+| )
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| table
+: string
+| CREATE TABLE fid_s.touched (
+| 	id INT8 NOT NULL,
+| 	u INT8 NULL ON UPDATE 0:::INT8,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| table
+: string
+| CREATE TABLE fid_s.ttl_new (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -23297,6 +24680,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -23310,6 +24694,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -23332,6 +24717,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -23685,10 +25071,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -24050,38 +25436,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_s
-: string
-| touched
-: string
-| table
-: string
-| CREATE TABLE fid_s.touched (
-| 	id INT8 NOT NULL,
-| 	u INT8 NULL ON UPDATE 0:::INT8,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -24162,7 +25516,74 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_s
+: string
+| empty
+: string
+| table
+: string
+| CREATE TABLE fid_s.empty (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT empty_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| table
+: string
+| CREATE TABLE fid_s.filled (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT filled_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| table
+: string
+| CREATE TABLE fid_s.touched (
+| 	id INT8 NOT NULL,
+| 	u INT8 NULL ON UPDATE 0:::INT8,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| table
+: string
+| CREATE TABLE fid_s.ttl_new (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -24174,6 +25595,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -24187,6 +25609,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -24209,6 +25632,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -24396,10 +25820,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
@@ -25387,53 +26811,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-< row
-: string
-| fid_s
-: string
-| touched
-: string
-| table
-: string
-| CREATE TABLE fid_s.touched (
-| 	id INT8 NOT NULL,
-| 	u INT8 NULL ON UPDATE 0:::INT8,
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
-| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-< row
-: string
-| fid_s
-: string
-| ttl_new
-: string
-| table
-: string
-| CREATE TABLE fid_s.ttl_new (
-| 	id INT8 NOT NULL,
-| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
-| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
-| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -25569,7 +26946,82 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| fid_s
+: string
+| empty
+: string
+| table
+: string
+| CREATE TABLE fid_s.empty (
+| 	id INT8 NOT NULL,
+| 	n INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	CONSTRAINT empty_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| fid_s
+: string
+| filled
+: string
+| table
+: string
+| CREATE TABLE fid_s.filled (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	m INT8 NOT NULL DEFAULT nextval('fid_s.m_seq'::REGCLASS) + 1:::INT8,
+| 	k INT8 NOT NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	CONSTRAINT filled_pkey PRIMARY KEY (id ASC),
+| 	UNIQUE INDEX filled_k_key (k ASC)
+| )
+< row
+: string
+| fid_s
+: string
+| touched
+: string
+| table
+: string
+| CREATE TABLE fid_s.touched (
+| 	id INT8 NOT NULL,
+| 	u INT8 NULL ON UPDATE 0:::INT8,
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+< row
+: string
+| fid_s
+: string
+| ttl_new
+: string
+| table
+: string
+| CREATE TABLE fid_s.ttl_new (
+| 	id INT8 NOT NULL,
+| 	n INT8 NULL DEFAULT nextval('fid_s.n_seq'::REGCLASS),
+| 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
+| 	CONSTRAINT ttl_new_pkey PRIMARY KEY (id ASC)
+| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL)
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -25581,6 +27033,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -25594,6 +27047,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -25616,6 +27070,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 > query
 | SELECT
@@ -25969,10 +27424,10 @@
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 | 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"

@@ -9,6 +9,7 @@ import (
 	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
 	plpgsqlparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/plpgsql/parser"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
+	"google.golang.org/protobuf/proto"
 )
 
 // parseOne parses sql, which must hold exactly one statement, with
@@ -437,6 +438,28 @@ func primaryKeyClause(index *metadataIndex) string {
 		return clause
 	}
 	return fmt.Sprintf("CONSTRAINT %s PRIMARY KEY (%s)", quoteIdent(index.Name), keyList(index))
+}
+
+// partitionClause renders a primary key's partitions, which its synced
+// definition holds, as the clause CREATE TABLE states them in.
+func partitionClause(index *metadataIndex) string {
+	parsed, ok := parseIndex(index.Definition)
+	if !ok || !parsed.PartitionByIndex.ContainsPartitions() {
+		return ""
+	}
+	return tree.AsString(parsed.PartitionByIndex)
+}
+
+// unpartitioned returns an index without the partitions its definition holds.
+func unpartitioned(index *metadataIndex) *metadataIndex {
+	parsed, ok := parseIndex(index.Definition)
+	if !ok || !parsed.PartitionByIndex.ContainsPartitions() {
+		return index
+	}
+	parsed.PartitionByIndex = nil
+	bare := proto.CloneOf(index)
+	bare.Definition = tree.AsString(parsed)
+	return bare
 }
 
 func keyList(index *metadataIndex) string {
