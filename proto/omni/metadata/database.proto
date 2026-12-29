@@ -78,8 +78,68 @@ message DatabaseSchemaMetadata {
   // Server, by its catalog collation. Other engines leave it false.
   bool case_sensitive_names = 19;
 
+  // The options ALTER DATABASE sets (Spanner), each "name=value" with the value
+  // a SQL literal.
+  repeated string options = 20;
+
+  // The placements of the database (Spanner).
+  repeated PlacementMetadata placements = 21;
+
+  // The locality groups of the database (Spanner).
+  repeated LocalityGroupMetadata locality_groups = 22;
+
+  // The roles the database declares (Spanner), which belong to it and not to
+  // its instance.
+  repeated DatabaseRoleMetadata roles = 23;
+
+  // What the database grants to its roles (Spanner).
+  repeated GrantMetadata grants = 24;
+
   // What only Snowflake states of the database.
   SnowflakeMetadata snowflake = 25;
+}
+
+// PlacementMetadata is a Spanner placement: where the rows of a table are kept.
+message PlacementMetadata {
+  string name = 1;
+
+  // The options, each "name=value" with the value a SQL literal.
+  repeated string options = 2;
+}
+
+// LocalityGroupMetadata is a Spanner locality group: the storage of the tables,
+// columns and indexes that name it.
+message LocalityGroupMetadata {
+  string name = 1;
+
+  // The options, each "name=value" with the value a SQL literal.
+  repeated string options = 2;
+}
+
+// DatabaseRoleMetadata is a role of a database.
+message DatabaseRoleMetadata {
+  string name = 1;
+}
+
+// GrantMetadata is one privilege a database grants to a role.
+message GrantMetadata {
+  // The role that holds the privilege.
+  string role = 1;
+
+  // The privilege, such as SELECT. Empty when object_type is ROLE: the role is
+  // a member of the one named.
+  string privilege = 2;
+
+  // The kind of the object the privilege is on: TABLE, VIEW, CHANGE STREAM,
+  // MODEL, FUNCTION, TABLE FUNCTION or ROLE.
+  string object_type = 3;
+
+  string schema = 4;
+
+  string name = 5;
+
+  // The columns the privilege is on, or empty for the whole object.
+  repeated string columns = 6;
 }
 
 // ForeignDataWrapperMetadata is a foreign data wrapper the database declares
@@ -220,6 +280,15 @@ message SchemaMetadata {
   // table, so the list is the schema's and not a table's.
   repeated RowPolicyMetadata row_policies = 24;
 
+  // The change streams in a schema (Spanner).
+  repeated ChangeStreamMetadata change_streams = 25;
+
+  // The models in a schema (Spanner).
+  repeated ModelMetadata models = 26;
+
+  // The property graphs in a schema (Spanner).
+  repeated PropertyGraphMetadata property_graphs = 27;
+
   // What only Snowflake states of the schema.
   SnowflakeMetadata snowflake = 28;
 
@@ -266,6 +335,104 @@ message ObjectMetadata {
 
   // The tags and the policies set on the object, as in SnowflakeMetadata.
   repeated string attachments = 6;
+}
+
+// ChangeStreamMetadata is a Spanner change stream: the tables and columns whose
+// changes it records.
+message ChangeStreamMetadata {
+  string name = 1;
+
+  // Whether the stream watches the whole database (FOR ALL).
+  bool all = 2;
+
+  // The tables the stream watches. Empty for one that watches nothing.
+  repeated ChangeStreamTableMetadata tables = 3;
+
+  // The options, each "name=value" with the value a SQL literal.
+  repeated string options = 4;
+}
+
+// ChangeStreamTableMetadata is a table a change stream watches.
+message ChangeStreamTableMetadata {
+  string schema = 1;
+
+  string table = 2;
+
+  // Whether the stream watches every column. When it does not and columns is
+  // empty, it watches the primary key alone.
+  bool all_columns = 3;
+
+  repeated string columns = 4;
+}
+
+// ModelMetadata is a Spanner model: a machine learning model of a remote
+// endpoint.
+message ModelMetadata {
+  string name = 1;
+
+  // The columns the model states. Empty for one whose columns the server found
+  // at the endpoint.
+  repeated ColumnMetadata inputs = 2;
+  repeated ColumnMetadata outputs = 3;
+
+  // The options, each "name=value" with the value a SQL literal.
+  repeated string options = 4;
+}
+
+// PropertyGraphMetadata is a Spanner property graph over tables.
+message PropertyGraphMetadata {
+  string name = 1;
+
+  repeated GraphElementMetadata nodes = 2;
+
+  repeated GraphElementMetadata edges = 3;
+}
+
+// GraphElementMetadata is a table that holds the nodes or edges of a property
+// graph.
+message GraphElementMetadata {
+  // The name the graph gives the table.
+  string name = 1;
+
+  string schema = 2;
+
+  string table = 3;
+
+  repeated string key_columns = 4;
+
+  repeated GraphLabelMetadata labels = 5;
+
+  // The columns that hold a row's label and its properties, for a table that
+  // states them dynamically.
+  string dynamic_label = 6;
+  string dynamic_properties = 7;
+
+  // The nodes an edge starts and ends at.
+  GraphNodeReferenceMetadata source = 8;
+  GraphNodeReferenceMetadata destination = 9;
+}
+
+// GraphLabelMetadata is a label of a graph element with its properties.
+message GraphLabelMetadata {
+  string name = 1;
+
+  repeated GraphPropertyMetadata properties = 2;
+}
+
+message GraphPropertyMetadata {
+  string name = 1;
+
+  string expression = 2;
+}
+
+// GraphNodeReferenceMetadata is the columns of an edge table that name a node.
+message GraphNodeReferenceMetadata {
+  // The name the graph gives the node table.
+  string node = 1;
+
+  repeated string columns = 2;
+
+  repeated string node_columns = 3;
 }
 
 // RowPolicyMetadata is a ClickHouse row policy: the rows of a table its users
@@ -610,6 +777,9 @@ message SequenceMetadata {
   // Whether the sequence is VIRTUAL (CockroachDB): it draws its values from
   // unique_rowid() rather than counting.
   bool virtual = 22;
+
+  // Spanner's sequence options, each "name=value" with the value a SQL literal.
+  repeated string options = 23;
 }
 
 message TriggerMetadata {
@@ -901,8 +1071,30 @@ message TableMetadata {
   // PARTITION BY partitions its primary key alone, whose definition holds it.
   string partition_all_by = 52;
 
+  // The table this one's rows are interleaved in (Spanner). Unset for a table
+  // that is not interleaved.
+  InterleaveMetadata interleave = 53;
+
+  // Spanner's ROW DELETION POLICY, such as OLDER_THAN(Stamp, INTERVAL 7 DAY).
+  string row_deletion_policy = 54;
+
+  // Spanner's table options, each "name=value" with the value a SQL literal.
+  repeated string options = 55;
+
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 56;
+}
+
+// InterleaveMetadata is a Spanner table's INTERLEAVE clause.
+message InterleaveMetadata {
+  // The table, which is in the same schema.
+  string table = 1;
+
+  // Whether a row needs its parent row (IN PARENT, not IN).
+  bool in_parent = 2;
+
+  // CASCADE or NO ACTION, for a table interleaved IN PARENT.
+  string on_delete = 3;
 }
 
 // UniqueConstraintMetadata is a unique constraint no index backs: CockroachDB's
@@ -1283,7 +1475,7 @@ message ColumnMetadata {
   // The options the engine states on a foreign table's column, as PostgreSQL's
   // pg_attribute.attfdwoptions does: each entry is "key=value", with the value
   // unquoted. Empty for a column that declares none, and for an engine that
-  // states no column options.
+  // states no column options. A Spanner column's values are SQL literals.
   repeated string options = 24;
 
   // The default_constraint_name is the name of the default constraint, MSSQL only.
@@ -1317,7 +1509,7 @@ message ColumnMetadata {
 
   // Whether the column is invisible (hidden from SELECT *): MySQL 8.0.23+'s
   // INVISIBLE, rendered as the `/*!80023 INVISIBLE */` column attribute, and
-  // SQL Server's HIDDEN on a SYSTEM_TIME period column.
+  // SQL Server's HIDDEN on a SYSTEM_TIME period column, and Spanner's HIDDEN.
   bool is_invisible = 22;
 
   // The schema of the user-defined collation the column names, without quoting
@@ -1388,6 +1580,10 @@ message ColumnMetadata {
   // COMMENT ON CONSTRAINT name ON table). Set only with
   // not_null_constraint_name, which the comment is stated on.
   string not_null_constraint_comment = 38;
+
+  // The sequence of a Spanner identity column, as the parentheses after AS
+  // IDENTITY hold it. Empty when the column takes the database's default.
+  string identity_sequence = 39;
 
   // What only Snowflake states of the column.
   SnowflakeMetadata snowflake = 40;
@@ -1714,7 +1910,8 @@ message IndexMetadata {
   // OceanBase index scope ("GLOBAL", "LOCAL", or empty).
   string scope = 21;
 
-  // OceanBase STORING (...) and Snowflake INCLUDE (...) columns of an index.
+  // The columns an index carries beside its keys: OceanBase and Spanner STORING
+  // (...), Snowflake INCLUDE (...).
   repeated string storing_columns = 22;
 
   // OceanBase VECTOR INDEX ... WITH (...) parameter entries ("KEY=VAL").
@@ -1754,6 +1951,27 @@ message IndexMetadata {
   // The comment on the primary key or unique constraint the index backs, where
   // the engine keeps it apart from the comment on the index (CockroachDB).
   string constraint_comment = 31;
+
+  // The condition of the rows the index holds (Spanner's WHERE), or empty for
+  // all.
+  string predicate = 32;
+
+  // Whether the index leaves out a row with a NULL key (Spanner
+  // NULL_FILTERED).
+  bool null_filtered = 33;
+
+  // The table the index is interleaved in (Spanner), which is in the same
+  // schema.
+  string interleave_in = 34;
+
+  // Spanner's index options, each "name=value" with the value a SQL literal.
+  repeated string options = 35;
+
+  // The PARTITION BY and ORDER BY columns of a Spanner search index. An ORDER BY
+  // column is as the clause writes it, quoted where it needs to be and with DESC
+  // after one that descends.
+  repeated string search_partition_by = 36;
+  repeated string search_order_by = 37;
 
   // Whether Snowflake's optimizer relies on the key the index backs (RELY).
   bool rely = 38;
@@ -1950,7 +2168,7 @@ message ForeignKeyMetadata {
   string comment = 9;
 
   // Whether the foreign key is disabled by SQL Server's ALTER TABLE ...
-  // NOCHECK CONSTRAINT.
+  // NOCHECK CONSTRAINT, or NOT ENFORCED (Spanner).
   bool not_enforced = 10;
 
   // Whether the engine enforces the foreign key but has not validated the rows

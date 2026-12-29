@@ -25,7 +25,7 @@
 // seam's types.
 //
 // The emulator answers the admin API, DDL, DML, queries and INFORMATION_SCHEMA,
-// so sync, query, execute, dump and ping are all recorded from it. Three facts a
+// so sync, query, execute and ping are all recorded from it. Three facts a
 // real instance has and an emulator does not are never recorded, because it
 // cannot answer them: IAM and the credential chain (it accepts any caller), a
 // Private Service Connect endpoint and multi-region routing (it is one process

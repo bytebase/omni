@@ -2,7 +2,6 @@ package driver
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -142,9 +141,7 @@ func TestExecuteCreateDatabase(t *testing.T) {
 
 	created := openDriver(t, "createdb", "created")
 	defer created.Close()
-	var dumped strings.Builder
-	a.NoError(created.Dump(context.Background(), &dumped, nil))
-	a.Contains(dumped.String(), "CREATE TABLE Written")
+	a.Contains(dump(t, created), "CREATE TABLE Written")
 }
 
 // TestExecuteCreateDatabaseWithAHeaderComment creates a database from a script
@@ -165,9 +162,7 @@ func TestExecuteCreateDatabaseWithAHeaderComment(t *testing.T) {
 
 	created := openDriver(t, "createdb", "createdheader")
 	defer created.Close()
-	var dumped strings.Builder
-	a.NoError(created.Dump(context.Background(), &dumped, nil))
-	a.Contains(dumped.String(), "CREATE TABLE Written")
+	a.Contains(dump(t, created), "CREATE TABLE Written")
 }
 
 // TestExecuteCreateDatabaseRefusesOtherStatements refuses a creation script whose
@@ -200,7 +195,5 @@ func TestExecuteCreateDatabaseWithAHashHeader(t *testing.T) {
 
 	created := openDriver(t, "createdb", "createdhash")
 	defer created.Close()
-	var dumped strings.Builder
-	a.NoError(created.Dump(context.Background(), &dumped, nil))
-	a.Contains(dumped.String(), "CREATE TABLE Written")
+	a.Contains(dump(t, created), "CREATE TABLE Written")
 }

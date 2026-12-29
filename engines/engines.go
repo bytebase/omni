@@ -63,6 +63,7 @@ import (
 	snowflakereview "github.com/bytebase/omni/snowflake/review"
 	snowflakev1review "github.com/bytebase/omni/snowflake/v1review"
 	spanneranalysis "github.com/bytebase/omni/spanner/analysis"
+	spannerdeparse "github.com/bytebase/omni/spanner/deparse"
 	starrocksanalysis "github.com/bytebase/omni/starrocks/analysis"
 	starrockscompletion "github.com/bytebase/omni/starrocks/completion"
 	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
@@ -95,7 +96,7 @@ var values = map[engine.Kind][]any{
 	engine.Redis:         {redisanalysis.Engine},
 	engine.Redshift:      {redshiftanalysis.Engine, redshiftcompletion.Engine, redshiftv1review.Engine},
 	engine.Snowflake:     {snowflakeanalysis.Engine, snowflakecompletion.Engine, snowflakereview.Engine, snowflakev1review.Engine},
-	engine.Spanner:       {spanneranalysis.Engine},
+	engine.Spanner:       {spanneranalysis.Engine, spannerdeparse.Engine},
 	engine.StarRocks:     {starrocksanalysis.Engine, starrockscompletion.Engine},
 	engine.TiDB:          {tidbanalysis.Engine, tidbcompletion.Engine, tidbreview.Engine, tidbv1review.Engine},
 	engine.Trino:         {trinoanalysis.Engine, trinocompletion.Engine, trinodeparse.Engine},

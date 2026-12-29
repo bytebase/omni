@@ -67,7 +67,8 @@ database, without the packages policy. They differed only in the length of a
 
 Not verified, because the account refuses them or they bill: masking, row access,
 aggregation, projection, join and privacy policies and where they are set,
-materialized views, data metric functions, notebooks and Cortex search services.
+tag propagation, materialized views, data metric functions, notebooks and Cortex
+search services.
 Not verified since the sync reads each object's parts, because only ACCOUNTADMIN can
 create it: a database another role owns.
 

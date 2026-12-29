@@ -356,10 +356,10 @@ func (s *databaseSync) readColumns(ctx context.Context) error {
 // readStreams reads the database's streams.
 func (s *databaseSync) readStreams(ctx context.Context) error {
 	streams, err := s.getStreamSchema(ctx, s.databaseName)
-	for name, schema := range s.schemas {
-		schema.Streams = streams[name]
+	for _, schema := range s.db.Schemas {
+		schema.Streams = streams[schema.Name]
 		for _, stream := range schema.Streams {
-			s.define("STREAM", "STREAM", name, stream.Name, "", &stream.Definition)
+			s.define("STREAM", "STREAM", schema.Name, stream.Name, "", &stream.Definition)
 		}
 	}
 	return err
@@ -369,10 +369,10 @@ func (s *databaseSync) readStreams(ctx context.Context) error {
 // which also states the parameters set on it.
 func (s *databaseSync) readTasks(ctx context.Context) error {
 	tasks, err := s.getTaskSchema(ctx, s.databaseName)
-	for name, schema := range s.schemas {
-		schema.Tasks = tasks[name]
+	for _, schema := range s.db.Schemas {
+		schema.Tasks = tasks[schema.Name]
 		for _, task := range schema.Tasks {
-			s.define("TASK", "TASK", name, task.Name, "", &task.Definition)
+			s.define("TASK", "TASK", schema.Name, task.Name, "", &task.Definition)
 		}
 	}
 	return err
