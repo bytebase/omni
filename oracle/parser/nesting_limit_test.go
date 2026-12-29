@@ -128,6 +128,15 @@ var nestingShapes = []struct {
 		// parenthesized expressions.
 		return "SELECT 1 FROM t GROUP BY GROUPING SETS (" + nest(n, "(", "a", ")") + ")"
 	}},
+	{"XMLQUERY and XMLCAST", func(n int) string {
+		return "SELECT " + nest(n, "XMLCAST(XMLQUERY('$x' PASSING ", "a", " RETURNING CONTENT) AS NUMBER)") + " FROM t"
+	}},
+	{"JSON_VALUE", func(n int) string {
+		return "SELECT " + nest(n, "JSON_VALUE('{}', '$.x' PASSING ", "a", ` AS "v")`) + " FROM t"
+	}},
+	{"calculated measure", func(n int) string {
+		return nest(n, "SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG((", "SELECT 1 FROM u", ")) OVER (HIERARCHY h OFFSET 1))))")
+	}},
 	{"JSON_TABLE nested columns", func(n int) string {
 		return "SELECT * FROM JSON_TABLE('{}', '$' COLUMNS (" +
 			nest(n, "NESTED PATH '$' COLUMNS (", "a NUMBER PATH '$.a'", ")") + ")) jt"

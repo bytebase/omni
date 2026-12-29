@@ -91,5 +91,5 @@ func FeatureGate(sql string, i int) (body, closeStart int, ok bool) {
 	if !ok || body == i+4 {
 		return 0, 0, false
 	}
-	return body, LexOptions{}.scanExecClose(sql, body, nil), true
+	return body, scanExecClose(sql, body, nil), true
 }

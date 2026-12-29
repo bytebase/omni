@@ -37,6 +37,10 @@ type Constraint struct {
 	IndexOID       uint32       // PK/UNIQUE/EXCLUDE: backing index OID
 	ExclOps        []string     // EXCLUDE only: operator names per column
 	ExclOpSchemas  []string     // EXCLUDE only: operator schema per column ("" when unqualified)
+	// TriggerEnabled is the firing mode of the internal trigger that checks
+	// a deferrable key (deferrableKeyTrigger), which ENABLE and DISABLE
+	// TRIGGER ALL set: 0 for 'O', as it is made.
+	TriggerEnabled byte
 
 	// Inheritance/partition fields.
 	// pg: src/include/catalog/pg_constraint.h lines 89-108

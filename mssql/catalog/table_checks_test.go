@@ -89,6 +89,51 @@ func TestTableChecks(t *testing.T) {
 		{`CREATE TABLE dbo.n (id INT, UNIQUE (id) FILESTREAM_ON n) FILESTREAM_ON n`, ErrDropIndexFilestreamOn},
 		{`CREATE FUNCTION dbo.f() RETURNS @r TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END`, ErrFilestreamOnNonclustered},
 		{`CREATE FUNCTION dbo.f() RETURNS @r TABLE (b INT PRIMARY KEY FILESTREAM_ON b) AS BEGIN RETURN END`, 0},
+
+		{`CREATE TABLE dbo.n (id INT NOT NULL, PRIMARY KEY)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE TABLE dbo.n (id INT NOT NULL, UNIQUE NONCLUSTERED)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE TABLE dbo.t (id INT NOT NULL, PRIMARY KEY, x nope)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE TABLE nope.n (id INT NOT NULL, PRIMARY KEY)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE TABLE dbo.n (id INT NOT NULL, INDEX i)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE TYPE dbo.y AS TABLE (id INT NOT NULL, PRIMARY KEY)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE TYPE dbo.y AS TABLE (id INT NOT NULL, INDEX i)`, ErrAlterTableAddIndexSyntax},
+		{`CREATE FUNCTION dbo.f() RETURNS @t TABLE (id INT, UNIQUE) AS BEGIN RETURN END`, ErrAlterTableAddIndexSyntax},
+		{`ALTER TABLE dbo.t ADD PRIMARY KEY`, ErrAlterTableAddIndexSyntax},
+
+		{`CREATE TYPE dbo.y AS TABLE (id INT, INDEX i (id) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))`, ErrIgnoreDupKeyNonunique},
+		{`CREATE TYPE dbo.y AS TABLE (id INT, INDEX i UNIQUE (id) WITH (IGNORE_DUP_KEY = ON))`, 0},
+		{`CREATE TYPE dbo.y AS TABLE (id INT, INDEX i (id) FILESTREAM_ON a)`, ErrFilestreamOnNonclustered},
+		{`CREATE TABLE dbo.n (id INT, INDEX i (id) FILESTREAM_ON [PRIMARY])`, ErrFilestreamOnNonclustered},
+
+		{`CREATE TABLE dbo.n (id INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8))`, ErrHashIndexDiskTable},
+		{`CREATE TABLE dbo.n (id INT NOT NULL, UNIQUE HASH (id) WITH (BUCKET_COUNT = 8))`, ErrHashIndexDiskTable},
+		{`CREATE TABLE dbo.n (id INT NOT NULL INDEX i HASH WITH (BUCKET_COUNT = 8))`, ErrHashIndexDiskTable},
+		{`CREATE TYPE dbo.y AS TABLE (id INT NOT NULL INDEX i HASH WITH (BUCKET_COUNT = 8))`, ErrHashIndexDiskTable},
+		{`ALTER TABLE dbo.k ADD CONSTRAINT c UNIQUE HASH (id) WITH (BUCKET_COUNT = 8)`, ErrHashIndexDiskTable},
+		{`ALTER TABLE dbo.t ADD z INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)`, ErrHashIndexDiskTable},
+
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1, 2), DATA_COMPRESSION = ROW ON PARTITIONS (3))`, 0},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1), XML_COMPRESSION = ON ON PARTITIONS (1))`, 0},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 + 0))`, ErrRebuildPartitionInvalid},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (3 TO 1))`, ErrRebuildPartitionInvalid},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))`, ErrRebuildPartitionInvalid},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (3 TO 1))`, ErrPartitionRangeReversed},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (XML_COMPRESSION = ON ON PARTITIONS (3 TO 1))`, ErrXMLPartitionRangeReversed},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (2, 1 TO 3))`, ErrCompressionTwice},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2), DATA_COMPRESSION = ROW ON PARTITIONS (2))`, ErrCompressionTwice},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1), DATA_COMPRESSION = ROW)`, ErrCompressionTwice},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (DATA_COMPRESSION = PAGE, DATA_COMPRESSION = PAGE)`, ErrCompressionTwice},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (XML_COMPRESSION = ON, XML_COMPRESSION = OFF)`, ErrXMLCompressionTwice},
+
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (LEDGER = ON)`, ErrLedgerNoVersioning},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (LEDGER = ON (LEDGER_VIEW = a.dbo.v, APPEND_ONLY = OFF))`, ErrLedgerNoVersioning},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (SYSTEM_VERSIONING = OFF, LEDGER = ON (APPEND_ONLY = ON))`, 0},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (APPEND_ONLY = ON))`, ErrLedgerAppendOnlyVersioned},
+		{`CREATE TABLE dbo.n (id INT NOT NULL) WITH (LEDGER = ON (APPEND_ONLY = ON, LEDGER_VIEW = v))`, ErrLedgerViewOnePart},
+		{`CREATE TABLE dbo.t (id INT NOT NULL) WITH (LEDGER = ON)`, ErrLedgerNoVersioning},
+
+		{`ALTER TABLE dbo.k ALTER INDEX nope REBUILD WITH (BUCKET_COUNT = 16)`, ErrAlterTableIndexDiskTable},
+		{`ALTER TABLE dbo.nope ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)`, ErrAlterTableNotFound},
 	} {
 		c, err := LoadSQL(tableChecksFixture)
 		require.NoError(t, err)
@@ -135,4 +180,24 @@ ALTER TABLE dbo.par ADD d DECIMAL(38) IDENTITY(12345678901234567890, -1234567890
 	// metadata holds 64 bits of a decimal identity.
 	d := column(c.GetTable("dbo", "par"), "d")
 	require.Equal(t, []int64{1<<63 - 1, -1 << 63}, []int64{d.IdentitySeed, d.IdentityIncrement})
+}
+
+// TestTableOptionsStored holds what the catalog keeps of a table's options and
+// of the keys and indexes of a memory-optimized table and a table type.
+func TestTableOptionsStored(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`CREATE TABLE dbo.mem (id INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON);
+CREATE TABLE dbo.part (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1));
+CREATE TABLE dbo.whole (id INT NOT NULL) ON ps(id) WITH (DATA_COMPRESSION = PAGE);
+CREATE TYPE dbo.y AS TABLE (id INT NOT NULL, a INT NULL, INDEX i UNIQUE (a) INCLUDE (id) WHERE a IS NOT NULL);`, nil)
+	require.NoError(t, err)
+	for _, result := range results {
+		require.NoError(t, result.Error, result.SQL)
+	}
+	require.Equal(t, "NONCLUSTERED HASH", c.GetTable("dbo", "mem").Indexes[0].Type)
+	// Metadata has one compression for a table, so that of some partitions is
+	// left out.
+	require.Empty(t, c.GetTable("dbo", "part").DataCompression)
+	require.Equal(t, "PAGE", c.GetTable("dbo", "whole").DataCompression)
+	require.Equal(t, "INCLUDE:id WHERE a IS NOT NULL", c.GetSchema("dbo").UserDefinedTypes[0].Indexes[0].Definition)
 }

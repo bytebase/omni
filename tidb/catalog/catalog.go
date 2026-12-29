@@ -1,5 +1,7 @@
 package catalog
 
+import nodes "github.com/bytebase/omni/tidb/ast"
+
 // Catalog is the in-memory TiDB catalog.
 type Catalog struct {
 	// sqlModes is the session sql_mode as the statements run so far leave it,
@@ -120,4 +122,81 @@ func (c *Catalog) resolveDatabase(name string) (*Database, error) {
 		return nil, errUnknownDatabase(name)
 	}
 	return db, nil
+}
+
+// databaseFor resolves the database a statement creates ref in, which needs
+// the privilege there. A database TiDB keeps in memory gives no user any but
+// SELECT, so CREATE TABLE information_schema.t is 1142 (RequestVerification in
+// privilege/privileges/privileges.go).
+func (c *Catalog) databaseFor(privilege string, ref *nodes.TableRef) (*Database, error) {
+	if isMemoryDatabase(c.schemaOf(ref)) {
+		return nil, errTableAccessDenied(privilege, ref.Name)
+	}
+	return c.resolveDatabase(ref.Schema)
+}
+
+// databaseOf is databaseFor for a statement that changes an object that is
+// there already.
+func (c *Catalog) databaseOf(privilege string, ref *nodes.TableRef) (*Database, error) {
+	if isMemoryDatabase(c.schemaOf(ref)) {
+		return nil, errTableAccessDenied(privilege, ref.Name)
+	}
+	return c.databaseHolding(ref)
+}
+
+// databaseHolding resolves the database of an object that has to be there
+// already. TiDB looks the object up and not its database, so a database that
+// does not exist is one that holds nothing: ALTER TABLE nodb.t is 1146 and DROP
+// TABLE nodb.t is 1051, where CREATE TABLE nodb.t is 1049. The session's
+// temporary tables outlive their database.
+func (c *Catalog) databaseHolding(ref *nodes.TableRef) (*Database, error) {
+	name := c.schemaOf(ref)
+	if name == "" {
+		return nil, errNoDatabaseSelected()
+	}
+	if db := c.GetDatabase(name); db != nil {
+		return db, nil
+	}
+	return &Database{Name: name, TempTables: c.orphanedTemporary[toLower(name)]}, nil
+}
+
+// schemaOf returns the database ref names, the session's when it names none.
+func (c *Catalog) schemaOf(ref *nodes.TableRef) string {
+	if ref.Schema != "" {
+		return ref.Schema
+	}
+	return c.currentDB
+}
+
+// isMemoryDatabase reports whether name is a database TiDB keeps in memory
+// (IsMemDB in util/misc.go).
+func isMemoryDatabase(name string) bool {
+	switch toLower(name) {
+	case "information_schema", "performance_schema", "metrics_schema":
+		return true
+	}
+	return false
+}
+
+// isSystemDatabase reports whether name is a database TiDB creates and stores
+// (IsSysDB in util/misc.go).
+func isSystemDatabase(name string) bool {
+	switch toLower(name) {
+	case "mysql", "sys":
+		return true
+	}
+	return false
+}
+
+// checkDroppable refuses the tables of mysql TiDB runs on, which no DROP takes
+// (isUndroppableTable in ddl/executor.go).
+func checkDroppable(db *Database, name string) error {
+	if toLower(db.Name) != "mysql" {
+		return nil
+	}
+	switch toLower(name) {
+	case "tidb", "gc_delete_range", "gc_delete_range_done":
+		return errDropSystemTable(name)
+	}
+	return nil
 }

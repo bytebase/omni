@@ -54,7 +54,7 @@ func (db *Database) nameTaken(key string) bool {
 // options apply in order, and MINVALUE, MAXVALUE and START that none of them
 // set take the defaults of the increment's sign, unless all three are set.
 func (c *Catalog) createSequence(stmt *nodes.CreateSequenceStmt) error {
-	db, err := c.resolveDatabase(stmt.Name.Schema)
+	db, err := c.databaseFor("CREATE", stmt.Name)
 	if err != nil {
 		return err
 	}
@@ -122,7 +122,7 @@ func (c *Catalog) createSequence(stmt *nodes.CreateSequenceStmt) error {
 // view holds the name, and IF EXISTS does not spare a missing sequence its
 // 1146 (read on v8.5.5).
 func (c *Catalog) alterSequence(stmt *nodes.AlterSequenceStmt) error {
-	db, err := c.resolveDatabase(stmt.Name.Schema)
+	db, err := c.databaseOf("ALTER", stmt.Name)
 	if err != nil {
 		return err
 	}
@@ -155,12 +155,9 @@ func (c *Catalog) alterSequence(stmt *nodes.AlterSequenceStmt) error {
 func (c *Catalog) dropSequence(stmt *nodes.DropSequenceStmt) error {
 	var first error
 	for _, ref := range stmt.Sequences {
-		db, err := c.resolveDatabase(ref.Schema)
+		db, err := c.databaseOf("DROP", ref)
 		if err != nil {
-			if first == nil {
-				first = err
-			}
-			continue
+			return err
 		}
 		key := toLower(ref.Name)
 		if db.Sequences[key] == nil {

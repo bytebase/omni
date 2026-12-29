@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,8 +32,8 @@ var execNestingCases = []struct {
 	{"/*!50000 /*!50100 SELECT 1 */ */", false},
 	{"SELECT 1 /*M! + 1 /*! + 2 */ */", false},
 	// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 (50700 to
-	// 99999) unread, counting nesting over raw bytes, inside an executable
-	// comment too.
+	// 99999) unread, over raw bytes and with the comments in it, inside an
+	// executable comment too.
 	{"SELECT 1 /*!80023 + 1 /* c */ + 2 */ + 3", true},
 	{"SELECT 1 /*!80023 + 1 /*!80023 + 2 */ */ + 3", true},
 	{"SELECT 1 /*!80023 + 1 /*! + 2 */ */ + 3", true},
@@ -45,6 +46,21 @@ var execNestingCases = []struct {
 	{"SELECT 1 /*!80023 + 1", false},
 	{"SELECT 1 /*!80023 + 1 /*", false},
 	{"SELECT 1 /*!80023 + LENGTH('*/') */", false},
+	// The comments in a skipped one do not nest in turn: each ends at its first
+	// "*/", whatever it holds, and any number of them may follow one another.
+	{"SELECT 1 /*!80000 /* /* */ */ + 3", true},
+	{"SELECT 1 /*!80000 /* /* /* */ */ + 3", true},
+	{"SELECT 1 /*!80000 /*!80000 /*! + 2 */ */ + 3", true},
+	{"SELECT 1 /*!80000 /* a */ /* b */ */ + 3", true},
+	{"SELECT 1 /*!80000 /* a */ /* b /* c */ */ + 3", true},
+	{"SELECT 1 /*!80000 /*/ */ */ + 3", true},
+	{"SELECT 1 /*M!999999 /* /* */ */ + 3", true},
+	{"SELECT 1 /*! + 1 /*!80000 /* /* */ */ + 2 */", true},
+	{"SELECT 1 /*!50701 /*! /* x */ + 10 # */\n", true},
+	{"SELECT 1 /*!80000 /* /* */ */ */ + 3", false},
+	{"SELECT 1 /*!80000 /* /* */ + 3", false},
+	{"SELECT 1 /*!80000 /*/ */ + 3", false},
+	{"SELECT 1 /*! + 1 /*!80000 /* /* */ */ */ + 2 */", false},
 	{"SELECT 1 /*! + 1 /*M! + 2 */", true},
 	{"SELECT 1 /*M! + 1 /*M! + 2 */", true},
 	{"SELECT 1 /*M! + 1 /*M! + 2 */ */", false},
@@ -150,6 +166,72 @@ func TestExecCommentNestingSplit_Oracle(t *testing.T) {
 	}
 }
 
+// TestSkippedCommentSplit_Oracle takes from a live MariaDB 11.8.8 where a
+// comment it skips ends when it holds two or more openers: the values are what
+// the server returns for each statement of the script, and omni's Split and
+// Parse find as many statements.
+func TestSkippedCommentSplit_Oracle(t *testing.T) {
+	o := startMariaDB(t)
+	for _, c := range []struct {
+		sql    string
+		values []int
+	}{
+		{"SELECT 1 /*!80000 /* /* */ */; SELECT 2 -- */", []int{1, 2}},
+		{"SELECT 1 /*!80000 /* /* */ */ + 3; SELECT 2 -- */", []int{4, 2}},
+		{"SELECT 1 /*!80000 /* /* /* */ */; SELECT 2 /* */", []int{1, 2}},
+		{"SELECT 1 /*!80000 /*!80000 /*! + 2 */ */; SELECT 2 /* */", []int{1, 2}},
+		{"SELECT 1 /*!80000 /* a */ ; /* b /* c */ ; */ + 3; SELECT 2 -- */", []int{4, 2}},
+		{"SELECT 1 /*M!999999 /* /* */ ; */ + 3; SELECT 2 -- */", []int{4, 2}},
+		{"SELECT 1 /*! + 1 /*!80000 /* /* */ ; */ + 2 */; SELECT 2 -- */ */", []int{4, 2}},
+		{"SELECT 1 /*!50701 /*! /* x */ + 10 # */\n; SELECT 2 -- */", []int{1, 2}},
+		{"SELECT 1 /*!80000 '/* ; */ ' ; */ + 3; SELECT 2 -- */", []int{4, 2}},
+		{"/*!80000 /* /* */ ; */ SELECT 1; SELECT 2 -- */", []int{1, 2}},
+	} {
+		got, err := o.values(c.sql)
+		if err != nil {
+			t.Errorf("the server rejected %q: %v", c.sql, err)
+			continue
+		}
+		if !slices.Equal(got, c.values) {
+			t.Errorf("%q: the server returns %v, the case says %v", c.sql, got, c.values)
+		}
+		if segs := nonEmptySegments(c.sql); len(segs) != len(got) {
+			t.Errorf("%q: Split found %d statements, the server ran %d", c.sql, len(segs), len(got))
+		}
+		list, err := Parse(c.sql)
+		if err != nil {
+			t.Errorf("%q: Parse error = %v, the server accepts it", c.sql, err)
+			continue
+		}
+		if len(list.Items) != len(got) {
+			t.Errorf("%q: Parse found %d statements, the server ran %d", c.sql, len(list.Items), len(got))
+		}
+	}
+}
+
+// values runs a script whose statements each return one integer, and returns
+// them in order.
+func (o *parserOracle) values(script string) ([]int, error) {
+	rows, err := o.db.QueryContext(o.ctx, script)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int
+	for {
+		for rows.Next() {
+			var v int
+			if err := rows.Scan(&v); err != nil {
+				return nil, err
+			}
+			out = append(out, v)
+		}
+		if !rows.NextResultSet() {
+			return out, rows.Err()
+		}
+	}
+}
+
 // TestSkippedCommentIsNotRead: MariaDB reads nothing inside a comment versioned
 // for MySQL 5.7 or 8.0, so "SELECT 1 /*!80023 , 2 */" selects one column, and a
 // script of that comment alone is empty, while "/*!50699 , 2 */" is read.
@@ -178,8 +260,9 @@ func TestSkippedCommentIsNotRead(t *testing.T) {
 	if segs := Split("SELECT 1 /*!80023 ; */; SELECT 2"); len(segs) != 2 {
 		t.Errorf("Split read a ';' inside a comment MariaDB skips as a boundary: %+v", segs)
 	}
-	// The skipped comment ends where its nesting closes, at the second "*/".
+	// The skipped comment ends at the first "*/" outside the comments in it,
+	// here the second one.
 	if segs := Split("SELECT 1 /*!80023 /* c */ ; */; SELECT 2"); len(segs) != 2 {
-		t.Errorf("Split ended a comment MariaDB skips before its nesting closed: %+v", segs)
+		t.Errorf("Split ended a comment MariaDB skips with a comment in it: %+v", segs)
 	}
 }

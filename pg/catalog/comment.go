@@ -504,10 +504,12 @@ func (c *Catalog) CommentObject(stmt *nodes.CommentStmt) error {
 		return nil
 
 	case nodes.OBJECT_LANGUAGE:
-		// The catalog keeps languages and no comment on them.
 		// pg: src/backend/catalog/objectaddress.c — get_object_address_unqualified
-		_, err := c.lookupLanguage(extractSimpleObjectName(stmt.Object))
-		return err
+		l, err := c.lookupLanguage(extractSimpleObjectName(stmt.Object))
+		if err != nil || l == nil {
+			return err
+		}
+		key = commentKey{ObjType: 'l', ObjOID: l.OID}
 	case nodes.OBJECT_TRANSFORM:
 		return c.checkTransformObject(stmt.Object, false)
 	case nodes.OBJECT_CAST:

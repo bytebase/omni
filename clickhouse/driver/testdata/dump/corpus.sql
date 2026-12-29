@@ -154,15 +154,36 @@ mv`;
 -- dictionary.
 CREATE MATERIALIZED VIEW a_dict TO target AS SELECT id, 'z' AS name FROM dict_table;
 
+-- A table under a name that sorts first whose column defaults to a dictionary's
+-- attribute: creating it needs the dictionary.
+CREATE TABLE a_default (
+  id UInt64,
+  name String DEFAULT dictGet('$database.dict', 'name', id)
+)
+ENGINE = MergeTree
+ORDER BY id;
+
+-- A materialized view that reads another only through IN.
+CREATE MATERIALIZED VIEW a_in TO target AS SELECT id, name FROM src WHERE id IN z_src_mv;
+
+-- A table whose engine holds a password, which the server states as [HIDDEN]
+-- and so does the dump.
+CREATE TABLE remote (id UInt64) ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', 'password');
+
 -- Row policies: one a role reads through, a restrictive one whose name needs
--- backquotes and that applies to everyone but that role, and one on every table
--- of the database. A row policy is an access entity that outlives the database,
+-- backquotes and that applies to everyone but that role, one on a table the
+-- database does not have, one that states no condition and applies to nobody,
+-- and one on every table of the database. A row policy is an access entity that outlives the database,
 -- so the dump states each with OR REPLACE.
 CREATE ROLE omni_dump_reader;
 
 CREATE ROW POLICY tenant ON src FOR SELECT USING name != '' TO omni_dump_reader;
 
 CREATE ROW POLICY `odd policy` ON src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader;
+
+CREATE ROW POLICY absent ON not_there FOR SELECT USING id IN (SELECT id FROM src) TO ALL;
+
+CREATE ROW POLICY nobody ON src;
 
 CREATE ROW POLICY everything ON $database.* USING 1 TO omni_dump_reader;
 

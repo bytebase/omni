@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/bytebase/omni/driver"
-	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 func baseConfig() driver.Config {
@@ -218,41 +217,6 @@ func TestContainsDelimiterDirective(t *testing.T) {
 				t.Errorf("containsDelimiterDirective = %v, want %v", got, tt.want)
 			}
 		})
-	}
-}
-
-// BYT-9689: StarRocks reports materialized views in information_schema.tables with
-// TABLE_TYPE='BASE TABLE', and some setups with 'MATERIALIZED VIEW', so the table type
-// alone cannot identify one. Membership in the materialized-view set is the
-// authoritative signal, whatever type the row carries.
-func TestIsSyncRollup(t *testing.T) {
-	if !isSyncRollup("ROLLUP") {
-		t.Error("a rollup is not a sync rollup")
-	}
-	for _, refreshType := range []string{"ASYNC", "MANUAL", "", "rollup"} {
-		if isSyncRollup(refreshType) {
-			t.Errorf("%q is a sync rollup", refreshType)
-		}
-	}
-}
-
-func TestIsMaterializedView(t *testing.T) {
-	mvMap := map[string]*metadatapb.MaterializedViewMetadata{
-		"mv_async": {Name: "mv_async"},
-	}
-
-	for _, tableType := range []string{baseTableType, materializedViewType, viewTableType} {
-		if !isMaterializedView(tableType, "mv_async", mvMap) {
-			t.Errorf("%s in the materialized-view set is not a materialized view", tableType)
-		}
-	}
-
-	// A name absent from the MV set is never a materialized view.
-	if isMaterializedView(viewTableType, "v_regular", mvMap) {
-		t.Error("a view is a materialized view")
-	}
-	if isMaterializedView(baseTableType, "sales", mvMap) {
-		t.Error("a table is a materialized view")
 	}
 }
 

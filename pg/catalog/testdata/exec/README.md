@@ -151,7 +151,7 @@ awk -F'\t' '$4 == "ok" && $3 != "ok"' omni.tsv
 
 For a case that PostgreSQL and omni both take on a release, the test also compares what the statement changed. The recorded answer lists the catalog rows the statement added (`+`) and removed (`-`). omni reads the same rows from its catalog before and after the statement (`ddl_corpus_changes_test.go`) and names each one as the answers do, with `pg_identify_object`'s type and identity. This holds DROP ... CASCADE to the objects PostgreSQL drops, and CREATE to the dependencies PostgreSQL records.
 
-The comparison covers these catalogs: `pg_namespace`, `pg_class`, `pg_type`, `pg_proc`, `pg_constraint`, `pg_index`, `pg_attrdef`, `pg_sequence`, `pg_attribute`, `pg_trigger`, `pg_rewrite`, `pg_policy`, `pg_extension`, `pg_inherits` and `pg_language`. It also covers the `pg_depend` rows between objects of those kinds, and the `pg_description` rows (comments) on them. A comment is compared by the text an object is left with, as a row that comes: a built-in object comes with a description the catalog does not hold, so a COMMENT that changes it on the server sets one in the catalog. Comments on event triggers, collations, operators and their classes and families, which the catalog keeps but the readout does not name yet, are left out. It leaves out:
+The comparison covers these catalogs: `pg_namespace`, `pg_class`, `pg_type`, `pg_proc`, `pg_constraint`, `pg_index`, `pg_attrdef`, `pg_sequence`, `pg_attribute`, `pg_trigger`, `pg_rewrite`, `pg_policy`, `pg_extension`, `pg_inherits` and `pg_language`. It also covers the `pg_depend` rows between objects of those kinds, and the `pg_description` rows (comments) on them. It covers `pg_enum` (labels and their sort order), `pg_range` (subtype, collation, canonical and subtype-difference functions, multirange type), `pg_aggregate` (kind and number of direct arguments: the catalog does not keep an aggregate's support functions, transition types or initial values) and `pg_partitioned_table` (strategy, key columns, key collations and default partition; the key's operator classes are left with the operator catalogs, and its expressions with the texts). Owners and privileges are compared too: the owner columns, as the role (the bootstrap superuser for one the catalog leaves unnamed); the ACL columns, which the readout builds from the grants the catalog records as aclupdate builds them (NULL while no grant was made, then `acldefault`'s entries, then each grantee's in the order the grants came, in `ACL_ALL_RIGHTS_STR` order); and the `pg_shdepend` rows of an owner other than the bootstrap superuser (`o`), of each role an ACL names but its owner (`a`), and of a policy's roles (`r`). An ACL that a REVOKE took back to its default reads as none in the catalog, which keeps no record that a grant was made. A comment is compared by the text an object is left with, as a row that comes: a built-in object comes with a description the catalog does not hold, so a COMMENT that changes it on the server sets one in the catalog. Comments on event triggers, collations, operators and their classes and families, which the catalog keeps but the readout does not name yet, are left out. It leaves out:
 
 - every other catalog, among them operators, operator classes and families, access methods, casts, collations, text search objects, conversions, statistics objects, publications, comments and privileges, and the `pg_depend` rows that name an object of one of them;
 - a row whose stored values did not change, only how a reference in it reads after a rename (`≈`): omni names every reference from the object it names, so such an echo of a rename holds nothing the renamed row does not;
@@ -174,10 +174,21 @@ The readout writes some values from the catalog's structure, where PostgreSQL's 
 It leaves out these columns:
 
 - **The row's own key, which the header already holds:** `attrelid`, `indexrelid`, `seqrelid`.
-- **Owners and privileges:** `relowner`, `relacl`, `attacl`, `typowner`, `typacl`, `proowner`, `proacl`, `nspowner`, `nspacl`, `lanowner`, `lanacl`, `extowner`, `polroles`.
+- **Privileges the catalog records no grants of:** `lanacl`, and `pg_init_privs`.
 - **Operators, operator classes and collations of keys, which are other catalogs:** `indclass`, `indcollation`, `conexclop`, `conpfeqop`, `conppeqop`, `conffeqop`.
-- **Texts the catalog writes otherwise or does not hold, and every stored parse tree's references (`... refs`):** `relpartbound_text`, `indexdef_text`, `ruledef_text`, `tgqual_text`, `proargdefaults_text`, `prosqlbody_text`, `prosrc`, `probin`, `typdefault`, `typdefaultbin_text`.
+- **Texts the catalog does not hold, and every stored parse tree's references (`... refs`):** `tgqual_text` (the catalog keeps a trigger's WHEN as text alone), `prosqlbody_text`, `typdefaultbin_text`, a rule's own `ruledef_text` (the catalog does not deparse a rule's actions).
 - **State the catalog does not keep:** `atthasmissing`, `attoptions`, `attstattarget`, `relispopulated`, `relisshared`, `reltablespace`, `protrftypes`, `inhdetachpending`, `extconfig`, `extcondition`.
+
+The readout writes the texts PostgreSQL's deparse writes from the catalog's own deparse, put in the forms PostgreSQL's functions build:
+
+- `indexdef_text` as pg_get_indexdef: ON ONLY for a partitioned index, the access method, each key's collation, its operator class where it is not the default or has options, the options, its order, INCLUDE, NULLS NOT DISTINCT, WITH, and the predicate through `DeparseExpr`;
+- a view's or materialized view's `ruledef_text` as pg_get_ruledef, around its query's deparse;
+- `relpartbound_text` as pg_get_expr writes a bound, a datum quoted unless its key is a number or a boolean;
+- `proargdefaults_text` as pg_get_function_arguments, the defaults through `DeparseExpr`;
+- `prosrc` and `probin`;
+- a domain's `typdefault`.
+
+None of the texts is compared in place: a rename changes how they read, not what PostgreSQL stores.
 
 omni keeps some facts in another form than pg_depend: a view's dependencies as the view's, a default's as its column's. The readout writes them as PostgreSQL's rows (`readoutDeps`), and adds the rows PostgreSQL records for what omni holds as structure: an object's schema, a row type's relation, a column's type, an extension's members.
 

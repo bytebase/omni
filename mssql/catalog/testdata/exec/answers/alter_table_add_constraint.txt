@@ -6766,6 +6766,7 @@ changes: 6 rows
       is_unique = true
       is_unique_constraint = true
       optimize_for_sequential_key = false
+      suppress_dup_key_messages = true
       type_desc = NONCLUSTERED
 + key_constraints  dbo.UQ__empty__<generated>
       is_enforced = true
@@ -7359,6 +7360,7 @@ changes: 6 rows
 + partitions  dbo.empty.UQ__empty__<generated>.1
       data_compression_desc = NONE
       rows = 0
+      xml_compression_desc = ON
 + stats  dbo.empty.UQ__empty__<generated>
       filter_definition = ∅
       has_filter = false

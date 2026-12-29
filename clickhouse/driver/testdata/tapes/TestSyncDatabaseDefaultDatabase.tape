@@ -495,7 +495,7 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			create_table_query,
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -509,7 +509,7 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "create_table_query" "String" "string"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -521,7 +521,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabasedefaultdatabase.event_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testsyncdatabasedefaultdatabase.events
+| CREATE VIEW omni_testsyncdatabasedefaultdatabase.event_names
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testsyncdatabasedefaultdatabase.events
 : string
 |
 : string
@@ -536,7 +544,33 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabasedefaultdatabase.events (`id` UInt64, `name` String COMMENT 'the event name', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `attrs` Map(String, String), `fixed` FixedString(4), `flag` Bool, `level` Enum8('info' = 1, 'warn' = 2), `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]), `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events the sync reads'
+| CREATE TABLE omni_testsyncdatabasedefaultdatabase.events
+| (
+|     `id` UInt64,
+|     `name` String COMMENT 'the event name',
+|     `at` DateTime64(3, 'UTC'),
+|     `amount` Nullable(Decimal(12, 2)),
+|     `tags` Array(String),
+|     `attrs` Map(String, String),
+|     `fixed` FixedString(4),
+|     `flag` Bool,
+|     `level` Enum8('info' = 1, 'warn' = 2),
+|     `seen` Date DEFAULT '2026-01-02',
+|     `ref` UUID DEFAULT generateUUIDv4(),
+|     `price` Decimal(18, 4) DEFAULT 1.5,
+|     `point` Tuple(
+|         x Float64,
+|         y Nullable(Float64)) DEFAULT (0, NULL),
+|     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
+|     `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]),
+|     `label` String ALIAS concat(name, '!'),
+|     `doubled` UInt64 MATERIALIZED id * 2
+| )
+| ENGINE = MergeTree
+| PRIMARY KEY id
+| ORDER BY (id, name)
+| SETTINGS index_granularity = 8192
+| COMMENT 'events the sync reads'
 : string
 | events the sync reads
 : string
@@ -551,7 +585,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabasedefaultdatabase.skipped (`url` String, `body` String, INDEX url_bloom url TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree ORDER BY url SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabasedefaultdatabase.skipped
+| (
+|     `url` String,
+|     `body` String,
+|     INDEX url_bloom url TYPE bloom_filter GRANULARITY 4
+| )
+| ENGINE = MergeTree
+| ORDER BY url
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -587,3 +629,26 @@
 : string
 | url
 : uint64 4
+> query
+|
+| 		SELECT
+| 			short_name,
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
+| 		FROM system.row_policies
+| 		WHERE database = $1
+| 		ORDER BY table, short_name
+: string
+| omni_testsyncdatabasedefaultdatabase
+< result
+< column "short_name" "String" "string"
+< column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"

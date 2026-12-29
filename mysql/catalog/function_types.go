@@ -28,6 +28,15 @@ func functionReturnType(name string, args []AnalyzedExpr) *ResolvedType {
 	case "group_concat":
 		return &ResolvedType{BaseType: BaseTypeText}
 
+	// Window functions. The value functions (LAG, LEAD, FIRST_VALUE,
+	// LAST_VALUE, NTH_VALUE) take their argument's type, which
+	// windowValueColumnType resolves; mysql:8.0.46 stores ROW_NUMBER() OVER ()
+	// as bigint unsigned and PERCENT_RANK() OVER () as double.
+	case "row_number", "rank", "dense_rank", "ntile":
+		return &ResolvedType{BaseType: BaseTypeBigInt, Unsigned: true}
+	case "percent_rank", "cume_dist":
+		return &ResolvedType{BaseType: BaseTypeDouble}
+
 	// Date/time functions
 	case "now", "current_timestamp", "sysdate", "localtime", "localtimestamp", "utc_timestamp":
 		return &ResolvedType{BaseType: BaseTypeDateTime}

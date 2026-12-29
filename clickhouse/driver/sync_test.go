@@ -181,7 +181,7 @@ func TestSyncDatabaseSkippingIndexesDenied(t *testing.T) {
 	d := openTestDriver(t)
 	execCorpus(t, d.db, `CREATE VIEW v AS SELECT 1 AS id;
 CREATE USER omni_no_indexes IDENTIFIED WITH no_password;
-GRANT SELECT, SHOW, CREATE TABLE ON `+dumpIdentifier(d.databaseName)+`.* TO omni_no_indexes;
+GRANT SELECT, SHOW, CREATE TABLE ON `+chanalysis.Engine.QuoteIdentifier(d.databaseName)+`.* TO omni_no_indexes;
 GRANT TABLE ENGINE ON MergeTree TO omni_no_indexes;
 GRANT SELECT ON information_schema.* TO omni_no_indexes;
 GRANT SELECT ON system.tables TO omni_no_indexes;
@@ -199,6 +199,37 @@ GRANT SELECT ON system.columns TO omni_no_indexes;`)
 	execCorpus(t, d.db, "CREATE TABLE t (id UInt64) ENGINE = MergeTree ORDER BY id;")
 	if _, err := d.SyncDatabase(ctx); !isAccessDenied(err) || !strings.Contains(err.Error(), "system.data_skipping_indices") {
 		t.Errorf("a database with a table: %v, want ACCESS_DENIED on system.data_skipping_indices", err)
+	}
+}
+
+// TestSyncDatabaseRowPoliciesDenied syncs with a login that may read the
+// database's tables but not its row policies: every object, and no policies.
+func TestSyncDatabaseRowPoliciesDenied(t *testing.T) {
+	ctx := context.Background()
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `CREATE TABLE t (id UInt64) ENGINE = MergeTree ORDER BY id;
+CREATE ROW POLICY hidden ON t USING id > 0 TO ALL;
+CREATE USER omni_no_policies IDENTIFIED WITH no_password;
+GRANT SELECT, SHOW ON `+chanalysis.Engine.QuoteIdentifier(d.databaseName)+`.* TO omni_no_policies;
+GRANT SELECT ON information_schema.* TO omni_no_policies;
+GRANT SELECT ON system.tables TO omni_no_policies;
+GRANT SELECT ON system.columns TO omni_no_policies;
+GRANT SELECT ON system.data_skipping_indices TO omni_no_policies;`)
+	metadata, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if schema := metadata.Schemas[0]; len(schema.RowPolicies) != 1 {
+		t.Fatalf("schema = %+v, want one row policy", schema)
+	}
+
+	impersonate(t, d, "omni_no_policies")
+	metadata, err = d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if schema := metadata.Schemas[0]; len(schema.Tables) != 1 || len(schema.RowPolicies) != 0 {
+		t.Errorf("schema = %+v, want one table and no row policy", schema)
 	}
 }
 

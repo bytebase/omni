@@ -89,6 +89,7 @@ type Catalog struct {
 	foreignKeyChecks                 bool   // SET foreign_key_checks (default true)
 	loadingSDL                       bool   // true while LoadSDLWithVersion executes statements
 	validatingViewBody               bool   // true while analyzeViewBodyFor validates a view body
+	readingSessionQuery              bool   // true while a CREATE TABLE ... SELECT reads its query's columns (queryTable)
 	generateGIPK                     bool   // SET sql_generate_invisible_primary_key
 	showGIPK                         bool   // SET show_gipk_in_create_table_and_information_schema
 	session                          SessionState
@@ -100,6 +101,12 @@ type Catalog struct {
 	// following is the views whose columns are being resolved, set on the
 	// copies of the catalog that followView makes and nil on the catalog itself.
 	following *followedView
+
+	// targetMeta holds the columns one DatabaseMetadata call resolved, set on
+	// the copy of the catalog it resolves with and nil on the catalog itself,
+	// so that a common table expression or view a query reads twice is
+	// resolved once.
+	targetMeta *targetMetaMemo
 
 	// installingSyncedView is true while LoadMetadata installs a synced view,
 	// whose creating session it does not know.

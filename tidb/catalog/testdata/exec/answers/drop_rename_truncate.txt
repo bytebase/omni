@@ -23247,6 +23247,16 @@ message: Cannot truncate a table referenced in a foreign key constraint (`other`
 sqlstate: 42000
 changes: none
 
+== tt.truncate.parent.enabled
+-- 6.5.12
+   setup: SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON; CREATE TABLE rel.t_newparent (a INT NOT NULL PRIMARY KEY); CREATE TABLE rel.t_newchild (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_newparent (a))
+   TRUNCATE TABLE rel.t_newparent
+result: ERROR 1701
+site: ddl.(*ddl).TruncateTable (ddl/ddl_api.go)
+message: Cannot truncate a table referenced in a foreign key constraint (`rel`.`t_newchild` CONSTRAINT `fk_new`)
+sqlstate: 42000
+changes: none
+
 == tt.truncate.partitioned
 -- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
    TRUNCATE TABLE rel.t_part_hash
@@ -23272,6 +23282,15 @@ rows affected: 0
 changes: 1 rows
 ~ tables  rel.t_self
       a new table id
+
+== tt.truncate.sequence
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   TRUNCATE TABLE rel.s_plain
+result: ERROR 1146
+site: none
+message: Table 'rel.s_plain' doesn't exist
+sqlstate: 42S02
+changes: none
 
 == tt.truncate.temporary
 -- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
@@ -23367,15 +23386,6 @@ changes: 4 rows
       a new partition id
 ~ tables  rel.t_part
       a new table id
-
-== tt.truncate/kind:rel.t_plain=sequence
--- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
-   TRUNCATE TABLE rel.s_plain
-result: ERROR 1146
-site: none
-message: Table 'rel.s_plain' doesn't exist
-sqlstate: 42S02
-changes: none
 
 == tt.truncate/missing-db:rel.t_plain
 -- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8

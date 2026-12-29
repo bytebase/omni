@@ -748,6 +748,15 @@ changes: 4 rows
       SECURITY_TYPE = INVOKER
       VIEW_DEFINITION = SELECT `a` AS `a` FROM `rel`.`t_plain` WHERE `a`>0
 
+== view.create.ambiguouscolumn
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain, rel.t_pk
+result: ERROR 1052
+site: planner/core.(*expressionRewriter).toColumn (planner/core/expression_rewriter.go)
+message: Column 'a' in field list is ambiguous
+sqlstate: 23000
+changes: none
+
 == view.create.ansiquotes
 -- 6.5.12 7.1.6 7.5.8 8.1.2
    setup: SET SESSION sql_mode = 'ANSI_QUOTES'
@@ -2300,6 +2309,33 @@ changes: 8 rows
       IS_UPDATABLE = NO
       SECURITY_TYPE = DEFINER
       VIEW_DEFINITION = SELECT `a`+1 AS `a + 1`,CONCAT(`c`, _UTF8MB4'x') AS `CONCAT(c, 'x')`,1 AS `1`,_UTF8MB4'lit' AS `lit`,NULL AS `NULL` FROM `rel`.`t_plain`
+
+== view.create.expr.collate.enum
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE VIEW rel.v_new AS SELECT e COLLATE utf8mb4_bin AS x FROM rel.t_types
+result: ERROR 1235
+site: planner/core.(*expressionRewriter).Leave (planner/core/expression_rewriter.go)
+message: This version of TiDB doesn't yet support 'use collate clause for enum or set'
+sqlstate: 42000
+changes: none
+
+== view.create.expr.collate.othercharset
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE VIEW rel.v_new AS SELECT c COLLATE latin1_bin AS x FROM rel.t_plain
+result: ERROR 1253
+site: planner/core.(*expressionRewriter).Leave (planner/core/expression_rewriter.go)
+message: COLLATION 'latin1_bin' is not valid for CHARACTER SET 'utf8mb4'
+sqlstate: 42000
+changes: none
+
+== view.create.expr.match
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE VIEW rel.v_new AS SELECT MATCH (c) AGAINST ('x') AS m FROM rel.t_plain
+result: ERROR 1105
+site: planner/core.(*expressionRewriter).Leave (planner/core/expression_rewriter.go)
+message: UnknownType: *ast.MatchAgainst
+sqlstate: HY000
+changes: none
 
 == view.create.forshare.nowait
 -- 6.5.12 7.1.6 7.5.8 8.1.2
@@ -7973,6 +8009,15 @@ changes: 4 rows
       SECURITY_TYPE = DEFINER
       VIEW_DEFINITION = SELECT `a` AS `a` FROM `rel`.`t_plain` UNION ALL SELECT `a` AS `a` FROM `rel`.`t_pk`
 
+== view.create.union.orderby.table
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain UNION ALL SELECT a FROM rel.t_pk ORDER BY t_plain.a
+result: ERROR 1250
+site: planner/core.(*expressionRewriter).toColumn (planner/core/expression_rewriter.go)
+message: Table 't_plain' from one of the SELECTs cannot be used in global ORDER clause
+sqlstate: 42000
+changes: none
+
 == view.create.unqualified
 -- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
    CREATE VIEW v_new AS SELECT 1 AS x
@@ -8500,6 +8545,15 @@ result: ERROR 3575
 site: planner/core.(*PlanBuilder).buildSelect (planner/core/logical_plan_builder.go)
 message: Recursive Common Table Expression 'r' can contain neither aggregation nor window functions in recursive query block
 sqlstate: HY000
+changes: none
+
+== view.create.with.recursive.distinct
+-- 6.5.12 7.1.6 7.5.8 8.1.2 8.5.8
+   CREATE VIEW rel.v_new AS WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT DISTINCT n + 1 FROM r WHERE n < 3) SELECT n FROM r
+result: ERROR 1235
+site: planner/core.(*PlanBuilder).buildSelect (planner/core/logical_plan_builder.go)
+message: This version of TiDB doesn't yet support 'ORDER BY / LIMIT / SELECT DISTINCT in recursive query block of Common Table Expression'
+sqlstate: 42000
 changes: none
 
 == view.create/case-db:rel.t_plain

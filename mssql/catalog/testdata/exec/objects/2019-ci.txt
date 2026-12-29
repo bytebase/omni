@@ -1,4 +1,13 @@
 # SQL Server 2019, ci (ddl2019 mcr.microsoft.com/mssql/server:2019-CU32-GDR14-ubuntu-20.04 sha256:e3c2c8911e8f28802fc739927755be889bb28576442a639275f2cf6c4a3dce5e 15.0.4520.7): the fixture's objects and their parts, which the cases are written from.
+schema	db_accessadmin	
+schema	db_backupoperator	
+schema	db_datareader	
+schema	db_datawriter	
+schema	db_ddladmin	
+schema	db_denydatareader	
+schema	db_denydatawriter	
+schema	db_owner	
+schema	db_securityadmin	
 schema	dbo	
 schema	s2	
 partition_function	pf	RANGE

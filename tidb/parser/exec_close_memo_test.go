@@ -70,7 +70,7 @@ func TestExecCommentCloseMemoAgrees(t *testing.T) {
 		input := sb.String()
 		want := make([]int, len(input))
 		for p := range input {
-			want[p] = LexOptions{}.scanExecClose(input, p, nil)
+			want[p] = scanExecClose(input, p, nil)
 		}
 		inOrder := &Lexer{input: input, execMemo: newExecCloseMemo(len(input))}
 		for p := range input {
@@ -133,7 +133,7 @@ func TestSplitExecCommentMemoAgrees(t *testing.T) {
 		}
 		want := map[int]verdict{}
 		for _, p := range openers {
-			end, closed := LexOptions{}.scanExecutableComment(input, p, nil)
+			end, closed := scanExecutableComment(input, p, nil)
 			if !closed {
 				end = len(input)
 			}
@@ -142,7 +142,7 @@ func TestSplitExecCommentMemoAgrees(t *testing.T) {
 		for _, order := range [][]int{openers, shuffled(rng, openers)} {
 			closes := &splitCloses{memo: newExecCloseMemo(len(input))}
 			for _, p := range order {
-				end, closed := LexOptions{}.skipExecutableComment(input, p, closes)
+				end, closed := skipExecutableComment(input, p, closes)
 				if !closed {
 					end = len(input)
 				}

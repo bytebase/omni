@@ -82,24 +82,27 @@ func (mode LexOptions) skippedComment(s string, i int) bool {
 }
 
 // skippedCommentEnd returns the offset after the "*/" that ends the skipped
-// comment opening at s[i:], or -1 when the input ends first. MariaDB counts
-// nesting here and reads raw bytes, not tokens: every "/*" opens a level and
-// every "*/" closes one, a quoted one included. MariaDB 11.8.8 returns 4 for
-// "SELECT 1 /*!80023 + 1 /* c */ + 2 */ + 3" and for
-// "SELECT 1 /*!80023 'x */ + 3".
+// comment opening at s[i:], or -1 when the input ends first. MariaDB lets
+// comments nest one level here and reads raw bytes, not tokens
+// (consume_comment(1) in sql/sql_lex.cc, "only one level of nested comments are
+// allowed"): a "/*" in the comment opens an inner one, which ends at the first
+// "*/" whatever "/*" it holds, and the first "*/" outside an inner comment ends
+// the skipped one. A quote means nothing. MariaDB 11.8.8 returns 4 for
+// "SELECT 1 /*!80023 + 1 /* c */ + 2 */ + 3", for
+// "SELECT 1 /*!80023 /* /* */ */ + 3" and for "SELECT 1 /*!80023 'x */ + 3".
 func skippedCommentEnd(s string, i int) int {
-	depth := 0
-	for i+1 < len(s) {
+	nested := false
+	for i += 2; i+1 < len(s); {
 		switch {
-		case s[i] == '/' && s[i+1] == '*':
-			depth++
+		case !nested && s[i] == '/' && s[i+1] == '*':
+			nested = true
 			i += 2
 		case s[i] == '*' && s[i+1] == '/':
-			depth--
 			i += 2
-			if depth == 0 {
+			if !nested {
 				return i
 			}
+			nested = false
 		default:
 			i++
 		}

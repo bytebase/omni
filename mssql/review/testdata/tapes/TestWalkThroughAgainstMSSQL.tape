@@ -14024,6 +14024,510 @@
 | SAVE TRANSACTION walk_sp
 < ok 0 -
 > exec
+| CREATE TABLE dbo.x (a int NOT NULL, PRIMARY KEY);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int, a int, UNIQUE);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+| 2705 3 16 1 Column names in each table must be unique. Column name 'a' in table 'x' is specified more than once.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int, UNIQUE, INDEX ix_x);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE nosuch.x (a int NOT NULL, PRIMARY KEY);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'nosuch.x'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| ALTER TABLE dbo.nosuch ADD UNIQUE;
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.nosuch'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| ALTER TABLE dbo.nokey ADD CONSTRAINT uq UNIQUE NONCLUSTERED;
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.nokey'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8));
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int, INDEX ix_x HASH (a) WITH (BUCKET_COUNT = 8));
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> query
+| SELECT @@TRANCOUNT
+< result
+< column "" "INT"
+< row
+: int64 1
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int);
+< error
+| 2714 6 16 1 There is already an object named 'x' in the database.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 0
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| REVERT
+< error
+| 2812 62 16 1 proc=REVERT Could not find stored procedure 'REVERT'.
+> exec
+| USE shop
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec ^
+< ok 0 -
+> exec
+| REVERT
+< error
+| 2812 62 16 1 proc=REVERT Could not find stored procedure 'REVERT'.
+> exec
+| USE shop
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> query
+| SELECT schema_name FROM shop.INFORMATION_SCHEMA.SCHEMATA WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys') ORDER BY schema_name
+< result
+< column "schema_name" "NVARCHAR"
+< row
+: string
+| dbo
+< row
+: string
+| s
+> query
+| SELECT s.name, t.name FROM shop.sys.tables t JOIN shop.sys.schemas s ON s.schema_id = t.schema_id ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| nokey
+< row
+: string
+| dbo
+: string
+| r
+< row
+: string
+| dbo
+: string
+| t
+< row
+: string
+| s
+: string
+| st
+< row
+: string
+| s
+: string
+| t
+> query
+| SELECT s.name, v.name FROM shop.sys.views v JOIN shop.sys.sql_modules m ON m.object_id = v.object_id JOIN shop.sys.schemas s ON s.schema_id = v.schema_id ORDER BY s.name, v.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| v
+> query
+| SELECT s.name, o.name, c.name, ISNULL(dc.name, ''), CASE WHEN c.is_computed = 1 THEN 'AS ' + ISNULL(cc.definition, '') ELSE ISNULL(ty.name, '') END, c.is_nullable FROM shop.sys.columns c
+| 		JOIN shop.sys.objects o ON o.object_id = c.object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN shop.sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN shop.sys.types ty ON ty.user_type_id = c.user_type_id
+| 		LEFT JOIN shop.sys.default_constraints dc ON dc.object_id = c.default_object_id
+| 		WHERE o.type = 'U'
+| 		ORDER BY s.name, o.name, c.column_id
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "is_nullable" "BIT"
+< row
+: string
+| dbo
+: string
+| nokey
+: string
+| a
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| r
+: string
+| id
+: string
+|
+: string
+| int
+: bool false
+< row
+: string
+| dbo
+: string
+| t
+: string
+| id
+: string
+|
+: string
+| int
+: bool false
+< row
+: string
+| dbo
+: string
+| t
+: string
+| a
+: string
+| df_a
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| t
+: string
+| b
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| t
+: string
+| c
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| t
+: string
+| d
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| s
+: string
+| st
+: string
+| a
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| s
+: string
+| t
+: string
+| id
+: string
+|
+: string
+| int
+: bool true
+> query
+| SELECT s.name, o.name, i.name, i.is_primary_key, i.is_unique, i.is_unique_constraint, i.type_desc FROM shop.sys.indexes i
+| 		JOIN shop.sys.objects o ON o.object_id = i.object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE i.index_id > 0 AND i.name IS NOT NULL AND o.type = 'U'
+| 		AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1 OR EXISTS (SELECT 1 FROM shop.sys.index_columns ic JOIN shop.sys.all_columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id))
+| 		ORDER BY s.name, o.name, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_primary_key" "BIT"
+< column "is_unique" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| r
+: string
+| pk_r
+: bool true
+: bool true
+: bool false
+: string
+| CLUSTERED
+< row
+: string
+| dbo
+: string
+| t
+: string
+| ix_a
+: bool false
+: bool false
+: bool false
+: string
+| NONCLUSTERED
+< row
+: string
+| dbo
+: string
+| t
+: string
+| pk_t
+: bool true
+: bool true
+: bool false
+: string
+| CLUSTERED
+< row
+: string
+| dbo
+: string
+| t
+: string
+| uq_c
+: bool false
+: bool true
+: bool true
+: string
+| NONCLUSTERED
+> query
+| SELECT s.name, o.name, f.name FROM shop.sys.foreign_keys f JOIN shop.sys.objects o ON o.object_id = f.parent_object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE EXISTS (SELECT 1 FROM shop.sys.foreign_key_columns fkc WHERE fkc.constraint_object_id = f.object_id)
+| 		ORDER BY s.name, o.name, f.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| t
+: string
+| fk_r
+> query
+| SELECT s.name, o.name, c.name FROM shop.sys.check_constraints c JOIN shop.sys.objects o ON o.object_id = c.parent_object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id WHERE o.type = 'U' ORDER BY s.name, o.name, c.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| t
+: string
+| ck_b
+> query
+| SELECT ss.name, so.name, so.type, st.name FROM shop.sys.triggers st JOIN shop.sys.sql_modules m ON m.object_id = st.object_id
+| 		JOIN shop.sys.objects so ON so.object_id = st.parent_id JOIN shop.sys.schemas ss ON ss.schema_id = so.schema_id
+| 		WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| 		ORDER BY ss.name, so.name, st.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type" "CHAR"
+< column "name" "NVARCHAR"
+> query
+| SELECT s.name, q.name FROM shop.sys.sequences q JOIN shop.sys.schemas s ON s.schema_id = q.schema_id ORDER BY s.name, q.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| sq
+> query
+| SELECT s.name, ao.name, ao.type FROM shop.sys.all_objects ao JOIN shop.sys.all_sql_modules m ON m.object_id = ao.object_id JOIN shop.sys.schemas s ON s.schema_id = ao.schema_id
+| 		WHERE ao.type IN ('FN', 'IF', 'TF', 'P', 'RF') AND ao.is_ms_shipped = 0
+| 		AND NOT EXISTS (SELECT 1 FROM shop.sys.extended_properties ep WHERE ep.major_id = ao.object_id AND ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'microsoft_database_tools_support')
+| 		ORDER BY s.name, ao.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type" "CHAR"
+< row
+: string
+| dbo
+: string
+| fn
+: string
+| FN
+< row
+: string
+| dbo
+: string
+| pr
+: string
+| P 
+> query
+| SELECT s.name, sy.name FROM shop.sys.synonyms sy JOIN shop.sys.schemas s ON s.schema_id = sy.schema_id ORDER BY s.name, sy.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| syn
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
 | CREATE INDEX nosuch ON dbo.t (a) WITH (DROP_EXISTING = ON, DROP_EXISTING = OFF);
 < ok 0 -
 > query
@@ -46770,6 +47274,510 @@
 < column "" "INT"
 < row
 : int64 1
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec ^
+< ok 0 -
+> exec
+| REVERT
+< error
+| 2812 62 16 1 proc=REVERT Could not find stored procedure 'REVERT'.
+> exec
+| USE shop
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> query
+| SELECT schema_name FROM shop.INFORMATION_SCHEMA.SCHEMATA WHERE schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys') ORDER BY schema_name
+< result
+< column "schema_name" "NVARCHAR"
+< row
+: string
+| dbo
+< row
+: string
+| s
+> query
+| SELECT s.name, t.name FROM shop.sys.tables t JOIN shop.sys.schemas s ON s.schema_id = t.schema_id ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| nokey
+< row
+: string
+| dbo
+: string
+| r
+< row
+: string
+| dbo
+: string
+| t
+< row
+: string
+| s
+: string
+| st
+< row
+: string
+| s
+: string
+| t
+> query
+| SELECT s.name, v.name FROM shop.sys.views v JOIN shop.sys.sql_modules m ON m.object_id = v.object_id JOIN shop.sys.schemas s ON s.schema_id = v.schema_id ORDER BY s.name, v.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| v
+> query
+| SELECT s.name, o.name, c.name, ISNULL(dc.name, ''), CASE WHEN c.is_computed = 1 THEN 'AS ' + ISNULL(cc.definition, '') ELSE ISNULL(ty.name, '') END, c.is_nullable FROM shop.sys.columns c
+| 		JOIN shop.sys.objects o ON o.object_id = c.object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN shop.sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN shop.sys.types ty ON ty.user_type_id = c.user_type_id
+| 		LEFT JOIN shop.sys.default_constraints dc ON dc.object_id = c.default_object_id
+| 		WHERE o.type = 'U'
+| 		ORDER BY s.name, o.name, c.column_id
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "is_nullable" "BIT"
+< row
+: string
+| dbo
+: string
+| nokey
+: string
+| a
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| r
+: string
+| id
+: string
+|
+: string
+| int
+: bool false
+< row
+: string
+| dbo
+: string
+| t
+: string
+| id
+: string
+|
+: string
+| int
+: bool false
+< row
+: string
+| dbo
+: string
+| t
+: string
+| a
+: string
+| df_a
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| t
+: string
+| b
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| t
+: string
+| c
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| dbo
+: string
+| t
+: string
+| d
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| s
+: string
+| st
+: string
+| a
+: string
+|
+: string
+| int
+: bool true
+< row
+: string
+| s
+: string
+| t
+: string
+| id
+: string
+|
+: string
+| int
+: bool true
+> query
+| SELECT s.name, o.name, i.name, i.is_primary_key, i.is_unique, i.is_unique_constraint, i.type_desc FROM shop.sys.indexes i
+| 		JOIN shop.sys.objects o ON o.object_id = i.object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE i.index_id > 0 AND i.name IS NOT NULL AND o.type = 'U'
+| 		AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1 OR EXISTS (SELECT 1 FROM shop.sys.index_columns ic JOIN shop.sys.all_columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id WHERE ic.object_id = i.object_id AND ic.index_id = i.index_id))
+| 		ORDER BY s.name, o.name, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_primary_key" "BIT"
+< column "is_unique" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| r
+: string
+| pk_r
+: bool true
+: bool true
+: bool false
+: string
+| CLUSTERED
+< row
+: string
+| dbo
+: string
+| t
+: string
+| ix_a
+: bool false
+: bool false
+: bool false
+: string
+| NONCLUSTERED
+< row
+: string
+| dbo
+: string
+| t
+: string
+| pk_t
+: bool true
+: bool true
+: bool false
+: string
+| CLUSTERED
+< row
+: string
+| dbo
+: string
+| t
+: string
+| uq_c
+: bool false
+: bool true
+: bool true
+: string
+| NONCLUSTERED
+> query
+| SELECT s.name, o.name, f.name FROM shop.sys.foreign_keys f JOIN shop.sys.objects o ON o.object_id = f.parent_object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE EXISTS (SELECT 1 FROM shop.sys.foreign_key_columns fkc WHERE fkc.constraint_object_id = f.object_id)
+| 		ORDER BY s.name, o.name, f.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| t
+: string
+| fk_r
+> query
+| SELECT s.name, o.name, c.name FROM shop.sys.check_constraints c JOIN shop.sys.objects o ON o.object_id = c.parent_object_id JOIN shop.sys.schemas s ON s.schema_id = o.schema_id WHERE o.type = 'U' ORDER BY s.name, o.name, c.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| t
+: string
+| ck_b
+> query
+| SELECT ss.name, so.name, so.type, st.name FROM shop.sys.triggers st JOIN shop.sys.sql_modules m ON m.object_id = st.object_id
+| 		JOIN shop.sys.objects so ON so.object_id = st.parent_id JOIN shop.sys.schemas ss ON ss.schema_id = so.schema_id
+| 		WHERE st.is_disabled = 0 AND st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| 		ORDER BY ss.name, so.name, st.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type" "CHAR"
+< column "name" "NVARCHAR"
+> query
+| SELECT s.name, q.name FROM shop.sys.sequences q JOIN shop.sys.schemas s ON s.schema_id = q.schema_id ORDER BY s.name, q.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| sq
+> query
+| SELECT s.name, ao.name, ao.type FROM shop.sys.all_objects ao JOIN shop.sys.all_sql_modules m ON m.object_id = ao.object_id JOIN shop.sys.schemas s ON s.schema_id = ao.schema_id
+| 		WHERE ao.type IN ('FN', 'IF', 'TF', 'P', 'RF') AND ao.is_ms_shipped = 0
+| 		AND NOT EXISTS (SELECT 1 FROM shop.sys.extended_properties ep WHERE ep.major_id = ao.object_id AND ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'microsoft_database_tools_support')
+| 		ORDER BY s.name, ao.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type" "CHAR"
+< row
+: string
+| dbo
+: string
+| fn
+: string
+| FN
+< row
+: string
+| dbo
+: string
+| pr
+: string
+| P 
+> query
+| SELECT s.name, sy.name FROM shop.sys.synonyms sy JOIN shop.sys.schemas s ON s.schema_id = sy.schema_id ORDER BY s.name, sy.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dbo
+: string
+| syn
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int NOT NULL, PRIMARY KEY);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int, a int, UNIQUE);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+| 2705 3 16 1 Column names in each table must be unique. Column name 'a' in table 'x' is specified more than once.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int, UNIQUE, INDEX ix_x);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.x'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE nosuch.x (a int NOT NULL, PRIMARY KEY);
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'nosuch.x'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| ALTER TABLE dbo.nosuch ADD UNIQUE;
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.nosuch'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| ALTER TABLE dbo.nokey ADD CONSTRAINT uq UNIQUE NONCLUSTERED;
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'dbo.nokey'.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8));
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int, INDEX ix_x HASH (a) WITH (BUCKET_COUNT = 8));
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 1
+> exec
+| ROLLBACK TRANSACTION walk_sp
+< ok 0 -
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
+> query
+| SELECT @@TRANCOUNT
+< result
+< column "" "INT"
+< row
+: int64 1
+> exec
+| SAVE TRANSACTION walk_sp
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int);
+< error
+| 2714 6 16 1 There is already an object named 'x' in the database.
+> query
+| SELECT XACT_STATE()
+< result
+< column "" "SMALLINT"
+< row
+: int64 0
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| REVERT
+< error
+| 2812 62 16 1 proc=REVERT Could not find stored procedure 'REVERT'.
+> exec
+| USE shop
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE dbo.x (a int) WITH (DATA_COMPRESSION = PAGE);
+< ok 0 -
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -

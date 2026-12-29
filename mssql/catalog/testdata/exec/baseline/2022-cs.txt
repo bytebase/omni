@@ -5258,6 +5258,24 @@ periods  dbo.tmp.SYSTEM_TIME
       period_type_desc = SYSTEM_TIME_PERIOD
       start_column = vf
 procedures  dbo.p
+schemas  db_accessadmin
+      principal = db_accessadmin
+schemas  db_backupoperator
+      principal = db_backupoperator
+schemas  db_datareader
+      principal = db_datareader
+schemas  db_datawriter
+      principal = db_datawriter
+schemas  db_ddladmin
+      principal = db_ddladmin
+schemas  db_denydatareader
+      principal = db_denydatareader
+schemas  db_denydatawriter
+      principal = db_denydatawriter
+schemas  db_owner
+      principal = db_owner
+schemas  db_securityadmin
+      principal = db_securityadmin
 schemas  dbo
       principal = dbo
 schemas  s2
@@ -5351,7 +5369,7 @@ sql_expression_dependencies  dbo.p on dbo.tt
       is_ambiguous = false
       is_caller_dependent = false
       is_schema_bound_reference = false
-      referenced = (another)
+      referenced = dbo.tt
       referenced_class_desc = TYPE
 sql_expression_dependencies  dbo.v on dbo.sb
       is_ambiguous = false
@@ -6187,10 +6205,13 @@ types  dbo.tyn
       system_type = int
       type = dbo.tyn
 views  dbo.v
+      has_opaque_metadata = false
       with_check_option = false
 views  dbo.vix
+      has_opaque_metadata = false
       with_check_option = false
 views  dbo.vsb
+      has_opaque_metadata = false
       with_check_option = false
 xml_indexes  dbo.xmlt.xi_x
       path = ∅
@@ -6200,3 +6221,5 @@ xml_indexes  dbo.xmlt.xi_x
 xml_schema_collections  dbo.xs
       principal = ∅
       xml_collection = dbo.xs
+xml_schema_namespace  dbo.xs
+      document = <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"><xsd:element name="a" type="xsd:anyType"/></xsd:schema>

@@ -414,7 +414,7 @@ type FuncCallExpr struct {
 	OrderBy    *List       // ORDER BY within aggregate
 	KeepClause *KeepClause // KEEP (DENSE_RANK ...)
 	Over       *WindowSpec // OVER clause (analytic function)
-	Returning  *TypeName   // RETURNING datatype of a SQL/JSON function
+	Returning  *TypeName   // RETURNING datatype of a SQL/JSON function, AS datatype of XMLCAST
 	Loc                    // start location
 }
 
@@ -1270,13 +1270,19 @@ func (n *InlineExternalTable) tableExpr() {}
 type SubAVClause struct {
 	Using   *ObjectName // USING [ schema. ] base_av_name
 	Options *List       // hierarchies_clause, filter_clauses, add_meas_clause (*DDLOption)
-	// OpaqueMeasure is set when a calculated measure's expression is an
-	// analytic_view_expression this grammar reads whole, such as LAG(sales)
-	// OVER (HIERARCHY time_hier OFFSET 1): the tree then holds no call the
-	// expression makes, and a consumer that judges calls reads this flag.
-	OpaqueMeasure bool
 	Loc
 }
+
+// AnalyticViewExpr is a calculated measure's analytic_view_expression that this
+// grammar reads whole, such as LAG(sales) OVER (HIERARCHY time_hier OFFSET 1).
+// The tree holds the subqueries inside it and no call it makes, so a consumer
+// that judges calls treats the node as one that may make any.
+type AnalyticViewExpr struct {
+	Subqueries *List // the subqueries in the expression, in order (*SubqueryExpr)
+	Loc
+}
+
+func (n *AnalyticViewExpr) exprNode() {}
 
 // InlineAnalyticView represents ANALYTIC VIEW ( sub_av_clause )
 // [ inline_av_alias ] in a FROM clause, and the clause's suffixes, which

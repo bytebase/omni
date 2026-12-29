@@ -1149,6 +1149,17 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 	if err := c.execAlterTableCmd(schema, rel, relName, p.cmd, p.identityOptions, p.using, recurse, false); err != nil {
 		return err
 	}
+	if recurse && simpleRecursion(subtype) {
+		// Every table below rel runs the subcommand as its own, once
+		// each, after rel.
+		// pg: src/backend/commands/tablecmds.c — ATSimpleRecursion
+		for _, inh := range c.findAllInheritors(rel) {
+			if err := c.execAlterTableCmd(inh.rel.Schema, inh.rel, inh.rel.Name, p.cmd, p.identityOptions, p.using, false, true); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	if recurse && shouldRecurse(subtype) {
 		if subtype == nodes.AT_AddConstraint && rel.RelKind == 'p' && len(c.consByRel[rel.OID]) > beforeCons {
 			// A partitioned table's new key, unique or exclusion
@@ -1276,6 +1287,23 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 		}
 		if err := recurseFrom(rel, beforeCons); err != nil {
 			return err
+		}
+		// The foreign keys an ADD COLUMN made reach the partitions once each
+		// has the column, as clones.
+		// pg: src/backend/commands/tablecmds.c — addFkRecurseReferencing
+		if subtype == nodes.AT_AddColumn && rel.RelKind == 'p' {
+			for _, fk := range c.consByRel[rel.OID][min(beforeCons, len(c.consByRel[rel.OID])):] {
+				if fk.Type != ConstraintFK {
+					continue
+				}
+				for _, childOID := range c.findPartitionChildRelations(rel.OID) {
+					if child := c.relationByOID[childOID]; child != nil {
+						if err := c.cloneForeignKeyToPartition(rel, fk, child); err != nil {
+							return err
+						}
+					}
+				}
+			}
 		}
 	}
 	return nil
@@ -2177,6 +2205,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 				}
 				con.Inherited = true
 			}
+			// A foreign key is the table's alone: no inheritance child takes
+			// it, and a partition takes a clone of the parent's
+			// (runAlterTableCmd).
+			// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (fkconstraints)
+			// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, addFkRecurseReferencing
+			if recursing && con.Type == ConstraintFK {
+				continue
+			}
 			if err := c.addConstraint(schema, rel, con); err != nil {
 				c.deferImplicitNotNull = false
 				addedCons = append(addedCons, c.consByRel[rel.OID][beforeCons:]...)
@@ -2613,28 +2649,28 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 		return nil
 
 	case nodes.AT_EnableTrig:
-		return c.atEnableDisableTrigger(rel, atc.Name, 'O')
+		return c.enableDisableTrigger(rel, atc.Name, 0, 'O', false, recurse)
 
 	case nodes.AT_EnableAlwaysTrig:
-		return c.atEnableDisableTrigger(rel, atc.Name, 'A')
+		return c.enableDisableTrigger(rel, atc.Name, 0, 'A', false, recurse)
 
 	case nodes.AT_EnableReplicaTrig:
-		return c.atEnableDisableTrigger(rel, atc.Name, 'R')
+		return c.enableDisableTrigger(rel, atc.Name, 0, 'R', false, recurse)
 
 	case nodes.AT_DisableTrig:
-		return c.atEnableDisableTrigger(rel, atc.Name, 'D')
+		return c.enableDisableTrigger(rel, atc.Name, 0, 'D', false, recurse)
 
 	case nodes.AT_EnableTrigAll:
-		return c.atEnableDisableAllTriggers(rel, 'O')
+		return c.enableDisableTrigger(rel, "", 0, 'O', false, recurse)
 
 	case nodes.AT_DisableTrigAll:
-		return c.atEnableDisableAllTriggers(rel, 'D')
+		return c.enableDisableTrigger(rel, "", 0, 'D', false, recurse)
 
 	case nodes.AT_EnableTrigUser:
-		return c.atEnableDisableUserTriggers(rel, 'O')
+		return c.enableDisableTrigger(rel, "", 0, 'O', true, recurse)
 
 	case nodes.AT_DisableTrigUser:
-		return c.atEnableDisableUserTriggers(rel, 'D')
+		return c.enableDisableTrigger(rel, "", 0, 'D', true, recurse)
 
 	case nodes.AT_ValidateConstraint:
 		if con := c.constraintNamed(rel, atc.Name); con != nil && con.Type == ConstraintNotNull {
@@ -5689,37 +5725,84 @@ func (c *Catalog) atAlterConstraintByName(rel *Relation, conName string) error {
 	}
 }
 
-// atEnableDisableTrigger sets the firing mode of a named trigger.
+// enableDisableTrigger sets the firing mode of rel's triggers: the one
+// named, or, with no name, every one, ALL, or every one but the system
+// ones, USER (skipSystem), ALL taking the internal trigger that checks a
+// deferrable key too. With parent set it sets those cloned from that
+// trigger. A row trigger of a partitioned table passes the mode on to each
+// partition unless ONLY: before 15 to the partition's trigger of the same
+// name, which must exist, and from 15 to the triggers cloned from it.
 //
-// pg: src/backend/commands/tablecmds.c — ATExecEnableDisableTrigger
-func (c *Catalog) atEnableDisableTrigger(rel *Relation, trigName string, mode byte) error {
-	for _, trig := range c.triggersByRel[rel.OID] {
-		if trig.Name == trigName {
-			trig.Enabled = mode
+// pg: src/backend/commands/trigger.c — EnableDisableTrigger
+func (c *Catalog) enableDisableTrigger(rel *Relation, name string, parent uint32, mode byte, skipSystem, recurse bool) error {
+	partitions := func() []*Relation {
+		if !recurse || rel.RelKind != 'p' {
 			return nil
 		}
+		var out []*Relation
+		for _, oid := range c.findPartitionChildRelations(rel.OID) {
+			if part := c.relationByOID[oid]; part != nil {
+				out = append(out, part)
+			}
+		}
+		return out
 	}
-	return errUndefinedTrigger(trigName, rel.Name)
-}
-
-// atEnableDisableAllTriggers sets the firing mode of all triggers on a relation.
-//
-// pg: src/backend/commands/tablecmds.c — ATExecEnableDisableTrigger (ALL)
-func (c *Catalog) atEnableDisableAllTriggers(rel *Relation, mode byte) error {
+	found := false
 	for _, trig := range c.triggersByRel[rel.OID] {
+		if name != "" && trig.Name != name || parent != 0 && trig.ParentTriggerOID != parent {
+			continue
+		}
+		if skipSystem && c.release.userTriggersSkipClones && trig.ParentTriggerOID != 0 {
+			continue
+		}
+		found = true
 		trig.Enabled = mode
+		if !trig.ForEachRow {
+			continue
+		}
+		for _, part := range partitions() {
+			var err error
+			if c.release.enableTriggerByParent {
+				err = c.enableDisableTrigger(part, "", trig.OID, mode, skipSystem, recurse)
+			} else {
+				err = c.enableDisableTrigger(part, trig.Name, 0, mode, skipSystem, recurse)
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
+	if name != "" && !found {
+		return errUndefinedTrigger(name, rel.Name)
+	}
+	if name != "" || parent != 0 || skipSystem {
+		return nil
+	}
+	for _, con := range c.consByRel[rel.OID] {
+		if !deferrableKeyTrigger(con) {
+			continue
+		}
+		con.TriggerEnabled = mode
+		// Each partition's key checks its rows with a trigger of its own,
+		// named for its OID, which a search by name does not find.
+		if parts := partitions(); len(parts) > 0 && !c.release.enableTriggerByParent {
+			trigName := "Unique_ConstraintTrigger"
+			if con.Type == ConstraintPK {
+				trigName = "PK_ConstraintTrigger"
+			}
+			return errUndefinedTrigger(trigName, parts[0].Name)
+		}
 	}
 	return nil
 }
 
-// atEnableDisableUserTriggers sets the firing mode of user-defined triggers on a relation.
+// deferrableKeyTrigger reports whether con checks its rows with an
+// internal trigger after each insert and update: a deferrable primary key,
+// unique or exclusion constraint.
 //
-// pg: src/backend/commands/tablecmds.c — ATExecEnableDisableTrigger (USER)
-func (c *Catalog) atEnableDisableUserTriggers(rel *Relation, mode byte) error {
-	for _, trig := range c.triggersByRel[rel.OID] {
-		trig.Enabled = mode
-	}
-	return nil
+// pg: src/backend/catalog/index.c — index_constraint_create
+func deferrableKeyTrigger(con *Constraint) bool {
+	return con.Deferrable && (con.Type == ConstraintPK || con.Type == ConstraintUnique || con.Type == ConstraintExclude)
 }
 
 // atValidateConstraint marks a foreign key or CHECK constraint validated. A
@@ -7704,10 +7787,26 @@ func (c *Catalog) findPartitionChildRelations(parentOID uint32) []uint32 {
 	return children
 }
 
+// simpleRecursion reports whether an ALTER TABLE subcommand without ONLY
+// reaches every table below the one it names, which ATPrepCmd queues it
+// for through ATSimpleRecursion: SET and DROP DEFAULT, SET and DROP
+// EXPRESSION, SET STATISTICS and SET STORAGE. SET COMPRESSION reaches no
+// table below.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimpleRecursion
+func simpleRecursion(subtype nodes.AlterTableType) bool {
+	switch subtype {
+	case nodes.AT_ColumnDefault, nodes.AT_SetExpression, nodes.AT_DropExpression,
+		nodes.AT_SetStatistics, nodes.AT_SetStorage:
+		return true
+	}
+	return false
+}
+
 // shouldRecurse returns true if a given ALTER TABLE subcommand should be propagated
 // to inheritance children.
 //
-// pg: src/backend/commands/tablecmds.c — ATSimpleRecursion
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd
 func shouldRecurse(subtype nodes.AlterTableType) bool {
 	switch subtype {
 	case nodes.AT_SetNotNull, nodes.AT_DropNotNull, nodes.AT_AddConstraint,

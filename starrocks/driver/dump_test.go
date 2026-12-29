@@ -15,15 +15,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/enginetest/stub"
+	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/starrocks/internal/testcontainer"
 )
 
 const dumpCorpusPath = "testdata/dump/corpus.sql"
-
-// dumpCorpusMaterializedViews is the corpus's asynchronous materialized views.
-var dumpCorpusMaterializedViews = []string{"a_child_mv", "mv_on_view", "z_parent_mv"}
 
 // TestDump holds the dump of the corpus to testdata/dump/default.sql. The
 // corpus states every key model, a distribution, properties, partitions an
@@ -32,7 +29,6 @@ var dumpCorpusMaterializedViews = []string{"a_child_mv", "mv_on_view", "z_parent
 func TestDump(t *testing.T) {
 	d := openTestDriver(t, "omni_dump_corpus")
 	execDumpScript(t, d.db, readDumpCorpus(t))
-	awaitMaterializedViews(t, d.databaseName, dumpCorpusMaterializedViews)
 	got := dumpScript(t, d)
 
 	golden := filepath.Join("testdata", "dump", "default.sql")
@@ -63,7 +59,6 @@ func TestDumpRestores(t *testing.T) {
 	ctx := context.Background()
 	d := openTestDriver(t, "omni_dump_roundtrip")
 	execDumpScript(t, d.db, readDumpCorpus(t))
-	awaitMaterializedViews(t, d.databaseName, dumpCorpusMaterializedViews)
 	first := dumpScript(t, d)
 
 	for _, stmt := range []string{
@@ -76,23 +71,9 @@ func TestDumpRestores(t *testing.T) {
 		}
 	}
 	execDumpScript(t, d.db, first)
-	awaitMaterializedViews(t, d.databaseName, dumpCorpusMaterializedViews)
 
 	if diff := cmp.Diff(first, dumpScript(t, d)); diff != "" {
 		t.Errorf("restoring the dump changes it (-dumped +restored):\n%s", diff)
-	}
-}
-
-// TestDumpMissing holds a database the connection names but the server does not
-// have to the not-found error, rather than to an empty script.
-func TestDumpMissing(t *testing.T) {
-	d := openTestDriver(t, "omni_dump_missing")
-	if _, err := d.db.ExecContext(context.Background(), "DROP DATABASE "+quoteBacktick(d.databaseName)); err != nil {
-		t.Fatal(err)
-	}
-	var dumped strings.Builder
-	if err := d.Dump(context.Background(), &dumped, nil); !errors.Is(err, driver.ErrNotFound) {
-		t.Fatalf("Dump of a missing database = %v, want ErrNotFound", err)
 	}
 }
 
@@ -135,7 +116,6 @@ DISTRIBUTED BY HASH(k) BUCKETS 1
 PROPERTIES("replication_num" = "1")
 AS SELECT k FROM t;
 CREATE VIEW v (k) AS SELECT k FROM t`)
-			awaitMaterializedViews(t, db, []string{"mv"})
 
 			dumped := dumpScript(t, d)
 			if !strings.Contains(dumped, "CREATE VIEW `v`") || !strings.Contains(dumped, "CREATE MATERIALIZED VIEW `mv`") {
@@ -343,11 +323,16 @@ func readDumpCorpus(t *testing.T) string {
 	return string(corpus)
 }
 
-// dumpScript returns the driver's dump of its database.
+// dumpScript returns the driver's dump of its database, from what a sync of it
+// reads.
 func dumpScript(t *testing.T, d *Driver) string {
 	t.Helper()
+	db, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
 	var dumped strings.Builder
-	if err := d.Dump(context.Background(), &dumped, nil); err != nil {
+	if err := d.Dump(context.Background(), &dumped, db); err != nil {
 		t.Fatal(err)
 	}
 	return dumped.String()
@@ -385,55 +370,6 @@ func awaitRollup(t *testing.T, dbName, table, rollup string) {
 			time.Sleep(time.Second)
 		}
 	})
-}
-
-// awaitMaterializedViews waits, on a connection a recording does not keep, for
-// the database's materialized-view listing to name every view in want. The
-// front end's listing fails with a front-end RPC error until a back end reports
-// the views, which a fresh server does some seconds after an asynchronous
-// materialized view (or a rollup) is created.
-func awaitMaterializedViews(t *testing.T, dbName string, want []string) {
-	t.Helper()
-	testcontainer.Reset(t, func(ctx context.Context, db *sql.DB) error {
-		deadline := time.Now().Add(3 * time.Minute)
-		for {
-			have, err := queryMaterializedViewNames(ctx, db, dbName)
-			if err == nil {
-				missing := false
-				for _, name := range want {
-					if !slices.Contains(have, name) {
-						missing = true
-					}
-				}
-				if !missing {
-					return nil
-				}
-			}
-			if time.Now().After(deadline) {
-				return fmt.Errorf("%s does not list its materialized views %v", dbName, want)
-			}
-			time.Sleep(time.Second)
-		}
-	})
-}
-
-// queryMaterializedViewNames returns the names the database's materialized-view
-// listing states, or the server's error for a listing it cannot answer yet.
-func queryMaterializedViewNames(ctx context.Context, db *sql.DB, dbName string) ([]string, error) {
-	rows, err := db.QueryContext(ctx, "SELECT TABLE_NAME FROM information_schema.materialized_views WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME", dbName)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var names []string
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		names = append(names, name)
-	}
-	return names, rows.Err()
 }
 
 // awaitRollupDefinition holds, in a recording, the definition SHOW MATERIALIZED
@@ -585,165 +521,28 @@ func dumpIndexKeyType(ctx context.Context, db *sql.DB, dbName, table, index stri
 	return "", fmt.Errorf("%s does not list the index %s", query, index)
 }
 
-// TestDumpDefinitionReads holds the references a definition names to the objects
-// in the dumped database, so the dump's order is built from the parser's view of
-// the server's statement rather than from its text.
-func TestDumpDefinitionReads(t *testing.T) {
-	tests := []struct {
-		name     string
-		stmt     string
-		database string
-		want     []string
-	}{
-		{
-			name:     "view reads a table",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS SELECT `db`.`t`.`k`\nFROM `db`.`t`",
-			database: "db",
-			want:     []string{"t"},
-		},
-		{
-			name:     "view reads a view",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS SELECT `db`.`w`.`k`\nFROM `db`.`w`",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "view without SECURITY reads a table",
-			stmt:     "CREATE VIEW `v` (`k`) AS SELECT `db`.`t`.`k` FROM `db`.`t`",
-			database: "db",
-			want:     []string{"t"},
-		},
-		{
-			name:     "another database is not the dump's object",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS SELECT `k`\nFROM `other`.`t`",
-			database: "db",
-			want:     nil,
-		},
-		{
-			name:     "a CTE is not an object",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS WITH `c` (`k`) AS (SELECT 1 AS `k`) SELECT `c`.`k`\nFROM `c`",
-			database: "db",
-			want:     nil,
-		},
-		{
-			name:     "a CTE body reads a view",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS WITH `c` (`k`) AS (SELECT `db`.`w`.`k`\nFROM `db`.`w`) SELECT `c`.`k`\nFROM `c`",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "a set operation's operand reads a view",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS (SELECT `db`.`w`.`k`\nFROM `db`.`w`) UNION ALL (SELECT `db`.`w`.`k`\nFROM `db`.`w`)",
-			database: "db",
-			want:     []string{"w", "w"},
-		},
-		{
-			name:     "a scalar subquery reads a view",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS SELECT (SELECT max(`db`.`w`.`k`)\nFROM `db`.`w`) AS `k`",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "a FROM subquery reads a view",
-			stmt:     "CREATE VIEW `v` (`k`) SECURITY NONE AS SELECT `x`.`k`\nFROM (SELECT `db`.`w`.`k`\nFROM `db`.`w`) `x`",
-			database: "db",
-			want:     []string{"w"},
-		},
-		{
-			name:     "materialized view reads a view",
-			stmt:     "CREATE MATERIALIZED VIEW `mv` (`k`, `s`)\nDISTRIBUTED BY HASH(`k`) BUCKETS 1 \nREFRESH MANUAL\nAS SELECT `w`.`k`, sum(`w`.`s`) AS `s`\nFROM `db`.`w`\nGROUP BY `w`.`k`",
-			database: "db",
-			want:     []string{"w"},
-		},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			got, err := dumpDefinitionReads(test.stmt, test.database)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if diff := cmp.Diff(test.want, got); diff != "" {
-				t.Errorf("reads differ (-want +got):\n%s", diff)
-			}
-		})
-	}
-}
-
-// TestOrderDumpDefinitions holds definitions to a dependency order: a definition
-// follows every definition in the set that it reads, and the order does not
-// depend on the order the objects were collected in. A reference cycle ends in
-// name order rather than dropping a definition.
-func TestOrderDumpDefinitions(t *testing.T) {
-	objects := []*dumpObject{
-		{kind: dumpView, name: "a_child", reads: []string{"z_parent"}},
-		{kind: dumpMaterializedView, name: "z_parent"},
-		{kind: dumpMaterializedView, name: "m_child", reads: []string{"m_parent"}},
-		{kind: dumpView, name: "m_parent"},
-		{kind: dumpView, name: "b_cycle", reads: []string{"c_cycle"}},
-		{kind: dumpView, name: "c_cycle", reads: []string{"b_cycle"}},
-	}
-	names := make(map[string]bool, len(objects))
-	for _, o := range objects {
-		names[o.name] = true
-	}
-	// The cycle cannot be satisfied; it holds only that no definition is
-	// dropped and that the order is stable.
-	cycle := map[string]bool{"b_cycle": true, "c_cycle": true}
-
-	order := dumpObjectNames(orderDumpDefinitions(objects))
-	if len(order) != len(objects) {
-		t.Fatalf("ordered %d of %d definitions: %v", len(order), len(objects), order)
-	}
-	position := make(map[string]int, len(order))
-	for i, name := range order {
-		position[name] = i
-	}
-	for _, o := range objects {
-		for _, read := range o.reads {
-			if names[read] && !cycle[o.name] && !cycle[read] && position[read] > position[o.name] {
-				t.Errorf("%s reads %s, but is ordered before it: %v", o.name, read, order)
-			}
-		}
-	}
-
-	reversed := make([]*dumpObject, 0, len(objects))
-	for i := len(objects) - 1; i >= 0; i-- {
-		reversed = append(reversed, objects[i])
-	}
-	if again := dumpObjectNames(orderDumpDefinitions(reversed)); !slices.Equal(again, order) {
-		t.Errorf("order depends on the collection order: %v, then %v", order, again)
-	}
-}
-
-func dumpObjectNames(objects []*dumpObject) []string {
-	names := make([]string, 0, len(objects))
-	for _, o := range objects {
-		names = append(names, o.name)
-	}
-	return names
-}
-
-// TestDumpStatementRequests holds a dump to one request for each queryBatch of
-// its objects, and an error to the statement it is about.
-func TestDumpStatementRequests(t *testing.T) {
+// TestStatementRequests holds a sync to one request for each queryBatch of its
+// objects, and an error to the statement it is about.
+func TestStatementRequests(t *testing.T) {
 	refused := ""
 	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
 		if query == refused {
 			return nil, nil, errors.New("refused")
 		}
-		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query}}, nil
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query + ";"}}, nil
 	}}
 	d := &Driver{db: server.Open(t), databaseName: "app"}
-	objects := make([]*dumpObject, 2*queryBatch+1)
-	for i := range objects {
-		objects[i] = &dumpObject{kind: dumpTable, name: fmt.Sprintf("t%d", i)}
+	schema := &metadatapb.SchemaMetadata{Tables: make([]*metadatapb.TableMetadata, 2*queryBatch+1)}
+	for i := range schema.Tables {
+		schema.Tables[i] = &metadatapb.TableMetadata{Name: fmt.Sprintf("t%d", i)}
 	}
-	if err := d.dumpStatements(context.Background(), objects); err != nil {
+	read := func() error { return d.syncDefinitions(context.Background(), schema) }
+	if err := read(); err != nil {
 		t.Fatal(err)
 	}
-	for _, o := range objects {
-		if want := "SHOW CREATE TABLE `app`.`" + o.name + "`"; o.stmt != want {
-			t.Fatalf("%s is stated as %q, want %q", o.name, o.stmt, want)
+	for _, table := range schema.Tables {
+		if want := "SHOW CREATE TABLE `app`.`" + table.Name + "`"; table.CreateOptions != want {
+			t.Fatalf("%s is stated as %q, want %q", table.Name, table.CreateOptions, want)
 		}
 	}
 	if len(server.Requests) != 3 {
@@ -751,7 +550,7 @@ func TestDumpStatementRequests(t *testing.T) {
 	}
 
 	refused = "SHOW CREATE TABLE `app`.`t1500`"
-	if err := d.dumpStatements(context.Background(), objects); err == nil || !strings.Contains(err.Error(), refused) {
+	if err := read(); err == nil || !strings.Contains(err.Error(), refused) {
 		t.Errorf("error %v, want one naming %s", err, refused)
 	}
 }

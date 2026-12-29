@@ -200,7 +200,7 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			create_table_query,
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -214,7 +214,7 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "create_table_query" "String" "string"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -226,7 +226,18 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabaseskippingindexes.a_many (`id` UInt64, `url` String, `body` String, INDEX z_url url TYPE bloom_filter GRANULARITY 4, INDEX shared (id, lower(body)) TYPE minmax GRANULARITY 1, INDEX b_body body TYPE set(100) GRANULARITY 2) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabaseskippingindexes.a_many
+| (
+|     `id` UInt64,
+|     `url` String,
+|     `body` String,
+|     INDEX z_url url TYPE bloom_filter GRANULARITY 4,
+|     INDEX shared (id, lower(body)) TYPE minmax GRANULARITY 1,
+|     INDEX b_body body TYPE set(100) GRANULARITY 2
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -241,7 +252,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabaseskippingindexes.b_none (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabaseskippingindexes.b_none
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -256,7 +273,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabaseskippingindexes.c_one (`id` UInt64, INDEX shared id TYPE minmax GRANULARITY 3) ENGINE = MergeTree ORDER BY (id, id % 8) SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabaseskippingindexes.c_one
+| (
+|     `id` UInt64,
+|     INDEX shared id TYPE minmax GRANULARITY 3
+| )
+| ENGINE = MergeTree
+| ORDER BY (id, id % 8)
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -271,7 +295,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabaseskippingindexes.d_no_key (`id` UInt64, INDEX only_index id TYPE minmax GRANULARITY 1) ENGINE = MergeTree ORDER BY tuple() SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabaseskippingindexes.d_no_key
+| (
+|     `id` UInt64,
+|     INDEX only_index id TYPE minmax GRANULARITY 1
+| )
+| ENGINE = MergeTree
+| ORDER BY tuple()
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -286,7 +317,12 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabaseskippingindexes.e_view (`id` UInt64) AS SELECT id FROM omni_testsyncdatabaseskippingindexes.a_many
+| CREATE VIEW omni_testsyncdatabaseskippingindexes.e_view
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testsyncdatabaseskippingindexes.a_many
 : string
 |
 : string
@@ -362,3 +398,26 @@
 : string
 | id
 : uint64 1
+> query
+|
+| 		SELECT
+| 			short_name,
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
+| 		FROM system.row_policies
+| 		WHERE database = $1
+| 		ORDER BY table, short_name
+: string
+| omni_testsyncdatabaseskippingindexes
+< result
+< column "short_name" "String" "string"
+< column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"

@@ -13,27 +13,153 @@
 > exec
 | CREATE MATERIALIZED VIEW `omni_gap_mv`.mv ENGINE = MergeTree ORDER BY id AS SELECT id FROM `omni_gap_mv`.src
 < ok 0 -
-> exec
-| SET format_display_secrets_in_show_and_select = 1
-< ok 0 -
+> query
+|
+| 		SELECT
+| 			table_name,
+| 			column_name,
+| 			ordinal_position,
+| 			column_default,
+| 			is_nullable,
+| 			column_type,
+| 			ifNull(character_set_name, ''),
+| 			ifNull(collation_name, ''),
+| 			column_comment
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| omni_gap_mv
+< result
+< column "table_name" "String" "string"
+< column "column_name" "String" "string"
+< column "ordinal_position" "UInt64" "uint64"
+< column "column_default" "String" "string"
+< column "is_nullable" "String" "string"
+< column "column_type" "String" "string"
+< column "ifNull(character_set_name, '')" "String" "string"
+< column "ifNull(collation_name, '')" "String" "string"
+< column "column_comment" "String" "string"
+< row
+: string
+| .inner_id.1a1a6df2-0287-4bf2-aad2-4c73429ee853
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| mv
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| src
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+> query
+|
+| 		SELECT table, name, default_kind, default_expression
+| 		FROM system.columns
+| 		WHERE database = $1 AND default_kind IN ('ALIAS', 'MATERIALIZED')
+| 		ORDER BY table, name
+: string
+| omni_gap_mv
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "default_kind" "String" "string"
+< column "default_expression" "String" "string"
 > query
 |
 | 		SELECT
 | 			name,
-| 			formatQueryOrNull(create_table_query)
+| 			engine,
+| 			ifNull(total_rows, 0),
+| 			ifNull(total_bytes, 0),
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			comment,
+| 			sorting_key,
+| 			primary_key
 | 		FROM system.tables
-| 		WHERE database = ? AND NOT match(name, ?)
+| 		WHERE database = $1
 | 		ORDER BY name
 : string
 | omni_gap_mv
-: string
-| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 < result
 < column "name" "String" "string"
-< column "formatQueryOrNull(create_table_query)" "Nullable(String)" "*string"
+< column "engine" "String" "string"
+< column "ifNull(total_rows, 0)" "UInt64" "uint64"
+< column "ifNull(total_bytes, 0)" "UInt64" "uint64"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "comment" "String" "string"
+< column "sorting_key" "String" "string"
+< column "primary_key" "String" "string"
+< row
+: string
+| .inner_id.1a1a6df2-0287-4bf2-aad2-4c73429ee853
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_gap_mv.`.inner_id.1a1a6df2-0287-4bf2-aad2-4c73429ee853`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | mv
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_gap_mv.mv
 | (
@@ -44,9 +170,19 @@
 | SETTINGS index_granularity = 8192
 | AS SELECT id
 | FROM omni_gap_mv.src
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | src
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_gap_mv.src
 | (
@@ -55,25 +191,65 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
+> query
+|
+| 		SELECT
+| 			table,
+| 			name,
+| 			type,
+| 			expr,
+| 			granularity
+| 		FROM system.data_skipping_indices
+| 		WHERE database = $1
+| 		ORDER BY table, name
+: string
+| omni_gap_mv
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
 > query
 |
 | 		SELECT
 | 			short_name,
-| 			table
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
 | 		FROM system.row_policies
-| 		WHERE database = ?
+| 		WHERE database = $1
 | 		ORDER BY table, short_name
 : string
 | omni_gap_mv
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 > query ^
 : string
 | omni_gap_mv
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 > exec
 | DROP DATABASE IF EXISTS `omni_gap_mv`
 < ok 0 -
@@ -139,27 +315,96 @@
 > exec
 | CREATE TABLE `omni_gap_database`.t (id UInt64) ENGINE = MergeTree ORDER BY id
 < ok 0 -
-> exec
-| SET format_display_secrets_in_show_and_select = 1
-< ok 0 -
+> query
+|
+| 		SELECT
+| 			table_name,
+| 			column_name,
+| 			ordinal_position,
+| 			column_default,
+| 			is_nullable,
+| 			column_type,
+| 			ifNull(character_set_name, ''),
+| 			ifNull(collation_name, ''),
+| 			column_comment
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| omni_gap_database
+< result
+< column "table_name" "String" "string"
+< column "column_name" "String" "string"
+< column "ordinal_position" "UInt64" "uint64"
+< column "column_default" "String" "string"
+< column "is_nullable" "String" "string"
+< column "column_type" "String" "string"
+< column "ifNull(character_set_name, '')" "String" "string"
+< column "ifNull(collation_name, '')" "String" "string"
+< column "column_comment" "String" "string"
+< row
+: string
+| t
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+> query
+|
+| 		SELECT table, name, default_kind, default_expression
+| 		FROM system.columns
+| 		WHERE database = $1 AND default_kind IN ('ALIAS', 'MATERIALIZED')
+| 		ORDER BY table, name
+: string
+| omni_gap_database
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "default_kind" "String" "string"
+< column "default_expression" "String" "string"
 > query
 |
 | 		SELECT
 | 			name,
-| 			formatQueryOrNull(create_table_query)
+| 			engine,
+| 			ifNull(total_rows, 0),
+| 			ifNull(total_bytes, 0),
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			comment,
+| 			sorting_key,
+| 			primary_key
 | 		FROM system.tables
-| 		WHERE database = ? AND NOT match(name, ?)
+| 		WHERE database = $1
 | 		ORDER BY name
 : string
 | omni_gap_database
-: string
-| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 < result
 < column "name" "String" "string"
-< column "formatQueryOrNull(create_table_query)" "Nullable(String)" "*string"
+< column "engine" "String" "string"
+< column "ifNull(total_rows, 0)" "UInt64" "uint64"
+< column "ifNull(total_bytes, 0)" "UInt64" "uint64"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "comment" "String" "string"
+< column "sorting_key" "String" "string"
+< column "primary_key" "String" "string"
 < row
 : string
 | t
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_gap_database.t
 | (
@@ -168,25 +413,65 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
+> query
+|
+| 		SELECT
+| 			table,
+| 			name,
+| 			type,
+| 			expr,
+| 			granularity
+| 		FROM system.data_skipping_indices
+| 		WHERE database = $1
+| 		ORDER BY table, name
+: string
+| omni_gap_database
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
 > query
 |
 | 		SELECT
 | 			short_name,
-| 			table
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
 | 		FROM system.row_policies
-| 		WHERE database = ?
+| 		WHERE database = $1
 | 		ORDER BY table, short_name
 : string
 | omni_gap_database
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 > query ^
 : string
 | omni_gap_database
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 > exec
 | DROP DATABASE IF EXISTS `omni_gap_database`
 < ok 0 -

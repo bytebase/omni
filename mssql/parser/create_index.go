@@ -3,6 +3,8 @@ package parser
 
 import (
 	"fmt"
+	"maps"
+	"math"
 	"strconv"
 	"strings"
 
@@ -300,7 +302,8 @@ func (p *Parser) indexIncludeColumnList() (*nodes.List, error) {
 // indexFilegroup parses filegroupOrPartitionScheme (TSql160.g:17224):
 // stringOrIdentifier ( columnNameList )?. A bare DEFAULT or PRIMARY is a
 // reserved word there; SQL Server takes [DEFAULT], "default" and [PRIMARY].
-// FILESTREAM_ON takes no column list.
+// FILESTREAM_ON takes no column list, and an empty name, which the others do
+// not (Msg 1038).
 func (p *Parser) indexFilegroup(allowColumns bool) (string, error) {
 	var name string
 	switch {
@@ -313,6 +316,9 @@ func (p *Parser) indexFilegroup(allowColumns bool) (string, error) {
 			return "", p.unexpectedToken()
 		}
 		name = id
+	}
+	if allowColumns && name == "" {
+		return "", p.newParseError(p.prev.Loc, "a filegroup's name is not empty")
 	}
 	if allowColumns && p.cur.Type == '(' {
 		if _, err := p.parseParenIdentList(); err != nil {
@@ -373,17 +379,19 @@ func (p *Parser) parseIndexColumnList() (*nodes.List, error) {
 //	filterNullPredicateFromDistinctPredicate (TSql160.g:17166) : Null
 //	filterDistinctPredicate (TSql160.g:17153) : expression
 //
-// OR, NOT, NOT IN, BETWEEN and LIKE are refused (Msg 156).
+// OR, NOT, NOT IN, BETWEEN and LIKE are refused (Msg 156). SQL Server also takes
+// the column in parentheses, WHERE (a) > 1, which ScriptDOM refuses, and only
+// constants beside it (filterConstantError) (measured, compat.tsv).
 func (p *Parser) indexFilterExpression() (nodes.ExprNode, error) {
-	// A parenthesized predicate recurses through here (indexFilterPrimary).
-	if err := p.enterNesting(); err != nil {
-		return nil, err
-	}
-	defer p.leaveNesting()
 	left, err := p.indexFilterPrimary()
 	if err != nil {
 		return nil, err
 	}
+	return p.indexFilterRest(left)
+}
+
+// indexFilterRest parses the ANDs after a filter's first predicate.
+func (p *Parser) indexFilterRest(left nodes.ExprNode) (nodes.ExprNode, error) {
 	for p.cur.Type == kwAND {
 		loc := p.pos()
 		p.advance()
@@ -402,43 +410,113 @@ func (p *Parser) indexFilterExpression() (nodes.ExprNode, error) {
 }
 
 func (p *Parser) indexFilterPrimary() (nodes.ExprNode, error) {
+	loc := p.pos()
+	n, column, err := p.indexFilterOperand()
+	if err != nil || !column {
+		return n, err
+	}
+	return p.indexFilterPredicate(n, loc)
+}
+
+// indexFilterOperand parses what a predicate starts with, a column, or a
+// filter in parentheses, which column tells apart: each may stand in any
+// number of them.
+func (p *Parser) indexFilterOperand() (n nodes.ExprNode, column bool, err error) {
 	if p.collectMode() {
 		p.addRuleCandidate("columnref")
-		return nil, errCollecting
+		return nil, false, errCollecting
 	}
 	loc := p.pos()
 	if p.cur.Type == '(' {
+		if err := p.enterNesting(); err != nil {
+			return nil, false, err
+		}
+		defer p.leaveNesting()
 		p.advance()
-		inner, err := p.indexFilterExpression()
+		inner := p.pos()
+		n, column, err := p.indexFilterOperand()
 		if err != nil {
-			return nil, err
+			return nil, false, err
+		}
+		if column && p.cur.Type != ')' {
+			column = false
+			if n, err = p.indexFilterPredicate(n, inner); err != nil {
+				return nil, false, err
+			}
+		}
+		if !column {
+			if n, err = p.indexFilterRest(n); err != nil {
+				return nil, false, err
+			}
 		}
 		if _, err := p.expect(')'); err != nil {
-			return nil, err
+			return nil, false, err
 		}
-		return &nodes.ParenExpr{Expr: inner, Loc: nodes.Loc{Start: loc, End: p.prevEnd()}}, nil
+		return &nodes.ParenExpr{Expr: n, Loc: nodes.Loc{Start: loc, End: p.prevEnd()}}, column, nil
 	}
 
 	// filterColumn: a column name of one to four parts, IDENTITYCOL,
 	// ROWGUIDCOL, or a pseudo-column.
 	if p.cur.Type != tokIDENT && p.cur.Type != tokPSEUDOCOL &&
 		p.cur.Type != kwIDENTITYCOL && p.cur.Type != kwROWGUIDCOL && !isContextKeyword(p.cur.Type) {
-		return nil, p.unexpectedToken()
+		return nil, false, p.unexpectedToken()
 	}
 	col, err := p.parsePrimary()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if _, ok := col.(*nodes.ColumnRef); !ok {
-		return nil, p.newParseError(loc, "a filter predicate must start with a column")
+		return nil, false, p.newParseError(loc, "a filter predicate must start with a column")
 	}
 	// parseQualifiedRef stops at a keyword after a dot and leaves the dot
 	// consumed, so `a.IS NULL` would read as `a IS NULL`. SQL Server refuses
 	// it (Msg 102 at IS).
 	if p.prev.Type == '.' {
-		return nil, p.syntaxErrorAtCur()
+		return nil, false, p.syntaxErrorAtCur()
 	}
+	return col, true, nil
+}
 
+// filterConstantError refuses what SQL Server does not take beside a filter's
+// column (Msg 10735 of CREATE INDEX and CREATE STATISTICS, 10774 of an inline
+// INDEX). It takes a constant with signs and parentheses around it, and one
+// CAST or CONVERT of that, which takes no sign (measured, compat.tsv).
+func (p *Parser) filterConstantError(value nodes.ExprNode) error {
+	refused := p.newParseError(nodes.NodeLoc(value).Start, "an index filter compares a column with constants")
+	castable := true
+	for {
+		var operand nodes.ExprNode // of a CAST or a CONVERT
+		switch n := value.(type) {
+		case *nodes.Literal, *nodes.OdbcLiteralExpr:
+			return nil
+		case *nodes.ParenExpr:
+			value = n.Expr
+			continue
+		case *nodes.UnaryExpr:
+			if n.Op != nodes.UnaryPlus && n.Op != nodes.UnaryMinus {
+				return refused
+			}
+			value, castable = n.Operand, false
+			continue
+		case *nodes.CastExpr:
+			operand = n.Expr
+		case *nodes.TryCastExpr:
+			operand = n.Expr
+		case *nodes.ConvertExpr:
+			operand = n.Expr
+		case *nodes.TryConvertExpr:
+			operand = n.Expr
+		}
+		if operand == nil || !castable {
+			return refused
+		}
+		value, castable = operand, false
+	}
+}
+
+// indexFilterPredicate parses what follows the column col of a predicate that
+// starts at loc.
+func (p *Parser) indexFilterPredicate(col nodes.ExprNode, loc int) (nodes.ExprNode, error) {
 	switch {
 	case p.cur.Type == kwIS:
 		p.advance()
@@ -468,6 +546,9 @@ func (p *Parser) indexFilterPrimary() (nodes.ExprNode, error) {
 		if value == nil {
 			return nil, p.unexpectedToken()
 		}
+		if err := p.filterConstantError(value); err != nil {
+			return nil, err
+		}
 		test := nodes.IsDistinctFrom
 		if not {
 			test = nodes.IsNotDistinctFrom
@@ -486,7 +567,7 @@ func (p *Parser) indexFilterPrimary() (nodes.ExprNode, error) {
 			if e == nil {
 				return nil, p.unexpectedToken()
 			}
-			return e, nil
+			return e, p.filterConstantError(e)
 		})
 		if err != nil {
 			return nil, err
@@ -514,6 +595,9 @@ func (p *Parser) indexFilterPrimary() (nodes.ExprNode, error) {
 	}
 	if right == nil {
 		return nil, p.unexpectedToken()
+	}
+	if err := p.filterConstantError(right); err != nil {
+		return nil, err
 	}
 	return &nodes.BinaryExpr{Op: op, Left: col, Right: right, Loc: nodes.Loc{Start: loc, End: p.prevEnd()}}, nil
 }
@@ -549,14 +633,31 @@ func indexTokIsBinary(t Token) bool {
 	return (t.Type == tokICONST || t.Type == tokFCONST) && len(t.Str) >= 2 && t.Str[0] == '0' && (t.Str[1] == 'x' || t.Str[1] == 'X')
 }
 
-// indexExpectInteger consumes an unsigned integer literal and returns its text.
+// indexExpectInteger consumes an unsigned integer literal of 32 bits (Msg
+// 1080) and returns its text.
 func (p *Parser) indexExpectInteger() (string, error) {
 	if p.cur.Type != tokICONST || indexTokIsBinary(p.cur) {
 		return "", p.unexpectedToken()
 	}
 	s := p.cur.Str
+	if p.cur.Ival > math.MaxInt32 || p.cur.Ival < 0 {
+		return "", p.newParseError(p.cur.Loc, "the integer value "+s+" is out of range")
+	}
 	p.advance()
 	return s, nil
+}
+
+// indexExpectFillfactor consumes a fill factor, between 1 and 100 (Msg 129).
+func (p *Parser) indexExpectFillfactor() (int, error) {
+	s, err := p.indexExpectInteger()
+	if err != nil {
+		return 0, err
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 1 || n > 100 {
+		return 0, p.newParseError(p.prev.Loc, fmt.Sprintf("fillfactor %s is not between 1 and 100", s))
+	}
+	return n, nil
 }
 
 // indexExpectOnOff consumes ON or OFF and returns it.
@@ -681,28 +782,33 @@ var indexOnOffOptions = indexNameSet("PAD_INDEX", "SORT_IN_TEMPDB", "STATISTICS_
 	"STATISTICS_INCREMENTAL", "DROP_EXISTING", "RESUMABLE", "ALLOW_ROW_LOCKS", "ALLOW_PAGE_LOCKS",
 	"OPTIMIZE_FOR_SEQUENTIAL_KEY", "LOB_COMPACTION", "COMPRESS_ALL_ROW_GROUPS")
 
-// inlineIndexOptionRule is what an inline INDEX of a CREATE TABLE body or an
-// ALTER TABLE ADD list takes in its WITH ( ... ): CREATE INDEX's set, or a
-// CREATE COLUMNSTORE INDEX's for a columnstore, without DROP_EXISTING, which
-// the pinned server refuses there ("'DROP_EXISTING' is not a recognized ALTER
-// TABLE option").
-func inlineIndexOptionRule(columnstore, hash bool) indexOptionRule {
+// inlineIndexOptionRule is what a key or an INDEX of a table's body takes in
+// its WITH ( ... ): of CREATE INDEX's options, or of CREATE COLUMNSTORE
+// INDEX's for a columnstore, all but DROP_EXISTING in ALTER TABLE's ADD, and
+// in the other bodies none that says how to build it but RESUMABLE, which can
+// only be OFF without ONLINE. A table type's takes IGNORE_DUP_KEY alone, unless
+// it is a HASH index, whose list SQL Server leaves to a memory-optimized table
+// type (measured, compat.tsv).
+func (p *Parser) inlineIndexOptionRule(columnstore, hash bool) indexOptionRule {
 	rule := indexOptionRules[indexOptCreate]
 	if columnstore {
 		rule = indexOptionRules[indexOptColumnstore]
 	}
-	names := make(map[string]bool, len(rule.names)+1)
-	for n := range rule.names {
-		if n != "DROP_EXISTING" {
-			names[n] = true
+	names := maps.Clone(rule.names)
+	delete(names, "DROP_EXISTING")
+	if p.tableBody != alterTableAddBody {
+		for _, name := range []string{"SORT_IN_TEMPDB", "ONLINE", "MAX_DURATION", "MAXDOP"} {
+			delete(names, name)
 		}
 	}
-	// A HASH index takes BUCKET_COUNT beside the others: INDEX ix HASH (a)
-	// WITH (BUCKET_COUNT = 8, FILLFACTOR = 80) parses (measured, compat.tsv).
+	if p.tableBody == createTypeBody && !hash {
+		names = indexNameSet("IGNORE_DUP_KEY")
+	}
 	if hash {
 		names["BUCKET_COUNT"] = true
 	}
 	rule.names = names
+	rule.lowPriority = false
 	return rule
 }
 
@@ -714,6 +820,7 @@ func (p *Parser) indexOptionList(kind indexOptionKind) (*nodes.List, error) {
 }
 
 func (p *Parser) indexOptionListRule(rule indexOptionRule) (*nodes.List, error) {
+	open := p.cur.Loc
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
@@ -732,7 +839,38 @@ func (p *Parser) indexOptionListRule(rule indexOptionRule) (*nodes.List, error) 
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
+	if err := p.resumableError(open, rule, items); err != nil {
+		return nil, err
+	}
 	return &nodes.List{Items: items}, nil
+}
+
+// resumableError refuses what SQL Server refuses of an index option list as a
+// whole, the last value of an option being the one that counts: RESUMABLE = ON
+// needs ONLINE = ON and no SORT_IN_TEMPDB = ON (Msg 11438), and MAX_DURATION
+// needs RESUMABLE = ON, but in ALTER INDEX RESUME (Msg 11431), and is not 0
+// (Msg 11432) (measured, compat.tsv).
+func (p *Parser) resumableError(open int, rule indexOptionRule, options []nodes.Node) error {
+	values := map[string]string{}
+	for _, item := range options {
+		if option, ok := item.(*nodes.String); ok {
+			name, value, _ := strings.Cut(option.Str, "=")
+			values[name] = value
+		}
+	}
+	resumable := values["RESUMABLE"] == "ON"
+	duration, limited := values["MAX_DURATION"]
+	switch {
+	case resumable && values["ONLINE"] != "ON":
+		return p.newParseError(open, "RESUMABLE = ON needs ONLINE = ON")
+	case resumable && values["SORT_IN_TEMPDB"] == "ON":
+		return p.newParseError(open, "RESUMABLE = ON takes no SORT_IN_TEMPDB = ON")
+	case limited && !resumable && rule.names["RESUMABLE"]:
+		return p.newParseError(open, "MAX_DURATION needs RESUMABLE = ON")
+	case limited && strings.Trim(duration, "0") == "":
+		return p.newParseError(open, "MAX_DURATION is not positive")
+	}
+	return nil
 }
 
 // indexOption parses one option of an index option list.
@@ -793,15 +931,16 @@ func (p *Parser) indexOption(rule indexOptionRule) (nodes.Node, error) {
 	}
 	switch word {
 	case "FILLFACTOR":
+		var n int
+		n, err = p.indexExpectFillfactor()
+		value = strconv.Itoa(n)
+	case "MAXDOP":
 		value, err = p.indexExpectInteger()
-		if err == nil {
-			if n, convErr := strconv.Atoi(value); convErr != nil || n < 1 || n > 100 {
-				// Msg 129: fillfactor must be between 1 and 100.
-				return nil, p.newParseError(p.prev.Loc, fmt.Sprintf("fillfactor %s is not between 1 and 100", value))
-			}
+	case "BUCKET_COUNT":
+		value, err = p.indexExpectInteger()
+		if n, _ := strconv.Atoi(value); err == nil && (n < 1 || n > 1<<30) {
+			return nil, p.newParseError(p.prev.Loc, "BUCKET_COUNT is not between 1 and 1073741824") // Msg 41303
 		}
-	case "MAXDOP", "BUCKET_COUNT":
-		value, err = p.indexExpectInteger()
 	case "MAX_DURATION", "COMPRESSION_DELAY":
 		value, err = p.indexExpectInteger()
 		if err == nil && p.cur.Type == kwMINUTES {
@@ -882,7 +1021,8 @@ func (p *Parser) indexOnPartitions(rule indexOptionRule) error {
 		// Msg 10737 / 16209: ON PARTITIONS needs PARTITION = ALL.
 		return p.unexpectedToken()
 	}
-	return p.parseOnPartitions(rule.partitionVariables)
+	_, err := p.parseOnPartitions(rule.partitionVariables)
+	return err
 }
 
 // indexLowPriorityBody parses the parenthesized part of
@@ -939,15 +1079,11 @@ func (p *Parser) indexLegacyOptionList() (*nodes.List, error) {
 			if _, err := p.expect('='); err != nil {
 				return nil, err
 			}
-			v, err := p.indexExpectInteger()
+			n, err := p.indexExpectFillfactor()
 			if err != nil {
 				return nil, err
 			}
-			if n, convErr := strconv.Atoi(v); convErr != nil || n < 1 || n > 100 {
-				// Msg 129: fillfactor must be between 1 and 100.
-				return nil, p.newParseError(p.prev.Loc, fmt.Sprintf("fillfactor %s is not between 1 and 100", v))
-			}
-			return &nodes.String{Str: "FILLFACTOR=" + v}, nil
+			return &nodes.String{Str: "FILLFACTOR=" + strconv.Itoa(n)}, nil
 		case "PAD_INDEX", "SORT_IN_TEMPDB", "IGNORE_DUP_KEY", "DROP_EXISTING", "STATISTICS_NORECOMPUTE":
 			p.advance()
 			return &nodes.String{Str: word + "=ON"}, nil
@@ -1346,6 +1482,9 @@ func (p *Parser) parseCreateSpatialIndexStmt() (*nodes.CreateSpatialIndexStmt, e
 	// ON { filegroup_name | "default" }
 	if p.cur.Type == kwON {
 		p.advance()
+		if p.cur.Str == "" {
+			return nil, p.syntaxErrorAtCur()
+		}
 		stmt.OnFileGroup, err = p.indexFilegroup(false)
 		if err != nil {
 			return nil, err

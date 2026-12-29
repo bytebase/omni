@@ -37,7 +37,9 @@ type querySpanExtractor struct {
 	snapshotFuncs map[string][]snapshotFunc
 	standInFuncs  map[string]bool
 	// funcSourceColumns accumulates table-level access (column="") discovered inside
-	// function bodies. Merged into the top-level span's SourceColumns.
+	// function bodies. The statement names none of it, so the span lists it
+	// nowhere, but a table there without synced columns leaves its lineage
+	// unresolved all the same.
 	funcSourceColumns analysis.ColumnSet
 	// predicateColumns accumulates the columns that decide which rows the
 	// statement returns; it becomes the span's PredicateColumns. Function body
@@ -180,13 +182,17 @@ func findDollarQuotedBody(definition string) (tag string, bodyStart int, bodyEnd
 	return "", 0, 0
 }
 
-// unresolvedColumnsError checks stored metadata independently of column lineage.
+// unresolvedColumnsError checks the stored metadata of accesses, and of the
+// tables the function bodies analyzed so far read, independently of column
+// lineage.
 // A name that a CTE in scope shadows reads the CTE and is not an access.
 // Reads missing from the access set remain unchecked.
 func (e *querySpanExtractor) unresolvedColumnsError(accesses analysis.ColumnSet) *analysis.UnresolvedColumnsError {
-	seen := make(map[analysis.ColumnResource]bool, len(accesses))
+	read := maps.Clone(e.funcSourceColumns)
+	maps.Copy(read, accesses)
+	seen := make(map[analysis.ColumnResource]bool, len(read))
 	var unresolved []analysis.ColumnResource
-	for _, access := range sortedColumnSet(accesses) {
+	for _, access := range sortedColumnSet(read) {
 		relation := analysis.ColumnResource{
 			Database: access.Database,
 			Schema:   access.Schema,
@@ -229,52 +235,22 @@ func (e *querySpanExtractor) relationHasNoSyncedColumns(relation analysis.Column
 func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*analysis.ResolvedSpan, error) {
 	e.ctx = ctx
 
-	// Step 1: Parse with omni.
-	nodes, err := parseNodes(stmt)
+	root, access, _, err := e.getAccess(stmt)
 	if err != nil {
 		return nil, err
 	}
-	if len(nodes) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(nodes))
-	}
-	if e.scriptSearchPath != nil {
-		e.scriptSearchPath.apply(nodes[0])
-	}
+	accessesMap, queryType, isExplainAnalyze := access.Tables, access.Type, access.ExplainAnalyze
 
-	// Step 2: Extract access tables (non-fatal on error — some statement
-	// types like SET don't have table references).
-	accessesMap := make(analysis.ColumnSet)
-	accessTables, err := e.accessTablesOfNode(nodes[0])
-	if err == nil {
-		for _, resource := range accessTables {
-			accessesMap[resource] = true
-		}
-	}
-
-	// Step 3: Check for mixed system/user tables.
-	allSystems, mixed := isMixedQuery(accessesMap)
-	if mixed {
-		return nil, errMixUserSystemTables
-	}
-
-	// Step 4: Classify query type.
-	queryType, isExplainAnalyze := classifyQueryType(nodes[0], allSystems)
-	// A plain EXPLAIN runs nothing, so it calls nothing.
-	if callsSearchPathSetConfig(nodes[0]) && (queryType != analysis.Explain || isExplainAnalyze) {
-		queryType = analysis.QueryTypeUnknown
-	}
-
-	// Step 5: Return early for non-SELECT queries, keeping the tables the
-	// statement touches and no result columns. EXPLAIN ANALYZE runs its query
+	// Return early for non-SELECT queries, keeping the tables the statement
+	// touches and no result columns. EXPLAIN ANALYZE runs its query
 	// and reports the rows each condition kept, so its conditions still count
 	// as predicates.
 	if queryType != analysis.Select || isExplainAnalyze {
 		var unresolved *analysis.UnresolvedColumnsError
 		if isExplainAnalyze {
-			if err := e.collectExplainedPredicateColumns(nodes[0], accessesMap); err != nil {
+			if err := e.collectExplainedPredicateColumns(root, accessesMap); err != nil {
 				return nil, err
 			}
-			e.mergeFunctionAccesses(accessesMap)
 			// Columns a stale snapshot lacks can hide a condition, so the
 			// caller syncs before running it, as for the SELECT itself.
 			unresolved = e.unresolvedColumnsError(accessesMap)
@@ -289,8 +265,7 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 		}, nil
 	}
 
-	// Step 6: Cast to SelectStmt, init catalog, analyze.
-	selStmt, ok := nodes[0].(*ast.SelectStmt)
+	selStmt, ok := root.(*ast.SelectStmt)
 	if !ok {
 		// Not a SelectStmt (e.g., SET, SHOW classified as Select type).
 		return &analysis.ResolvedSpan{
@@ -310,13 +285,12 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 		// Before falling back, try to handle user-defined table-returning functions
 		// that omni's AnalyzeSelectStmt can't resolve (e.g., RETURNS TABLE functions
 		// used as table sources: SELECT * FROM func()).
-		results := e.tryUserFuncTableSource(selStmt, accessesMap)
+		results := e.tryUserFuncTableSource(selStmt)
 		if results == nil {
 			// Fail-open: return access tables with best-effort column names and lineage
 			// when analysis fails (e.g., unsupported built-in functions).
 			results = e.extractFallbackColumns(selStmt)
 		}
-		e.mergeFunctionAccesses(accessesMap)
 		return &analysis.ResolvedSpan{
 			Type:                   analysis.Select,
 			SourceColumns:          accessesMap,
@@ -326,13 +300,8 @@ func (e *querySpanExtractor) getQuerySpan(ctx context.Context, stmt string) (*an
 		}, nil
 	}
 
-	// Step 7: Extract lineage from analyzed query.
-	// SourceColumns (table-level access) is already captured in accessesMap
-	// from ExtractAccessTables above — no need to re-extract from the query.
 	results := e.extractLineage(query, selStmt)
 	e.collectStatementPredicateColumns(query, selStmt, accessesMap)
-
-	e.mergeFunctionAccesses(accessesMap)
 
 	return &analysis.ResolvedSpan{
 		Type:                   analysis.Select,
@@ -361,14 +330,6 @@ func (e *querySpanExtractor) collectExplainedPredicateColumns(stmt ast.Node, acc
 		e.collectFallbackPredicateColumns(explained, accesses)
 	}
 	return nil
-}
-
-// mergeFunctionAccesses adds the tables the analyzed function bodies read to
-// accesses, so access checks and the unresolved-columns signal see them.
-func (e *querySpanExtractor) mergeFunctionAccesses(accesses analysis.ColumnSet) {
-	for col := range e.funcSourceColumns {
-		accesses[col] = true
-	}
 }
 
 // analyzeSelect analyzes sel for lineage. A function the synced schema does not
@@ -1757,8 +1718,7 @@ func (e *querySpanExtractor) extractColumnsFromRangeFunction(rf *ast.RangeFuncti
 			}
 		}
 		// Catalog lookup failed — try metadata (for RETURNS TABLE functions).
-		dummyAccesses := make(analysis.ColumnSet)
-		if metaResults := e.tryMetadataFuncLookup(funcName, dummyAccesses); metaResults != nil {
+		if metaResults := e.tryMetadataFuncLookup(funcName); metaResults != nil {
 			e.enrichFuncResultsWithArgLineage(rf, analyzer, fromTables, metaResults)
 			return metaResults
 		}
@@ -1899,7 +1859,7 @@ func extractFuncColumnNames(rf *ast.RangeFunction) []analysis.QuerySpanResult {
 // cannot resolve these as table sources, so we look up the function manually,
 // analyze its body for lineage, and construct the result.
 // Returns nil if this case doesn't apply.
-func (e *querySpanExtractor) tryUserFuncTableSource(selStmt *ast.SelectStmt, accessesMap analysis.ColumnSet) []analysis.QuerySpanResult {
+func (e *querySpanExtractor) tryUserFuncTableSource(selStmt *ast.SelectStmt) []analysis.QuerySpanResult {
 	if selStmt == nil || selStmt.FromClause == nil {
 		return nil
 	}
@@ -1929,14 +1889,14 @@ func (e *querySpanExtractor) tryUserFuncTableSource(selStmt *ast.SelectStmt, acc
 				continue
 			}
 			bodySets := e.analyzeFunctionBody(proc)
-			results := e.buildFuncResults(outNames, bodySets, accessesMap)
+			results := buildFuncResults(outNames, bodySets)
 			e.enrichFuncResultsWithArgLineage(rf, analyzer, fromTables, results)
 			return results
 		}
 
 		// Catalog lookup failed — try metadata. This handles cases where
 		// the metadata function name differs from the name in the DDL definition.
-		if results := e.tryMetadataFuncLookup(funcName, accessesMap); results != nil {
+		if results := e.tryMetadataFuncLookup(funcName); results != nil {
 			e.enrichFuncResultsWithArgLineage(rf, analyzer, fromTables, results)
 			return results
 		}
@@ -2000,18 +1960,8 @@ func getOutputParamNames(proc *catalog.UserProc) []string {
 }
 
 // buildFuncResults constructs QuerySpanResults from output parameter names and
-// function body lineage analysis, and populates table-level access in accessesMap.
-func (*querySpanExtractor) buildFuncResults(outNames []string, bodySets []analysis.ColumnSet, accessesMap analysis.ColumnSet) []analysis.QuerySpanResult {
-	for _, colSet := range bodySets {
-		for k, v := range colSet {
-			accessesMap[analysis.ColumnResource{
-				Database: k.Database,
-				Schema:   k.Schema,
-				Table:    k.Table,
-			}] = v
-		}
-	}
-
+// function body lineage analysis.
+func buildFuncResults(outNames []string, bodySets []analysis.ColumnSet) []analysis.QuerySpanResult {
 	var results []analysis.QuerySpanResult
 	for i, name := range outNames {
 		sourceColumns := make(analysis.ColumnSet)
@@ -2032,7 +1982,7 @@ func (*querySpanExtractor) buildFuncResults(outNames []string, bodySets []analys
 // (not the catalog). This handles cases where the catalog can't resolve the
 // function — either because the metadata function name differs from the DDL name,
 // or because RETURNS TABLE functions can't be loaded into the catalog.
-func (e *querySpanExtractor) tryMetadataFuncLookup(funcName string, accessesMap analysis.ColumnSet) []analysis.QuerySpanResult {
+func (e *querySpanExtractor) tryMetadataFuncLookup(funcName string) []analysis.QuerySpanResult {
 	meta, err := e.getDatabaseMetadata(e.defaultDatabase)
 	if err != nil || meta == nil {
 		return nil
@@ -2079,7 +2029,7 @@ func (e *querySpanExtractor) tryMetadataFuncLookup(funcName string, accessesMap 
 	syntheticProc.OID = uint32(0xFFFF0000 + len(e.funcBodyCache))
 
 	bodySets := e.analyzeFunctionBody(syntheticProc)
-	return e.buildFuncResults(outNames, bodySets, accessesMap)
+	return buildFuncResults(outNames, bodySets)
 }
 
 // parseFuncDefForLineage extracts output parameter names, function body, and

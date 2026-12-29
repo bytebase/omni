@@ -213,9 +213,13 @@ func words(sql string) []string {
 }
 
 // NeedsTwin reports whether a statement may answer otherwise outside a
-// transaction: a batch of several statements and a DROP of several objects
-// keep what ran before the refusal there, and a transaction refuses an
-// operation that is online, resumable or on the database itself.
+// transaction: a batch of several statements, a DROP of several objects and a
+// CREATE SCHEMA with statements in it keep what ran before the refusal there,
+// and a transaction refuses an operation that is online, resumable, on the
+// database itself, on a memory-optimized object or on a vector index. SELECT
+// INTO and CREATE TABLE AS SELECT make their table before they read the rows,
+// and leave it where a row is refused; what goes into the second database runs
+// in a transaction alone, since the workers share it.
 func NeedsTwin(sql string) bool {
 	if severalStatements(sql) {
 		return true
@@ -226,8 +230,23 @@ func NeedsTwin(sql string) bool {
 	}
 	resumed := len(ws) > 2 && ws[0] == "ALTER" && ws[1] == "INDEX" &&
 		slices.ContainsFunc(ws, func(w string) bool { return w == "RESUME" || w == "PAUSE" || w == "ABORT" })
-	if slices.Contains(ws, "ONLINE") || slices.Contains(ws, "RESUMABLE") || resumed || isAlterDatabase(ws) {
+	alone := func(w string) bool {
+		return w == "ONLINE" || w == "RESUMABLE" || w == "MEMORY_OPTIMIZED" || w == "NATIVE_COMPILATION"
+	}
+	// CREATE SCHEMA runs statements of its own.
+	holds := len(ws) > 2 && ws[0] == "CREATE" && ws[1] == "SCHEMA" && slices.ContainsFunc(ws[2:], func(w string) bool {
+		return w == "CREATE" || w == "GRANT" || w == "REVOKE" || w == "DENY"
+	})
+	if slices.ContainsFunc(ws, alone) || resumed || holds || isAlterDatabase(ws) || createsVectorIndex(ws) {
 		return true
+	}
+	for i := range ws[1:] {
+		if ws[0] == "CREATE" && ws[1] == "TABLE" && ws[i] == "AS" && ws[i+1] == "SELECT" {
+			return true
+		}
+	}
+	if into := slices.Index(ws, "INTO"); into > 0 && (ws[0] == "SELECT" || ws[0] == "WITH") {
+		return into+1 < len(ws) && ws[into+1] != "OTHER"
 	}
 	if ws[0] != "DROP" {
 		return false
@@ -260,6 +279,25 @@ func severalStatements(sql string) bool {
 
 func isAlterDatabase(ws []string) bool {
 	return len(ws) > 2 && ws[0] == "ALTER" && ws[1] == "DATABASE"
+}
+
+// outsideOnly reports whether a transaction refuses a setup's batch.
+func outsideOnly(sql string) bool {
+	ws := words(sql)
+	return isAlterDatabase(ws) || createsVectorIndex(ws)
+}
+
+func createsVectorIndex(ws []string) bool {
+	return len(ws) > 2 && ws[0] == "CREATE" && ws[1] == "VECTOR" && ws[2] == "INDEX"
+}
+
+func updatesStatistics(ws []string) bool {
+	for i, w := range ws {
+		if w == "STATISTICS" && i > 0 && ws[i-1] == "UPDATE" || w == "SP_AUTOSTATS" || w == "SP_UPDATESTATS" {
+			return true
+		}
+	}
+	return false
 }
 
 // SplitBatches splits a setup into its batches at each word GO that stands

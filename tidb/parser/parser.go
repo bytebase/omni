@@ -23,7 +23,8 @@ type Parser struct {
 	parenAfter      map[int]Token // token after the '(' block's matching ')'
 	parenIsSubquery map[int]bool  // consumeMatchedParenIsSubquery's verdict
 
-	depth int // nesting depth of the productions being parsed (see enterNesting)
+	nestingLimit int
+	depth        int // nesting depth of the productions being parsed (see enterNesting)
 
 	// typeNoCollate is set while a stored procedure's parameter or variable type is
 	// read, where TiDB takes no COLLATE (see parseRoutineDataType).
@@ -69,6 +70,9 @@ type ParseOptions struct {
 	// Session, when set, supplies the mode before each statement.
 	Session Session
 	Lex     LexOptions
+	// MaxNestingDepth lowers the recursion limit for callers with a smaller
+	// stack budget. Values outside 1..10000 leave the default in effect.
+	MaxNestingDepth int
 }
 
 // ParseWithOptions parses a script using the supplied lexical settings
@@ -112,6 +116,7 @@ func parseSingle(sql string, baseOffset int, opts ParseOptions) (*nodes.List, er
 	p := &Parser{
 		lexer: NewLexerWithOffset(sql, baseOffset),
 	}
+	p.nestingLimit = opts.MaxNestingDepth
 	p.lexer.mode = opts.Lex
 	p.lexer.dotNamesWord = true
 	p.lexer.bareAtAt = true

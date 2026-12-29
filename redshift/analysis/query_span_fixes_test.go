@@ -136,7 +136,7 @@ func TestRedshiftQuerySpanSubqueryPredicateFunction(t *testing.T) {
 		"SELECT (SELECT 1 WHERE reporting_fn() > 0) AS x",
 	} {
 		t.Run(statement, func(t *testing.T) {
-			span, err := q.getQuerySpan(statement)
+			span, err := checkedSpan(t, q, statement)
 			require.NoError(t, err)
 			require.Equal(t, []analysis.QuerySpanResult{{
 				Name: "x",
@@ -344,7 +344,7 @@ func TestRedshiftQuerySpanAliasedCTEIsNotAmbiguous(t *testing.T) {
 		"WITH c AS (SELECT reporting_fn() AS x) SELECT cc.x FROM c AS cc",
 	} {
 		t.Run(statement, func(t *testing.T) {
-			span, err := q.getQuerySpan(statement)
+			span, err := checkedSpan(t, q, statement)
 			require.NoError(t, err)
 			require.Equal(t, []analysis.QuerySpanResult{{
 				Name: "x",

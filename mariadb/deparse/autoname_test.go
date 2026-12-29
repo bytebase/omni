@@ -17,6 +17,10 @@ func TestNameText(t *testing.T) {
 		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 unread: it
 		// names "1 /*!80023 +3*/ + 1" as "1  + 1".
 		{"1 /*!80023 +3*/ + 1", "1  + 1"},
+		// The comments in a skipped one do not nest in turn.
+		{"1 /*!80000 /* c */ +3*/ + 1", "1  + 1"},
+		{"1 /*!80000 /* /* */ */ + 1", "1  + 1"},
+		{"1 /*!80000 /* /* */ */ + 1 /* c */", "1  + 1 /* c */"},
 		{"1 /*!50699 +3*/ + 1", "1  +3 + 1"},
 		{"a /*!+3*/ + 1", "a +3 + 1"},
 		// MariaDB's own /*M! is executable too, and does not nest with /*!:

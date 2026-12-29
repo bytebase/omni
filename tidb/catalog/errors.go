@@ -17,6 +17,8 @@ func (e *Error) Error() string {
 
 const (
 	ErrDupDatabase                       = 1007
+	ErrDBDropExists                      = 1008
+	ErrDBAccessDenied                    = 1044
 	ErrUnknownDatabase                   = 1049
 	ErrDupTable                          = 1050
 	ErrUnknownTable                      = 1051
@@ -26,9 +28,11 @@ const (
 	ErrDupKeyName                        = 1061
 	ErrDupEntry                          = 1062
 	ErrMultiplePriKey                    = 1068
+	ErrTableAccessDenied                 = 1142
 	ErrNoSuchTable                       = 1146
 	ErrNoSuchColumn                      = 1054
 	ErrNoDatabaseSelected                = 1046
+	ErrErrorOnRename                     = 1025
 	ErrPartitionMgmtOnNonPartitioned     = 1505
 	ErrDupIndex                          = 1831
 	ErrFKNoRefTable                      = 1824
@@ -227,6 +231,10 @@ const (
 
 var sqlStateMap = map[int]string{
 	ErrDupDatabase:                         "HY000",
+	ErrDBDropExists:                        "HY000",
+	ErrDBAccessDenied:                      "42000",
+	ErrTableAccessDenied:                   "42000",
+	ErrErrorOnRename:                       "HY000",
 	ErrUnknownDatabase:                     "42000",
 	ErrDupTable:                            "42S01",
 	ErrUnknownTable:                        "42S02",
@@ -339,6 +347,56 @@ func errDupDatabase(name string) error {
 func errUnknownDatabase(name string) error {
 	return &Error{Code: ErrUnknownDatabase, SQLState: sqlState(ErrUnknownDatabase),
 		Message: fmt.Sprintf("Unknown database '%s'", name)}
+}
+
+// errDropDatabaseMissing is 1008 for DROP DATABASE.
+func errDropDatabaseMissing(name string) error {
+	return &Error{Code: ErrDBDropExists, SQLState: sqlState(ErrDBDropExists),
+		Message: fmt.Sprintf("Can't drop database '%s'; database doesn't exist", name)}
+}
+
+// errDropMySQLDatabase is TiDB's 1105 for DROP DATABASE mysql.
+func errDropMySQLDatabase() error {
+	return &Error{Code: ErrUnknownError, SQLState: sqlState(ErrUnknownError),
+		Message: "Drop 'mysql' database is forbidden"}
+}
+
+// errDropSystemTable is TiDB's 1105 for a table of mysql it runs on.
+func errDropSystemTable(name string) error {
+	return &Error{Code: ErrUnknownError, SQLState: sqlState(ErrUnknownError),
+		Message: fmt.Sprintf("Drop tidb system table 'mysql.%s' is forbidden", toLower(name))}
+}
+
+// errRenameToMissingDatabase is 1025 for a rename into a database that does not
+// exist, which TiDB finds out where it applies the rename.
+func errRenameToMissingDatabase(oldDB, oldName, newDB, newName string) error {
+	return &Error{Code: ErrErrorOnRename, SQLState: sqlState(ErrErrorOnRename), Message: fmt.Sprintf(
+		"Error on rename of '%s.%s' to '%s.%s' (errno: 168 - Database `%s` doesn't exist)",
+		oldDB, oldName, newDB, newName, newDB)}
+}
+
+// errTiFlashReplicaOfSystemTable and errCacheSystemTable are 8200 for ALTER
+// TABLE on a table of a database TiDB creates.
+func errTiFlashReplicaOfSystemTable() error {
+	return &Error{Code: ErrUnsupportedDDL, SQLState: sqlState(ErrUnsupportedDDL),
+		Message: "Unsupported `set TiFlash replica` settings for system table and memory table"}
+}
+
+func errCacheSystemTable() error {
+	return &Error{Code: ErrUnsupportedDDL, SQLState: sqlState(ErrUnsupportedDDL),
+		Message: "ALTER table cache for tables in system database is currently unsupported"}
+}
+
+// errDatabaseAccessDenied and errTableAccessDenied are 1044 and 1142. TiDB's
+// messages name the user, which the catalog does not know.
+func errDatabaseAccessDenied(name string) error {
+	return &Error{Code: ErrDBAccessDenied, SQLState: sqlState(ErrDBAccessDenied),
+		Message: fmt.Sprintf("Access denied for user to database '%s'", name)}
+}
+
+func errTableAccessDenied(privilege, table string) error {
+	return &Error{Code: ErrTableAccessDenied, SQLState: sqlState(ErrTableAccessDenied),
+		Message: fmt.Sprintf("%s command denied to user for table '%s'", privilege, toLower(table))}
 }
 
 func errDupPlacementPolicy(name string) error {

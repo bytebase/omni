@@ -83,11 +83,13 @@ tt.truncate.opts	TruncateTableStmt	success			TRUNCATE TABLE rel.t_opts
 tt.truncate.autorandom	TruncateTableStmt	success		ALTER TABLE rel.t_random AUTO_RANDOM_BASE = 100	TRUNCATE TABLE rel.t_random
 tt.truncate.partitioned	TruncateTableStmt	success			TRUNCATE TABLE rel.t_part_hash
 tt.truncate.parent	TruncateTableStmt	6.5 success | error 1701			TRUNCATE TABLE rel.t_parent
+tt.truncate.parent.enabled	TruncateTableStmt	error 1701	6.5	SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON; CREATE TABLE rel.t_newparent (a INT NOT NULL PRIMARY KEY); CREATE TABLE rel.t_newchild (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_newparent (a))	TRUNCATE TABLE rel.t_newparent
 tt.truncate.parent.empty	TruncateTableStmt	6.5 success | error 1701		DELETE FROM rel.t_child; DELETE FROM other.t_ref	TRUNCATE TABLE rel.t_parent
 tt.truncate.parent.checksoff	TruncateTableStmt	success		SET SESSION foreign_key_checks = 0	TRUNCATE TABLE rel.t_parent
 tt.truncate.self	TruncateTableStmt	success			TRUNCATE TABLE rel.t_self
 tt.truncate.child	TruncateTableStmt	success			TRUNCATE TABLE rel.t_child
 tt.truncate.view	TruncateTableStmt	error 1146			TRUNCATE TABLE rel.v_plain
+tt.truncate.sequence	TruncateTableStmt	error 1146			TRUNCATE TABLE rel.s_plain
 tt.truncate.unqualified	TruncateTableStmt	error 1046			TRUNCATE TABLE t_plain
 tt.truncate.information_schema	TruncateTableStmt	error 1142			TRUNCATE TABLE information_schema.engines
 tt.truncate.cached	TruncateTableStmt	error 8242			TRUNCATE TABLE rel.t_cached

@@ -550,15 +550,24 @@ func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanCol
 	if !r.resolving[key] {
 		r.resolving[key] = true
 		file, err := parser.Parse(v.Definition)
+		var query ast.Node
+		if err == nil && file != nil && len(file.Stmts) == 1 {
+			query = file.Stmts[0]
+			// The sync stores the whole CREATE VIEW statement. Metadata synced
+			// before that holds the view's query alone.
+			if create, ok := query.(*ast.CreateViewStmt); ok {
+				query = create.Query
+			}
+		}
 		switch {
 		case err != nil:
 			r.fail(fmt.Errorf("read the definition of view %s.%s: %w", database, v.Name, parser.FirstError(err)))
-		case file == nil || len(file.Stmts) != 1 || !isQuery(file.Stmts[0]):
+		case query == nil || !isQuery(query):
 			r.fail(fmt.Errorf("the definition of view %s.%s is not one query", database, v.Name))
 		default:
 			savedDatabase, savedText := r.database, r.text
 			r.database, r.text = database, v.Definition
-			defined = r.query(file.Stmts[0], nil, nil)
+			defined = r.query(query, nil, nil)
 			r.database, r.text = savedDatabase, savedText
 		}
 		delete(r.resolving, key)

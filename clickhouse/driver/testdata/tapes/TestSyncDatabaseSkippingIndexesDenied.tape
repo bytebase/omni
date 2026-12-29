@@ -103,7 +103,7 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			create_table_query,
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -117,7 +117,7 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "create_table_query" "String" "string"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -129,13 +129,34 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v (`id` UInt8) AS SELECT 1 AS id
+| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v
+| (
+|     `id` UInt8
+| )
+| AS SELECT 1 AS id
 : string
 |
 : string
 |
 : string
 |
+> query
+|
+| 		SELECT
+| 			short_name,
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
+| 		FROM system.row_policies
+| 		WHERE database = $1
+| 		ORDER BY table, short_name
+: string
+| omni_testsyncdatabaseskippingindexesdenied
+< error
+| {"code":497,"name":"DB::Exception","message":"omni_no_indexes: Not enough privileges. To execute this query, it's necessary to have the grant SELECT ON system.row_policies"}
 > exec
 | CREATE TABLE t (id UInt64) ENGINE = MergeTree ORDER BY id;
 < ok 0 -
@@ -222,7 +243,7 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			create_table_query,
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -236,7 +257,7 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "create_table_query" "String" "string"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -248,7 +269,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabaseskippingindexesdenied.t (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabaseskippingindexesdenied.t
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -263,7 +290,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v (`id` UInt8) AS SELECT 1 AS id
+| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v
+| (
+|     `id` UInt8
+| )
+| AS SELECT 1 AS id
 : string
 |
 : string

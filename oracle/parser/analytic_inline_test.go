@@ -2,6 +2,7 @@ package parser
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -60,14 +61,15 @@ FROM ANALYTIC VIEW (
 	if !ok || measures.Items == nil || measures.Items.Len() != 1 {
 		t.Fatalf("add measures clause = %#v, want its measure", ref.Clause.Options.Items[2])
 	}
-	if measure, ok := measures.Items.Items[0].(*ast.ResTarget); !ok || measure.Name != "LAG_SALES" {
+	measure, ok := measures.Items.Items[0].(*ast.ResTarget)
+	if !ok || measure.Name != "LAG_SALES" {
 		t.Fatalf("measure = %#v, want LAG_SALES", measures.Items.Items[0])
 	}
 	// LAG(sales) OVER (HIERARCHY time_hier OFFSET 1) is an
-	// analytic_view_expression no page here derives, so the clause says its
-	// tree holds none of the calls it makes.
-	if !ref.Clause.OpaqueMeasure {
-		t.Fatalf("OpaqueMeasure = false, want true for the analytic view expression: %s", astdump.String(ref.Clause))
+	// analytic_view_expression no page here derives, so the tree says it holds
+	// none of the calls it makes.
+	if expr, ok := measure.Expr.(*ast.AnalyticViewExpr); !ok || expr.Subqueries.Len() != 0 {
+		t.Fatalf("measure expr = %s, want an analytic view expression with no subquery", astdump.String(measure.Expr))
 	}
 	if ref.Alias == nil || ref.Alias.Name != "AV" {
 		t.Fatalf("Alias = %#v, want AV", ref.Alias)
@@ -84,9 +86,6 @@ func TestParseInlineAnalyticViewCalculatedMeasureExpr(t *testing.T) {
 	if !ok {
 		t.Fatalf("FROM item = %T, want *ast.InlineAnalyticView", stmt.FromClause.Items[0])
 	}
-	if ref.Clause.OpaqueMeasure {
-		t.Fatalf("OpaqueMeasure = true for an expression the grammar reads")
-	}
 	option, ok := ref.Clause.Options.Items[0].(*ast.DDLOption)
 	if !ok || option.Key != "ADD MEASURES" {
 		t.Fatalf("option = %#v, want ADD MEASURES", ref.Clause.Options.Items[0])
@@ -102,6 +101,58 @@ func TestParseInlineAnalyticViewCalculatedMeasureExpr(t *testing.T) {
 	if call, ok := expr.Left.(*ast.FuncCallExpr); !ok || call.FuncName == nil || call.FuncName.Name != "F" {
 		t.Fatalf("measure call = %#v, want pkg.f()", expr.Left)
 	}
+}
+
+// TestParseAnalyticViewExprSubqueries holds the subqueries inside an expression
+// the parser reads whole to the tree, as Oracle 23.26.3 runs each of these.
+func TestParseAnalyticViewExprSubqueries(t *testing.T) {
+	for _, tc := range []struct {
+		measure    string
+		subqueries []string
+	}{
+		{"LAG((SELECT a FROM u)) OVER (HIERARCHY h OFFSET 1)", []string{"(SELECT a FROM u)"}},
+		{"LAG(amt + (WITH w AS (SELECT a FROM u) SELECT a FROM w)) OVER (HIERARCHY h OFFSET 1)", []string{"(WITH w AS (SELECT a FROM u) SELECT a FROM w)"}},
+		{"(SELECT a FROM u) + LAG(amt) OVER (HIERARCHY h OFFSET 1) + ((SELECT b FROM v))", []string{"(SELECT a FROM u)", "(SELECT b FROM v)"}},
+	} {
+		sql := "SELECT x FROM ANALYTIC VIEW (USING av HIERARCHIES (h) ADD MEASURES (x AS (" + tc.measure + ")))"
+		found := false
+		ast.Inspect(ParseAndCheck(t, sql), func(node ast.Node) bool {
+			expr, ok := node.(*ast.AnalyticViewExpr)
+			if !ok {
+				return true
+			}
+			found = true
+			var subqueries []string
+			for _, subquery := range expr.Subqueries.Items {
+				loc := ast.NodeLoc(subquery)
+				subqueries = append(subqueries, sql[loc.Start:loc.End])
+			}
+			if got := sql[expr.Loc.Start:expr.Loc.End]; got != tc.measure || !slices.Equal(subqueries, tc.subqueries) {
+				t.Errorf("%s: expression %q with subqueries %q", sql, got, subqueries)
+			}
+			return true
+		})
+		if !found {
+			t.Errorf("%s: no analytic view expression", sql)
+		}
+	}
+	ParseShouldFail(t, "SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG((SELECT FROM u)) OVER (HIERARCHY h OFFSET 1))))")
+}
+
+// TestParseAnalyticViewExprNesting parses measures inside the subqueries of
+// measures, which takes no time that doubles with each level.
+func TestParseAnalyticViewExprNesting(t *testing.T) {
+	sql := "SELECT 1 FROM u"
+	for range 60 {
+		sql = "SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG((" + sql + ")) OVER (HIERARCHY h OFFSET 1))))"
+	}
+	ParseAndCheck(t, sql)
+	ParseShouldFail(t, strings.Replace(sql, "1 FROM u", "FROM u", 1))
+
+	// A measure leaves the nesting depth as it was.
+	setNestingLimit(t, 100)
+	nested := "SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG((SELECT x FROM ANALYTIC VIEW (USING av ADD MEASURES (x AS (LAG(a) OVER (HIERARCHY h OFFSET 1)))))) OVER (HIERARCHY h OFFSET 1))));\n"
+	ParseAndCheck(t, strings.Repeat(nested, 200)+"SELECT "+nest(20, "(", "1", ")")+" FROM dual")
 }
 
 // TestParseSubAVMeasureLocs holds each cube_meas to the whole text of the

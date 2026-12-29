@@ -1,0 +1,77 @@
+# id, operation, intent, releases, setup, statement
+select.into	SELECT INTO	success			SELECT id, a, b INTO dbo.t_new FROM dbo.plain
+select.into.star	SELECT INTO	success			SELECT * INTO dbo.t_new FROM {dbo.plain}
+select.into.name	SELECT INTO	success			SELECT id INTO dbo.{new.table:t_new} FROM dbo.plain
+select.into.no-schema	SELECT INTO	success			SELECT id INTO t_new FROM dbo.plain
+select.into.other-schema	SELECT INTO	success			SELECT id INTO s2.t_new FROM dbo.plain
+select.into.database	SELECT INTO	success			SELECT id INTO ddl_self.dbo.t_new FROM dbo.plain
+select.into.database.other	SELECT INTO	success			SELECT id INTO other.dbo.t_new FROM dbo.plain
+select.into.database.missing	SELECT INTO	error 2702			SELECT id INTO nodb.dbo.t_new FROM dbo.plain
+select.into.server	SELECT INTO	error 117			SELECT id INTO srv.ddl_self.dbo.t_new FROM dbo.plain
+select.into.schema.missing	SELECT INTO	error 2760			SELECT id INTO s_missing.t_new FROM dbo.plain
+select.into.temporary	SELECT INTO	success			SELECT id INTO #t FROM dbo.plain
+select.into.temporary.taken	SELECT INTO	error 2714		CREATE TABLE #t (id INT)	SELECT id INTO #t FROM dbo.plain
+select.into.temporary.long	SELECT INTO	error 193			SELECT id INTO #xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FROM dbo.plain
+select.into.taken.view	SELECT INTO	error 2714			SELECT id INTO dbo.v FROM dbo.plain
+select.into.same-table	SELECT INTO	error 2714			SELECT id INTO dbo.plain FROM dbo.plain
+select.into.empty-name	SELECT INTO	error 1038			SELECT id INTO dbo.[] FROM dbo.plain
+select.into.long-name	SELECT INTO	error 103			SELECT id INTO dbo.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx FROM dbo.plain
+select.into.variable	SELECT INTO	error 102			SELECT id INTO @t FROM dbo.plain
+select.into.filegroup	SELECT INTO	success			SELECT id INTO dbo.t_new ON [PRIMARY] FROM dbo.plain
+select.into.filegroup.default	SELECT INTO	success			SELECT id INTO dbo.t_new ON [default] FROM dbo.plain
+select.into.filegroup.missing	SELECT INTO	error 1921			SELECT id INTO dbo.t_new ON nofg FROM dbo.plain
+select.into.filegroup.scheme	SELECT INTO	error 2726			SELECT id INTO dbo.t_new ON ps(id) FROM dbo.plain
+select.into.filegroup.scheme.no-column	SELECT INTO	error 2726			SELECT id INTO dbo.t_new ON ps FROM dbo.plain
+# What the new columns are.
+select.into.column.types	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.types
+select.into.column.identity.kept	SELECT INTO	success			SELECT id, a INTO dbo.t_new FROM dbo.idt
+select.into.column.identity.join	SELECT INTO	success			SELECT i.id, i.a INTO dbo.t_new FROM dbo.idt i JOIN dbo.plain p ON p.id = i.id
+select.into.column.identity.union	SELECT INTO	success			SELECT id INTO dbo.t_new FROM dbo.idt UNION ALL SELECT id FROM dbo.idt
+select.into.column.identity.expression	SELECT INTO	success			SELECT id + 0 AS id INTO dbo.t_new FROM dbo.idt
+select.into.column.identity.twice	SELECT INTO	success			SELECT id, id AS id2 INTO dbo.t_new FROM dbo.idt
+select.into.column.identity.function	SELECT INTO	success			SELECT IDENTITY(INT, 1, 1) AS n, a INTO dbo.t_new FROM dbo.plain
+select.into.column.identity.function.twice	SELECT INTO	error 8109			SELECT IDENTITY(INT, 1, 1) AS n, IDENTITY(INT, 1, 1) AS m INTO dbo.t_new FROM dbo.plain
+select.into.column.identity.function.inherited	SELECT INTO	error 8108			SELECT id, IDENTITY(INT, 1, 1) AS n INTO dbo.t_new FROM dbo.idt
+select.into.column.identity.function.type	SELECT INTO	error 2749			SELECT IDENTITY(VARCHAR(5), 1, 1) AS n INTO dbo.t_new FROM dbo.plain
+select.into.column.identity.function.seed	SELECT INTO	error 2752			SELECT IDENTITY(TINYINT, 300, 1) AS n INTO dbo.t_new FROM dbo.plain
+select.into.column.identity.function.increment	SELECT INTO	error 2753			SELECT IDENTITY(INT, 1, 0) AS n INTO dbo.t_new FROM dbo.plain
+select.into.column.identity.function.union	SELECT INTO	error 1057			SELECT IDENTITY(INT, 1, 1) AS n INTO dbo.t_new FROM dbo.plain UNION ALL SELECT id FROM dbo.plain
+select.into.column.identity.function.subquery	SELECT INTO	error 156			SELECT x.n INTO dbo.t_new FROM (SELECT IDENTITY(INT, 1, 1) AS n FROM dbo.plain) x
+select.into.column.identity.function.unnamed	SELECT INTO	error 156			SELECT IDENTITY(INT, 1, 1) INTO dbo.t_new FROM dbo.plain
+select.into.column.computed	SELECT INTO	success			SELECT id, c, p INTO dbo.t_new FROM dbo.comp
+select.into.column.expressions	SELECT INTO	success			SELECT 1 AS i, 'x' AS s, N'x' AS n, GETDATE() AS d, 1.5 AS dec, CAST(NULL AS INT) AS nul, ISNULL(a, 0) AS nn, NEWID() AS g INTO dbo.t_new FROM dbo.plain
+select.into.column.null	SELECT INTO	success			SELECT NULL AS a INTO dbo.t_new
+select.into.column.unnamed	SELECT INTO	error 1038			SELECT id + 1 INTO dbo.t_new FROM dbo.plain
+select.into.column.empty-name	SELECT INTO	error 1038			SELECT id AS [] INTO dbo.t_new FROM dbo.plain
+select.into.column.twice	SELECT INTO	error 2705			SELECT id, id INTO dbo.t_new FROM dbo.plain
+select.into.column.sparse	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.spar
+select.into.column.column-set	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.cset
+select.into.column.masked	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.mask
+select.into.column.rowguid	SELECT INTO	success			SELECT g INTO dbo.t_new FROM dbo.idt
+select.into.column.temporal	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.tmp
+select.into.column.temporal.period	SELECT INTO	success			SELECT id, vf, vt INTO dbo.t_new FROM dbo.tmp
+select.into.column.collation	SELECT INTO	success			SELECT b COLLATE Latin1_General_BIN AS b INTO dbo.t_new FROM dbo.plain
+select.into.column.collation.conflict	SELECT INTO	error 468			SELECT b + b COLLATE Latin1_General_BIN + c COLLATE Latin1_General_CS_AS AS b INTO dbo.t_new FROM dbo.plain
+select.into.column.xml.other-database	SELECT INTO	error 458			SELECT x INTO other.dbo.t_new FROM (SELECT y AS x FROM dbo.xmlt) q
+select.into.column.type.other-database	SELECT INTO	success			SELECT c_ty INTO other.dbo.t_new FROM dbo.types
+select.into.column.json	SELECT INTO	success	2025+		SELECT * INTO dbo.t_new FROM dbo.js
+select.into.column.wide	SELECT INTO	error 1701			SELECT CAST('x' AS CHAR(5000)) AS a, CAST('x' AS CHAR(5000)) AS b INTO dbo.t_new
+# The query.
+select.into.view	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.v
+select.into.function	SELECT INTO	success			SELECT * INTO dbo.t_new FROM dbo.ft(1)
+select.into.no-from	SELECT INTO	success			SELECT 1 AS a INTO dbo.t_new
+select.into.with	SELECT INTO	success			WITH q AS (SELECT id FROM dbo.plain) SELECT id INTO dbo.t_new FROM q
+select.into.union	SELECT INTO	success			SELECT id, b INTO dbo.t_new FROM dbo.plain UNION ALL SELECT id, c FROM dbo.plain
+select.into.union.second	SELECT INTO	error 196			SELECT id FROM dbo.plain UNION ALL SELECT id INTO dbo.t_new FROM dbo.plain
+select.into.subquery	SELECT INTO	error 156			SELECT id FROM (SELECT id INTO dbo.t_new FROM dbo.plain) q
+select.into.order-by	SELECT INTO	success			SELECT TOP 5 id INTO dbo.t_new FROM dbo.plain ORDER BY id
+select.into.group-by	SELECT INTO	success			SELECT a, COUNT(*) AS n, SUM(d) AS s INTO dbo.t_new FROM dbo.plain GROUP BY a
+select.into.for-xml	SELECT INTO	error 6819			SELECT id INTO dbo.t_new FROM dbo.plain FOR XML AUTO
+select.into.for-json	SELECT INTO	error 13602			SELECT id INTO dbo.t_new FROM dbo.plain FOR JSON AUTO
+select.into.table.missing	SELECT INTO	error 208			SELECT id INTO dbo.t_new FROM dbo.t_missing
+select.into.column.missing	SELECT INTO	error 207			SELECT nope INTO dbo.t_new FROM dbo.plain
+select.into.assign	SELECT INTO	error 194			DECLARE @v INT SELECT @v = id INTO dbo.t_new FROM dbo.plain
+select.into.values	SELECT INTO	success			SELECT * INTO dbo.t_new FROM (VALUES (1, 'x'), (2, 'yy')) v(a, b)
+select.into.system	SELECT INTO	success			SELECT TOP 0 * INTO dbo.t_new FROM sys.objects
+select.into.batch.uses-new	SELECT INTO	success			SELECT id INTO dbo.t_new FROM dbo.plain ALTER TABLE dbo.t_new ADD z INT
+select.into.failing-rows	SELECT INTO	error 245			SELECT CAST(c AS INT) AS n INTO dbo.t_new FROM dbo.plain

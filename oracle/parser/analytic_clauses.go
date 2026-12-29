@@ -644,7 +644,7 @@ func (p *Parser) parseAnalyticMeasure() error {
 	}
 	if p.cur.Type == kwAS {
 		p.advance()
-		if err := p.skipAnalyticViewExpression(); err != nil {
+		if expr, err := p.parseAnalyticViewExpression(); err != nil || expr == nil {
 			return err
 		}
 	} else {
@@ -667,27 +667,39 @@ func (p *Parser) parseAnalyticMeasure() error {
 	return p.skipAnalyticClassifications()
 }
 
-// skipAnalyticViewExpression reads ( analytic_view_expression ) as a whole:
-// a parenthesized group that is not empty (AS () is ORA-00936).
-func (p *Parser) skipAnalyticViewExpression() error {
+// parseAnalyticViewExpression reads ( analytic_view_expression ) as a whole:
+// a parenthesized group that is not empty (AS () is ORA-00936), and keeps the
+// subqueries inside it, each in parentheses of its own.
+func (p *Parser) parseAnalyticViewExpression() (nodes.ExprNode, error) {
 	if err := p.anExpect('('); err != nil {
-		return err
+		return nil, err
 	}
 	if p.cur.Type == ')' {
-		return p.syntaxErrorAtCur()
+		return nil, p.syntaxErrorAtCur()
 	}
+	expr := &nodes.AnalyticViewExpr{Loc: nodes.Loc{Start: p.pos()}}
 	for depth := 1; depth > 0; {
 		switch p.cur.Type {
-		case tokEOF, ';':
-			return p.syntaxErrorAtCur()
+		case tokEOF, ';', kwSELECT:
+			return nil, p.syntaxErrorAtCur()
 		case '(':
+			if next := p.peekNext().Type; next == kwSELECT || next == kwWITH {
+				subquery, err := p.parseParenExpr()
+				if err != nil {
+					return nil, err
+				}
+				expr.Subqueries = anAppendItems(expr.Subqueries, &nodes.List{Items: []nodes.Node{subquery}})
+				continue
+			}
 			depth++
 		case ')':
-			depth--
+			if depth--; depth == 0 {
+				expr.Loc.End = p.prev.End
+			}
 		}
 		p.advance()
 	}
-	return nil
+	return expr, nil
 }
 
 // analyticAggrFunctions are the aggr_function words of an analytic view

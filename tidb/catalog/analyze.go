@@ -480,7 +480,7 @@ func analyzeTableRef(c *Catalog, ref *nodes.TableRef) (*RangeTableEntryQ, []*Col
 
 	db := c.GetDatabase(dbName)
 	if db == nil {
-		return nil, nil, errUnknownDatabase(dbName)
+		return nil, nil, errNoSuchTable(dbName, ref.Name)
 	}
 
 	// Check for a table first, then a view.

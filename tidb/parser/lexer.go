@@ -2115,7 +2115,7 @@ func (l *Lexer) skipExecClose() bool {
 func (l *Lexer) execCommentClose(pos int) int {
 	if l.execMemo == nil {
 		if !execMemoAfter(l.execWalked, len(l.input)) {
-			res := l.mode.scanExecClose(l.input, pos, nil)
+			res := scanExecClose(l.input, pos, nil)
 			if res < 0 {
 				l.execWalked += len(l.input) - pos
 			} else {
@@ -2126,14 +2126,14 @@ func (l *Lexer) execCommentClose(pos int) int {
 		l.execMemo = newExecCloseMemo(len(l.input))
 	}
 	l.execMemo.begin()
-	res := l.mode.scanExecClose(l.input, pos, l.execMemo)
+	res := scanExecClose(l.input, pos, l.execMemo)
 	l.execMemo.end(res)
 	return res
 }
 
 // scanExecClose is execCommentClose's scan. With a memo, it stops at the first
 // offset a recorded scan stood on and returns that scan's result.
-func (mode LexOptions) scanExecClose(input string, pos int, m *execCloseMemo) int {
+func scanExecClose(input string, pos int, m *execCloseMemo) int {
 	for pos < len(input) {
 		if m != nil {
 			if res, ok := m.visit(pos); ok {
@@ -2150,7 +2150,7 @@ func (mode LexOptions) scanExecClose(input string, pos int, m *execCloseMemo) in
 			// and scanQuotedIdent read them.
 			pos++
 			for pos < len(input) {
-				if input[pos] == '\\' && mode.backslashEscapes(ch) {
+				if input[pos] == '\\' && ch != '`' {
 					pos += 2
 					continue
 				}

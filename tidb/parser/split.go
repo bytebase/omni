@@ -195,6 +195,33 @@ func nextNonSpaceChar(sql string, pos int) byte {
 	return sql[j]
 }
 
+// caseNeedsOperand reports whether END at this point in a CASE expression
+// is a name. In sql_yacc.yy (simple_expr, when_list), the closing END
+// follows a complete result expression. Skip comments between tokens by
+// looking at the end of the last significant token.
+func caseNeedsOperand(sql string, end int) bool {
+	switch sql[end-1] {
+	case '.':
+		// A decimal literal like 1. can precede the closing END.
+		j := end - 1
+		for j > 0 && sql[j-1] >= '0' && sql[j-1] <= '9' {
+			j--
+		}
+		return j == end-1 || j > 0 && isIdentByte(sql[j-1])
+	case '@', '(', ',', '=', '<', '>', '!', '~', '+', '-', '*', '/', '%', '&', '|', '^':
+		return true
+	}
+	word := prevWord(sql, end)
+	switch word {
+	case "CASE", "WHEN", "THEN", "ELSE", "SELECT", "AS", "AND", "OR", "XOR", "NOT",
+		"BETWEEN", "LIKE", "REGEXP", "RLIKE", "DIV", "MOD":
+		// A qualified identifier or user variable can itself spell a keyword.
+		start := end - len(word)
+		return start == 0 || sql[start-1] != '.' && sql[start-1] != '@'
+	}
+	return false
+}
+
 // Split splits SQL text into segments at top-level semicolons.
 // It is a pure lexical scanner that does not parse SQL, so it works
 // on both valid and invalid SQL. Segments do NOT include the trailing
@@ -216,6 +243,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 	// An expression can contain nested CASE expressions but no statements.
 	// Remember the outermost one's depth until its matching END.
 	caseExprDepth := 0
+	caseTokenEnd := 0 // end of the last non-comment token in a CASE expression
 	// A statement may start after a delimiter, label or block opener.
 	// Whitespace and comments preserve that position.
 	atStmtStart := true
@@ -273,11 +301,15 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 
 		b := sql[i]
 
+		// Whitespace and comments preserve the previous token in a CASE
+		// expression and leave routine characteristics open.
+		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
+			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#'
+
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
 		// and the routine body, keep atStmtStart=true across characteristic
 		// keywords and COMMENT string literals so a bare IF body opens cleanly.
-		if inRoutineChars && b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
-			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#' {
+		if inRoutineChars && significant {
 			if expectCharString && (b == '\'' || b == '"') {
 				i = mode.skipQuoted(sql, i)
 				expectCharString = false
@@ -308,7 +340,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 
 		// Block comment (including conditional /*!...*/): transparent to atStmtStart.
 		case b == '/' && i+1 < len(sql) && sql[i+1] == '*':
-			i = mode.skipBlockComment(sql, i, &closes)
+			i = skipBlockComment(sql, i, &closes)
 
 		// Dash line comment: transparent to atStmtStart.
 		case isDashComment(sql, i):
@@ -436,8 +468,13 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 			// start. The exceptions are an expression's CASE ... END
 			// and REPEAT ... UNTIL expr END REPEAT. Elsewhere END can
 			// name a column, variable or alias, even inside a routine.
-			closes := atStmtStart || caseExprDepth != 0 || nextWordAfter(sql, endOfWord) == "REPEAT"
-			if depth > 0 && closes && prevWord(sql, i) != "XA" {
+			var closes bool
+			if caseExprDepth != 0 {
+				closes = !caseNeedsOperand(sql, caseTokenEnd)
+			} else {
+				closes = (atStmtStart || nextWordAfter(sql, endOfWord) == "REPEAT") && prevWord(sql, i) != "XA"
+			}
+			if depth > 0 && closes {
 				if depth == caseExprDepth {
 					caseExprDepth = 0
 				}
@@ -514,6 +551,9 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 				atStmtStart = false
 			}
 			i++
+		}
+		if caseExprDepth != 0 && significant {
+			caseTokenEnd = i
 		}
 	}
 
@@ -625,15 +665,15 @@ func isExecutableCommentStart(sql string, i int) bool {
 // comment (/*!...*/ or /*T!...*/) ends at the first */ outside every token,
 // as the lexer reads it. Returns position after the closing */ (or end of
 // input).
-func (mode LexOptions) skipBlockCommentMySQL(sql string, i int) int {
-	return mode.skipBlockComment(sql, i, nil)
+func skipBlockCommentMySQL(sql string, i int) int {
+	return skipBlockComment(sql, i, nil)
 }
 
 // skipBlockComment is skipBlockCommentMySQL with the memo Split keeps for the
 // closes of its executable comments; closes may be nil.
-func (mode LexOptions) skipBlockComment(sql string, i int, closes *splitCloses) int {
+func skipBlockComment(sql string, i int, closes *splitCloses) int {
 	if isExecutableCommentStart(sql, i) {
-		end, closed := mode.skipExecutableComment(sql, i, closes)
+		end, closed := skipExecutableComment(sql, i, closes)
 		if !closed {
 			// TiDB drops the opener of an executable comment that never closes and
 			// reads the rest as ordinary SQL, so a ';' after it is still a
@@ -665,20 +705,20 @@ func skipOrdinaryBlockComment(sql string, i int) int {
 // closes nothing. Returns the position after the closing */ and whether one was
 // found. Split has to agree with the lexer here, or a ';' after such a comment
 // is a statement boundary to one and not to the other.
-func (mode LexOptions) skipExecutableComment(sql string, i int, closes *splitCloses) (int, bool) {
+func skipExecutableComment(sql string, i int, closes *splitCloses) (int, bool) {
 	if closes == nil {
-		return mode.scanExecutableComment(sql, i, nil)
+		return scanExecutableComment(sql, i, nil)
 	}
 	if closes.memo == nil {
 		if !execMemoAfter(closes.walked, len(sql)) {
-			end, closed := mode.scanExecutableComment(sql, i, nil)
+			end, closed := scanExecutableComment(sql, i, nil)
 			closes.walked += end - i
 			return end, closed
 		}
 		closes.memo = newExecCloseMemo(len(sql))
 	}
 	closes.memo.begin()
-	end, closed := mode.scanExecutableComment(sql, i, closes.memo)
+	end, closed := scanExecutableComment(sql, i, closes.memo)
 	res := -1
 	if closed {
 		res = end - 2
@@ -698,7 +738,7 @@ type splitCloses struct {
 
 // scanExecutableComment is skipExecutableComment's scan. With a memo, it stops
 // at the first offset a recorded scan stood on and returns that scan's result.
-func (mode LexOptions) scanExecutableComment(sql string, i int, m *execCloseMemo) (int, bool) {
+func scanExecutableComment(sql string, i int, m *execCloseMemo) (int, bool) {
 	i += 2 // skip /*
 	for i < len(sql) {
 		if m != nil {
@@ -713,7 +753,9 @@ func (mode LexOptions) scanExecutableComment(sql string, i int, m *execCloseMemo
 		case sql[i] == '*' && i+1 < len(sql) && sql[i+1] == '/':
 			return i + 2, true
 		case sql[i] == '\'', sql[i] == '"':
-			i = mode.skipQuoted(sql, i)
+			// TiDB scans for the end of an executable comment with
+			// default quoting even under ANSI_QUOTES (TestParseSessionOracle).
+			i = LexOptions{}.skipQuoted(sql, i)
 		case sql[i] == '`':
 			i = skipBacktick(sql, i)
 		case isDashComment(sql, i):
@@ -819,7 +861,7 @@ func (c *splitCloses) skipSpaceAndComments(sql string, i int) int {
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)
 		case sql[i] == '/' && i+1 < len(sql) && sql[i+1] == '*':
-			i = c.mode.skipBlockComment(sql, i, c)
+			i = skipBlockComment(sql, i, c)
 		default:
 			return i
 		}

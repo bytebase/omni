@@ -1453,6 +1453,16 @@ changes: 9 rows
 - tables  d_new.t_new
 - tidb_indexes  d_new.t_new.PRIMARY.1
 
+== db.drop.referenced.enabled
+-- 6.5.12
+   setup: SET GLOBAL tidb_enable_foreign_key = ON; SET SESSION foreign_key_checks = ON; CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE rel.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))
+   DROP DATABASE d_new
+result: ERROR 3730
+site: ddl.checkDatabaseHasForeignKeyReferred (ddl/foreign_key.go)
+message: Cannot drop table 't_new' referenced by a foreign key constraint 'fk_new' on table 't_ref'.
+sqlstate: HY000
+changes: none
+
 == db.drop.referenced.within
 -- 6.5.12
    setup: CREATE DATABASE d_new; CREATE TABLE d_new.t_new (a INT PRIMARY KEY); CREATE TABLE d_new.t_ref (a INT, CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES d_new.t_new (a))

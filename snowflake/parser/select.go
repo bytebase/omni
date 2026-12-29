@@ -25,8 +25,9 @@ func (p *Parser) parseQueryExpr() (ast.Node, error) {
 	defer p.leaveNesting()
 	var left ast.Node
 	var err error
+	paren := p.curIs('(')
 	switch {
-	case p.curIs('('):
+	case paren:
 		// Parenthesized query body: consume '(', parse inner query, then ')'.
 		// The inner query may itself begin with WITH (a CTE / RECURSIVE), e.g.
 		// CREATE VIEW v AS ( WITH cte AS (...) SELECT ... ), so dispatch on WITH
@@ -50,7 +51,7 @@ func (p *Parser) parseQueryExpr() (ast.Node, error) {
 			return nil, err
 		}
 	}
-	return p.parseSetOpChain(left)
+	return p.parseSetOpChain(left, paren)
 }
 
 // parseQueryBody parses a query expression that may begin with WITH (a CTE /
@@ -75,12 +76,13 @@ func (p *Parser) parseWithQueryExpr() (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return p.parseSetOpChain(node)
+	return p.parseSetOpChain(node, false)
 }
 
 // parseSetOpChain checks for UNION/EXCEPT/MINUS/INTERSECT after a SELECT
-// and builds a left-associative SetOperationStmt chain.
-func (p *Parser) parseSetOpChain(left ast.Node) (ast.Node, error) {
+// and builds a left-associative SetOperationStmt chain. leftParen reports
+// whether left was parenthesized.
+func (p *Parser) parseSetOpChain(left ast.Node, leftParen bool) (ast.Node, error) {
 	for {
 		op, all, byName, ok := p.tryParseSetOp()
 		if !ok {
@@ -105,13 +107,15 @@ func (p *Parser) parseSetOpChain(left ast.Node) (ast.Node, error) {
 			}
 		}
 		left = &ast.SetOperationStmt{
-			Op:     op,
-			All:    all,
-			ByName: byName,
-			Left:   left,
-			Right:  right,
-			Loc:    ast.Loc{Start: ast.NodeLoc(left).Start, End: ast.NodeLoc(right).End},
+			Op:        op,
+			All:       all,
+			ByName:    byName,
+			Left:      left,
+			Right:     right,
+			LeftParen: leftParen,
+			Loc:       ast.Loc{Start: ast.NodeLoc(left).Start, End: ast.NodeLoc(right).End},
 		}
+		leftParen = false
 	}
 	return left, nil
 }

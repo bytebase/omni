@@ -1,0 +1,4819 @@
+# create_table: what each setup changed from the baseline before its cases ran, on each target. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER DATABASE CURRENT SET ANSI_NULL_DEFAULT ON
+   setup: SET ANSI_NULL_DFLT_ON OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
+~ databases  ddl_self
+      is_ansi_null_default_on: false → true
+
+== setup
+   setup: ALTER INDEX pk_par ON dbo.par DISABLE
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 5 rows
+~ foreign_keys  dbo.fk_child
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ foreign_keys  dbo.fk_pid
+      is_disabled: false → true
+      is_not_trusted: false → true
+~ indexes  dbo.par.pk_par
+      is_disabled: false → true
+~ indexes  dbo.par.uq_par
+      is_disabled: false → true
+- partitions  dbo.par.uq_par.1
+
+== setup
+   setup: ALTER INDEX uq_par ON dbo.par DISABLE
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
+~ indexes  dbo.par.uq_par
+      is_disabled: false → true
+- partitions  dbo.par.uq_par.1
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD rv ROWVERSION CONSTRAINT uq_rv UNIQUE
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 7 rows
++ columns  dbo.empty.rv
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = timestamp
+      xml_collection = ∅
++ index_columns  dbo.empty.uq_rv.rv
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.empty.uq_rv
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = true
+      is_unique_constraint = true
+      optimize_for_sequential_key = false
+      type_desc = NONCLUSTERED
++ key_constraints  dbo.uq_rv
+      is_enforced = true
+      is_system_named = false
++ objects  dbo.uq_rv
+      parent_object = dbo.empty
+      principal = ∅
+      type_desc = UNIQUE_CONSTRAINT
++ partitions  dbo.empty.uq_rv.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  dbo.empty.uq_rv
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD z AS a * 2
+   setup: CREATE UNIQUE INDEX ux2 ON dbo.empty(z)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 7 rows
++ columns  dbo.empty.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ computed_columns  dbo.empty.z
+      definition = ([a]*(2))
+      is_persisted = false
+      uses_database_collation = true
++ index_columns  dbo.empty.ux2.z
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.empty.ux2
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = NONCLUSTERED
++ partitions  dbo.empty.ux2.1
+      data_compression_desc = NONE
+      rows = 0
++ sql_expression_dependencies  dbo.empty.z on dbo.empty.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.empty
+      referenced_class_desc = OBJECT_OR_COLUMN
++ stats  dbo.empty.ux2
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 7 rows
++ objects  dbo.fd
+      parent_object = ∅
+      principal = ∅
+      type_desc = SQL_SCALAR_FUNCTION
++ parameters  dbo.fd.(returns)
+      default_value = ∅
+      has_default_value = false
+      is_cursor_ref = false
+      is_nullable = true
+      is_output = true
+      is_readonly = false
+      is_xml_document = false
+      max_length = 4
+      parameter_id = 0
+      precision = 10
+      scale = 0
+      type = int
+      xml_collection = ∅
++ parameters  dbo.fd.@a
+      default_value = ∅
+      has_default_value = false
+      is_cursor_ref = false
+      is_nullable = true
+      is_output = false
+      is_readonly = false
+      is_xml_document = false
+      max_length = 4
+      parameter_id = 1
+      precision = 10
+      scale = 0
+      type = int
+      xml_collection = ∅
++ sql_expression_dependencies  dbo.fd on dbo.sb
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.sb
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.fd on dbo.sb.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.sb
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.fd on dbo.sb.id
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.sb
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_modules  dbo.fd
+      definition = CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END
+        
+      execute_as_principal = ∅
+      inline_type = true
+      is_inlineable = true
+      is_recompiled = false
+      is_schema_bound = true
+      null_on_null_input = false
+      uses_ansi_nulls = true
+      uses_database_collation = true
+      uses_native_compilation = false
+      uses_quoted_identifier = true
+
+== setup
+   setup: CREATE PARTITION FUNCTION pfv (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('m') CREATE PARTITION SCHEME psv AS PARTITION pfv ALL TO ([PRIMARY])
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 7 rows
++ destination_data_spaces  psv.1
+      data_space = PRIMARY
++ destination_data_spaces  psv.2
+      data_space = PRIMARY
++ destination_data_spaces  psv.3
+      data_space = PRIMARY
++ partition_functions  pfv
+      boundary_value_on_right = true
+      fanout = 2
+      type_desc = RANGE
++ partition_parameters  pfv.1
+      collation_name = (the database's)
+      max_length = 20
+      precision = 0
+      scale = 0
+      system_type = varchar
+      type = varchar
++ partition_range_values  pfv.1.1
+      value = m
++ partition_schemes  psv
+      data_space = psv
+      is_default = false
+
+== setup
+   setup: CREATE SYNONYM dbo.syf FOR dbo.fs
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
++ objects  dbo.syf
+      parent_object = ∅
+      principal = ∅
+      type_desc = SYNONYM
++ synonyms  dbo.syf
+      base_object_name = [dbo].[fs]
+
+== setup
+   setup: CREATE TABLE #t (id INT PRIMARY KEY)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: CREATE TABLE #t (id INT)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT IDENTITY NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 9 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = true
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ identity_columns  dbo.t_hist.id
+      increment_value = 1
+      is_not_for_replication = false
+      seed_value = 1
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL CHECK (id > 0), a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 11 rows
++ check_constraints  dbo.CK__t_hist__id__<generated>
+      definition = ([id]>(0))
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = true
+      parent_column = id
+      uses_database_collation = true
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.CK__t_hist__id__<generated>
+      parent_object = dbo.t_hist
+      principal = ∅
+      type_desc = CHECK_CONSTRAINT
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ sql_expression_dependencies  dbo.CK__t_hist__id__<generated> on dbo.t_hist.id
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.t_hist
+      referenced_class_desc = OBJECT_OR_COLUMN
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL DEFAULT 1, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 10 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = dbo.DF__t_hist__id__<generated>
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ default_constraints  dbo.DF__t_hist__id__<generated>
+      definition = ((1))
+      is_system_named = true
+      parent_column = id
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.DF__t_hist__id__<generated>
+      parent_object = dbo.t_hist
+      principal = ∅
+      type_desc = DEFAULT_CONSTRAINT
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 24 rows
++ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = AS_ROW_START
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = AS_ROW_END
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 2
+      partition_ordinal = 0
++ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ index_columns  dbo.t_hist.PK__t_hist__<generated>.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
++ indexes  dbo.t_hist.PK__t_hist__<generated>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = true
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
++ key_constraints  dbo.PK__t_hist__<generated>
+      is_enforced = true
+      is_system_named = true
++ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ objects  dbo.PK__t_hist__<generated>
+      parent_object = dbo.t_hist
+      principal = ∅
+      type_desc = PRIMARY_KEY_CONSTRAINT
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+      data_compression_desc = PAGE
+      rows = 0
++ partitions  dbo.t_hist.PK__t_hist__<generated>.1
+      data_compression_desc = NONE
+      rows = 0
++ periods  dbo.t_hist.SYSTEM_TIME
+      end_column = vt
+      period_type_desc = SYSTEM_TIME_PERIOD
+      start_column = vf
++ stats  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
++ stats  dbo.t_hist.PK__t_hist__<generated>
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
++ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = HISTORY_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = -1
+      history_retention_period_unit_desc = INFINITE
+      history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = SYSTEM_VERSIONED_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL REFERENCES dbo.par(id), a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 11 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ foreign_key_columns  dbo.FK__t_hist__id__<generated>.1
+      parent_column = id
+      referenced_column = id
++ foreign_keys  dbo.FK__t_hist__id__<generated>
+      delete_referential_action_desc = NO_ACTION
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = true
+      key_index = pk_par
+      referenced_object = dbo.par
+      update_referential_action_desc = NO_ACTION
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.FK__t_hist__id__<generated>
+      parent_object = dbo.t_hist
+      principal = ∅
+      type_desc = FOREIGN_KEY_CONSTRAINT
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL UNIQUE, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 14 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ index_columns  dbo.t_hist.UQ__t_hist__<generated>.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ indexes  dbo.t_hist.UQ__t_hist__<generated>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = true
+      is_unique_constraint = true
+      optimize_for_sequential_key = false
+      type_desc = NONCLUSTERED
++ key_constraints  dbo.UQ__t_hist__<generated>
+      is_enforced = true
+      is_system_named = true
++ objects  dbo.UQ__t_hist__<generated>
+      parent_object = dbo.t_hist
+      principal = ∅
+      type_desc = UNIQUE_CONSTRAINT
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.t_hist.UQ__t_hist__<generated>.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  dbo.t_hist.UQ__t_hist__<generated>
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a AS 1, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 9 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ computed_columns  dbo.t_hist.a
+      definition = ((1))
+      is_persisted = false
+      uses_database_collation = true
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a BIGINT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT MASKED WITH (FUNCTION = 'default()') NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 9 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = true
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ masked_columns  dbo.t_hist.a
+      masking_function = default()
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NOT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 9 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = AS_ROW_START
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = AS_ROW_END
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ periods  dbo.t_hist.SYSTEM_TIME
+      end_column = vt
+      period_type_desc = SYSTEM_TIME_PERIOD
+      start_column = vf
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+   setup: CREATE TRIGGER dbo.tr_h ON dbo.t_hist AFTER INSERT AS SET NOCOUNT ON
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 12 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ objects  dbo.tr_h
+      parent_object = dbo.t_hist
+      principal = ∅
+      type_desc = SQL_TRIGGER
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ sql_modules  dbo.tr_h
+      definition = CREATE TRIGGER dbo.tr_h ON dbo.t_hist AFTER INSERT AS SET NOCOUNT ON
+        
+      execute_as_principal = ∅
+      inline_type = false
+      is_inlineable = false
+      is_recompiled = false
+      is_schema_bound = false
+      null_on_null_input = false
+      uses_ansi_nulls = true
+      uses_database_collation = false
+      uses_native_compilation = false
+      uses_quoted_identifier = true
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
++ trigger_events  dbo.tr_h.INSERT
+      event_group_type_desc = ∅
+      is_first = false
+      is_last = false
+      is_trigger_event = true
++ triggers  dbo.tr_h
+      is_disabled = false
+      is_instead_of_trigger = false
+      is_not_for_replication = false
+      parent = dbo.t_hist
+      parent_class_desc = OBJECT_OR_COLUMN
+      type_desc = SQL_TRIGGER
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) INSERT dbo.t_hist VALUES (1, 1, '2020-01-01', '2020-01-02')
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) INSERT dbo.t_hist VALUES (1, 1, '2020-01-01', '2020-01-03'), (1, 2, '2020-01-02', '2020-01-04')
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 2
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) INSERT dbo.t_hist VALUES (1, 1, '2020-01-02', '2020-01-01')
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) INSERT dbo.t_hist VALUES (1, 1, '2020-01-02', '9000-01-01')
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL, INDEX cx CLUSTERED COLUMNSTORE)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 13 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ index_columns  dbo.t_hist.cx.a
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = true
+      key_ordinal = 0
+      partition_ordinal = 0
++ index_columns  dbo.t_hist.cx.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = true
+      key_ordinal = 0
+      partition_ordinal = 0
++ index_columns  dbo.t_hist.cx.vf
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = true
+      key_ordinal = 0
+      partition_ordinal = 0
++ index_columns  dbo.t_hist.cx.vt
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = true
+      key_ordinal = 0
+      partition_ordinal = 0
++ indexes  dbo.t_hist.cx
+      allow_page_locks = false
+      allow_row_locks = false
+      compression_delay = 0
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED COLUMNSTORE
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.cx.1
+      data_compression_desc = COLUMNSTORE
+      rows = 0
++ stats  dbo.t_hist.cx
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL, INDEX ix_z (a))
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 12 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ index_columns  dbo.t_hist.ix_z.a
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ indexes  dbo.t_hist.ix_z
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = NONCLUSTERED
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ partitions  dbo.t_hist.ix_z.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  dbo.t_hist.ix_z
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT NULL, vf DATETIME2 NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT SPARSE NULL, cs XML NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 9 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = true
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.cs
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = -1
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = xml
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 5
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = PRIMARY
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a INT SPARSE NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = true
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a UNIQUEIDENTIFIER ROWGUIDCOL NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = true
+      is_sparse = false
+      is_xml_document = false
+      max_length = 16
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = uniqueidentifier
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a VARCHAR(5) COLLATE Latin1_General_BIN NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = Latin1_General_BIN
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 5
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, a XML NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = -1
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = xml
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = PRIMARY
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.t_hist (id INT NOT NULL, z INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.z
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.x1 (c1 TINYINT NOT NULL, c2 TINYINT NOT NULL, c3 TINYINT NOT NULL, c4 TINYINT NOT NULL, c5 TINYINT NOT NULL, c6 TINYINT NOT NULL, c7 TINYINT NOT NULL, c8 TINYINT NOT NULL, c9 TINYINT NOT NULL, c10 TINYINT NOT NULL, c11 TINYINT NOT NULL, c12 TINYINT NOT NULL, c13 TINYINT NOT NULL, c14 TINYINT NOT NULL, c15 TINYINT NOT NULL, c16 TINYINT NOT NULL, c17 TINYINT NOT NULL, c18 TINYINT NOT NULL, c19 TINYINT NOT NULL, c20 TINYINT NOT NULL, c21 TINYINT NOT NULL, c22 TINYINT NOT NULL, c23 TINYINT NOT NULL, c24 TINYINT NOT NULL, c25 TINYINT NOT NULL, c26 TINYINT NOT NULL, c27 TINYINT NOT NULL, c28 TINYINT NOT NULL, c29 TINYINT NOT NULL, c30 TINYINT NOT NULL, c31 TINYINT NOT NULL, c32 TINYINT NOT NULL, c33 TINYINT NOT NULL)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 37 rows
++ columns  dbo.x1.c1
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c10
+      collation_name = ∅
+      column_id = 10
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c11
+      collation_name = ∅
+      column_id = 11
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c12
+      collation_name = ∅
+      column_id = 12
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c13
+      collation_name = ∅
+      column_id = 13
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c14
+      collation_name = ∅
+      column_id = 14
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c15
+      collation_name = ∅
+      column_id = 15
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c16
+      collation_name = ∅
+      column_id = 16
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c17
+      collation_name = ∅
+      column_id = 17
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c18
+      collation_name = ∅
+      column_id = 18
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c19
+      collation_name = ∅
+      column_id = 19
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c2
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c20
+      collation_name = ∅
+      column_id = 20
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c21
+      collation_name = ∅
+      column_id = 21
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c22
+      collation_name = ∅
+      column_id = 22
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c23
+      collation_name = ∅
+      column_id = 23
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c24
+      collation_name = ∅
+      column_id = 24
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c25
+      collation_name = ∅
+      column_id = 25
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c26
+      collation_name = ∅
+      column_id = 26
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c27
+      collation_name = ∅
+      column_id = 27
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c28
+      collation_name = ∅
+      column_id = 28
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c29
+      collation_name = ∅
+      column_id = 29
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c3
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c30
+      collation_name = ∅
+      column_id = 30
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c31
+      collation_name = ∅
+      column_id = 31
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c32
+      collation_name = ∅
+      column_id = 32
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c33
+      collation_name = ∅
+      column_id = 33
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c4
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c5
+      collation_name = ∅
+      column_id = 5
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c6
+      collation_name = ∅
+      column_id = 6
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c7
+      collation_name = ∅
+      column_id = 7
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c8
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ columns  dbo.x1.c9
+      collation_name = ∅
+      column_id = 9
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 1
+      precision = 3
+      rule_object = ∅
+      scale = 0
+      type = tinyint
+      xml_collection = ∅
++ indexes  dbo.x1.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.x1
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.x1.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.x1
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TYPE dbo.idty FROM INT NOT NULL
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
++ types  dbo.idty
+      collation_name = ∅
+      default_object = ∅
+      is_assembly_type = false
+      is_nullable = false
+      is_table_type = false
+      is_user_defined = true
+      max_length = 4
+      precision = 10
+      principal = ∅
+      rule_object = ∅
+      scale = 0
+      system_type = int
+      type = dbo.idty
+
+== setup
+   setup: EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
+~ columns  dbo.types.c_tyn
+      default_object: ∅ → dbo.dflt
+~ types  dbo.tyn
+      default_object: ∅ → dbo.dflt
+
+== setup
+   setup: SET ANSI_NULL_DFLT_OFF ON
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: SET ANSI_NULL_DFLT_ON OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: SET ANSI_PADDING OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: SET ANSI_PADDING OFF CREATE TABLE dbo.t_hist (id INT NOT NULL, a VARCHAR(5) NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) SET ANSI_PADDING ON
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.t_hist.a
+      collation_name = (the database's)
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 5
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
++ columns  dbo.t_hist.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.t_hist.vf
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.t_hist.vt
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.t_hist.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.t_hist
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.t_hist.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ tables  dbo.t_hist
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: SET QUOTED_IDENTIFIER OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none

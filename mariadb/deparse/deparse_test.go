@@ -1462,3 +1462,22 @@ func TestDeparseIgnoreValue(t *testing.T) {
 		})
 	}
 }
+
+func TestCTECycleRoundTrip(t *testing.T) {
+	const head = "WITH RECURSIVE c(n,m) AS (SELECT 1,2 UNION ALL SELECT n+1,m FROM c WHERE n<3) CYCLE n,m RESTRICT"
+	for _, tail := range []string{" SELECT n FROM c", ", d AS (SELECT n FROM c) SELECT n FROM d"} {
+		stmt := parseSelect(t, head+tail)
+		var alias strings.Builder
+		writeCTEsAlias(&alias, stmt.CTEs)
+		got := DeparseSelect(stmt)
+		for _, text := range []string{got, alias.String()} {
+			if !strings.Contains(text, ") CYCLE `n`,`m` RESTRICT") {
+				t.Errorf("missing cycle clause in %q", text)
+			}
+		}
+		again := parseSelect(t, got)
+		if cols := again.CTEs[0].CycleColumns; len(cols) != 2 || cols[0] != "n" || cols[1] != "m" {
+			t.Errorf("cycle columns after round trip: %v", cols)
+		}
+	}
+}

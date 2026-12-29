@@ -179,7 +179,7 @@
 | END
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_roundtrip
 < result
@@ -188,12 +188,754 @@
 : bytes
 | omni_dump_roundtrip
 > query
-| SELECT current_catalog()
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_roundtrip'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "current_catalog()" "CHAR"
+< column "TABLE_NAME" "CHAR"
+< column "IFNULL(COLUMN_NAME, '')" "CHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "CHAR"
+< column "IS_NULLABLE" "CHAR"
+< column "COLUMN_TYPE" "CHAR"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "CHAR"
+< column "IFNULL(COLLATION_NAME, '')" "CHAR"
+< column "COLUMN_COMMENT" "CHAR"
+< column "EXTRA" "CHAR"
 < row
 : bytes
-| internal
+| a_child_mv
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| a_child_mv
+: bytes
+| s2
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| a_child_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aa_union_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| ab_cte_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| ac_subquery_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| af_function_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| m
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| r
+: int64 4
+: null
+: bytes
+| YES
+: bytes
+| varchar(10)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| auto_partitions
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| auto_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| b_mv_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| b_mv_view
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| cyc_child
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| tinyint(4)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| cyc_parent
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| tinyint(4)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| key column
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a value
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| d
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| datetime
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| w
+: int64 4
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| dynamic_partitions
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| dynamic_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| list_partitions
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| list_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| materialized_view_base
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| materialized_view_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| select_mv_base
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| select_mv_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| sync_mv_base
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| sync_mv_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| unique_keys
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| unique_keys
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| unique_keys
+: bytes
+| g
+: int64 3
+: null
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_mv
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_mv
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_view
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 > query
 | SELECT Name FROM mv_infos("database"="omni_dump_roundtrip") ORDER BY Name
 < result
@@ -205,112 +947,836 @@
 : bytes
 | z_parent_mv
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_roundtrip
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_roundtrip'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "CHAR"
 < column "TABLE_TYPE" "CHAR"
+< column "IFNULL(ENGINE, '')" "CHAR"
+< column "IFNULL(TABLE_COLLATION, '')" "CHAR"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT"
+< column "IFNULL(TABLE_COMMENT, '')" "CHAR"
 < row
 : bytes
 | a_child_mv
 : bytes
 | BASE TABLE
+: bytes
+|
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | a_child_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | aa_union_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | ab_cte_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | ac_subquery_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | af_function_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | aggregate_keys
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | auto_partitions
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | b_mv_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | cyc_child
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | cyc_parent
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | duplicate_keys
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| duplicate key table
 < row
 : bytes
 | dynamic_partitions
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | list_partitions
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | materialized_view_base
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | select_mv_base
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | sync_mv_base
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | unique_keys
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | z_parent_mv
 : bytes
 | BASE TABLE
+: bytes
+|
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | z_parent_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+> query
+| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
+: string
+| omni_dump_roundtrip
+< result
+< column "SPECIFIC_NAME" "CHAR"
+< row
+: bytes
+| PROC_WITH_BODY
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
+| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| aggregate_keys
+: bytes
+| CREATE TABLE `aggregate_keys` (
+|   `k` int NOT NULL,
+|   `s` int SUM NULL,
+|   `m` int MAX NULL,
+|   `r` varchar(10) REPLACE NULL
+| ) ENGINE=OLAP
+| AGGREGATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| auto_partitions
+: bytes
+| CREATE TABLE `auto_partitions` (
+|   `d` date NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`d`)
+| AUTO PARTITION BY RANGE (date_trunc(`d`, 'day'))
+| ()
+| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| duplicate_keys
+: bytes
+| CREATE TABLE `duplicate_keys` (
+|   `k` int NOT NULL COMMENT "key column",
+|   `v` varchar(20) NULL COMMENT "a value",
+|   `d` datetime NULL,
+|   `w` int AS ((`k` + 1)) NULL,
+|   INDEX duplicate_keys_v (`v`) USING INVERTED
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'duplicate key table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 3
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| dynamic_partitions
+: bytes
+| CREATE TABLE `dynamic_partitions` (
+|   `d` date NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| UNIQUE KEY(`d`)
+| PARTITION BY RANGE(`d`)
+| (PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
+| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
+| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')))
+| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "dynamic_partition.enable" = "true",
+| "dynamic_partition.time_unit" = "DAY",
+| "dynamic_partition.time_zone" = "Etc/UTC",
+| "dynamic_partition.start" = "-2",
+| "dynamic_partition.end" = "2",
+| "dynamic_partition.prefix" = "p",
+| "dynamic_partition.replication_allocation" = "tag.location.default: 1",
+| "dynamic_partition.buckets" = "2",
+| "dynamic_partition.create_history_partition" = "false",
+| "dynamic_partition.history_partition_num" = "-1",
+| "dynamic_partition.hot_partition_num" = "0",
+| "dynamic_partition.reserved_history_periods" = "NULL",
+| "dynamic_partition.storage_policy" = "",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "enable_unique_key_merge_on_write" = "true",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728",
+| "enable_mow_light_delete" = "false"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| list_partitions
+: bytes
+| CREATE TABLE `list_partitions` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| PARTITION BY LIST (`k`)
+| (PARTITION p1 VALUES IN ("1","2"),
+| PARTITION p2 VALUES IN ("3"))
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| materialized_view_base
+: bytes
+| CREATE TABLE `materialized_view_base` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY RANDOM BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| select_mv_base
+: bytes
+| CREATE TABLE `select_mv_base` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| sync_mv_base
+: bytes
+| CREATE TABLE `sync_mv_base` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| unique_keys
+: bytes
+| CREATE TABLE `unique_keys` (
+|   `k` int NOT NULL,
+|   `v` int NULL,
+|   `g` bigint NOT NULL AUTO_INCREMENT(1)
+| ) ENGINE=OLAP
+| UNIQUE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "enable_unique_key_merge_on_write" = "true",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728",
+| "enable_mow_light_delete" = "false"
+| );
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| a_child_view
+: bytes
+| CREATE VIEW `a_child_view`
+| (k)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| aa_union_view
+: bytes
+| CREATE VIEW `aa_union_view`
+| (k)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view` UNION ALL SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| ab_cte_view
+: bytes
+| CREATE VIEW `ab_cte_view`
+| (k)
+|  AS WITH `c` AS (SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) SELECT `c`.`k` AS `k` FROM c;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| ac_subquery_view
+: bytes
+| CREATE VIEW `ac_subquery_view`
+| (k)
+|  AS SELECT (SELECT max(k) FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) AS `k`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| af_function_view
+: bytes
+| CREATE VIEW `af_function_view`
+| (k)
+|  AS SELECT `omni_dump_roundtrip`.`alias_abs`(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`) AS `k` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| b_mv_view
+: bytes
+| CREATE VIEW `b_mv_view`
+| (k,s)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s` AS `s` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| cyc_child
+: bytes
+| CREATE VIEW `cyc_child`
+| (k)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`cyc_parent`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`cyc_parent`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| cyc_parent
+: bytes
+| CREATE VIEW `cyc_parent`
+| (k)
+|  AS WITH `cyc_child` AS (SELECT 1 AS `k`) SELECT `cyc_child`.`k` AS `k` FROM cyc_child;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| z_parent_view
+: bytes
+| CREATE VIEW `z_parent_view`
+| (k,v)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v` AS `v` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "Materialized View" "CHAR"
+< column "Create Materialized View" "CHAR"
+< row
+: bytes
+| a_child_mv
+: bytes
+| CREATE MATERIALIZED VIEW a_child_mv
+| (k,s2)
+| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
+| DUPLICATE KEY(`k`, `s2`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| )
+| AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+< result
+< column "Materialized View" "CHAR"
+< column "Create Materialized View" "CHAR"
+< row
+: bytes
+| z_parent_mv
+: bytes
+| CREATE MATERIALIZED VIEW z_parent_mv
+| (k,s)
+| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
+| DUPLICATE KEY(`k`, `s`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| )
+| AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
+< result
+< column "Procedure" "TEXT"
+< column "Create Procedure" "TEXT"
+< row
+: bytes
+| PROC_WITH_BODY
+: bytes
+| CREATE PROCEDURE proc_with_body(IN a INT) COMMENT 'doris procedure'
+| BEGIN
+| 	SET @first = a + 1;
+| 	SET @second = @first * 2;
+| END
 > query
 | DESC `omni_dump_roundtrip`.`aggregate_keys` ALL;
 | DESC `omni_dump_roundtrip`.`auto_partitions` ALL;
@@ -1137,6 +2603,31 @@
 : bytes
 |
 > query
+| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
+< result
+< column "TableName" "CHAR"
+< column "ViewName" "CHAR"
+< column "CreateStmt" "CHAR"
+< row
+: bytes
+| select_mv_base
+: bytes
+| select
+: bytes
+| CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+< result
+< column "TableName" "CHAR"
+< column "ViewName" "CHAR"
+< column "CreateStmt" "CHAR"
+< row
+: bytes
+| sync_mv_base
+: bytes
+| smv_total
+: bytes
+| CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+> query
 | SHOW FULL FUNCTIONS FROM `omni_dump_roundtrip`
 < result
 < column "Signature" "CHAR"
@@ -1156,185 +2647,7 @@
 : bytes
 | {"parameter":"a","origin_function":"abs(`a`)"}
 > query
-| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
-: string
-| omni_dump_roundtrip
-< result
-< column "SPECIFIC_NAME" "CHAR"
-< row
-: bytes
-| PROC_WITH_BODY
-> query
-| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
-| SHOW CREATE FUNCTION alias_abs(int);
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
-| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`
-< result
-< column "Procedure" "TEXT"
-< column "Create Procedure" "TEXT"
-< row
-: bytes
-| PROC_WITH_BODY
-: bytes
-| CREATE PROCEDURE proc_with_body(IN a INT) COMMENT 'doris procedure'
-| BEGIN
-| 	SET @first = a + 1;
-| 	SET @second = @first * 2;
-| END
-< result
-< column "Materialized View" "CHAR"
-< column "Create Materialized View" "CHAR"
-< row
-: bytes
-| a_child_mv
-: bytes
-| CREATE MATERIALIZED VIEW a_child_mv
-| (k,s2)
-| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
-| DUPLICATE KEY(`k`, `s2`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| )
-| AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| a_child_view
-: bytes
-| CREATE VIEW `a_child_view`
-| (k)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| aa_union_view
-: bytes
-| CREATE VIEW `aa_union_view`
-| (k)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view` UNION ALL SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| ab_cte_view
-: bytes
-| CREATE VIEW `ab_cte_view`
-| (k)
-|  AS WITH `c` AS (SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) SELECT `c`.`k` AS `k` FROM c;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| ac_subquery_view
-: bytes
-| CREATE VIEW `ac_subquery_view`
-| (k)
-|  AS SELECT (SELECT max(k) FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) AS `k`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| af_function_view
-: bytes
-| CREATE VIEW `af_function_view`
-| (k)
-|  AS SELECT `omni_dump_roundtrip`.`alias_abs`(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`) AS `k` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| aggregate_keys
-: bytes
-| CREATE TABLE `aggregate_keys` (
-|   `k` int NOT NULL,
-|   `s` int SUM NULL,
-|   `m` int MAX NULL,
-|   `r` varchar(10) REPLACE NULL
-| ) ENGINE=OLAP
-| AGGREGATE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 2
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
+| SHOW CREATE FUNCTION alias_abs(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1343,357 +2656,14 @@
 | alias_abs(int)
 : bytes
 | CREATE ALIAS FUNCTION alias_abs(int) WITH PARAMETER(a) AS abs(`a`);
+> query
+| SHOW GLOBAL FULL FUNCTIONS
 < result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| auto_partitions
-: bytes
-| CREATE TABLE `auto_partitions` (
-|   `d` date NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`d`)
-| AUTO PARTITION BY RANGE (date_trunc(`d`, 'day'))
-| ()
-| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| b_mv_view
-: bytes
-| CREATE VIEW `b_mv_view`
-| (k,s)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s` AS `s` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| cyc_child
-: bytes
-| CREATE VIEW `cyc_child`
-| (k)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`cyc_parent`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`cyc_parent`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| cyc_parent
-: bytes
-| CREATE VIEW `cyc_parent`
-| (k)
-|  AS WITH `cyc_child` AS (SELECT 1 AS `k`) SELECT `cyc_child`.`k` AS `k` FROM cyc_child;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| duplicate_keys
-: bytes
-| CREATE TABLE `duplicate_keys` (
-|   `k` int NOT NULL COMMENT "key column",
-|   `v` varchar(20) NULL COMMENT "a value",
-|   `d` datetime NULL,
-|   `w` int AS ((`k` + 1)) NULL,
-|   INDEX duplicate_keys_v (`v`) USING INVERTED
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| COMMENT 'duplicate key table'
-| DISTRIBUTED BY HASH(`k`) BUCKETS 3
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| dynamic_partitions
-: bytes
-| CREATE TABLE `dynamic_partitions` (
-|   `d` date NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| UNIQUE KEY(`d`)
-| PARTITION BY RANGE(`d`)
-| (PARTITION p20261228 VALUES [('2026-12-28'), ('2026-12-29')),
-| PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
-| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')))
-| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "dynamic_partition.enable" = "true",
-| "dynamic_partition.time_unit" = "DAY",
-| "dynamic_partition.time_zone" = "Etc/UTC",
-| "dynamic_partition.start" = "-2",
-| "dynamic_partition.end" = "2",
-| "dynamic_partition.prefix" = "p",
-| "dynamic_partition.replication_allocation" = "tag.location.default: 1",
-| "dynamic_partition.buckets" = "2",
-| "dynamic_partition.create_history_partition" = "false",
-| "dynamic_partition.history_partition_num" = "-1",
-| "dynamic_partition.hot_partition_num" = "0",
-| "dynamic_partition.reserved_history_periods" = "NULL",
-| "dynamic_partition.storage_policy" = "",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "enable_unique_key_merge_on_write" = "true",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728",
-| "enable_mow_light_delete" = "false"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| list_partitions
-: bytes
-| CREATE TABLE `list_partitions` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| PARTITION BY LIST (`k`)
-| (PARTITION p1 VALUES IN ("1","2"),
-| PARTITION p2 VALUES IN ("3"))
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| materialized_view_base
-: bytes
-| CREATE TABLE `materialized_view_base` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| DISTRIBUTED BY RANDOM BUCKETS 2
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "TableName" "CHAR"
-< column "ViewName" "CHAR"
-< column "CreateStmt" "CHAR"
-< row
-: bytes
-| select_mv_base
-: bytes
-| select
-: bytes
-| CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| select_mv_base
-: bytes
-| CREATE TABLE `select_mv_base` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "TableName" "CHAR"
-< column "ViewName" "CHAR"
-< column "CreateStmt" "CHAR"
-< row
-: bytes
-| sync_mv_base
-: bytes
-| smv_total
-: bytes
-| CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| sync_mv_base
-: bytes
-| CREATE TABLE `sync_mv_base` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| unique_keys
-: bytes
-| CREATE TABLE `unique_keys` (
-|   `k` int NOT NULL,
-|   `v` int NULL,
-|   `g` bigint NOT NULL AUTO_INCREMENT(1)
-| ) ENGINE=OLAP
-| UNIQUE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 2
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "enable_unique_key_merge_on_write" = "true",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728",
-| "enable_mow_light_delete" = "false"
-| );
-< result
-< column "Materialized View" "CHAR"
-< column "Create Materialized View" "CHAR"
-< row
-: bytes
-| z_parent_mv
-: bytes
-| CREATE MATERIALIZED VIEW z_parent_mv
-| (k,s)
-| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
-| DUPLICATE KEY(`k`, `s`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| )
-| AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| z_parent_view
-: bytes
-| CREATE VIEW `z_parent_view`
-| (k,v)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v` AS `v` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
+< column "Signature" "CHAR"
+< column "Return Type" "CHAR"
+< column "Function Type" "CHAR"
+< column "Intermediate Type" "CHAR"
+< column "Properties" "CHAR"
 > exec
 | DROP DATABASE `omni_dump_roundtrip`
 < ok 0 0
@@ -1793,9 +2763,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261228 VALUES [('2026-12-28'), ('2026-12-29')),
-| PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
-| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')))
+| (PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
+| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
+| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -2092,7 +3062,7 @@
 | END
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_roundtrip
 < result
@@ -2101,12 +3071,754 @@
 : bytes
 | omni_dump_roundtrip
 > query
-| SELECT current_catalog()
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_roundtrip'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
-< column "current_catalog()" "CHAR"
+< column "TABLE_NAME" "CHAR"
+< column "IFNULL(COLUMN_NAME, '')" "CHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "CHAR"
+< column "IS_NULLABLE" "CHAR"
+< column "COLUMN_TYPE" "CHAR"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "CHAR"
+< column "IFNULL(COLLATION_NAME, '')" "CHAR"
+< column "COLUMN_COMMENT" "CHAR"
+< column "EXTRA" "CHAR"
 < row
 : bytes
-| internal
+| a_child_mv
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| a_child_mv
+: bytes
+| s2
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| a_child_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aa_union_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| ab_cte_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| ac_subquery_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| af_function_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| m
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_keys
+: bytes
+| r
+: int64 4
+: null
+: bytes
+| YES
+: bytes
+| varchar(10)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| auto_partitions
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| auto_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| b_mv_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| b_mv_view
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| cyc_child
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| tinyint(4)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| cyc_parent
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| tinyint(4)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| key column
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a value
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| d
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| datetime
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| duplicate_keys
+: bytes
+| w
+: int64 4
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| dynamic_partitions
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| dynamic_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| list_partitions
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| list_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| materialized_view_base
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| materialized_view_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| select_mv_base
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| select_mv_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| sync_mv_base
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| sync_mv_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| unique_keys
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| unique_keys
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| unique_keys
+: bytes
+| g
+: int64 3
+: null
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_mv
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_mv
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_view
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| z_parent_view
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 > query
 | SELECT Name FROM mv_infos("database"="omni_dump_roundtrip") ORDER BY Name
 < result
@@ -2118,112 +3830,836 @@
 : bytes
 | z_parent_mv
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_roundtrip
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_roundtrip'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "CHAR"
 < column "TABLE_TYPE" "CHAR"
+< column "IFNULL(ENGINE, '')" "CHAR"
+< column "IFNULL(TABLE_COLLATION, '')" "CHAR"
+< column "IFNULL(TABLE_ROWS, 0)" "BIGINT"
+< column "IFNULL(DATA_LENGTH, 0)" "BIGINT"
+< column "IFNULL(INDEX_LENGTH, 0)" "BIGINT"
+< column "IFNULL(DATA_FREE, 0)" "BIGINT"
+< column "IFNULL(TABLE_COMMENT, '')" "CHAR"
 < row
 : bytes
 | a_child_mv
 : bytes
 | BASE TABLE
+: bytes
+|
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | a_child_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | aa_union_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | ab_cte_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | ac_subquery_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | af_function_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | aggregate_keys
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | auto_partitions
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | b_mv_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | cyc_child
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | cyc_parent
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | duplicate_keys
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| duplicate key table
 < row
 : bytes
 | dynamic_partitions
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | list_partitions
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | materialized_view_base
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | select_mv_base
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | sync_mv_base
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | unique_keys
 : bytes
 | BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | z_parent_mv
 : bytes
 | BASE TABLE
+: bytes
+|
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | z_parent_view
 : bytes
 | VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+> query
+| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
+: string
+| omni_dump_roundtrip
+< result
+< column "SPECIFIC_NAME" "CHAR"
+< row
+: bytes
+| PROC_WITH_BODY
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
+| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| aggregate_keys
+: bytes
+| CREATE TABLE `aggregate_keys` (
+|   `k` int NOT NULL,
+|   `s` int SUM NULL,
+|   `m` int MAX NULL,
+|   `r` varchar(10) REPLACE NULL
+| ) ENGINE=OLAP
+| AGGREGATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| auto_partitions
+: bytes
+| CREATE TABLE `auto_partitions` (
+|   `d` date NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`d`)
+| AUTO PARTITION BY RANGE (date_trunc(`d`, 'day'))
+| ()
+| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| duplicate_keys
+: bytes
+| CREATE TABLE `duplicate_keys` (
+|   `k` int NOT NULL COMMENT "key column",
+|   `v` varchar(20) NULL COMMENT "a value",
+|   `d` datetime NULL,
+|   `w` int AS ((`k` + 1)) NULL,
+|   INDEX duplicate_keys_v (`v`) USING INVERTED
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'duplicate key table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 3
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| dynamic_partitions
+: bytes
+| CREATE TABLE `dynamic_partitions` (
+|   `d` date NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| UNIQUE KEY(`d`)
+| PARTITION BY RANGE(`d`)
+| (PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
+| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
+| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')))
+| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "dynamic_partition.enable" = "true",
+| "dynamic_partition.time_unit" = "DAY",
+| "dynamic_partition.time_zone" = "Etc/UTC",
+| "dynamic_partition.start" = "-2",
+| "dynamic_partition.end" = "2",
+| "dynamic_partition.prefix" = "p",
+| "dynamic_partition.replication_allocation" = "tag.location.default: 1",
+| "dynamic_partition.buckets" = "2",
+| "dynamic_partition.create_history_partition" = "false",
+| "dynamic_partition.history_partition_num" = "-1",
+| "dynamic_partition.hot_partition_num" = "0",
+| "dynamic_partition.reserved_history_periods" = "NULL",
+| "dynamic_partition.storage_policy" = "",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "enable_unique_key_merge_on_write" = "true",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728",
+| "enable_mow_light_delete" = "false"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| list_partitions
+: bytes
+| CREATE TABLE `list_partitions` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| PARTITION BY LIST (`k`)
+| (PARTITION p1 VALUES IN ("1","2"),
+| PARTITION p2 VALUES IN ("3"))
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| materialized_view_base
+: bytes
+| CREATE TABLE `materialized_view_base` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY RANDOM BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| select_mv_base
+: bytes
+| CREATE TABLE `select_mv_base` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| sync_mv_base
+: bytes
+| CREATE TABLE `sync_mv_base` (
+|   `k` int NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| unique_keys
+: bytes
+| CREATE TABLE `unique_keys` (
+|   `k` int NOT NULL,
+|   `v` int NULL,
+|   `g` bigint NOT NULL AUTO_INCREMENT(1)
+| ) ENGINE=OLAP
+| UNIQUE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "enable_unique_key_merge_on_write" = "true",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728",
+| "enable_mow_light_delete" = "false"
+| );
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| a_child_view
+: bytes
+| CREATE VIEW `a_child_view`
+| (k)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| aa_union_view
+: bytes
+| CREATE VIEW `aa_union_view`
+| (k)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view` UNION ALL SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| ab_cte_view
+: bytes
+| CREATE VIEW `ab_cte_view`
+| (k)
+|  AS WITH `c` AS (SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) SELECT `c`.`k` AS `k` FROM c;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| ac_subquery_view
+: bytes
+| CREATE VIEW `ac_subquery_view`
+| (k)
+|  AS SELECT (SELECT max(k) FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) AS `k`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| af_function_view
+: bytes
+| CREATE VIEW `af_function_view`
+| (k)
+|  AS SELECT `omni_dump_roundtrip`.`alias_abs`(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`) AS `k` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| b_mv_view
+: bytes
+| CREATE VIEW `b_mv_view`
+| (k,s)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s` AS `s` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| cyc_child
+: bytes
+| CREATE VIEW `cyc_child`
+| (k)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`cyc_parent`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`cyc_parent`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| cyc_parent
+: bytes
+| CREATE VIEW `cyc_parent`
+| (k)
+|  AS WITH `cyc_child` AS (SELECT 1 AS `k`) SELECT `cyc_child`.`k` AS `k` FROM cyc_child;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| z_parent_view
+: bytes
+| CREATE VIEW `z_parent_view`
+| (k,v)
+|  AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v` AS `v` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "Materialized View" "CHAR"
+< column "Create Materialized View" "CHAR"
+< row
+: bytes
+| a_child_mv
+: bytes
+| CREATE MATERIALIZED VIEW a_child_mv
+| (k,s2)
+| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
+| DUPLICATE KEY(`k`, `s2`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| )
+| AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+< result
+< column "Materialized View" "CHAR"
+< column "Create Materialized View" "CHAR"
+< row
+: bytes
+| z_parent_mv
+: bytes
+| CREATE MATERIALIZED VIEW z_parent_mv
+| (k,s)
+| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
+| DUPLICATE KEY(`k`, `s`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| )
+| AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
+< result
+< column "Procedure" "TEXT"
+< column "Create Procedure" "TEXT"
+< row
+: bytes
+| PROC_WITH_BODY
+: bytes
+| CREATE PROCEDURE proc_with_body(IN a INT) COMMENT 'doris procedure'
+| BEGIN
+| 	SET @first = a + 1;
+| 	SET @second = @first * 2;
+| END
 > query
 | DESC `omni_dump_roundtrip`.`aggregate_keys` ALL;
 | DESC `omni_dump_roundtrip`.`auto_partitions` ALL;
@@ -3050,6 +5486,31 @@
 : bytes
 |
 > query
+| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
+< result
+< column "TableName" "CHAR"
+< column "ViewName" "CHAR"
+< column "CreateStmt" "CHAR"
+< row
+: bytes
+| select_mv_base
+: bytes
+| select
+: bytes
+| CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+< result
+< column "TableName" "CHAR"
+< column "ViewName" "CHAR"
+< column "CreateStmt" "CHAR"
+< row
+: bytes
+| sync_mv_base
+: bytes
+| smv_total
+: bytes
+| CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+> query
 | SHOW FULL FUNCTIONS FROM `omni_dump_roundtrip`
 < result
 < column "Signature" "CHAR"
@@ -3069,185 +5530,7 @@
 : bytes
 | {"parameter":"a","origin_function":"abs(`a`)"}
 > query
-| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
-: string
-| omni_dump_roundtrip
-< result
-< column "SPECIFIC_NAME" "CHAR"
-< row
-: bytes
-| PROC_WITH_BODY
-> query
-| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
-| SHOW CREATE FUNCTION alias_abs(int);
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
-| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`
-< result
-< column "Procedure" "TEXT"
-< column "Create Procedure" "TEXT"
-< row
-: bytes
-| PROC_WITH_BODY
-: bytes
-| CREATE PROCEDURE proc_with_body(IN a INT) COMMENT 'doris procedure'
-| BEGIN
-| 	SET @first = a + 1;
-| 	SET @second = @first * 2;
-| END
-< result
-< column "Materialized View" "CHAR"
-< column "Create Materialized View" "CHAR"
-< row
-: bytes
-| a_child_mv
-: bytes
-| CREATE MATERIALIZED VIEW a_child_mv
-| (k,s2)
-| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
-| DUPLICATE KEY(`k`, `s2`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| )
-| AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| a_child_view
-: bytes
-| CREATE VIEW `a_child_view`
-| (k)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| aa_union_view
-: bytes
-| CREATE VIEW `aa_union_view`
-| (k)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view` UNION ALL SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| ab_cte_view
-: bytes
-| CREATE VIEW `ab_cte_view`
-| (k)
-|  AS WITH `c` AS (SELECT `internal`.`omni_dump_roundtrip`.`z_parent_view`.`k` FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) SELECT `c`.`k` AS `k` FROM c;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| ac_subquery_view
-: bytes
-| CREATE VIEW `ac_subquery_view`
-| (k)
-|  AS SELECT (SELECT max(k) FROM `internal`.`omni_dump_roundtrip`.`z_parent_view`) AS `k`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| af_function_view
-: bytes
-| CREATE VIEW `af_function_view`
-| (k)
-|  AS SELECT `omni_dump_roundtrip`.`alias_abs`(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`) AS `k` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| aggregate_keys
-: bytes
-| CREATE TABLE `aggregate_keys` (
-|   `k` int NOT NULL,
-|   `s` int SUM NULL,
-|   `m` int MAX NULL,
-|   `r` varchar(10) REPLACE NULL
-| ) ENGINE=OLAP
-| AGGREGATE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 2
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
+| SHOW CREATE FUNCTION alias_abs(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -3256,354 +5539,11 @@
 | alias_abs(int)
 : bytes
 | CREATE ALIAS FUNCTION alias_abs(int) WITH PARAMETER(a) AS abs(`a`);
+> query
+| SHOW GLOBAL FULL FUNCTIONS
 < result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| auto_partitions
-: bytes
-| CREATE TABLE `auto_partitions` (
-|   `d` date NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`d`)
-| AUTO PARTITION BY RANGE (date_trunc(`d`, 'day'))
-| ()
-| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| b_mv_view
-: bytes
-| CREATE VIEW `b_mv_view`
-| (k,s)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s` AS `s` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| cyc_child
-: bytes
-| CREATE VIEW `cyc_child`
-| (k)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`cyc_parent`.`k` AS `k` FROM `internal`.`omni_dump_roundtrip`.`cyc_parent`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| cyc_parent
-: bytes
-| CREATE VIEW `cyc_parent`
-| (k)
-|  AS WITH `cyc_child` AS (SELECT 1 AS `k`) SELECT `cyc_child`.`k` AS `k` FROM cyc_child;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| duplicate_keys
-: bytes
-| CREATE TABLE `duplicate_keys` (
-|   `k` int NOT NULL COMMENT "key column",
-|   `v` varchar(20) NULL COMMENT "a value",
-|   `d` datetime NULL,
-|   `w` int AS ((`k` + 1)) NULL,
-|   INDEX duplicate_keys_v (`v`) USING INVERTED
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| COMMENT 'duplicate key table'
-| DISTRIBUTED BY HASH(`k`) BUCKETS 3
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| dynamic_partitions
-: bytes
-| CREATE TABLE `dynamic_partitions` (
-|   `d` date NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| UNIQUE KEY(`d`)
-| PARTITION BY RANGE(`d`)
-| (PARTITION p20261228 VALUES [('2026-12-28'), ('2026-12-29')),
-| PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
-| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')))
-| DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "dynamic_partition.enable" = "true",
-| "dynamic_partition.time_unit" = "DAY",
-| "dynamic_partition.time_zone" = "Etc/UTC",
-| "dynamic_partition.start" = "-2",
-| "dynamic_partition.end" = "2",
-| "dynamic_partition.prefix" = "p",
-| "dynamic_partition.replication_allocation" = "tag.location.default: 1",
-| "dynamic_partition.buckets" = "2",
-| "dynamic_partition.create_history_partition" = "false",
-| "dynamic_partition.history_partition_num" = "-1",
-| "dynamic_partition.hot_partition_num" = "0",
-| "dynamic_partition.reserved_history_periods" = "NULL",
-| "dynamic_partition.storage_policy" = "",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "enable_unique_key_merge_on_write" = "true",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728",
-| "enable_mow_light_delete" = "false"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| list_partitions
-: bytes
-| CREATE TABLE `list_partitions` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| PARTITION BY LIST (`k`)
-| (PARTITION p1 VALUES IN ("1","2"),
-| PARTITION p2 VALUES IN ("3"))
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| materialized_view_base
-: bytes
-| CREATE TABLE `materialized_view_base` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| DISTRIBUTED BY RANDOM BUCKETS 2
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "TableName" "CHAR"
-< column "ViewName" "CHAR"
-< column "CreateStmt" "CHAR"
-< row
-: bytes
-| select_mv_base
-: bytes
-| select
-: bytes
-| CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| select_mv_base
-: bytes
-| CREATE TABLE `select_mv_base` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "TableName" "CHAR"
-< column "ViewName" "CHAR"
-< column "CreateStmt" "CHAR"
-< row
-: bytes
-| sync_mv_base
-: bytes
-| smv_total
-: bytes
-| CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| sync_mv_base
-: bytes
-| CREATE TABLE `sync_mv_base` (
-|   `k` int NOT NULL,
-|   `v` int NULL
-| ) ENGINE=OLAP
-| DUPLICATE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| );
-< result
-< column "Table" "CHAR"
-< column "Create Table" "CHAR"
-< row
-: bytes
-| unique_keys
-: bytes
-| CREATE TABLE `unique_keys` (
-|   `k` int NOT NULL,
-|   `v` int NULL,
-|   `g` bigint NOT NULL AUTO_INCREMENT(1)
-| ) ENGINE=OLAP
-| UNIQUE KEY(`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 2
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "enable_unique_key_merge_on_write" = "true",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728",
-| "enable_mow_light_delete" = "false"
-| );
-< result
-< column "Materialized View" "CHAR"
-< column "Create Materialized View" "CHAR"
-< row
-: bytes
-| z_parent_mv
-: bytes
-| CREATE MATERIALIZED VIEW z_parent_mv
-| (k,s)
-| BUILD DEFERRED REFRESH COMPLETE ON MANUAL
-| DUPLICATE KEY(`k`, `s`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1
-| PROPERTIES (
-| "replication_allocation" = "tag.location.default: 1",
-| "min_load_replica_num" = "-1",
-| "is_being_synced" = "false",
-| "storage_medium" = "hdd",
-| "storage_format" = "V2",
-| "inverted_index_storage_format" = "V2",
-| "light_schema_change" = "true",
-| "disable_auto_compaction" = "false",
-| "enable_single_replica_compaction" = "false",
-| "group_commit_interval_ms" = "10000",
-| "group_commit_data_bytes" = "134217728"
-| )
-| AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
-< result
-< column "View" "CHAR"
-< column "Create View" "CHAR"
-< column "character_set_client" "CHAR"
-< column "collation_connection" "CHAR"
-< row
-: bytes
-| z_parent_view
-: bytes
-| CREATE VIEW `z_parent_view`
-| (k,v)
-|  AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k` AS `k`, `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v` AS `v` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base`;
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_0900_bin
+< column "Signature" "CHAR"
+< column "Return Type" "CHAR"
+< column "Function Type" "CHAR"
+< column "Intermediate Type" "CHAR"
+< column "Properties" "CHAR"

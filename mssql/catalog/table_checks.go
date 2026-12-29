@@ -137,7 +137,7 @@ func keyFilestreamError(tableName string, key *ast.ConstraintDef, hasClustered b
 	if key.FilestreamOn == "" || clustered {
 		return nil
 	}
-	return mssqlErr(ErrFilestreamOnNonclustered, "Cannot create non-clustered index '%s' on table '%s' with the FILESTREAM_ON clause.", key.Name, tableName)
+	return errFilestreamOnNonclustered(key.Name, tableName)
 }
 
 // dropConstraintOptionError is the error of an option DROP CONSTRAINT ... WITH
@@ -209,8 +209,23 @@ func listItems(list *ast.List) []ast.Node {
 	return list.Items
 }
 
-// bodyFilestreamError is keyFilestreamError of the keys in the items of a
-// table's body, where any other item, an INDEX too, may be the clustered one.
+// bodyIndexes lists the INDEXes in the items of a table's body, a column's
+// among them.
+func bodyIndexes(items ...ast.Node) []*ast.InlineIndexDef {
+	var indexes []*ast.InlineIndexDef
+	for _, item := range items {
+		switch item := item.(type) {
+		case *ast.ColumnDef:
+			indexes = append(indexes, bodyIndexes(listItems(item.Indexes)...)...)
+		case *ast.InlineIndexDef:
+			indexes = append(indexes, item)
+		}
+	}
+	return indexes
+}
+
+// bodyFilestreamError is keyFilestreamError of the keys and the INDEXes in the
+// items of a table's body, where any other item may be the clustered one.
 func bodyFilestreamError(tableName string, items []ast.Node) error {
 	hasClustered := slices.ContainsFunc(items, bodyItemClustered)
 	for _, k := range bodyKeys(items...) {
@@ -221,7 +236,16 @@ func bodyFilestreamError(tableName string, items []ast.Node) error {
 			return err
 		}
 	}
+	for _, index := range bodyIndexes(items...) {
+		if index.FilestreamOn != "" && !index.Columnstore && (index.Clustered == nil || !*index.Clustered) {
+			return errFilestreamOnNonclustered(index.Name, tableName)
+		}
+	}
 	return nil
+}
+
+func errFilestreamOnNonclustered(index, table string) error {
+	return mssqlErr(ErrFilestreamOnNonclustered, "Cannot create non-clustered index '%s' on table '%s' with the FILESTREAM_ON clause.", index, table)
 }
 
 // bodyItemClustered reports whether an item of a table's body states a
@@ -237,6 +261,160 @@ func bodyItemClustered(item ast.Node) bool {
 		return item.Clustered != nil && *item.Clustered
 	}
 	return false
+}
+
+// bodyIndexError is the error of a key or an INDEX in the items of the body of
+// table name, or nil: one written as the table's, not a column's, names its
+// columns (Msg 8135), an INDEX with IGNORE_DUP_KEY is UNIQUE (Msg 1916), and a
+// HASH one is a memory-optimized table's (Msg 10791).
+func bodyIndexError(name string, items []ast.Node, inMemory bool) error {
+	for _, item := range items {
+		bare := false
+		switch item := item.(type) {
+		case *ast.ConstraintDef:
+			bare = (item.Type == ast.ConstraintPrimaryKey || item.Type == ast.ConstraintUnique) && item.Columns == nil
+		case *ast.InlineIndexDef:
+			bare = !item.Columnstore && item.Columns == nil
+		}
+		if bare {
+			return mssqlErr(ErrAlterTableAddIndexSyntax, "Table level constraint or index does not specify column list, table '%s'.", name)
+		}
+	}
+	for _, index := range bodyIndexes(items...) {
+		if !index.Unique && hasOptionOn(index.Options, "IGNORE_DUP_KEY") {
+			return mssqlErr(ErrIgnoreDupKeyNonunique, "CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.")
+		}
+	}
+	if !inMemory && slices.ContainsFunc(items, bodyItemHash) {
+		return errHashIndexOnDisk()
+	}
+	return nil
+}
+
+func errHashIndexOnDisk() error {
+	return mssqlErr(ErrHashIndexDiskTable, "Hash indexes are permitted only in memory optimized tables.")
+}
+
+// bodyItemHash reports whether an item of a table's body states a HASH key or
+// index, a column's among them.
+func bodyItemHash(item ast.Node) bool {
+	switch item := item.(type) {
+	case *ast.ColumnDef:
+		return slices.ContainsFunc(listItems(item.Constraints), bodyItemHash) || slices.ContainsFunc(listItems(item.Indexes), bodyItemHash)
+	case *ast.ConstraintDef:
+		return item.Hash
+	case *ast.InlineIndexDef:
+		return item.Hash
+	}
+	return false
+}
+
+// surelyOnDisk reports whether a table is no memory-optimized one, which
+// metadata does not say: such a table has an index, and no clustered one but a
+// columnstore.
+func surelyOnDisk(table *metadata.TableMetadata) bool {
+	clustered := clusteredIndex(table)
+	return len(table.Indexes) == 0 || clustered != nil && clustered.Type != "CLUSTERED COLUMNSTORE"
+}
+
+// tableOptionSet is a CREATE TABLE's option of a name, or nil.
+func tableOptionSet(n *ast.CreateTableStmt, name string) *ast.TableOption {
+	for _, item := range listItems(n.TableOptions) {
+		if option, ok := item.(*ast.TableOption); ok && option.Name == name {
+			return option
+		}
+	}
+	return nil
+}
+
+func tableOptionOn(n *ast.CreateTableStmt, name string) bool {
+	option := tableOptionSet(n, name)
+	return option != nil && option.Value == "ON"
+}
+
+// ledgerError is Msg 37349 for a LEDGER = ON table that is neither
+// system-versioned nor APPEND_ONLY, Msg 37350 for one that is both, Msg 37402
+// for a LEDGER_VIEW without its schema, or nil.
+func ledgerError(n *ast.CreateTableStmt) error {
+	if !tableOptionOn(n, "LEDGER") {
+		return nil
+	}
+	ledger := tableOptionSet(n, "LEDGER")
+	versioned, appendOnly := tableOptionOn(n, "SYSTEM_VERSIONING"), ledger.AppendOnly == "ON"
+	switch {
+	case versioned && appendOnly:
+		return mssqlErr(ErrLedgerAppendOnlyVersioned, "LEDGER = ON cannot be specified with SYSTEM_VERSIONING = ON and APPEND_ONLY = ON.")
+	case !versioned && !appendOnly:
+		return mssqlErr(ErrLedgerNoVersioning, "LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.")
+	case ledger.LedgerView != nil && ledger.LedgerView.Name.Schema == "":
+		return mssqlErr(ErrLedgerViewOnePart, "Setting LEDGER to ON failed because ledger view '%s' is not specified in two-part name format.", ledger.LedgerView.Name.Object)
+	}
+	return nil
+}
+
+// tableCompressionError is the error of the DATA_COMPRESSIONs and the
+// XML_COMPRESSIONs CREATE TABLE's WITH gives a table, or nil: ON PARTITIONS
+// needs a table ON a partition scheme (Msg 7729) and its ranges run upwards
+// (Msg 7728 and 7742), and no partition is given one twice, by its number or by an
+// option for them all (Msg 7711 and 7741). How many partitions there are is
+// not checked (Msg 7722): the catalog holds no partition function.
+func tableCompressionError(n *ast.CreateTableStmt, tableName string) error {
+	partitioned := strings.Contains(n.OnFilegroup, "(")
+	given := map[string][][2]int64{}
+	for _, item := range listItems(n.TableOptions) {
+		option, ok := item.(*ast.TableOption)
+		if !ok || option.Name != "DATA_COMPRESSION" && option.Name != "XML_COMPRESSION" {
+			continue
+		}
+		ranges := [][2]int64{{1, math.MaxInt64}}
+		if option.Partitions != nil {
+			if !partitioned {
+				return mssqlErr(ErrRebuildPartitionInvalid, "Cannot specify partition number in the create table statement as the table '%s' is not partitioned.", tableName)
+			}
+			ranges = nil
+			for _, item := range option.Partitions.Items {
+				r := item.(*ast.PartitionRange)
+				from, known := partitionNumber(r.From)
+				to := from
+				if r.To != nil && known {
+					to, known = partitionNumber(r.To)
+				}
+				if !known {
+					continue
+				}
+				switch {
+				case from <= to:
+				case option.Name == "XML_COMPRESSION":
+					return mssqlErr(ErrXMLPartitionRangeReversed, "Invalid partition range (%d to %d). Upper bound must be greater than lower bound.", from, to)
+				default:
+					return mssqlErr(ErrPartitionRangeReversed, "Invalid partition range: %d TO %d. Lower bound must not be greater than upper bound.", from, to)
+				}
+				ranges = append(ranges, [2]int64{from, to})
+			}
+		}
+		for _, r := range ranges {
+			for _, seen := range given[option.Name] {
+				if r[0] > seen[1] || seen[0] > r[1] {
+					continue
+				}
+				if option.Name == "XML_COMPRESSION" {
+					return mssqlErr(ErrXMLCompressionTwice, "The XML_COMPRESSION option can only be specified once for the table or partition.")
+				}
+				return mssqlErr(ErrCompressionTwice, "The DATA_COMPRESSION option was specified more than once for the table, or for at least one of its partitions if the table is partitioned.")
+			}
+			given[option.Name] = append(given[option.Name], r)
+		}
+	}
+	return nil
+}
+
+// partitionNumber is the number an ON PARTITIONS writes as a literal.
+func partitionNumber(n ast.ExprNode) (int64, bool) {
+	literal, ok := n.(*ast.Literal)
+	if !ok || literal.Type != ast.LitInteger {
+		return 0, false
+	}
+	return literal.Ival, true
 }
 
 // createTableCheckError is the first error these checks find in a CREATE
@@ -257,6 +435,9 @@ func createTableCheckError(n *ast.CreateTableStmt, tableName string) error {
 	}
 	items := slices.Concat(columns, listItems(n.Constraints), listItems(n.Indexes))
 	if err := bodyFilestreamError(tableName, items); err != nil {
+		return err
+	}
+	if err := tableCompressionError(n, tableName); err != nil {
 		return err
 	}
 	computed := computedColumns(nil, columns...)

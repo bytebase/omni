@@ -290,11 +290,6 @@
         - server: ""
           database: SNOWFLAKE
           schema: PUBLIC
-          table: C
-          column: ""
-        - server: ""
-          database: SNOWFLAKE
-          schema: PUBLIC
           table: T1
           column: ""
         - server: ""
@@ -338,11 +333,6 @@
           sourcefieldpaths: []
           selectasterisk: false
     sourcecolumns:
-        - server: ""
-          database: SNOWFLAKE
-          schema: PUBLIC
-          table: C
-          column: ""
         - server: ""
           database: SNOWFLAKE
           schema: PUBLIC

@@ -489,7 +489,28 @@ func writeCTEs(b *strings.Builder, ctes []*ast.CommonTableExpr) {
 			writeSelectStmt(b, cte.Select, false)
 		}
 		b.WriteString(")")
+		writeCycle(b, cte.CycleColumns)
+		// A final RESTRICT needs a separator before SELECT.
+		if len(cte.CycleColumns) > 0 && i == len(ctes)-1 {
+			b.WriteByte(' ')
+		}
 	}
+}
+
+// MariaDB 11.8.8 SHOW CREATE VIEW puts CYCLE after the CTE body,
+// with the same identifier quoting as the declared column list.
+func writeCycle(b *strings.Builder, columns []string) {
+	if len(columns) == 0 {
+		return
+	}
+	b.WriteString(" CYCLE ")
+	for i, col := range columns {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(quoteIdent(col))
+	}
+	b.WriteString(" RESTRICT")
 }
 
 // nameWritten reports whether a target carries a name the statement wrote,
@@ -1095,6 +1116,7 @@ func writeCTEsAlias(b *strings.Builder, ctes []*ast.CommonTableExpr) {
 			writeSelectStmtAlias(b, cte.Select)
 		}
 		b.WriteString(")")
+		writeCycle(b, cte.CycleColumns)
 	}
 	b.WriteString(" ")
 }
