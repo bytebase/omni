@@ -5690,33 +5690,41 @@ func (c *Catalog) atAlterConstraintByName(rel *Relation, conName string) error {
 }
 
 // enableDisableTrigger sets the firing mode of rel's triggers: the one
-// named, or, with no name, every one, ALL, or every one but the internal
-// ones, USER (skipSystem), the internal trigger that checks a deferrable
-// key included. With parent set it sets those cloned from that trigger. A
-// row trigger of a partitioned table passes the mode on to each partition
-// unless ONLY: before 15 to the partition's trigger of the same name, which
-// must exist, and from 15 to the triggers cloned from it.
+// named, or, with no name, every one, ALL, or every one but the system
+// ones, USER (skipSystem), ALL taking the internal trigger that checks a
+// deferrable key too. With parent set it sets those cloned from that
+// trigger. A row trigger of a partitioned table passes the mode on to each
+// partition unless ONLY: before 15 to the partition's trigger of the same
+// name, which must exist, and from 15 to the triggers cloned from it.
 //
 // pg: src/backend/commands/trigger.c — EnableDisableTrigger
 func (c *Catalog) enableDisableTrigger(rel *Relation, name string, parent uint32, mode byte, skipSystem, recurse bool) error {
+	partitions := func() []*Relation {
+		if !recurse || rel.RelKind != 'p' {
+			return nil
+		}
+		var out []*Relation
+		for _, oid := range c.findPartitionChildRelations(rel.OID) {
+			if part := c.relationByOID[oid]; part != nil {
+				out = append(out, part)
+			}
+		}
+		return out
+	}
 	found := false
 	for _, trig := range c.triggersByRel[rel.OID] {
 		if name != "" && trig.Name != name || parent != 0 && trig.ParentTriggerOID != parent {
 			continue
 		}
-		if skipSystem && c.triggerIsInternal(trig) {
+		if skipSystem && c.release.userTriggersSkipClones && trig.ParentTriggerOID != 0 {
 			continue
 		}
 		found = true
 		trig.Enabled = mode
-		if !recurse || rel.RelKind != 'p' || !trig.ForEachRow {
+		if !trig.ForEachRow {
 			continue
 		}
-		for _, partOID := range c.findPartitionChildRelations(rel.OID) {
-			part := c.relationByOID[partOID]
-			if part == nil {
-				continue
-			}
+		for _, part := range partitions() {
 			var err error
 			if c.release.enableTriggerByParent {
 				err = c.enableDisableTrigger(part, "", trig.OID, mode, skipSystem, recurse)
@@ -5731,22 +5739,25 @@ func (c *Catalog) enableDisableTrigger(rel *Relation, name string, parent uint32
 	if name != "" && !found {
 		return errUndefinedTrigger(name, rel.Name)
 	}
-	if name == "" && parent == 0 && !skipSystem {
-		for _, con := range c.consByRel[rel.OID] {
-			if deferrableKeyTrigger(con) {
-				con.TriggerEnabled = mode
+	if name != "" || parent != 0 || skipSystem {
+		return nil
+	}
+	for _, con := range c.consByRel[rel.OID] {
+		if !deferrableKeyTrigger(con) {
+			continue
+		}
+		con.TriggerEnabled = mode
+		// Each partition's key checks its rows with a trigger of its own,
+		// named for its OID, which a search by name does not find.
+		if parts := partitions(); len(parts) > 0 && !c.release.enableTriggerByParent {
+			trigName := "Unique_ConstraintTrigger"
+			if con.Type == ConstraintPK {
+				trigName = "PK_ConstraintTrigger"
 			}
+			return errUndefinedTrigger(trigName, parts[0].Name)
 		}
 	}
 	return nil
-}
-
-// triggerIsInternal reports whether trig is an internal trigger, which
-// DISABLE TRIGGER USER leaves: before 15, one cloned to a partition.
-//
-// pg: src/backend/commands/trigger.c:870 (REL_14_25) — CreateTriggerFiringOn
-func (c *Catalog) triggerIsInternal(trig *Trigger) bool {
-	return trig.ParentTriggerOID != 0 && !c.release.enableTriggerByParent
 }
 
 // deferrableKeyTrigger reports whether con checks its rows with an
