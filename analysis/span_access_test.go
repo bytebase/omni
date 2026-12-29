@@ -14,6 +14,8 @@ import (
 	mssql "github.com/bytebase/omni/mssql/analysis"
 	mysql "github.com/bytebase/omni/mysql/analysis"
 	oceanbase "github.com/bytebase/omni/oceanbase/analysis"
+	pg "github.com/bytebase/omni/pg/analysis"
+	redshift "github.com/bytebase/omni/redshift/analysis"
 	snowflake "github.com/bytebase/omni/snowflake/analysis"
 	tidb "github.com/bytebase/omni/tidb/analysis"
 )
@@ -30,6 +32,9 @@ type accessEngine struct {
 	upper bool
 	// noViewSpans is set where a query of a view has no lineage.
 	noViewSpans bool
+	// guesses is set where QuerySpans answers for a query it cannot trace,
+	// from the query's names or a view's synced columns.
+	guesses bool
 }
 
 // name returns the catalog's spelling of an unquoted name.
@@ -59,6 +64,8 @@ var accessResolvers = map[string]accessEngine{
 	"oceanbase": {resolver: oceanbase.Engine},
 	"tidb":      {resolver: tidb.Engine},
 	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
+	"pg":        {resolver: pg.Engine, schema: "public", guesses: true},
+	"redshift":  {resolver: redshift.Engine, schema: "public", guesses: true},
 	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},
 }
 
@@ -167,6 +174,9 @@ func TestAccesses(t *testing.T) {
 				require.Equal(t, tc.unexpanded, sortedTables(access.Unexpanded))
 				require.Equal(t, tc.conditions, access.HasConditions)
 
+				if e.guesses && tc.noLineage {
+					return
+				}
 				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.Equal(t, tc.noLineage || tc.view && e.noViewSpans, err != nil || spans[0].Type == analysis.Select && len(spans[0].Results) == 0, "%v", err)
 			})
@@ -177,8 +187,8 @@ func TestAccesses(t *testing.T) {
 // TestAccessesHasConditions holds HasConditions to the clauses that decide
 // which rows a query returns, constants aside.
 func TestAccessesHasConditions(t *testing.T) {
-	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "snowflake", "mssql"}
-	exceptMSSQL := all[:5]
+	all := []string{"pg", "redshift", "mysql", "mariadb", "oceanbase", "tidb", "snowflake", "mssql"}
+	exceptMSSQL := all[:7]
 	for _, tc := range []struct {
 		engines   []string
 		statement string
@@ -239,6 +249,10 @@ func TestAccessesHasConditions(t *testing.T) {
 // database from one statement to the next, as QuerySpans does.
 func TestAccessesFollowSessionDefaults(t *testing.T) {
 	for name, e := range accessResolvers {
+		if name == "pg" || name == "redshift" {
+			// TestAccessesFollowSearchPath: their session stays in its database.
+			continue
+		}
 		t.Run(name, func(t *testing.T) {
 			accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements("SELECT * FROM t", "USE db2", "SELECT * FROM t", "USE db", "SELECT * FROM t"))
 			require.NoError(t, err)
@@ -294,13 +308,13 @@ func TestAccessesRefuse(t *testing.T) {
 // TestAccessesAllowSystemTables holds Accesses to allowing a statement that
 // reads system tables without naming a user table beside them.
 func TestAccessesAllowSystemTables(t *testing.T) {
-	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql", "snowflake"}
+	all := []string{"pg", "redshift", "mysql", "mariadb", "oceanbase", "tidb", "mssql", "snowflake"}
 	for _, tc := range []struct {
 		engines   []string
 		statement string
 		want      analysis.QueryType
 	}{
-		{all[:5], "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
+		{all[:7], "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{[]string{"snowflake"}, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.Select},
 		{all, "SELECT * FROM mixedv", analysis.Select},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},

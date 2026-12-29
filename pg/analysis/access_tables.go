@@ -26,19 +26,27 @@ func (e *querySpanExtractor) extractAccessTables(statement string) ([]analysis.C
 
 // accessTablesOfNode is extractAccessTables for a statement already parsed.
 func (e *querySpanExtractor) accessTablesOfNode(node ast.Node) ([]analysis.ColumnResource, error) {
+	tables, _, err := e.relationsNamed(node, e.searchPath)
+	return tables, err
+}
+
+// relationsNamed returns the tables and views node names, unqualified ones
+// resolved through searchPath, and as written the names the synced metadata
+// does not have.
+func (e *querySpanExtractor) relationsNamed(node ast.Node, searchPath []string) (tables, missing []analysis.ColumnResource, err error) {
 	extractor := &accessTableExtractor{
 		defaultDatabase: e.defaultDatabase,
-		searchPath:      e.searchPath,
+		searchPath:      searchPath,
 		getDatabase:     e.catalog.GetDatabase,
 	}
 
 	extractor.walk(node, nil, nil)
 
 	if extractor.err != nil {
-		return nil, fmt.Errorf("failed to extract access tables: %w", extractor.err)
+		return nil, nil, fmt.Errorf("failed to extract access tables: %w", extractor.err)
 	}
 
-	return extractor.accessTables, nil
+	return extractor.accessTables, extractor.missing, nil
 }
 
 type accessTableExtractor struct {
@@ -46,9 +54,13 @@ type accessTableExtractor struct {
 	defaultDatabase string
 	searchPath      []string
 	accessTables    []analysis.ColumnResource
-	getDatabase     func(name string) (database, error)
+	// missing holds the names the synced metadata does not have, as written.
+	missing     []analysis.ColumnResource
+	getDatabase func(name string) (database, error)
 	// targets holds the target relations of the DML statements walked.
 	targets map[*ast.RangeVar]bool
+	// others holds the names walked that are no table's.
+	others map[*ast.RangeVar]bool
 }
 
 // walk finds every table reference (RangeVar) under n. ctes holds the names
@@ -78,6 +90,12 @@ func (a *accessTableExtractor) walk(n ast.Node, ctes []string, skip ast.Node) {
 				a.targets = map[*ast.RangeVar]bool{}
 			}
 			a.targets[rv] = true
+		}
+		for _, name := range otherNames(c) {
+			if a.others == nil {
+				a.others = map[*ast.RangeVar]bool{}
+			}
+			a.others[name] = true
 		}
 		if rv, ok := c.(*ast.RangeVar); ok && (a.targets[rv] || !(rv.Schemaname == "" && rv.Catalogname == "" && slices.Contains(ctes, rv.Relname))) {
 			a.processRangeVar(rv)
@@ -126,6 +144,49 @@ func dmlTarget(n ast.Node) *ast.RangeVar {
 	return nil
 }
 
+// otherNames returns the names n holds as it holds a table's that are not one:
+// a FROM item's in a locking clause, and a type's, a sequence's or an index's
+// in a statement that defines or changes it.
+func otherNames(n ast.Node) []*ast.RangeVar {
+	object := func(name *ast.RangeVar, kind ast.ObjectType) []*ast.RangeVar {
+		switch kind {
+		case ast.OBJECT_INDEX, ast.OBJECT_SEQUENCE, ast.OBJECT_TYPE, ast.OBJECT_ATTRIBUTE:
+			return []*ast.RangeVar{name}
+		default:
+			return nil
+		}
+	}
+	switch n := n.(type) {
+	case *ast.LockingClause:
+		var names []*ast.RangeVar
+		if n.LockedRels != nil {
+			for _, item := range n.LockedRels.Items {
+				if name, ok := item.(*ast.RangeVar); ok {
+					names = append(names, name)
+				}
+			}
+		}
+		return names
+	case *ast.CompositeTypeStmt:
+		return []*ast.RangeVar{n.Typevar}
+	case *ast.CreateSeqStmt:
+		return []*ast.RangeVar{n.Sequence}
+	case *ast.AlterSeqStmt:
+		return []*ast.RangeVar{n.Sequence}
+	case *ast.AlterTableStmt:
+		return object(n.Relation, ast.ObjectType(n.ObjType))
+	case *ast.RenameStmt:
+		return object(n.Relation, n.RenameType)
+	case *ast.AlterObjectSchemaStmt:
+		return object(n.Relation, n.ObjectType)
+	case *ast.ReindexStmt:
+		if n.Kind == ast.REINDEX_OBJECT_INDEX {
+			return []*ast.RangeVar{n.Relation}
+		}
+	}
+	return nil
+}
+
 // withClauseOf returns the WITH clause of a statement that can have one.
 func withClauseOf(n ast.Node) *ast.WithClause {
 	switch n := n.(type) {
@@ -170,12 +231,15 @@ func (a *accessTableExtractor) processRangeVar(rv *ast.RangeVar) {
 			a.err = fmt.Errorf("failed to get database metadata for database: %s: %w", a.defaultDatabase, err)
 			return
 		}
-		// Access pseudo table or table/view we do not sync, return directly.
-		if databaseMetadata == nil {
-			return
+		var schemaName, name string
+		if databaseMetadata != nil {
+			schemaName, name = databaseMetadata.SearchRelation(searchPath, resource.Table)
 		}
-		schemaName, name := databaseMetadata.SearchRelation(searchPath, resource.Table)
+		// A pseudo table, or a table or a view the sync does not have.
 		if schemaName == "" && name == "" {
+			if !a.others[rv] {
+				a.missing = append(a.missing, resource)
+			}
 			return
 		}
 		resource.Schema = schemaName

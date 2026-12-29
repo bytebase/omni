@@ -20,7 +20,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 		Pins:    testcontainer.Pins,
 		PinRole: testcontainer.PG18,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(fx testcontainer.SpanFixture, session, statement string) span.Answer {
+			return omniSpan(t, fx, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[testcontainer.SpanFixture] {
 			o := testcontainer.OpenSpans(t, testcontainer.PG18)
 			return span.Engine[testcontainer.SpanFixture]{
@@ -40,9 +42,16 @@ func TestQuerySpanFidelity(t *testing.T) {
 // omniSpan is getQuerySpan's answer, resolved as Bytebase resolves it for
 // PostgreSQL: in the fixture's database, under the session's search_path,
 // against the metadata a sync stores, with names matched exactly.
-func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
+func omniSpan(t testing.TB, fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	meta := spanMetadata(fx)
-	resolved, err := newQuerySpanExtractor(meta.GetName(), strings.Split(session, ","), testCatalog(meta)).getQuerySpan(context.Background(), statement)
+	extractor := func() *querySpanExtractor {
+		return newQuerySpanExtractor(meta.GetName(), strings.Split(session, ","), testCatalog(meta))
+	}
+	resolved, err := extractor().getQuerySpan(context.Background(), statement)
+	if err == nil {
+		access, err := extractor().resolveAccess(statement)
+		checkAccess(t, statement, resolved, access, err)
+	}
 	switch {
 	case err != nil:
 		return span.Answer{Error: "omni"}

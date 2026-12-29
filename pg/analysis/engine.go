@@ -119,18 +119,39 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	if request.Catalog.GetDatabase == nil {
 		return nil, errors.New("the catalog cannot look databases up")
 	}
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	return resolveStatements(ctx, request, statements, func(e *querySpanExtractor, statement string) (*analysis.ResolvedSpan, error) {
+		span, err := e.getQuerySpan(ctx, statement)
+		if err != nil {
+			return nil, err
+		}
+		return e.throughViews(span), nil
+	})
+}
+
+// resolveStatements calls resolve for each statement with an extractor for the
+// search path the statement runs under, which records what the statement does
+// to it for the ones after. A syntax error is positioned in the script. A
+// catalog that cannot look databases up has none of the statements' tables.
+func resolveStatements[T any](ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement, resolve func(e *querySpanExtractor, statement string) (T, error)) ([]T, error) {
+	results := make([]T, 0, len(statements))
 	if len(statements) == 0 {
-		return spans, nil
+		return results, nil
 	}
-	database, err := request.Catalog.GetDatabase(ctx, request.DefaultDatabase)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get database metadata for database %q: %w", request.DefaultDatabase, err)
+	get := request.Catalog.GetDatabase
+	var setting string
+	if get == nil {
+		get = func(context.Context, string) (*analysis.Database, error) { return nil, nil }
+	} else {
+		database, err := get(ctx, request.DefaultDatabase)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get database metadata for database %q: %w", request.DefaultDatabase, err)
+		}
+		if database == nil {
+			return nil, fmt.Errorf("database metadata for database %q not found (database not synced)", request.DefaultDatabase)
+		}
+		setting = database.Metadata.GetSearchPath()
 	}
-	if database == nil {
-		return nil, fmt.Errorf("database metadata for database %q not found (database not synced)", request.DefaultDatabase)
-	}
-	searchPath := analysis.SearchPath(database.Metadata.GetSearchPath())
+	searchPath := analysis.SearchPath(setting)
 	if request.DefaultSchema != "" {
 		searchPath = searchPathForSelectedSchema(request.DefaultSchema, searchPath)
 	}
@@ -143,29 +164,21 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 			scriptSearchPath = newSearchPathTracker(searchPath)
 			scriptSearchPath.autocommit = true
 		}
-		span, err := querySpan(ctx, request, statement, scriptSearchPath)
+		e := newQuerySpanExtractor(request.DefaultDatabase, scriptSearchPath.current, Catalog{GetDatabase: func(name string) (database, error) {
+			database, err := get(ctx, name)
+			if err != nil || database == nil {
+				return nil, err
+			}
+			return lookupDatabase{database.Lookup(true)}, nil
+		}})
+		e.scriptSearchPath = scriptSearchPath
+		result, err := resolve(e, statement.Text)
 		if err != nil {
-			return nil, err
+			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
-}
-
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, statement analysis.QuerySpanStatement, scriptSearchPath *searchPathTracker) (*analysis.ResolvedSpan, error) {
-	e := newQuerySpanExtractor(request.DefaultDatabase, scriptSearchPath.current, Catalog{GetDatabase: func(name string) (database, error) {
-		database, err := request.Catalog.GetDatabase(ctx, name)
-		if err != nil || database == nil {
-			return nil, err
-		}
-		return lookupDatabase{database.Lookup(true)}, nil
-	}})
-	e.scriptSearchPath = scriptSearchPath
-	span, err := e.getQuerySpan(ctx, statement.Text)
-	if err != nil {
-		return nil, syntaxError(statement.Text, err, statement.Start)
-	}
-	return e.throughViews(span), nil
+	return results, nil
 }
 
 // lookupDatabase is a synced database's Database, through the caller's name
