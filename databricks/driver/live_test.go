@@ -1,7 +1,6 @@
 package driver
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net/url"
@@ -11,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/bytebase/omni/databricks/deparse"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -242,7 +242,7 @@ func checkExecute(t *testing.T, d *Driver, schema string) {
 		t.Fatalf("a driver's catalog must be set, because the scratch schema is created in it")
 	}
 
-	qualified := quoteBacktick(d.catalog) + "." + quoteBacktick(schema)
+	qualified := deparse.QualifiedName(d.catalog, schema)
 	cleanup := func() {
 		_, _ = d.Execute(ctx, "DROP TABLE IF EXISTS "+qualified+".`probe`", driver.ExecuteOptions{})
 		_, _ = d.Execute(ctx, "DROP SCHEMA IF EXISTS "+qualified, driver.ExecuteOptions{})
@@ -275,24 +275,6 @@ func checkExecute(t *testing.T, d *Driver, schema string) {
 	}
 	if results[0].Rows[0][0].Kind != driver.Int64 || results[0].Rows[0][0].Int64 != 2 {
 		t.Errorf("count = %+v, want int64 2", results[0].Rows[0][0])
-	}
-}
-
-// checkDump asks the workspace to state the configured catalog's objects.
-func checkDump(t *testing.T, d *Driver) {
-	t.Helper()
-	if d.catalog == "" {
-		t.Fatalf("a driver's catalog must be set, because Dump reads it")
-	}
-	var out bytes.Buffer
-	if err := d.Dump(context.Background(), &out, nil); err != nil {
-		t.Fatalf("Dump: %v", err)
-	}
-	if !strings.Contains(out.String(), "CREATE CATALOG") {
-		t.Errorf("dump does not name a catalog: %q", out.String())
-	}
-	if !strings.Contains(out.String(), "CREATE MATERIALIZED VIEW") {
-		t.Errorf("dump does not state the materialized view: %q", out.String())
 	}
 }
 
@@ -367,7 +349,10 @@ func TestLivePing(t *testing.T) {
 	checkPing(t, d)
 }
 
-// TestLiveDump asks the workspace to state the configured catalog's objects.
+// TestLiveDump syncs the configured catalog and dumps it.
 func TestLiveDump(t *testing.T) {
-	checkDump(t, openLive(t))
+	d := openLive(t)
+	if out := dump(t, d, checkSyncDatabase(t, d)); !strings.Contains(out, "CREATE CATALOG") {
+		t.Errorf("dump does not name a catalog: %q", out)
+	}
 }

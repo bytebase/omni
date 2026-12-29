@@ -59,6 +59,9 @@ type querySpanExtractor struct {
 	viewResolutionStack map[string]bool
 	// source is the original SQL text, used to slice expression names via Loc.
 	source string
+
+	// noStatement is set when source holds no statement.
+	noStatement bool
 }
 
 func newQuerySpanExtractor(defaultDatabase string, catalog Catalog, ignoreCaseSensitive bool) *querySpanExtractor {
@@ -390,6 +393,10 @@ func (q *querySpanExtractor) getColumnsForView(databaseName, viewName, definitio
 	if span.NotFoundError != nil {
 		return nil, span.NotFoundError
 	}
+	// A view returns columns, so an empty definition is one the catalog lacks.
+	if newQ.noStatement {
+		return nil, fmt.Errorf("the synced definition of view %q holds no query", viewName)
+	}
 	return span.Results, nil
 }
 
@@ -455,6 +462,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 		PredicateColumns: analysis.ColumnSet{},
 	}
 	if root == nil {
+		q.noStatement = true
 		span.Results = []analysis.QuerySpanResult{}
 		return span, nil
 	}
