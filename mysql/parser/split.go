@@ -427,7 +427,12 @@ func Split(sql string) []Segment {
 		// (the compound-close suffix), or the next token in a statement.
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "END"):
 			endOfWord := skipToEndOfWord(sql, i)
-			if depth > 0 && prevWord(sql, i) != "XA" {
+			// In sql_yacc.yy a block ends where another statement could
+			// start. The exceptions are an expression's CASE ... END
+			// and REPEAT ... UNTIL expr END REPEAT. Elsewhere END can
+			// name a column, variable or alias, even inside a routine.
+			closes := atStmtStart || caseExprDepth != 0 || nextWordAfter(sql, endOfWord) == "REPEAT"
+			if depth > 0 && closes && prevWord(sql, i) != "XA" {
 				if depth == caseExprDepth {
 					caseExprDepth = 0
 				}
