@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sort"
@@ -105,6 +106,26 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT * FROM (SELECT A, B FROM T1) AS D(X, Y)", []string{"X<-DB.PUBLIC.T1.A plain", "Y<-DB.PUBLIC.T1.B plain"}},
 		{"SELECT D.X, E.Q FROM (SELECT A FROM T1) AS D(X) JOIN (SELECT * FROM T3) AS E(Q, R) ON TRUE", []string{"X<-DB.PUBLIC.T1.A plain", "Q<-DB.PUBLIC.T3.E plain"}},
 		{"SELECT * FROM (SELECT A FROM T1) AS D(X) NATURAL JOIN (SELECT E FROM T3) AS E(X)", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.E plain"}},
+		// A WITH clause in a parenthesized operand ends with it, so the T3 after
+		// it is the table.
+		{"(WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3) UNION SELECT E FROM T3", []string{"E<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.E plain"}},
+		{"(WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3) UNION SELECT F FROM T3", []string{"E<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.F plain"}},
+		{"((WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3)) UNION ALL SELECT E FROM T3 UNION ALL SELECT F FROM T3", []string{"E<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.E,DB.PUBLIC.T3.F plain"}},
+		{"(WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3 UNION SELECT E FROM T3) UNION ALL SELECT F FROM T3", []string{"E<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.F plain"}},
+		{"WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3 UNION SELECT E FROM T3 UNION (SELECT E FROM T3)", []string{"E<-DB.PUBLIC.T1.A plain"}},
+		// IDENTIFIER of a string is the column named in it.
+		{"SELECT IDENTIFIER('a') FROM T1", []string{"A<-DB.PUBLIC.T1.A plain"}},
+		{"SELECT IDENTIFIER('a')::INT FROM T1", []string{"A<-DB.PUBLIC.T1.A"}},
+		{"SELECT A FROM (SELECT IDENTIFIER('a') FROM T1)", []string{"A<-DB.PUBLIC.T1.A plain"}},
+		{"SELECT IDENTIFIER('t.a') AS X FROM T1 T", []string{"X<-DB.PUBLIC.T1.A plain"}},
+		{`SELECT IDENTIFIER('"a"'), IDENTIFIER('a') AS X FROM "lower"`, []string{"a<-DB.PUBLIC.lower.a plain", "X<-DB.PUBLIC.lower.A plain"}},
+		{"SELECT identifier($$db.other.t1.z$$) AS X FROM OTHER.T1", []string{"X<-DB.OTHER.T1.Z plain"}},
+		{"SELECT UPPER(IDENTIFIER('A')) || B AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
+		{"SELECT IDENTIFIER('A'):x.y AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A"}},
+		{"SELECT * REPLACE (IDENTIFIER('E') AS F) FROM T3", []string{"E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.E"}},
+		{"SELECT X FROM (SELECT IDENTIFIER('A') AS X FROM T1)", []string{"X<-DB.PUBLIC.T1.A plain"}},
+		// A quoted name is an ordinary function's.
+		{`SELECT "IDENTIFIER"(A) AS X FROM T1`, []string{"X<-DB.PUBLIC.T1.A"}},
 		// A table function exposes no columns.
 		{"SELECT 1 AS ONE FROM TABLE(FLATTEN(input => PARSE_JSON('[1]')))", []string{"ONE<-"}},
 	}
@@ -116,6 +137,69 @@ func TestQuerySpanResults(t *testing.T) {
 		assert.Equalf(t, analysis.Select, span.Type, "%s", tc.sql)
 		assert.Equalf(t, tc.want, render(span), "%s", tc.sql)
 	}
+}
+
+// TestQuerySpanIdentifierColumns holds the span to failing where the text of
+// the statement does not say which column an IDENTIFIER(...) names, and access,
+// which needs no columns, to answering still.
+func TestQuerySpanIdentifierColumns(t *testing.T) {
+	request := analysis.QuerySpanRequest{DefaultDatabase: "DB", Catalog: accessCatalog()}
+	for _, tc := range []struct {
+		sql, column string
+		conditions  bool
+	}{
+		{sql: "SELECT IDENTIFIER($C) FROM T1", column: "IDENTIFIER($C)"},
+		{sql: "SELECT (IDENTIFIER($C)) AS X FROM T1", column: "IDENTIFIER($C)"},
+		{sql: "SELECT UPPER(IDENTIFIER($C)) FROM T1", column: "IDENTIFIER($C)"},
+		{sql: "SELECT IDENTIFIER($C):x FROM T1", column: "IDENTIFIER($C)"},
+		{sql: "SELECT IDENTIFIER('A' || '') FROM T1", column: "IDENTIFIER('A' || '')"},
+		{sql: "SELECT IDENTIFIER(A) FROM T1", column: "IDENTIFIER(A)"},
+		{sql: "SELECT IDENTIFIER() FROM T1", column: "IDENTIFIER()"},
+		{sql: "SELECT ROW_NUMBER() OVER (ORDER BY IDENTIFIER($C)) FROM T1", column: "IDENTIFIER($C)"},
+		{sql: "SELECT * REPLACE (IDENTIFIER($C) AS A) FROM T1", column: "IDENTIFIER($C)"},
+		// The string is a name and nothing else.
+		{sql: "SELECT IDENTIFIER('') FROM T1", column: "IDENTIFIER('')"},
+		{sql: "SELECT IDENTIFIER('A, B') FROM T1", column: "IDENTIFIER('A, B')"},
+		{sql: "SELECT IDENTIFIER('A + B') FROM T1", column: "IDENTIFIER('A + B')"},
+		{sql: "SELECT IDENTIFIER('A -- B') FROM T1", column: "IDENTIFIER('A -- B')"},
+		{sql: "SELECT IDENTIFIER('*') FROM T1", column: "IDENTIFIER('*')"},
+		{sql: "SELECT IDENTIFIER('$1') FROM T1", column: "IDENTIFIER('$1')"},
+		{sql: "SELECT IDENTIFIER('V.W.X.Y.Z') FROM T1", column: "IDENTIFIER('V.W.X.Y.Z')"},
+		// The documentation gives no meaning to a part of a dotted name.
+		{sql: "SELECT IDENTIFIER('T1').A FROM T1", column: "IDENTIFIER('T1').A"},
+		{sql: "SELECT T1.IDENTIFIER('A') FROM T1", column: "T1.IDENTIFIER('A')"},
+		// In a query the statement reads.
+		{sql: "SELECT X FROM (SELECT IDENTIFIER($C) AS X FROM T1)", column: "IDENTIFIER($C)"},
+		{sql: "WITH R AS (SELECT IDENTIFIER($C) AS X FROM T1) SELECT X FROM R", column: "IDENTIFIER($C)"},
+		{sql: "SELECT A FROM T1 UNION SELECT IDENTIFIER($C) FROM T3", column: "IDENTIFIER($C)"},
+		{sql: "SELECT (SELECT IDENTIFIER($C) FROM T3) FROM T1", column: "IDENTIFIER($C)"},
+		// In a condition.
+		{sql: "SELECT A FROM T1 WHERE IDENTIFIER($C) = 1", column: "IDENTIFIER($C)", conditions: true},
+		{sql: "SELECT A FROM T1 WHERE IDENTIFIER('NOPE') = 1", column: "IDENTIFIER('NOPE')", conditions: true},
+		{sql: "SELECT A FROM T1 HAVING MAX(IDENTIFIER($C)) = 1", column: "IDENTIFIER($C)", conditions: true},
+		{sql: "SELECT A FROM T1 QUALIFY ROW_NUMBER() OVER (ORDER BY IDENTIFIER($C)) = 1", column: "IDENTIFIER($C)", conditions: true},
+		{sql: "SELECT A FROM T1 START WITH IDENTIFIER($C) = 1 CONNECT BY PRIOR A = B", column: "IDENTIFIER($C)", conditions: true},
+		{sql: "SELECT T1.A FROM T1 JOIN T3 ON IDENTIFIER($C) = T3.E", column: "IDENTIFIER($C)", conditions: true},
+		{sql: "SELECT T1.A FROM T1, LATERAL FLATTEN(INPUT => IDENTIFIER($C))", column: "IDENTIFIER($C)", conditions: true},
+		{sql: "SELECT A FROM T1 WHERE ARRAY_SIZE(FILTER(B, X -> IDENTIFIER('X') > 1)) > 0", column: "IDENTIFIER('X')", conditions: true},
+		{sql: "SELECT A FROM T1 WHERE A IN (SELECT E FROM T3 WHERE IDENTIFIER($C) = 1)", column: "IDENTIFIER($C)", conditions: true},
+		// The nested query fails for another reason first.
+		{sql: "SELECT A FROM T1 WHERE A IN (SELECT NOPE FROM T3 WHERE IDENTIFIER($C) = 1)", column: "IDENTIFIER($C)", conditions: true},
+	} {
+		_, err := resolveSpan(t, tc.sql)
+		var resolveErr *resolveError
+		if assert.ErrorAsf(t, err, &resolveErr, "%s", tc.sql) {
+			assert.ErrorContainsf(t, err, "the text of the statement does not say which column "+tc.column+" names", "%s", tc.sql)
+		}
+
+		got, err := Engine.Accesses(context.Background(), request, []analysis.QuerySpanStatement{{Text: tc.sql}})
+		if assert.NoErrorf(t, err, "%s", tc.sql) {
+			assert.Equalf(t, tc.conditions, got[0].HasConditions, "%s", tc.sql)
+		}
+	}
+
+	_, err := Engine.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{{Text: "SELECT IDENTIFIER($c) FROM t"}})
+	require.EqualError(t, err, "the text of the statement does not say which column IDENTIFIER($c) names")
 }
 
 func TestQuerySpanNestedExpressionsLinear(t *testing.T) {
@@ -233,6 +317,7 @@ func TestQuerySpanErrors(t *testing.T) {
 	// closed.
 	for sql, want := range map[string]string{
 		"SELECT NOPE FROM T1":                                 `failed to check whether the column "NOPE" is sensitive: no matching column`,
+		"SELECT IDENTIFIER('nope') FROM T1":                   `failed to check whether the column "NOPE" is sensitive: no matching column`,
 		"SELECT $5 FROM T3":                                   "column position $5 is invalid: the FROM clause only returns 2 columns",
 		"SELECT A FROM T1 UNION SELECT * FROM T3":             "the number of columns in the left part of the set operation returns 1 fields, but the right part returns 2 fields",
 		"SELECT A FROM T1 UNION SELECT NOPE FROM T3":          "failed to extract the right part of the set operation",

@@ -129,10 +129,18 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"asof join", "SELECT u.id FROM users u ASOF JOIN orders o MATCH_CONDITION(u.id >= o.user_id) ON u.name = o.note", []string{"ORDERS.NOTE", "ORDERS.USER_ID", "USERS.ID", "USERS.NAME"}},
 		{"lambda parameter", "SELECT id FROM users WHERE ARRAY_SIZE(FILTER(tags, x -> x = name)) > 0", []string{"USERS.NAME", "USERS.TAGS"}},
 		{"lambda parameter shadows a column", "SELECT id FROM users WHERE ARRAY_SIZE(FILTER(tags, ssn -> ssn = 'x')) > 0", []string{"USERS.TAGS"}},
+		{"identifier", "SELECT id FROM users WHERE IDENTIFIER('ssn') = 'x'", []string{"USERS.SSN"}},
+		{"identifier alias", "SELECT email AS e FROM users WHERE IDENTIFIER('e') = 'x'", []string{"USERS.EMAIL"}},
+		{"identifier join on", "SELECT u.id FROM users u JOIN orders o ON IDENTIFIER('u.email') = o.note", []string{"ORDERS.NOTE", "USERS.EMAIL"}},
+		{"identifier in subquery", "SELECT id FROM users WHERE id IN (SELECT IDENTIFIER('user_id') FROM orders WHERE IDENTIFIER('note') = 'x')", []string{"ORDERS.NOTE", "ORDERS.USER_ID", "USERS.ID"}},
+		{"identifier in derived table", "SELECT d.id FROM (SELECT id, IDENTIFIER('email') FROM users) d WHERE d.email = 'x'", []string{"USERS.EMAIL"}},
+		{"identifier order by and group by", "SELECT count(*) FROM users GROUP BY IDENTIFIER($c) ORDER BY IDENTIFIER($c)", []string{}},
+		{"set operation after a parenthesized with", "(WITH orders AS (SELECT id FROM users) SELECT id FROM orders) EXCEPT SELECT note FROM orders WHERE amount > 1", []string{"ORDERS.AMOUNT", "ORDERS.NOTE", "USERS.ID"}},
 
 		// A nested query that cannot be resolved counts every column it
 		// names, by name, in the tables the statement reads.
 		{"unresolved nested query", "SELECT id FROM users WHERE id IN (SELECT ssn FROM missing)", []string{"USERS.ID", "USERS.SSN"}},
+		{"unresolved nested query with an identifier", "SELECT id FROM users WHERE id IN (SELECT IDENTIFIER('ssn') FROM missing)", []string{"USERS.ID", "USERS.SSN"}},
 		{"unresolved column", "SELECT id FROM users u WHERE missing.ssn = '1'", []string{"USERS.SSN"}},
 		// A nested query that fails part-way through its WITH leaves no CTE
 		// visible to the conditions after it.

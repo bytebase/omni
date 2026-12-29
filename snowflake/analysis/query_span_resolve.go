@@ -222,6 +222,11 @@ type querySpanExtractor struct {
 	// condition.
 	inCondition       bool
 	outputInCondition bool
+
+	// untraced is the error of the first column read that the text of the
+	// statement does not name. It fails the whole span, even where the error of
+	// a nested query does not.
+	untraced error
 }
 
 // fromScope is one SELECT's FROM clause. source is the relation the clause
@@ -299,6 +304,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 
 	q.accessTables, _ = mergeColumnSet(accessTables, tableResources(sources.ctes, q.defaultDatbase, q.defaultSchema))
 	result, err := q.extractPseudoTableFromQueryNode(node)
+	if err == nil {
+		err = q.untraced
+	}
 	if err != nil {
 		return nil, &resolveError{Type: queryType, SourceColumns: accessTables, Err: err}
 	}
@@ -405,9 +413,10 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 		return q.extractPseudoTableFromSelectStmt(n)
 	case *ast.SetOperationStmt:
 		// A WITH clause preceding a set operation is attached by omni to the
-		// LEFTMOST SelectStmt, but its CTEs are visible to EVERY operand. Hoist them over
-		// the whole set-op extraction; the leftmost SelectStmt pushes them
-		// again during its own extraction, which is harmless shadowing.
+		// LEFTMOST SelectStmt, but its CTEs are visible to EVERY operand outside
+		// the parentheses it may be in. Hoist them over the whole set-op
+		// extraction; the leftmost SelectStmt pushes them again during its own
+		// extraction, which is harmless shadowing.
 		if leftmost := leftmostSelect(n); leftmost != nil && len(leftmost.With) > 0 {
 			originalCTECount := len(q.ctes)
 			defer func() {
@@ -434,12 +443,16 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 }
 
 // leftmostSelect descends a set-operation chain's left spine to the SelectStmt
-// that textually leads the statement (where omni attaches a leading WITH).
+// that textually leads the statement (where omni attaches a leading WITH). It
+// is nil when that SelectStmt is in parentheses, where its WITH ends.
 func leftmostSelect(node ast.Node) *ast.SelectStmt {
 	switch n := node.(type) {
 	case *ast.SelectStmt:
 		return n
 	case *ast.SetOperationStmt:
+		if n.LeftParen {
+			return nil
+		}
 		return leftmostSelect(n.Left)
 	default:
 		return nil
@@ -790,11 +803,9 @@ func (q *querySpanExtractor) extractQuerySpanResultFromTargetExpr(expr ast.Node)
 		}
 		expr = paren.Expr
 	}
-	if colRef, ok := expr.(*ast.ColumnRef); ok {
-		normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName := normalizeColumnRef(colRef)
-		querySpanResult, err := q.getField(normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
+	if querySpanResult, ok, err := q.resolveColumn(expr); ok {
 		if err != nil {
-			return "", analysis.QuerySpanResult{}, fmt.Errorf("failed to check whether the column %q is sensitive: %w", normalizedColumnName, err)
+			return "", analysis.QuerySpanResult{}, err
 		}
 		return querySpanResult.Name, querySpanResult, nil
 	}
@@ -837,6 +848,14 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 		if node == nil || walkErr != nil {
 			return false
 		}
+		if querySpanResult, ok, err := q.resolveColumn(node); ok {
+			if err != nil {
+				walkErr = err
+				return false
+			}
+			result, _ = mergeColumnSet(result, querySpanResult.SourceColumns)
+			return false
+		}
 		switch n := node.(type) {
 		case *ast.DollarRef:
 			// Positional $N inside a compound expression (e.g. TO_DATE($1),
@@ -851,15 +870,6 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 				return false
 			}
 			result, _ = mergeColumnSet(result, querySpanResult.SourceColumns)
-		case *ast.ColumnRef:
-			normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName := normalizeColumnRef(n)
-			querySpanResult, err := q.getField(normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
-			if err != nil {
-				walkErr = fmt.Errorf("failed to check whether the column %q is sensitive: %w", normalizedColumnName, err)
-				return false
-			}
-			result, _ = mergeColumnSet(result, querySpanResult.SourceColumns)
-			return false
 		case *ast.SubqueryExpr:
 			sub, err := q.extractPseudoTableFromQueryNode(n.Query)
 			if err != nil {
@@ -898,11 +908,77 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 	return result, nil
 }
 
+// resolveColumn resolves the column node names, as it is or in IDENTIFIER(...),
+// against the FROM scopes. ok reports whether node names a column at all.
+func (q *querySpanExtractor) resolveColumn(node ast.Node) (field analysis.QuerySpanResult, ok bool, err error) {
+	ref, ok := node.(*ast.ColumnRef)
+	if !ok {
+		if ref, ok = identifierColumn(node); !ok {
+			return analysis.QuerySpanResult{}, false, nil
+		}
+		if ref == nil {
+			q.setUntraced(node)
+			return analysis.QuerySpanResult{}, true, q.untraced
+		}
+	}
+	database, schema, table, column := normalizeColumnRef(ref)
+	field, err = q.getField(database, schema, table, column)
+	if err != nil {
+		return analysis.QuerySpanResult{}, true, fmt.Errorf("failed to check whether the column %q is sensitive: %w", column, err)
+	}
+	return field, true, nil
+}
+
+// identifierColumn reports whether node reads a column named by IDENTIFIER(...),
+// and returns the reference its string holds. ref is nil when the text of the
+// statement does not say which column that is: the argument is a variable or
+// another expression, the string holds more than a column's name, or the call
+// is one part of a dotted name.
+//
+// https://docs.snowflake.com/en/sql-reference/identifier-literal
+func identifierColumn(node ast.Node) (ref *ast.ColumnRef, ok bool) {
+	if access, ok := node.(*ast.AccessExpr); ok && access.Kind == ast.AccessDot {
+		call, ok := access.Expr.(*ast.FuncCallExpr)
+		return nil, ok && isIdentifierFunction(call)
+	}
+	call, ok := node.(*ast.FuncCallExpr)
+	if !ok || !isIdentifierFunction(call) {
+		return nil, false
+	}
+	text, ok := stringArgument(call)
+	if !ok || !unqualified(&call.Name) || call.Distinct || len(call.OrderBy) > 0 || call.Over != nil {
+		return nil, true
+	}
+	expr, errs := parser.ParseExpr(text)
+	if len(errs) > 0 {
+		return nil, true
+	}
+	ref, ok = expr.(*ast.ColumnRef)
+	if !ok || len(ref.Parts) > 4 || ref.Loc != (ast.Loc{Start: 0, End: len(text)}) {
+		return nil, true
+	}
+	return ref, true
+}
+
+func isIdentifierFunction(call *ast.FuncCallExpr) bool {
+	return !call.Name.Name.Quoted && strings.EqualFold(call.Name.Name.Name, "IDENTIFIER")
+}
+
+// setUntraced fails the span because the text of the statement does not say
+// which column node reads.
+func (q *querySpanExtractor) setUntraced(node ast.Node) {
+	if q.untraced == nil {
+		q.untraced = fmt.Errorf("the text of the statement does not say which column %s names", q.sourceText(node))
+	}
+}
+
 // exprDisplayName picks the output column name for an unaliased non-star
 // target: the trailing part of a column reference, or else the expression's
-// source text by its Loc, which for a binary expression starts at the
-// operator. It is empty when the Loc is unusable.
+// source text.
 func (q *querySpanExtractor) exprDisplayName(expr ast.Node) string {
+	if ref, _ := identifierColumn(expr); ref != nil {
+		expr = ref
+	}
 	switch e := expr.(type) {
 	case *ast.ColumnRef:
 		if len(e.Parts) > 0 {
@@ -916,7 +992,13 @@ func (q *querySpanExtractor) exprDisplayName(expr ast.Node) string {
 		return q.exprDisplayName(e.Expr)
 	default:
 	}
-	if loc := ast.NodeLoc(expr); loc.End > loc.Start && loc.Start >= 0 && loc.End <= len(q.statementText) {
+	return q.sourceText(expr)
+}
+
+// sourceText returns node's text by its Loc, which for a binary expression
+// starts at the operator. It is empty when the Loc is unusable.
+func (q *querySpanExtractor) sourceText(node ast.Node) string {
+	if loc := ast.NodeLoc(node); loc.End > loc.Start && loc.Start >= 0 && loc.End <= len(q.statementText) {
 		if name := strings.TrimSpace(q.statementText[loc.Start:loc.End]); utf8.ValidString(name) {
 			return name
 		}
