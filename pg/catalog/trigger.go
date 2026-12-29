@@ -315,7 +315,7 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 			return err
 		}
 	}
-	if rel.RelKind == 'p' && forEachRow && !isConstraint {
+	if rel.RelKind == 'p' && forEachRow {
 		if err := c.checkPartitionTriggerName(rel, trigName, orReplace); err != nil {
 			return err
 		}

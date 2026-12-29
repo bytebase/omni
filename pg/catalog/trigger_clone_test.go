@@ -74,6 +74,16 @@ CREATE TABLE pt3 PARTITION OF pt FOR VALUES FROM (20) TO (30);`)
 			}
 		}
 		execSQL(t, c, `DROP TRIGGER ct ON pt`)
+		// A partition's trigger of the name refuses the clone (42710) and
+		// stays as it was.
+		execSQL(t, c, `CREATE TRIGGER ct AFTER INSERT ON pt1 FOR EACH ROW EXECUTE FUNCTION tf()`)
+		if got := errorVerdict(execSQLErr(c, `CREATE CONSTRAINT TRIGGER ct AFTER DELETE ON pt DEFERRABLE FOR EACH ROW EXECUTE FUNCTION tf()`)); got != "42710" {
+			t.Errorf("on %d: a constraint trigger whose name a partition's trigger has answered %s, want 42710", v, got)
+		}
+		if trig := clone(c, "pt1", "ct"); trig == nil || trig.IsConstraint || trig.ParentTriggerOID != 0 {
+			t.Errorf("on %d: pt1's own trigger ct became %+v", v, trig)
+		}
+		execSQL(t, c, `DROP TRIGGER ct ON pt1`)
 		for _, rel := range []string{"pt", "pt1", "pt2", "pt3"} {
 			if clone(c, rel, "ct") != nil || c.constraintNamed(c.GetRelation("public", rel), "ct") != nil {
 				t.Errorf("on %d: DROP TRIGGER left ct on %s", v, rel)
