@@ -98,7 +98,7 @@ func accessCatalog() Catalog {
 			MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "MV", Definition: "SELECT A, B FROM T"}, {Name: "MV_COMMENT", Definition: "-- not visible"}},
 			ExternalTables:    []*metadata.ExternalTableMetadata{{Name: "EXT", Columns: columns("A")}},
 			Functions:         []*metadata.FunctionMetadata{{Name: "FN"}, {Name: "MAC"}, {Name: "VECTOR_CHUNKS"}},
-			Packages:          []*metadata.PackageMetadata{{Name: "PKG"}},
+			Packages:          []*metadata.PackageMetadata{{Name: "PKG"}, {Name: "P.K"}},
 			Synonyms: []*metadata.SynonymMetadata{
 				synonym("S_T", "DB", "T", ""),
 				synonym("S_SEC", "DB", "S_SEC2", ""),
@@ -112,6 +112,7 @@ func accessCatalog() Catalog {
 				synonym("S_BROKEN", "R", "RT", "BROKEN"),
 				synonym("S_PKG", "APP2", "PKG2", ""),
 				synonym("S_FN", "APP2", "FN", ""),
+				synonym("S_NUMS", "SYS", "ODCINUMBERLIST", ""),
 			},
 		},
 		"A.APP2": {Tables: []*metadata.TableMetadata{table("SEC"), table("T")}},
@@ -173,8 +174,9 @@ func accessOptions() ResolveOptions {
 	return ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: accessCatalog()}
 }
 
-// tableSet reads names as resources: SCHEMA.TABLE here, and
-// INSTANCE:LINK:SCHEMA.TABLE through a database link.
+// tableSet reads names as resources: SCHEMA.TABLE here, or SCHEMA:TABLE for a
+// schema with a dot in its name, and INSTANCE:LINK:SCHEMA.TABLE through a
+// database link.
 func tableSet(names ...string) analysis.ColumnSet {
 	set := analysis.ColumnSet{}
 	for _, name := range names {
@@ -182,7 +184,11 @@ func tableSet(names ...string) analysis.ColumnSet {
 		if parts := strings.Split(name, ":"); len(parts) == 3 {
 			column.Instance, column.Server, name = parts[0], parts[1], parts[2]
 		}
-		column.Database, column.Table, _ = strings.Cut(name, ".")
+		separator := "."
+		if strings.Contains(name, ":") {
+			separator = ":"
+		}
+		column.Database, column.Table, _ = strings.Cut(name, separator)
 		set[column] = true
 	}
 	return set
@@ -345,6 +351,11 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM TABLE(SELECT fn(1) FROM dual)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		{statement: "SELECT * FROM TABLE(SELECT (pkg.fn) FROM dual)", tables: names("DB.PKG.FN"), unexpanded: names("DB.PKG.FN")},
 		{statement: "SELECT * FROM t x, TABLE(SELECT fn(x.a, created.a) FROM created)", tables: names("DB.T", "DB.CREATED", "DB.FN"), unexpanded: names("DB.CREATED", "DB.FN"), conditions: true},
+		{statement: "SELECT * FROM TABLE(s_nums(1, 2)), TABLE(db.s_nums(1)), TABLE(sys.odcinumberlist(1))"},
+		// A dot in quotes separates nothing.
+		{statement: `SELECT * FROM TABLE("P.K".fn(1)), TABLE("P.K".g)`, tables: names("DB.P.K.FN", "DB.P.K.G"), unexpanded: names("DB.P.K.FN", "DB.P.K.G")},
+		{statement: `SELECT * FROM TABLE(db."P.K".fn(1)), TABLE("X.Y" . /* z. */ pkg.fn(1)), TABLE("X.Y"."Z.W"."F.N"(1))`,
+			tables: names("DB.P.K.FN", "X.Y:PKG.FN", "X.Y:Z.W.F.N"), unexpanded: names("DB.P.K.FN", "X.Y:PKG.FN", "X.Y:Z.W.F.N")},
 		{statement: "SELECT * FROM TABLE(JSON_VALUE('[1]', '$' RETURNING nt))"},
 		{statement: "SELECT j.* FROM t, TABLE(JSON_VALUE(t.b, '$' RETURNING nt)) j, TABLE(XMLSEQUENCE(XMLTYPE(t.b))) x", tables: names("DB.T"), conditions: true},
 		// A function of the schema hides the one Oracle has of the name.

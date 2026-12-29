@@ -8,7 +8,46 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/oracle/ast"
+	"github.com/bytebase/omni/oracle/parser"
 )
+
+// routineName is a function's name as written: name, owner.name, where owner is
+// a schema or a package, or owner.pkg.name.
+type routineName struct {
+	owner, pkg, name, link string
+}
+
+// first is the first part of the name.
+func (n routineName) first() string {
+	return cmp.Or(n.owner, n.name)
+}
+
+// columnRoutine is column as the name of a function called without parentheses.
+func columnRoutine(column *ast.ColumnRef) routineName {
+	if column.Schema != "" {
+		return routineName{owner: column.Schema, pkg: column.Table, name: column.Column}
+	}
+	return routineName{owner: column.Table, name: column.Column}
+}
+
+// calledRoutine is the name a call calls. The parser joins owner and pkg with
+// the dot a quoted one may hold, so the text tells where owner ends.
+func (q *querySpanExtractor) calledRoutine(name *ast.ObjectName) routineName {
+	routine := routineName{owner: name.Schema, name: name.Name, link: name.DBLink}
+	if !strings.Contains(name.Schema, ".") {
+		return routine
+	}
+	owner := parser.NewLexerRange(q.source, name.Loc.Start, name.Loc.End).NextToken().Str
+	if owner == name.Schema {
+		return routine
+	}
+	pkg, ok := strings.CutPrefix(name.Schema, owner+".")
+	if !ok {
+		owner, pkg, _ = strings.Cut(name.Schema, ".")
+	}
+	routine.owner, routine.pkg = owner, pkg
+	return routine
+}
 
 // routineDatabase is a Database that also knows its functions and packages,
 // which a table function's name resolves through. Without it the name is taken
@@ -137,11 +176,10 @@ func (s *queryScope) unit() *queryScope {
 	return &queryScope{variables: true, declared: slices.Clip(s.declared)}
 }
 
-// isVariable reports whether the first part of a name, a dotted qualifier and
-// a last part, is a variable declared in PL/SQL.
-func (s *queryScope) isVariable(qualifier, last string) bool {
-	first, _, _ := strings.Cut(qualifier, ".")
-	return slices.Contains(s.declared, cmp.Or(first, last))
+// isVariable reports whether name is a variable declared in PL/SQL, or a part
+// of one.
+func (s *queryScope) isVariable(name routineName) bool {
+	return name.link == "" && slices.Contains(s.declared, name.first())
 }
 
 // declare adds the functions and elements of a WITH clause to s.
@@ -349,12 +387,9 @@ func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *querySc
 			c.collectColumn(item, outputColumn{name: name}, scope)
 			return
 		}
-		if s.isVariable(cmp.Or(expr.Schema, expr.Table), expr.Column) {
+		name := columnRoutine(expr)
+		if s.isVariable(name) {
 			return
-		}
-		name := &ast.ObjectName{Schema: expr.Table, Name: expr.Column}
-		if expr.Schema != "" {
-			name.Schema = expr.Schema + "." + expr.Table
 		}
 		if _, known := c.q.functionResource(name); known || !s.variables {
 			c.addFunction(name, s)
@@ -541,24 +576,27 @@ func (c *tableFunctionCollector) outputName(target *ast.ResTarget) string {
 }
 
 func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *queryScope) {
-	name := call.FuncName
-	// COLLECT gathers what the query around it reads, and rows(1) is an element
-	// of a variable.
-	if name == nil || isBuiltin(call, "COLLECT") || name.DBLink == "" && s.isVariable(name.Schema, name.Name) {
+	// COLLECT gathers what the query around it reads.
+	if call.FuncName == nil || isBuiltin(call, "COLLECT") {
+		return
+	}
+	name := c.q.calledRoutine(call.FuncName)
+	if s.isVariable(name) {
+		// rows(1) is an element of it.
 		return
 	}
 	c.dependOn(listItems(call.Args)...)
-	collections, own := collectionFunctions[name.Name]
+	collections, own := collectionFunctions[name.name]
 	function, known := c.q.functionResource(name)
 	system := function.Server == "" && function.Database == "SYS"
 	switch {
-	case own && isBuiltin(call, name.Name):
+	case own && isBuiltin(call, name.name):
 		for i, arg := range listItems(call.Args) {
 			if arg, ok := arg.(ast.ExprNode); ok && i >= collections.from && i < collections.to {
 				c.collectCollection(arg, s)
 			}
 		}
-	case rowFunctions[name.Name] && isBuiltin(call, name.Name) && (system || !known), name.Schema == "SYS" && systemCollectionTypes[name.Name]:
+	case rowFunctions[name.name] && isBuiltin(call, name.name) && (system || !known), system && systemCollectionTypes[function.Table]:
 	default:
 		c.addFunction(name, s)
 		// No function of SYS takes a table: DBMS_XPLAN.DISPLAY_CURSOR(s.sql_id)
@@ -579,8 +617,8 @@ func (c *tableFunctionCollector) dependOn(nodes ...ast.Node) {
 
 // addFunction adds the function name calls in scope s, unless the statement's own
 // WITH clause declares it.
-func (c *tableFunctionCollector) addFunction(name *ast.ObjectName, s *queryScope) {
-	if name.Schema == "" && name.DBLink == "" && slices.Contains(s.functions, name.Name) {
+func (c *tableFunctionCollector) addFunction(name routineName, s *queryScope) {
+	if name.owner == "" && name.link == "" && slices.Contains(s.functions, name.name) {
 		return
 	}
 	function, _ := c.q.functionResource(name)
@@ -604,7 +642,7 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 			c.collectArgument(arg.Operand, s)
 		}
 	case *ast.ColumnRef:
-		if s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 || s.isVariable(arg.Table, arg.Column) {
+		if s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 || s.isVariable(columnRoutine(arg)) {
 			return
 		}
 		if item, _, _ := c.columnItem(arg, s); item == nil && (!s.variables || c.q.knownTable(arg)) {
@@ -942,12 +980,11 @@ func (q *querySpanExtractor) routines(schema string) routineDatabase {
 // part of a name as an object of the current schema, then as a public synonym,
 // then as a schema, whose object may be a synonym too. known is set when the
 // catalog has the function, its package or a synonym of either.
-func (q *querySpanExtractor) functionResource(name *ast.ObjectName) (function analysis.ColumnResource, known bool) {
-	schema, pkg, qualified := strings.Cut(name.Schema, ".")
-	if name.DBLink != "" {
-		written := accessResource{Database: schema, Table: name.Name, LinkedServer: name.DBLink}
-		if qualified {
-			written.Table = pkg + "." + name.Name
+func (q *querySpanExtractor) functionResource(name routineName) (function analysis.ColumnResource, known bool) {
+	if name.link != "" {
+		written := accessResource{Database: name.owner, Table: name.name, LinkedServer: name.link}
+		if name.pkg != "" {
+			written.Table = name.pkg + "." + name.name
 		}
 		column, _ := q.linkedAccessColumn(written)
 		return column, false
@@ -963,24 +1000,24 @@ func (q *querySpanExtractor) functionResource(name *ast.ObjectName) (function an
 		stands.column.Table += member
 		return stands.column, true
 	}
-	member := "." + name.Name
+	member := "." + name.name
 	current := q.routines(q.defaultDatabase)
 	switch {
-	case qualified:
-		column, synonym := target(accessResource{Database: schema, Table: pkg}, member)
-		return column, synonym || q.routines(schema).HasPackage(pkg)
-	case schema == "":
-		if current.HasFunction(name.Name) {
-			return analysis.ColumnResource{Database: q.defaultDatabase, Table: name.Name}, true
+	case name.pkg != "":
+		column, synonym := target(accessResource{Database: name.owner, Table: name.pkg}, member)
+		return column, synonym || q.routines(name.owner).HasPackage(name.pkg)
+	case name.owner == "":
+		if current.HasFunction(name.name) {
+			return analysis.ColumnResource{Database: q.defaultDatabase, Table: name.name}, true
 		}
-		return target(accessResource{Database: q.defaultDatabase, Table: name.Name, Unqualified: true}, "")
-	case current.HasPackage(schema):
-		return analysis.ColumnResource{Database: q.defaultDatabase, Table: schema + member}, true
+		return target(accessResource{Database: q.defaultDatabase, Table: name.name, Unqualified: true}, "")
+	case current.HasPackage(name.owner):
+		return analysis.ColumnResource{Database: q.defaultDatabase, Table: name.owner + member}, true
 	default:
-		if column, synonym := target(accessResource{Database: q.defaultDatabase, Table: schema, Unqualified: true}, member); synonym {
+		if column, synonym := target(accessResource{Database: q.defaultDatabase, Table: name.owner, Unqualified: true}, member); synonym {
 			return column, true
 		}
-		column, synonym := target(accessResource{Database: schema, Table: name.Name}, "")
-		return column, synonym || q.routines(schema).HasFunction(name.Name)
+		column, synonym := target(accessResource{Database: name.owner, Table: name.name}, "")
+		return column, synonym || q.routines(name.owner).HasFunction(name.name)
 	}
 }
