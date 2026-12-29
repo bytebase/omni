@@ -23,13 +23,27 @@ id	targets	side	change
 (baseline)	2019-2025/ci,cs	mssql	+ objects  dbo.tmp_h
 (baseline)	2025/ci,cs	mssql	+ partitions  dbo.js.pk_js.1
 (baseline)	2019-2025/ci,cs	mssql	+ partitions  dbo.tmp_h.ix_tmp_h.1
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_accessadmin
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_backupoperator
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_datareader
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_datawriter
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_ddladmin
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_denydatareader
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_denydatawriter
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_owner
+(baseline)	2019-2025/ci,cs	mssql	+ schemas  db_securityadmin
 (baseline)	2025/ci,cs	mssql	+ tables  dbo.js
 (baseline)	2019-2025/ci,cs	mssql	+ tables  dbo.tmp_h
 (baseline)	2019-2025/ci,cs	omni	+ columns  dbo.types.c_rv  is_nullable = true
 (baseline)	2019-2025/ci,cs	omni	+ columns  dbo.types.c_sysname  is_nullable = true
 (baseline)	2019-2025/ci,cs	omni	+ partitions  dbo.ix.ix_off.1
+(setup) ALTER DATABASE CURRENT SET ANSI_NULL_DEFAULT ON; SET ANSI_NULL_DFLT_ON OFF	2019-2025/ci,cs	unjudged	databases
+(setup) ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON; ALTER TABLE dbo.child ENABLE CHANGE_TRACKING	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
 (setup) ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON; ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+(setup) ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON; CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY NONCLUSTERED); ALTER INDEX ALL ON dbo.x1 DISABLE	2019-2025/ci,cs	omni	+ partitions  dbo.x1.PK__x1__<generated>.1
+(setup) ALTER INDEX cx_clus ON dbo.clus DISABLE	2019-2025/ci,cs	unjudged	indexes
 (setup) ALTER INDEX pk_par ON dbo.par DISABLE	2019-2025/ci,cs	mssql	- partitions  dbo.par.uq_par.1
+(setup) ALTER INDEX uq_par ON dbo.par DISABLE	2019-2025/ci,cs	mssql	- partitions  dbo.par.uq_par.1
 (setup) ALTER INDEX ux_id ON dbo.ix DISABLE	2019-2025/ci,cs	mssql	- partitions  dbo.ix.ux_id.1
 (setup) ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	2019-2025/ci,cs	mssql	+ indexes  dbo.cci.pk_z  type_desc = NONCLUSTERED
 (setup) ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	2019-2025/ci,cs	omni	+ indexes  dbo.cci.pk_z  type_desc = CLUSTERED
@@ -45,11 +59,59 @@ id	targets	side	change
 (setup) ALTER TABLE dbo.plain ADD z AS GETDATE()	2019-2025/ci,cs	omni	+ columns  dbo.plain.z  is_nullable = true
 (setup) ALTER TABLE dbo.tmp ADD z UNIQUEIDENTIFIER NULL	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
 (setup) ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	2019-2025/ci,cs	mssql	~ tables  dbo.tmp_h  temporal_type_desc = NON_TEMPORAL_TABLE
+(setup) ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF); EXEC sp_rename 'dbo.tmp_h.a', 'z', 'COLUMN'	2019-2025/ci,cs	mssql	+ columns  dbo.tmp_h.z
+(setup) ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF); EXEC sp_rename 'dbo.tmp_h.a', 'z', 'COLUMN'	2019-2025/ci,cs	mssql	- columns  dbo.tmp_h.a
+(setup) ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF); EXEC sp_rename 'dbo.tmp_h.a', 'z', 'COLUMN'	2019-2025/ci,cs	mssql	~ tables  dbo.tmp_h  temporal_type_desc = NON_TEMPORAL_TABLE
+(setup) CREATE INDEX ix_a ON dbo.pt(a) ON [PRIMARY]; ALTER INDEX ix_a ON dbo.pt DISABLE; CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	2019-2025/ci,cs	omni	+ partitions  dbo.pt.ix_a.1
+(setup) CREATE PARTITION FUNCTION pfv (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('m') CREATE PARTITION SCHEME psv AS PARTITION pfv ALL TO ([PRIMARY])	2019-2025/ci,cs	unjudged	destination_data_spaces, partition_functions, partition_parameters, partition_range_values, partition_schemes
 (setup) CREATE PARTITION FUNCTION pfv (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('m'); CREATE PARTITION SCHEME psv AS PARTITION pfv ALL TO ([PRIMARY])	2019-2025/ci,cs	unjudged	destination_data_spaces, partition_functions, partition_parameters, partition_range_values, partition_schemes
 (setup) CREATE TABLE dbo.one (a INT, b AS 1)	2019-2025/ci,cs	mssql	+ columns  dbo.one.b  is_nullable = false
 (setup) CREATE TABLE dbo.one (a INT, b AS 1)	2019-2025/ci,cs	omni	+ columns  dbo.one.b  is_nullable = true
 (setup) CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_one PRIMARY KEY NONCLUSTERED); ALTER INDEX pk_one ON dbo.one DISABLE	2019-2025/ci,cs	omni	+ partitions  dbo.one.pk_one.1
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) ALTER TABLE dbo.t_hist SET (SYSTEM_VERSIONING = ON)	2019-2025/ci,cs	omni	+ tables  dbo.t_hist  history_table = .
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL, a AS 1, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.a  is_nullable = false
+(setup) CREATE TABLE dbo.t_hist (id INT NOT NULL, a AS 1, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	2019-2025/ci,cs	omni	+ columns  dbo.t_hist.a  is_nullable = true
+(setup) CREATE TABLE dbo.t_new (id INT NOT NULL) WITH (LEDGER = ON (APPEND_ONLY = ON)); CREATE TABLE dbo.sw (id INT NOT NULL)	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+(setup) CREATE TABLE dbo.t_new (id INT NOT NULL) WITH (LEDGER = ON (APPEND_ONLY = ON)); CREATE TABLE dbo.sw (id INT NOT NULL)	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+(setup) CREATE TABLE dbo.t_new (id INT NOT NULL) WITH (LEDGER = ON (APPEND_ONLY = ON)); CREATE TABLE dbo.sw (id INT NOT NULL)	2022-2025/ci,cs	mssql	+ objects  dbo.t_new_Ledger
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (LEDGER = ON (APPEND_ONLY = ON))	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (LEDGER = ON (APPEND_ONLY = ON))	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (LEDGER = ON (APPEND_ONLY = ON))	2022-2025/ci,cs	mssql	+ objects  dbo.t_new_Ledger
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.id
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_end_sequence_number
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_end_transaction_id
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_start_sequence_number
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_start_transaction_id
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_sequence_number
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_transaction_id
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_LedgerHistoryFor_<generated>.<heap>
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_LedgerHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ objects  dbo.t_new_Ledger
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_LedgerHistoryFor_<generated>.<heap>.1
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ tables  dbo.MSSQL_LedgerHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_LedgerHistoryFor_<generated>
+(setup) CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	2022-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = ∅
+(setup) CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)); CREATE TABLE dbo.x2 (id INT NOT NULL, a AS 1, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	2019-2025/ci,cs	mssql	+ columns  dbo.x2.a  is_nullable = false
+(setup) CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)); CREATE TABLE dbo.x2 (id INT NOT NULL, a AS 1, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	2019-2025/ci,cs	omni	+ columns  dbo.x2.a  is_nullable = true
+(setup) CREATE TABLE dbo.x1 (id INT, a DATETIME2 NOT NULL, vf AS a, vt DATETIME2 NOT NULL)	2019-2025/ci,cs	mssql	+ columns  dbo.x1.vf  is_nullable = false
+(setup) CREATE TABLE dbo.x1 (id INT, a DATETIME2 NOT NULL, vf AS a, vt DATETIME2 NOT NULL)	2019-2025/ci,cs	omni	+ columns  dbo.x1.vf  is_nullable = true
+(setup) CREATE TYPE dbo.idty FROM INT NOT NULL	2019-2025/ci,cs	unjudged	types
 (setup) EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	2019-2025/ci,cs	unjudged	columns, types
+(setup) EXEC sp_tableoption 'dbo.empty', 'large value types out of row', 1	2019-2025/ci,cs	unjudged	tables
+(setup) INSERT dbo.idt (a) VALUES (1), (2)	2019-2025/ci,cs	unjudged	identity_columns, partitions
 (setup) INSERT dbo.types (c_int, c_sysname, c_ty) VALUES (1, 'x', 'x')	2019-2025/ci,cs	unjudged	partitions
 add.ck.function	2019-2025/ci,cs	mssql	+ check_constraints  dbo.ck_z  definition = dbo.fn(a) > 0 and len(b) > 1 and convert(bigint, a) > 0
 add.ck.function	2019-2025/ci,cs	omni	+ check_constraints  dbo.ck_z  definition = dbo.fn(a) > 0 and len(b) > 1 and cast(a as bigint) > 0
@@ -127,4 +189,1113 @@ alter.col.temporal	2019-2025/ci,cs	mssql	~ columns  dbo.tmp_h.a  type = bigint
 alter.col.temporal.notnull	2019-2025/ci,cs	mssql	~ columns  dbo.tmp_h.a  is_nullable = false
 alter.col.to-text.utf8	2019-2025/ci,cs	mssql	~ columns  dbo.empty.z  collation_name = (the database's)
 alter.col.value.column/column:mask	2019-2025/ci,cs	unjudged	columns, masked_columns
+alter.rebuild	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.compression.xml	2022-2025/ci,cs	unjudged	partitions
+alter.rebuild.disabled	2019-2025/ci,cs	unjudged	indexes, partitions
+alter.rebuild.online.clustered/autocommit	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.online.xml/autocommit	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.online/autocommit	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.options.heap	2019-2025/ci,cs	unjudged	indexes, partitions
+alter.rebuild.partition.all	2019-2025/ci,cs	mssql	~ partitions  dbo.pt.<heap>.1  data_compression_desc = PAGE
+alter.rebuild.partition.all	2019-2025/ci,cs	omni	~ partitions  dbo.pt.<heap>.1  data_compression_desc = PAGE ON PARTITIONS (1, 3)
+alter.rebuild.partition.all.unpartitioned	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option	2019-2025/ci,cs	unjudged	indexes, partitions
+alter.rebuild.value.option/option:ignore-dup-key.off	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option/option:ignore-dup-key.suppress	2019-2025/ci,cs	unjudged	indexes, partitions
+alter.rebuild.value.option/option:ignore-dup-key.suppress.on	2019-2025/ci,cs	unjudged	indexes, partitions
+alter.rebuild.value.option/option:online.twice/autocommit	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option/option:online/autocommit	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option/option:sort-in-tempdb	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option/option:twice	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option/option:xml-compression	2022-2025/ci,cs	unjudged	partitions
+alter.rebuild.value.option/option:xml-compression.off	2022-2025/ci,cs	unjudged	partitions
+alter.rebuild/case-schema:dbo.plain	2019-2025/ci	unjudged	partitions
+alter.rebuild/case:dbo.plain	2019-2025/ci	unjudged	partitions
+alter.rebuild/kind:dbo.plain=clustered	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=column-set	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=columnstore	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=empty	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=fk-child	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=fk-parent	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=other-schema	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=partitioned	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=schema-bound	2019-2025/ci,cs	unjudged	partitions
+alter.rebuild/kind:dbo.plain=temporal	2019-2025/ci,cs	unjudged	partitions
+alter.set.lock-escalation	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation.disable	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/case-schema:dbo.plain	2019-2025/ci	unjudged	tables
+alter.set.lock-escalation/case:dbo.plain	2019-2025/ci	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=clustered	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=column-set	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=columnstore	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=empty	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=fk-child	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=fk-parent	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=other-schema	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=partitioned	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=schema-bound	2019-2025/ci,cs	unjudged	tables
+alter.set.lock-escalation/kind:dbo.plain=temporal	2019-2025/ci,cs	unjudged	tables
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	mssql	~ tables  dbo.x1  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.foreign-key.cascade	2019-2025/ci,cs	omni	~ tables  dbo.x1  history_table = .
+alter.set.versioning.history.rows.unchecked	2019-2025/ci,cs	mssql	~ tables  dbo.x2  temporal_type_desc = HISTORY_TABLE
+alter.set.versioning.off	2019-2025/ci,cs	mssql	~ tables  dbo.tmp_h  temporal_type_desc = NON_TEMPORAL_TABLE
+alter.set.versioning.on	2019-2025/ci,cs	mssql	~ tables  dbo.tmp_h  temporal_type_desc = HISTORY_TABLE
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.a
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.b
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+alter.set.versioning.on.new-history	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	mssql	~ tables  dbo.tmp  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+alter.set.versioning.on.unnamed	2019-2025/ci,cs	omni	~ tables  dbo.tmp  history_table = .
+alter.set.versioning.retention	2019-2025/ci,cs	omni	~ tables  dbo.tmp  history_table = .
+alter.set.versioning.retention.infinite	2019-2025/ci,cs	omni	~ tables  dbo.tmp  history_table = .
+alter.switch	2019-2025/ci,cs	unjudged	partitions
+alter.switch.check.both	2019-2025/ci,cs	unjudged	partitions
+alter.switch.columns.alias	2019-2025/ci,cs	unjudged	partitions
+alter.switch.columns.default	2019-2025/ci,cs	unjudged	partitions
+alter.switch.columns.identity	2019-2025/ci,cs	unjudged	partitions
+alter.switch.columns.mask	2019-2025/ci,cs	unjudged	partitions
+alter.switch.columnstore	2019-2025/ci,cs	unjudged	partitions
+alter.switch.columnstore.order	2022-2025/ci,cs	unjudged	partitions
+alter.switch.columnstore.order.columns	2022-2025/ci,cs	unjudged	partitions
+alter.switch.index.partitioned.disabled	2019-2025/ci,cs	unjudged	partitions
+alter.switch.index.source-only	2019-2025/ci,cs	unjudged	partitions
+alter.switch.indexed-view.same	2019-2025/ci,cs	unjudged	partitions
+alter.switch.indexed-view.source	2019-2025/ci,cs	unjudged	partitions
+alter.switch.large-values	2019-2025/ci,cs	unjudged	partitions
+alter.switch.low-priority	2019-2025/ci,cs	unjudged	partitions
+alter.switch.low-priority.blockers	2019-2025/ci,cs	unjudged	partitions
+alter.switch.partition.both	2019-2025/ci,cs	unjudged	partitions
+alter.switch.partition.expression	2019-2025/ci,cs	unjudged	partitions
+alter.switch.partition.in	2019-2025/ci,cs	unjudged	partitions
+alter.switch.partition.out	2019-2025/ci,cs	unjudged	partitions
+alter.switch.partition.unpartitioned	2019-2025/ci,cs	unjudged	partitions
+alter.switch.schema-bound	2019-2025/ci,cs	unjudged	partitions
+alter.switch.table	2019-2025/ci,cs	unjudged	partitions
+alter.switch/case-schema:s2.plain	2019-2025/ci	unjudged	partitions
+alter.switch/case:s2.plain	2019-2025/ci	unjudged	partitions
+alter.tracking.disable	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable.columns	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable.columns.off	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable.temporal	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable/case-schema:dbo.child	2019-2025/ci	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable/case:dbo.child	2019-2025/ci	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+alter.tracking.enable/kind:dbo.child=fk-parent	2019-2025/ci,cs	unjudged	change_tracking_tables, columns, identity_columns, index_columns, indexes, internal_tables, partitions, stats
+create.table.batch.refused/autocommit	2019-2025/ci,cs	omni	+ columns  dbo.t_new2.id
+create.table.batch.refused/autocommit	2019-2025/ci,cs	omni	+ indexes  dbo.t_new2.<heap>
+create.table.batch.refused/autocommit	2019-2025/ci,cs	omni	+ objects  dbo.t_new2
+create.table.batch.refused/autocommit	2019-2025/ci,cs	omni	+ partitions  dbo.t_new2.<heap>.1
+create.table.batch.refused/autocommit	2019-2025/ci,cs	omni	+ tables  dbo.t_new2
+create.table.check.rewritten	2019-2025/ci,cs	mssql	+ check_constraints  dbo.CK__t_new__<generated>  definition = (a = 3 or a = 2 or a = 1) and (b >= 'a' and b <= 'z') or not b like 'x%'
+create.table.check.rewritten	2019-2025/ci,cs	omni	+ check_constraints  dbo.CK__t_new__<generated>  definition = a in (1, 2, 3) and b between 'a' and 'z' or not b like 'x%'
+create.table.check.unnamed.two	2019-2025/ci,cs	mssql	+ check_constraints  dbo.CK__t_new__a__<generated>  definition = a <> 5
+create.table.check.unnamed.two	2019-2025/ci,cs	mssql	+ check_constraints  dbo.CK__t_new__a__<generated>#2  definition = a <> 6
+create.table.check.unnamed.two	2019-2025/ci,cs	mssql	+ check_constraints  dbo.CK__t_new__a__<generated>#3  definition = a > 0
+create.table.check.unnamed.two	2019-2025/ci,cs	omni	+ check_constraints  dbo.CK__t_new__a__<generated>  definition = a > 0
+create.table.check.unnamed.two	2019-2025/ci,cs	omni	+ check_constraints  dbo.CK__t_new__a__<generated>#2  definition = a <> 5
+create.table.check.unnamed.two	2019-2025/ci,cs	omni	+ check_constraints  dbo.CK__t_new__a__<generated>#3  definition = a <> 6
+create.table.collate	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b  collation_name = (the database's)
+create.table.collate	2019-2025/ci,cs	omni	+ columns  dbo.t_new.b  collation_name = DATABASE_DEFAULT
+create.table.column.timestamp.unnamed	2019-2025/ci	mssql	+ columns  dbo.t_new.TIMESTAMP  is_nullable = false
+create.table.column.timestamp.unnamed	2019-2025/ci	omni	+ columns  dbo.t_new.TIMESTAMP  is_nullable = true
+create.table.computed.partition	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.z  is_nullable = false
+create.table.computed.partition	2019-2025/ci,cs	omni	+ columns  dbo.t_new.z  is_nullable = true
+create.table.database.other	2019-2025/ci,cs	omni	+ columns  dbo.t_new.id
+create.table.database.other	2019-2025/ci,cs	omni	+ indexes  dbo.t_new.<heap>
+create.table.database.other	2019-2025/ci,cs	omni	+ objects  dbo.t_new
+create.table.database.other	2019-2025/ci,cs	omni	+ partitions  dbo.t_new.<heap>.1
+create.table.database.other	2019-2025/ci,cs	omni	+ tables  dbo.t_new
+create.table.default	2019-2025/ci,cs	mssql	+ default_constraints  dbo.DF__t_new__e__<generated>  definition = user_name()
+create.table.default	2019-2025/ci,cs	omni	+ default_constraints  dbo.DF__t_new__e__<generated>  definition = user
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.$edge_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.$from_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.$to_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.from_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.from_obj_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.graph_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.to_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.to_obj_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_new.GRAPH_UNIQUE_INDEX_<generated>.graph_id_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.GRAPH_UNIQUE_INDEX_<generated>
+create.table.edge	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.GRAPH_UNIQUE_INDEX_<generated>.1
+create.table.generated.hidden	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vf  is_nullable = false
+create.table.generated.hidden	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vt  is_nullable = false
+create.table.generated.hidden	2019-2025/ci,cs	omni	+ columns  dbo.t_new.vf  is_nullable = true
+create.table.generated.hidden	2019-2025/ci,cs	omni	+ columns  dbo.t_new.vt  is_nullable = true
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.index.columnstore.temporal	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.index.columnstore.temporal	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+create.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+create.table.ledger	2022-2025/ci,cs	mssql	+ objects  dbo.t_new_Ledger
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.a
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.id
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_end_sequence_number
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_end_transaction_id
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_start_sequence_number
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_start_transaction_id
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_sequence_number
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_transaction_id
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_LedgerHistoryFor_<generated>.<heap>
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_LedgerHistoryFor_<generated>
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ objects  dbo.t_new_Ledger
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_LedgerHistoryFor_<generated>.<heap>.1
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ tables  dbo.MSSQL_LedgerHistoryFor_<generated>
+create.table.ledger.append-only.off	2022-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_LedgerHistoryFor_<generated>
+create.table.ledger.append-only.off	2022-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = ∅
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.a
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.id
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_end_sequence_number
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_end_transaction_id
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_start_sequence_number
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_LedgerHistoryFor_<generated>.ledger_start_transaction_id
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_sequence_number
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_transaction_id
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_LedgerHistoryFor_<generated>.<heap>
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_LedgerHistoryFor_<generated>
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ objects  dbo.t_new_Ledger
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_LedgerHistoryFor_<generated>.<heap>.1
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ tables  dbo.MSSQL_LedgerHistoryFor_<generated>
+create.table.ledger.updatable	2022-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_LedgerHistoryFor_<generated>
+create.table.ledger.updatable	2022-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = ∅
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_hist.ledger_end_sequence_number
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_hist.ledger_end_transaction_id
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_hist.ledger_start_sequence_number
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_hist.ledger_start_transaction_id
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_sequence_number
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_end_transaction_id
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_sequence_number
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.t_new.ledger_start_transaction_id
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.v_led.id
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.v_led.od
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.v_led.ot
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.v_led.sn
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ columns  dbo.v_led.tid
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ indexes  dbo.t_hist.<heap>
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ objects  dbo.v_led
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ partitions  dbo.t_hist.<heap>.1
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.ledger.view	2022-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.t_hist
+create.table.ledger.view	2022-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = ∅
+create.table.node	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.$node_id_<generated>
+create.table.node	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.graph_id_<generated>
+create.table.node	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_new.GRAPH_UNIQUE_INDEX_<generated>.graph_id_<generated>
+create.table.node	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.GRAPH_UNIQUE_INDEX_<generated>
+create.table.node	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.GRAPH_UNIQUE_INDEX_<generated>.1
+create.table.null	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.d  is_nullable = false
+create.table.null	2019-2025/ci,cs	omni	+ columns  dbo.t_new.d  is_nullable = true
+create.table.null.default-off	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a  is_nullable = false
+create.table.null.default-off	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b  is_nullable = false
+create.table.null.default-off	2019-2025/ci,cs	omni	+ columns  dbo.t_new.a  is_nullable = true
+create.table.null.default-off	2019-2025/ci,cs	omni	+ columns  dbo.t_new.b  is_nullable = true
+create.table.null.default-off.set	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a  is_nullable = false
+create.table.null.default-off.set	2019-2025/ci,cs	omni	+ columns  dbo.t_new.a  is_nullable = true
+create.table.primary-key.columnstore	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = NONCLUSTERED
+create.table.primary-key.columnstore	2019-2025/ci,cs	omni	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = CLUSTERED
+create.table.primary-key.unique.clustered	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = NONCLUSTERED
+create.table.primary-key.unique.clustered	2019-2025/ci,cs	omni	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = CLUSTERED
+create.table.schema/case:s2	2019-2025/ci	mssql	+ columns  s2.t_new.id
+create.table.schema/case:s2	2019-2025/ci	mssql	+ indexes  s2.t_new.<heap>
+create.table.schema/case:s2	2019-2025/ci	mssql	+ objects  s2.t_new
+create.table.schema/case:s2	2019-2025/ci	mssql	+ partitions  s2.t_new.<heap>.1
+create.table.schema/case:s2	2019-2025/ci	mssql	+ tables  s2.t_new
+create.table.schema/case:s2	2019-2025/ci	omni	+ columns  S2.t_new.id
+create.table.schema/case:s2	2019-2025/ci	omni	+ indexes  S2.t_new.<heap>
+create.table.schema/case:s2	2019-2025/ci	omni	+ objects  S2.t_new
+create.table.schema/case:s2	2019-2025/ci	omni	+ partitions  S2.t_new.<heap>.1
+create.table.schema/case:s2	2019-2025/ci	omni	+ schemas  S2
+create.table.schema/case:s2	2019-2025/ci	omni	+ tables  S2.t_new
+create.table.synapse.as-select.failing-rows/autocommit	2025/ci,cs	mssql	+ columns  dbo.t_new.n
+create.table.synapse.as-select.failing-rows/autocommit	2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+create.table.synapse.as-select.failing-rows/autocommit	2025/ci,cs	mssql	+ objects  dbo.t_new
+create.table.synapse.as-select.failing-rows/autocommit	2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+create.table.synapse.as-select.failing-rows/autocommit	2025/ci,cs	mssql	+ tables  dbo.t_new
+create.table.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.a
+create.table.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.c
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal.computed	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.foreign-key.cascade	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.temporal.history.columnstore	2019-2025/ci,cs	mssql	~ tables  dbo.t_hist  temporal_type_desc = HISTORY_TABLE
+create.table.temporal.history.default	2019-2025/ci,cs	mssql	~ tables  dbo.t_hist  temporal_type_desc = HISTORY_TABLE
+create.table.temporal.history.existing	2019-2025/ci,cs	mssql	~ tables  dbo.t_hist  temporal_type_desc = HISTORY_TABLE
+create.table.temporal.history.index	2019-2025/ci,cs	mssql	~ tables  dbo.t_hist  temporal_type_desc = HISTORY_TABLE
+create.table.temporal.history.rows	2019-2025/ci,cs	mssql	~ tables  dbo.t_hist  temporal_type_desc = HISTORY_TABLE
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.key.period	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.key.period	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ columns  dbo.t_new.id
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ columns  dbo.t_new.vf
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ columns  dbo.t_new.vt
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ index_columns  dbo.t_new.PK__t_new__<generated>.id
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ indexes  dbo.t_new.PK__t_new__<generated>
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ key_constraints  dbo.PK__t_new__<generated>
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ objects  dbo.PK__t_new__<generated>
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ objects  dbo.t_new
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ partitions  dbo.t_new.PK__t_new__<generated>.1
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ periods  dbo.t_new.SYSTEM_TIME
+create.table.temporal.other-database	2019-2025/ci,cs	omni	+ tables  dbo.t_new
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal.retention	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal.retention.days	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal.retention.month	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal.retention.week	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.id
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vf
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ columns  dbo.t_hist.vt
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vf
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ index_columns  dbo.t_hist.ix_t_hist.vt
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ indexes  dbo.t_hist.ix_t_hist
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ objects  dbo.t_hist
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ partitions  dbo.t_hist.ix_t_hist.1
+create.table.temporal.retention.year	2019-2025/ci,cs	mssql	+ tables  dbo.t_hist
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vf  is_nullable = false
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vt  is_nullable = false
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.unnamed	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.temporal.unnamed	2019-2025/ci,cs	omni	+ columns  dbo.t_new.vf  is_nullable = true
+create.table.temporal.unnamed	2019-2025/ci,cs	omni	+ columns  dbo.t_new.vt  is_nullable = true
+create.table.temporal.unnamed	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.temporary.schema.missing	2019-2025/ci,cs	omni	+ schemas  s_missing
+create.table.types	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c33  is_nullable = false
+create.table.types	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c34  is_nullable = false
+create.table.types	2019-2025/ci,cs	omni	+ columns  dbo.t_new.c33  is_nullable = true
+create.table.types	2019-2025/ci,cs	omni	+ columns  dbo.t_new.c34  is_nullable = true
+create.table.value.columnstore/column:key	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = NONCLUSTERED
+create.table.value.columnstore/column:key	2019-2025/ci,cs	omni	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = CLUSTERED
+create.table.value.columnstore/column:key.long	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = NONCLUSTERED
+create.table.value.columnstore/column:key.long	2019-2025/ci,cs	omni	+ indexes  dbo.t_new.PK__t_new__<generated>  type_desc = CLUSTERED
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:check	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:check	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:colset	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:colset	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:computed.persisted	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:default	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:default	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:fk	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:fk	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:generated.sequence	2022-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:identity	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:identity	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:index	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:index	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:mask	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:mask	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.named	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:null.not	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:sparse	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.a
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.b
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.id
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ columns  dbo.MSSQL_TemporalHistoryFor_<generated>.z
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vf
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.vt
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ objects  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_TemporalHistoryFor_<generated>.ix_MSSQL_TemporalHistoryFor_<generated>.1
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ tables  dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	mssql	+ tables  dbo.t_new  history_table = dbo.MSSQL_TemporalHistoryFor_<generated>
+create.table.value.temporal/column:type.alias	2019-2025/ci,cs	omni	+ tables  dbo.t_new  history_table = .
+create.table.value.type/type:rowversion	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.z  is_nullable = false
+create.table.value.type/type:rowversion	2019-2025/ci,cs	omni	+ columns  dbo.t_new.z  is_nullable = true
+create.table.value.type/type:timestamp	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.z  is_nullable = false
+create.table.value.type/type:timestamp	2019-2025/ci,cs	omni	+ columns  dbo.t_new.z  is_nullable = true
 drop.col.temporal	2019-2025/ci,cs	mssql	- columns  dbo.tmp_h.a
+drop.table.indexes	2019-2025/ci,cs	omni	- partitions  dbo.ix.ix_off.1
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.id
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.ledger_start_sequence_number
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.ledger_start_transaction_id
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.id
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_operation_type
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_operation_type_desc
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_sequence_number
+drop.table.ledger	2022-2025/ci,cs	mssql	+ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_transaction_id
+drop.table.ledger	2022-2025/ci,cs	mssql	+ index_columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>.id
+drop.table.ledger	2022-2025/ci,cs	mssql	+ indexes  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+drop.table.ledger	2022-2025/ci,cs	mssql	+ key_constraints  dbo.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+drop.table.ledger	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+drop.table.ledger	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+drop.table.ledger	2022-2025/ci,cs	mssql	+ objects  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>
+drop.table.ledger	2022-2025/ci,cs	mssql	+ partitions  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>.1
+drop.table.ledger	2022-2025/ci,cs	mssql	+ tables  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+drop.table.ledger	2022-2025/ci,cs	mssql	- columns  dbo.t_new.ledger_start_sequence_number
+drop.table.ledger	2022-2025/ci,cs	mssql	- columns  dbo.t_new.ledger_start_transaction_id
+drop.table.ledger	2022-2025/ci,cs	mssql	- objects  dbo.t_new_Ledger
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.a
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.b
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.id
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.pid
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- foreign_key_columns  dbo.fk_child.1
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- foreign_keys  dbo.fk_child
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- index_columns  dbo.child.pk_child.id
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.child.pk_child
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- key_constraints  dbo.pk_child
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.child
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.fk_child
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.pk_child
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.child.pk_child.1
+drop.table.several.child-first/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.child
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.a
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.b
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.c
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.d
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.e
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.f
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.id
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.a
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.b
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.c
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.d
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.e
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.f
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.id
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.empty.<heap>
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.plain.<heap>
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.empty
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.plain
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.empty.<heap>.1
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.plain.<heap>.1
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.empty
+drop.table.several.missing/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.plain
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.a
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.b
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.id
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.child.pid
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- foreign_key_columns  dbo.fk_child.1
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- foreign_keys  dbo.fk_child
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- index_columns  dbo.child.pk_child.id
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.child.pk_child
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- key_constraints  dbo.pk_child
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.child
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.fk_child
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.pk_child
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.child.pk_child.1
+drop.table.several.parent-first/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.child
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.a
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.b
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.c
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.d
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.e
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.f
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.id
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.plain.<heap>
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.plain
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.plain.<heap>.1
+drop.table.several.twice/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.plain
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.a
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.b
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.c
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.d
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.e
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.f
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.empty.id
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.a
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.b
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.c
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.d
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.e
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.f
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- columns  dbo.plain.id
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.empty.<heap>
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- indexes  dbo.plain.<heap>
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.empty
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- objects  dbo.plain
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.empty.<heap>.1
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- partitions  dbo.plain.<heap>.1
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.empty
+drop.table.several.view/autocommit	2019-2025/ci,cs	mssql	- tables  dbo.plain
+drop.table.spatial	2019-2025/ci,cs	mssql	- index_columns  dbo.geo.si_g.g
+drop.table.xml	2019-2025/ci,cs	mssql	- index_columns  dbo.xmlt.xi_x.x
+select.into.column.collation/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.column.collation/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.collation/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.collation/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.collation/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.column-set/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.cs
+select.into.column.column-set/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.column-set/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.column-set/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.column-set/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.column-set/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.p
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.computed/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.d
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.dec
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.g
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.i
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.n
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.nn
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.nul
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.s
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.expressions/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.identity.expression/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.identity.expression/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.identity.expression/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.identity.expression/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.identity.expression/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.n
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ identity_columns  dbo.t_new.n
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.identity.function/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.identity.join/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.identity.join/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.identity.join/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.identity.join/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.identity.join/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.identity.join/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ identity_columns  dbo.t_new.id
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.identity.kept/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.identity.twice/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.identity.twice/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id2
+select.into.column.identity.twice/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.identity.twice/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.identity.twice/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.identity.twice/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.identity.union/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.identity.union/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.identity.union/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.identity.union/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.identity.union/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ columns  dbo.t_new.j
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ columns  dbo.t_new.ve
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.json/autocommit	2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.masked/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.null/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.null/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.null/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.null/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.null/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.rowguid/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.g
+select.into.column.rowguid/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.rowguid/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.rowguid/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.rowguid/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.sparse/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vf
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vt
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.temporal.period/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vf
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vt
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.temporal/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_bigint
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_binary
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_bit
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_char
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_date
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_datetime
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_datetime2
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_decimal
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_dto
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_float
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_geog
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_geom
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_hier
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_image
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_int
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_money
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_nchar
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_ntext
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_numeric
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_nvarchar
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_nvarcharmax
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_real
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_rv
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_smalldatetime
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_smallint
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_smallmoney
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_sysname
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_text
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_time
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_tinyint
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_ty
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_tyn
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_uid
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_varbinary
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_varbinarymax
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_varchar
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_varcharmax
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_variant
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c_xml
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.column.types/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.database/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.database/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.database/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.database/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.database/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.filegroup.default/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.filegroup.default/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.filegroup.default/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.filegroup.default/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.filegroup.default/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.filegroup/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.filegroup/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.filegroup/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.filegroup/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.filegroup/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.function/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.function/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.function/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.function/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.function/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.n
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.s
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.group-by/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.name/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.name/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.name/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.name/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.name/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.name/case:t_new	2019-2025/ci,cs	mssql	+ columns  dbo.T_NEW.id
+select.into.name/case:t_new	2019-2025/ci,cs	mssql	+ indexes  dbo.T_NEW.<heap>
+select.into.name/case:t_new	2019-2025/ci,cs	mssql	+ objects  dbo.T_NEW
+select.into.name/case:t_new	2019-2025/ci,cs	mssql	+ partitions  dbo.T_NEW.<heap>.1
+select.into.name/case:t_new	2019-2025/ci,cs	mssql	+ tables  dbo.T_NEW
+select.into.name/long128:t_new	2019-2025/ci,cs	mssql	+ columns  dbo.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.id
+select.into.name/long128:t_new	2019-2025/ci,cs	mssql	+ indexes  dbo.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.<heap>
+select.into.name/long128:t_new	2019-2025/ci,cs	mssql	+ objects  dbo.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+select.into.name/long128:t_new	2019-2025/ci,cs	mssql	+ partitions  dbo.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.<heap>.1
+select.into.name/long128:t_new	2019-2025/ci,cs	mssql	+ tables  dbo.t_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+select.into.no-from/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.no-from/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.no-from/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.no-from/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.no-from/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.no-schema/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.no-schema/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.no-schema/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.no-schema/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.no-schema/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.order-by/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.order-by/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.order-by/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.order-by/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.order-by/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.other-schema/autocommit	2019-2025/ci,cs	mssql	+ columns  s2.t_new.id
+select.into.other-schema/autocommit	2019-2025/ci,cs	mssql	+ indexes  s2.t_new.<heap>
+select.into.other-schema/autocommit	2019-2025/ci,cs	mssql	+ objects  s2.t_new
+select.into.other-schema/autocommit	2019-2025/ci,cs	mssql	+ partitions  s2.t_new.<heap>.1
+select.into.other-schema/autocommit	2019-2025/ci,cs	mssql	+ tables  s2.t_new
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.d
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.e
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.f
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.a
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.b
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.c
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.d
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.e
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.f
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.id
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ objects  dbo.t_new
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/case-schema:dbo.plain	2019-2025/ci	mssql	+ tables  dbo.t_new
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.a
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.b
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.c
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.d
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.e
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.f
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ columns  dbo.t_new.id
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ objects  dbo.t_new
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/case:dbo.plain	2019-2025/ci	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=clustered	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=columnstore	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.d
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.e
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.f
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=empty	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.pid
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=fk-child	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.code
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.n
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=fk-parent	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vf
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.vt
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=history	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=indexed-view	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=other-schema	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=partitioned	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.k
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=schema-bound	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.c
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.d
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.e
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.f
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.star/kind:dbo.plain=synonym	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.create_date
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.is_ms_shipped
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.is_published
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.is_schema_published
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.modify_date
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.name
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.object_id
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.parent_object_id
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.principal_id
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.schema_id
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.type
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.type_desc
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.system/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.union/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.union/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.union/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.union/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.union/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.union/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.values/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.values/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.values/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.values/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.values/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.values/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.view/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into.with/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into.with/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into.with/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into.with/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into.with/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+select.into/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.a
+select.into/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.b
+select.into/autocommit	2019-2025/ci,cs	mssql	+ columns  dbo.t_new.id
+select.into/autocommit	2019-2025/ci,cs	mssql	+ indexes  dbo.t_new.<heap>
+select.into/autocommit	2019-2025/ci,cs	mssql	+ objects  dbo.t_new
+select.into/autocommit	2019-2025/ci,cs	mssql	+ partitions  dbo.t_new.<heap>.1
+select.into/autocommit	2019-2025/ci,cs	mssql	+ tables  dbo.t_new
+truncate.table	2019-2025/ci,cs	unjudged	partitions
+truncate.table.change-tracking	2019-2025/ci,cs	unjudged	partitions
+truncate.table.database	2019-2025/ci,cs	unjudged	partitions
+truncate.table.disabled-index	2019-2025/ci,cs	unjudged	partitions
+truncate.table.foreign-key.child	2019-2025/ci,cs	unjudged	partitions
+truncate.table.identity	2019-2025/ci,cs	unjudged	identity_columns, partitions
+truncate.table.no-schema	2019-2025/ci,cs	unjudged	partitions
+truncate.table/case-schema:dbo.plain	2019-2025/ci	unjudged	partitions
+truncate.table/case:dbo.plain	2019-2025/ci	unjudged	partitions

@@ -1,0 +1,114 @@
+# id, operation, intent, releases, setup, statement
+drop.table	DROP TABLE	success			DROP TABLE [IF EXISTS] {dbo.plain}
+drop.table.no-schema	DROP TABLE	success			DROP TABLE plain
+drop.table.other-schema	DROP TABLE	error 3701			DROP TABLE s_missing.plain
+drop.table.other-schema.if-exists	DROP TABLE	success			DROP TABLE IF EXISTS s_missing.plain
+drop.table.database	DROP TABLE	success			DROP TABLE ddl_self.dbo.plain
+drop.table.database.other	DROP TABLE	success			DROP TABLE other.dbo.plain
+drop.table.database.missing	DROP TABLE	error 3701			DROP TABLE nodb.dbo.plain
+drop.table.database.missing.if-exists	DROP TABLE	success			DROP TABLE IF EXISTS nodb.dbo.plain
+drop.table.server	DROP TABLE	error 117			DROP TABLE srv.ddl_self.dbo.plain
+drop.table.case	DROP TABLE	@cs error 3701 | success			DROP TABLE dbo.PLAIN
+drop.table.trailing-blank	DROP TABLE	success			DROP TABLE dbo.[plain ]
+drop.table.semicolon	DROP TABLE	success			DROP TABLE dbo.plain;
+drop.table.cascade	DROP TABLE	error 156			DROP TABLE dbo.plain CASCADE
+drop.table.no-name	DROP TABLE	error 102			DROP TABLE
+drop.table.string	DROP TABLE	error 102			DROP TABLE 'plain'
+drop.table.empty-name	DROP TABLE	error 1038			DROP TABLE dbo.[]
+drop.table.long-name	DROP TABLE	error 103			DROP TABLE dbo.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+drop.table.system	DROP TABLE	error 3701			DROP TABLE sys.objects
+drop.table.system.base	DROP TABLE	error 3701			DROP TABLE sys.sysschobjs
+drop.table.temporary	DROP TABLE	success		CREATE TABLE #t (id INT)	DROP TABLE #t
+drop.table.temporary.missing	DROP TABLE	error 3701			DROP TABLE #t
+drop.table.temporary.missing.if-exists	DROP TABLE	success			DROP TABLE IF EXISTS #t
+drop.table.temporary.tempdb	DROP TABLE	success		CREATE TABLE #t (id INT)	DROP TABLE tempdb..#t
+# What goes with a table.
+drop.table.constraints	DROP TABLE	success			DROP TABLE dbo.cons
+drop.table.indexes	DROP TABLE	success			DROP TABLE dbo.ix
+drop.table.triggers	DROP TABLE	success			DROP TABLE dbo.trig
+drop.table.foreign-key.child	DROP TABLE	success			DROP TABLE dbo.child
+drop.table.partitioned	DROP TABLE	success			DROP TABLE dbo.pt
+drop.table.columnstore	DROP TABLE	success			DROP TABLE dbo.cci
+drop.table.xml	DROP TABLE	success			DROP TABLE dbo.xmlt
+drop.table.spatial	DROP TABLE	success			DROP TABLE dbo.geo
+drop.table.json	DROP TABLE	success	2025+		DROP TABLE dbo.js
+drop.table.sequence-default	DROP TABLE	success			DROP TABLE dbo.bound
+drop.table.computed.udf	DROP TABLE	success			DROP TABLE dbo.comp
+drop.table.comment	DROP TABLE	success		EXEC sp_addextendedproperty 'MS_Description', 'x', 'SCHEMA', 'dbo', 'TABLE', 'plain'	DROP TABLE dbo.plain
+drop.table.ledger	DROP TABLE	success	2022+	CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (LEDGER = ON (APPEND_ONLY = ON))	DROP TABLE dbo.t_new
+# What still uses it.
+drop.table.foreign-key.parent	DROP TABLE	error 3726			DROP TABLE dbo.par
+drop.table.foreign-key.self	DROP TABLE	success		ALTER TABLE dbo.par ADD CONSTRAINT fk_self FOREIGN KEY (n) REFERENCES dbo.par(id) GO ALTER TABLE dbo.child DROP CONSTRAINT fk_child GO ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off	DROP TABLE dbo.par
+drop.table.foreign-key.cycle	DROP TABLE	error 3726		CREATE TABLE dbo.x1 (id INT PRIMARY KEY, o INT) GO CREATE TABLE dbo.x2 (id INT PRIMARY KEY, o INT REFERENCES dbo.x1(id)) GO ALTER TABLE dbo.x1 ADD FOREIGN KEY (o) REFERENCES dbo.x2(id)	DROP TABLE dbo.x1, dbo.x2
+drop.table.foreign-key.disabled	DROP TABLE	error 3726		ALTER TABLE dbo.child NOCHECK CONSTRAINT ALL GO ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off	DROP TABLE dbo.par
+drop.table.schema-bound	DROP TABLE	error 3729			DROP TABLE dbo.sb
+drop.table.schema-bound.if-exists	DROP TABLE	error 3729			DROP TABLE IF EXISTS dbo.sb
+drop.table.schema-bound.indexed-view	DROP TABLE	error 3729			DROP TABLE dbo.vb
+drop.table.view	DROP TABLE	success		DROP VIEW dbo.vsb	DROP TABLE dbo.sb
+drop.table.procedure	DROP TABLE	success		CREATE PROCEDURE dbo.p2 AS SELECT id FROM dbo.empty	DROP TABLE dbo.empty
+drop.table.temporal	DROP TABLE	error 13552			DROP TABLE dbo.tmp
+drop.table.temporal.if-exists	DROP TABLE	error 13552			DROP TABLE IF EXISTS dbo.tmp
+drop.table.temporal.history	DROP TABLE	error 13552			DROP TABLE dbo.tmp_h
+drop.table.temporal.off	DROP TABLE	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	DROP TABLE dbo.tmp
+drop.table.temporal.off.history	DROP TABLE	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	DROP TABLE dbo.tmp_h
+drop.table.function.schema-bound	DROP TABLE	error 3729		CREATE FUNCTION dbo.fsb() RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM dbo.empty) END	DROP TABLE dbo.empty
+drop.table.table-type	DROP TABLE	error 3701			DROP TABLE dbo.tt
+# Several tables in one statement: what was dropped before the refused one.
+drop.table.several	DROP TABLE	success			DROP TABLE dbo.plain, dbo.empty, s2.plain
+drop.table.several.child-first	DROP TABLE	error 3726			DROP TABLE dbo.child, dbo.par
+drop.table.several.parent-first	DROP TABLE	error 3726			DROP TABLE dbo.par, dbo.child
+drop.table.several.missing	DROP TABLE	error 3701			DROP TABLE dbo.plain, dbo.t_missing, dbo.empty
+drop.table.several.missing.if-exists	DROP TABLE	success			DROP TABLE IF EXISTS dbo.plain, dbo.t_missing, dbo.empty
+drop.table.several.view	DROP TABLE	error 3705			DROP TABLE dbo.plain, dbo.v, dbo.empty
+drop.table.several.twice	DROP TABLE	error 3701			DROP TABLE dbo.plain, dbo.plain
+drop.table.several.trailing-comma	DROP TABLE	error 102			DROP TABLE dbo.plain,
+drop.table.other-kind.procedure	DROP TABLE	error 3705			DROP TABLE dbo.p
+drop.table.other-kind.constraint	DROP TABLE	error 3705			DROP TABLE dbo.pk_par
+drop.table.other-kind.sequence	DROP TABLE	error 3705			DROP TABLE dbo.sq
+drop.table.other-kind.trigger	DROP TABLE	error 3705			DROP TABLE dbo.tr_ins
+drop.table.other-kind.default	DROP TABLE	error 3705			DROP TABLE dbo.dflt
+drop.table.other-kind.view.if-exists	DROP TABLE	error 3705			DROP TABLE IF EXISTS dbo.v
+# TRUNCATE TABLE.
+truncate.table	TRUNCATE TABLE	success			TRUNCATE TABLE {dbo.plain}
+truncate.table.no-schema	TRUNCATE TABLE	success			TRUNCATE TABLE plain
+truncate.table.database	TRUNCATE TABLE	success			TRUNCATE TABLE ddl_self.dbo.plain
+truncate.table.database.other	TRUNCATE TABLE	success			TRUNCATE TABLE other.dbo.plain
+truncate.table.database.missing	TRUNCATE TABLE	error 2702			TRUNCATE TABLE nodb.dbo.plain
+truncate.table.server	TRUNCATE TABLE	error 4701			TRUNCATE TABLE srv.ddl_self.dbo.plain
+truncate.table.no-word	TRUNCATE TABLE	error 102			TRUNCATE dbo.plain
+truncate.table.if-exists	TRUNCATE TABLE	error 156			TRUNCATE TABLE IF EXISTS dbo.plain
+truncate.table.several	TRUNCATE TABLE	error 102			TRUNCATE TABLE dbo.plain, dbo.empty
+truncate.table.empty-name	TRUNCATE TABLE	error 1038			TRUNCATE TABLE dbo.[]
+truncate.table.long-name	TRUNCATE TABLE	error 103			TRUNCATE TABLE dbo.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+truncate.table.identity	TRUNCATE TABLE	success		INSERT dbo.idt (a) VALUES (1), (2)	TRUNCATE TABLE dbo.idt
+truncate.table.foreign-key.parent	TRUNCATE TABLE	error 4712			TRUNCATE TABLE dbo.par
+truncate.table.foreign-key.parent.disabled	TRUNCATE TABLE	error 4712		ALTER TABLE dbo.child NOCHECK CONSTRAINT ALL GO ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off	TRUNCATE TABLE dbo.par
+truncate.table.foreign-key.self	TRUNCATE TABLE	success		CREATE TABLE dbo.x1 (id INT PRIMARY KEY, o INT REFERENCES dbo.x1(id))	TRUNCATE TABLE dbo.x1
+truncate.table.foreign-key.child	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.child
+truncate.table.indexed-view	TRUNCATE TABLE	error 3729			TRUNCATE TABLE dbo.vb
+truncate.table.temporal	TRUNCATE TABLE	error 13545			TRUNCATE TABLE dbo.tmp
+truncate.table.temporal.history	TRUNCATE TABLE	error 13545			TRUNCATE TABLE dbo.tmp_h
+truncate.table.trigger	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.trig
+truncate.table.columnstore	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.cci
+truncate.table.xml	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.xmlt
+truncate.table.disabled-index	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.ix
+truncate.table.disabled-clustered	TRUNCATE TABLE	success		ALTER INDEX cx_clus ON dbo.clus DISABLE	TRUNCATE TABLE dbo.clus
+truncate.table.system	TRUNCATE TABLE	error 4701			TRUNCATE TABLE sys.objects
+truncate.table.system.base	TRUNCATE TABLE	error 4701			TRUNCATE TABLE sys.sysschobjs
+truncate.table.temporary	TRUNCATE TABLE	success		CREATE TABLE #t (id INT)	TRUNCATE TABLE #t
+truncate.table.view	TRUNCATE TABLE	error 4708			TRUNCATE TABLE dbo.v
+truncate.table.synonym	TRUNCATE TABLE	error 4708			TRUNCATE TABLE dbo.sy
+truncate.table.partitions	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1, 2 TO 3))
+truncate.table.partitions.missing	TRUNCATE TABLE	error 7722			TRUNCATE TABLE dbo.pt WITH (PARTITIONS (4))
+truncate.table.partitions.zero	TRUNCATE TABLE	error 7722			TRUNCATE TABLE dbo.pt WITH (PARTITIONS (0))
+truncate.table.partitions.reversed	TRUNCATE TABLE	error 7728			TRUNCATE TABLE dbo.pt WITH (PARTITIONS (3 TO 1))
+truncate.table.partitions.overlap	TRUNCATE TABLE	error 7711			TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1, 1 TO 2))
+truncate.table.partitions.none	TRUNCATE TABLE	error 7729			TRUNCATE TABLE dbo.plain WITH (PARTITIONS (1))
+truncate.table.partitions.type	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1.5))
+truncate.table.partitions.expression	TRUNCATE TABLE	success			TRUNCATE TABLE dbo.pt WITH (PARTITIONS ($PARTITION.pf(15)))
+truncate.table.partitions.index	TRUNCATE TABLE	error 3756		CREATE INDEX ix_z ON dbo.pt(a) ON [PRIMARY]	TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+truncate.table.partitions.index.function	TRUNCATE TABLE	error 3754		CREATE PARTITION FUNCTION pf3 (INT) AS RANGE LEFT FOR VALUES (5) GO CREATE PARTITION SCHEME ps3 AS PARTITION pf3 ALL TO ([PRIMARY]) GO CREATE INDEX ix_z ON dbo.pt(id) ON ps3(id)	TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+truncate.table.partitions.index.column	TRUNCATE TABLE	2022+ error 4716 | success		CREATE INDEX ix_z ON dbo.pt(a) ON ps(a)	TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+truncate.table.partitions.empty-list	TRUNCATE TABLE	error 102			TRUNCATE TABLE dbo.pt WITH (PARTITIONS ())
+truncate.table.option.unknown	TRUNCATE TABLE	error 102			TRUNCATE TABLE dbo.pt WITH (NOPE = ON)
+truncate.table.change-tracking	TRUNCATE TABLE	success		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO ALTER TABLE dbo.child ENABLE CHANGE_TRACKING	TRUNCATE TABLE dbo.child

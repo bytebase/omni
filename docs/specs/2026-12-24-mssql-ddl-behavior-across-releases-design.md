@@ -1,6 +1,6 @@
 # SQL Server DDL behavior across releases
 
-Status: 2026-12-25. Designed, tried on one family (`ALTER TABLE` on columns and constraints), and changed where that showed a need. The user has then agreed to the whole corpus. The recorder and the first family are in; the other families follow, a pull request for each group of them (§11).
+Status: 2026-12-25. Designed, tried on one family (`ALTER TABLE` on columns and constraints), and changed where that showed a need. The user has then agreed to the whole corpus. The recorder and what is done to tables are in; the other families follow, a pull request for each group of them (§11).
 
 This is the SQL Server counterpart of the [PostgreSQL](2026-12-17-pg-ddl-behavior-across-releases-design.md) and [MySQL](2026-12-21-mysql-ddl-behavior-across-releases-design.md) corpora. What it does not mention works as in MySQL's.
 
@@ -202,7 +202,9 @@ SQL Server runs DDL inside a transaction and undoes it. The reads run in the cas
 
 **One view cannot be read in the case's transaction.** On 2025, `sys.json_index_paths` reads the table of each JSON index in a transaction of its own, and waits there for the case's where that has altered the table. The session is in a deadlock with itself, and is ended with 1205 every time. So a case that holds a schema lock on such a table is committed before the readout, and the database then goes back to its snapshot.
 
-**A deadlock's victim is run again,** up to three times, and fails the recording after that: 1205 says nothing of the statement. No case has needed it.
+**So can another view.** `sys.selective_xml_index_paths` waits the same way in the transaction that altered such an index, on every release, and other views may after statements not tried yet. So a case whose readout ends in a deadlock is run again, committed, and read outside a transaction. Where that was the readout of its setup, the setup is run once more, in the transaction the statement then runs in.
+
+**A deadlock's victim is run again,** up to three times, and fails the recording after that: 1205 says nothing of the statement.
 
 ### 6.2 Twins
 
@@ -217,9 +219,9 @@ Of 448 statements, 11 answered otherwise outside a transaction:
 | A memory-optimized table (1) | 12331 | 41337 |
 | An `ALTER COLUMN` after another case's `ONLINE` operation (1) | 689 | It runs. This one was contamination (§6.1), not behavior |
 
-**Which cases get a twin follows from their text,** since a replay writes the cases with no server: a statement that names several objects to drop, a batch of several statements, and `ONLINE` or `RESUMABLE`. The twin is a `Generated` with `Mode` set to `autocommit`, which `Begin` reads.
+**Which cases get a twin follows from their text,** since a replay writes the cases with no server: a statement that names several objects to drop, a batch of several statements, `CREATE SCHEMA` with statements in it, `ONLINE`, `RESUMABLE` or a memory-optimized object, and `SELECT … INTO` and `CREATE TABLE … AS SELECT`. Those two make their table before they read the rows, and leave it behind, empty, where a row is refused. The twin is a `Generated` with `Mode` set to `autocommit`, which `Begin` reads.
 
-**The rule is checked by a trial** that runs each family's cases outside a transaction once (`OMNI_DDL_AUTOCOMMIT`): each that answers otherwise there must have a twin. Of the pilot's 1,555, 16 did, all with one. An earlier trial found a transplant that needed a twin and had none, so transplants get twins too, and only the shared mutations have none.
+**The rule is checked by a trial** that runs each family's cases outside a transaction once (`OMNI_DDL_AUTOCOMMIT`): each that answers otherwise there must have a twin. Of the pilot's 1,555, 16 did, all with one. Of the 178 twins the cases on tables have on 2022/ci, 17 answer otherwise than their case. An earlier trial found a transplant that needed a twin and had none, so transplants get twins too, and only the shared mutations have none.
 
 ```text
 == drop.table.several.view
@@ -254,13 +256,15 @@ changes: 11 rows
 
 ### 6.4 What is read
 
-63 catalog views, in one query, each row named by what it describes and every id replaced by the name it stands for:
+68 catalog views and functions, in one query, each row named by what it describes and every id replaced by the name it stands for:
 
 - **objects:** `objects`, `tables`, `views`, `procedures`, `columns`, `computed_columns`, `identity_columns`, `masked_columns`, `parameters`, `sql_modules`, `triggers`, `trigger_events`, `sequences`, `synonyms`, `periods`, `numbered_procedures`;
 - **constraints and indexes:** `default_constraints`, `check_constraints`, `key_constraints`, `foreign_keys`, `foreign_key_columns`, `indexes`, `index_columns`, `xml_indexes`, `spatial_indexes`, `stats`, `stats_columns`, `partitions`, and their kin;
 - **the rest of the database:** `schemas`, `types`, `table_types`, `partition_functions`, `partition_schemes`, `xml_schema_collections`, `extended_properties`, `sql_expression_dependencies`, `database_principals`, `database_permissions`, and others a statement in scope might touch.
 
 Left out as noise: dates, row counts, sizes, and object, partition and allocation ids. That a table or index got new storage is written as a fact, as MySQL's `rebuilt` is.
+
+**What a column shows is checked against statements that set it.** The first trials on indexes found that a partition's XML compression was read and not shown, so that `XML_COMPRESSION = ON` looked like `OFF`. A value is shown by its description where the view has one, and the description had been left out.
 
 **Is anything missed?** The views are drawn on 13 base tables that an administrator's connection can read. The columns no view shows were read through and hold only physical layout. A trial checks this on real changes (`OMNI_DDL_BASE`): every base-table row a case changes must have a change in the readout, or be known to hold none.
 
@@ -432,7 +436,16 @@ The same element is recognized across cases by its mutation's id without the mar
 | Outside the 51 blocks | None sure, 2 in doubt | 110 drawn at random |
 | Pairs | 2,000 to 3,000 | 2.7 operations a code in the same sample |
 
-The pilot's ten operations have about 550 pairs on each release, and the shared group 48 codes so far.
+What is done to tables has 20 operations and, with the shared group, these pairs:
+
+| | 2019 | 2022 | 2025 |
+| --- | --- | --- | --- |
+| Expected | 1,045 | 1,067 | 1,074 |
+| Reached | 884 | 911 | 916 |
+| Tried | 117 | 113 | 115 |
+| Waived | 44 | 43 | 43 |
+
+34 of those waived on 2022 are codes that only the queries of views and bodies ask for. On 2022/ci the answers hold 431 codes.
 
 ### 8.5 Grammar forms
 
@@ -473,18 +486,21 @@ The code that keeps the two tables is the shared layer's (§7.2). A case that ag
 
 **So is a refusal that follows from a table's rows,** where omni takes the statement: a duplicate under a new key, a value that does not convert. `Exec` holds no rows. The codes are listed in the test, and the answers stay for a review that warns that a change depends on the data.
 
-On the first family, `ALTER TABLE` on columns and constraints, with the parser's false refusals that the pilot found fixed ([#2416](https://github.com/bytebase/omni/pull/2416)):
+On what is done to tables, with the parser's false refusals that the pilot and the drafts found fixed ([#2416](https://github.com/bytebase/omni/pull/2416), [#2454](https://github.com/bytebase/omni/pull/2454)):
 
 | | 2019/ci | 2019/cs | 2022/ci | 2022/cs | 2025/ci | 2025/cs |
 | --- | --- | --- | --- | --- | --- | --- |
-| Judged | 1,523 | 1,523 | 1,530 | 1,530 | 1,543 | 1,543 |
-| Same result | 60.0% | 57.5% | 61.0% | 58.5% | 60.0% | 57.6% |
-| Takes what the server refuses | 485 | 522 | 476 | 513 | 476 | 513 |
-| Another error | 114 | 114 | 111 | 111 | 123 | 123 |
-| Refuses what the server takes | 8 | 9 | 8 | 9 | 16 | 17 |
-| Same change (§9.2) | 96.8% | 97.3% | 96.8% | 97.3% | 96.8% | 97.3% |
+| Judged | 2,946 | 2,946 | 2,968 | 2,968 | 2,985 | 2,985 |
+| Same result | 54.2% | 52.2% | 55.3% | 53.3% | 54.2% | 52.2% |
+| Takes what the server refuses | 1,075 | 1,133 | 1,060 | 1,118 | 1,060 | 1,118 |
+| Another error | 228 | 228 | 221 | 221 | 241 | 241 |
+| Refuses what the server takes | 21 | 22 | 21 | 22 | 42 | 43 |
+| Refuses the case's setup | 24 | 24 | 24 | 24 | 24 | 24 |
+| Same change (§9.2) | 91.2% | 91.5% | 91.0% | 91.3% | 90.9% | 91.2% |
 
 Two of three cases are refused, each written to reach one check, so the share says how many of the checks the catalog makes, not how often it is wrong on what users write. On the 448 statements of the probe it was 70.5%.
+
+What the catalog refuses and the server takes is what it does not model: history tables (15 of the refused setups) and partition schemes (the other 9), the types `json` and `vector`, and 2025's `CREATE TABLE … WITH (DISTRIBUTION = …)`.
 
 ### 9.2 What a statement changed
 
@@ -544,7 +560,7 @@ This is an input to later work, and no part of this one. On PostgreSQL and the M
    - the answers settle few pairs as `tried`, so cases are written for them (§8.4);
    - a container with three databases peaks at 1.9 GB on 2022, 2.1 GB on 2019 and 2.5 GB on 2025.
 2. **The other families,** in this order, a pull request for each group with its answers on all six targets:
-   1. `CREATE TABLE`, `DROP` and `TRUNCATE TABLE`, `SELECT … INTO`, and the rest of `ALTER TABLE`;
+   1. `CREATE TABLE`, `DROP` and `TRUNCATE TABLE`, `SELECT … INTO`, and the rest of `ALTER TABLE`. Done;
    2. indexes and statistics;
    3. views, procedures, functions and triggers;
    4. schemas, types, sequences, synonyms, partitioning, XML schema collections, defaults and rules, `sp_rename`, comments, and what is out of scope.
@@ -554,11 +570,11 @@ This is an input to later work, and no part of this one. On PostgreSQL and the M
 
 | | Estimate | From |
 | --- | --- | --- |
-| Written cases | 3,000 to 4,000 | Assumed. The first family's 10 operations have 911, and are the widest of about 90 |
-| Generated cases a target | About 10,000 | Assumed. The first family has 1,636 on 2019, 1,643 on 2022 and 1,655 on 2025 |
+| Written cases | 5,000 to 6,000 | The cases on tables are 1,757. The drafts of the other families have about 3,900 |
+| Generated cases a target | About 10,000 | Assumed. Tables have 3,178 on 2019, 3,200 on 2022 and 3,217 on 2025 |
 | Full targets | 6, two runs each | §3, §4 |
 | Partial target and sweeps | 4, written cases only | §3, §4 |
-| Repository | About 10 MB | Computed from the first family on all six targets: 1.1 MB of baselines, which do not grow, and 1.5 MB of the rest |
+| Repository | About 15 MB | Computed from tables on all six targets: 1.1 MB of baselines, which do not grow, and 5 MB of the rest |
 
 ### 11.1 Not taking the machine down
 
