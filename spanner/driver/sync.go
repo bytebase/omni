@@ -13,6 +13,7 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/spanner/deparse"
 )
 
 // tableKey is the map key for table metadata: a Spanner table's schema and name.
@@ -156,7 +157,8 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 
 // SyncDatabase reads the schema of Config.Database: its tables with columns,
 // indexes and foreign keys, and its views, from the INFORMATION_SCHEMA of one
-// consistent snapshot. A database that is not there is driver.ErrNotFound.
+// consistent snapshot, and then the DDL the server states, which a dump writes.
+// A database that is not there is driver.ErrNotFound.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	database, err := d.client.GetDatabase(ctx, d.databasePath(""))
 	if err != nil {
@@ -216,6 +218,11 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		})
 	}
 
+	statements, err := d.client.GetDatabaseDdl(ctx, d.databasePath(""))
+	if err != nil {
+		return nil, fmt.Errorf("failed to get the DDL of database %q: %w", d.databaseName, err)
+	}
+	deparse.AttachStatements(databaseMetadata, statements)
 	return databaseMetadata, nil
 }
 

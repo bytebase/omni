@@ -1,7 +1,9 @@
 package driver
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"net"
@@ -44,10 +46,13 @@ func syncGolden(t *testing.T, got *metadatapb.DatabaseSchemaMetadata, golden str
 	t.Helper()
 	a := require.New(t)
 	if *update {
-		b, err := protojson.MarshalOptions{Multiline: true, Indent: "  "}.Marshal(got)
+		b, err := protojson.Marshal(got)
 		a.NoError(err)
+		// protojson varies its own spacing between builds.
+		var indented bytes.Buffer
+		a.NoError(json.Indent(&indented, b, "", "  "))
 		a.NoError(os.MkdirAll(filepath.Dir(golden), 0o755))
-		a.NoError(os.WriteFile(golden, append(b, '\n'), 0o644))
+		a.NoError(os.WriteFile(golden, append(indented.Bytes(), '\n'), 0o644))
 		return
 	}
 	want := readGolden(t, golden)
@@ -144,6 +149,38 @@ func TestSyncDatabaseRefusesPostgres(t *testing.T) {
 	}
 	_, err := d.SyncDatabase(context.Background())
 	require.EqualError(t, err, `spanner database "pg" uses the PostgreSQL dialect, which is not supported; only GoogleSQL databases are`)
+}
+
+// stubDdlClient answers a database that holds nothing and fails to state its DDL.
+type stubDdlClient struct {
+	client
+	err error
+}
+
+func (*stubDdlClient) GetDatabase(context.Context, string) (Database, error) {
+	return Database{Dialect: DialectGoogleSQL}, nil
+}
+
+func (*stubDdlClient) Snapshot(context.Context) (Reader, error) { return emptyReader{}, nil }
+
+func (c *stubDdlClient) GetDatabaseDdl(context.Context, string) ([]string, error) { return nil, c.err }
+
+type emptyReader struct{}
+
+func (emptyReader) Query(context.Context, string) (RowIterator, error) {
+	return &tapeRowIterator{}, nil
+}
+
+func (emptyReader) Close() {}
+
+// TestSyncDatabaseDdlError fails a sync that cannot read the DDL, and does not
+// say that the database is gone.
+func TestSyncDatabaseDdlError(t *testing.T) {
+	want := status.Error(codes.NotFound, "no DDL")
+	d := &Driver{client: &stubDdlClient{err: want}, databaseName: "db", instancePath: InstancePath("p", "i")}
+	_, err := d.SyncDatabase(context.Background())
+	require.ErrorIs(t, err, want)
+	require.NotErrorIs(t, err, driver.ErrNotFound)
 }
 
 func TestSyncInstanceSkipsPostgres(t *testing.T) {

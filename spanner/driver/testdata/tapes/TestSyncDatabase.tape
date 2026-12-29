@@ -26,6 +26,10 @@
 < raw
 | {"columns":[{"name":"TABLE_SCHEMA","type":{"code":"STRING"}},{"name":"TABLE_NAME","type":{"code":"STRING"}},{"name":"VIEW_DEFINITION","type":{"code":"STRING"}}],"rows":[[{"type":{"code":"STRING"},"value":""},{"type":{"code":"STRING"},"value":"SingerNames"},{"type":{"code":"STRING"},"value":"SELECT s.Id AS Id, s.LastName AS LastName FROM Singers s"}]]}
 > raw
+| {"op":"getDatabaseDdl","database":"projects/omni/instances/sync/databases/sync"}
+< raw
+| {"ddl":["CREATE TABLE Singers (\n  Id INT64 NOT NULL,\n  FirstName STRING(1024),\n  LastName STRING(1024) NOT NULL,\n  Active BOOL,\n  Rating FLOAT64,\n  Photo BYTES(MAX),\n  Born DATE,\n  UpdatedAt TIMESTAMP,\n  Meta JSON,\n  Scores ARRAY\u003cINT64\u003e,\n) PRIMARY KEY(Id)","CREATE UNIQUE INDEX SingersByFirstName ON Singers(FirstName)","CREATE INDEX SingersByLastName ON Singers(LastName DESC)","CREATE TABLE Albums (\n  Id INT64 NOT NULL,\n  SingerId INT64 NOT NULL,\n  Title STRING(1024) NOT NULL DEFAULT ('untitled'),\n  CONSTRAINT FK_Singer FOREIGN KEY(SingerId) REFERENCES Singers(Id),\n) PRIMARY KEY(Id)","CREATE VIEW SingerNames SQL SECURITY INVOKER AS SELECT s.Id AS Id, s.LastName AS LastName FROM Singers s"]}
+> raw
 | {"op":"close"}
 < raw
 | {}

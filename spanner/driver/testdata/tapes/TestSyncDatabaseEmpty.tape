@@ -26,6 +26,10 @@
 < raw
 | {"columns":[{"name":"TABLE_SCHEMA","type":{"code":"STRING"}},{"name":"TABLE_NAME","type":{"code":"STRING"}},{"name":"VIEW_DEFINITION","type":{"code":"STRING"}}]}
 > raw
+| {"op":"getDatabaseDdl","database":"projects/omni/instances/empty/databases/empty"}
+< raw
+| {}
+> raw
 | {"op":"close"}
 < raw
 | {}

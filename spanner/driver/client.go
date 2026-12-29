@@ -22,7 +22,7 @@ import (
 	"github.com/bytebase/omni/driver"
 )
 
-// client is what the driver asks of Spanner: the admin API calls sync, dump and
+// client is what the driver asks of Spanner: the admin API calls sync and
 // execute make, and the data calls query and execute make. It is the seam a test
 // replaces with a tape, so the driver's own code is what a recording and a
 // replay exercise; the live implementation below is the one call per method it

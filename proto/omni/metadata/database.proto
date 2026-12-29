@@ -77,6 +77,33 @@ message DatabaseSchemaMetadata {
   // case-sensitively, for an engine where each database decides that: SQL
   // Server, by its catalog collation. Other engines leave it false.
   bool case_sensitive_names = 19;
+
+  // The statements the server states for the database (Spanner), in the order
+  // it states them, which puts an object after the ones it needs. A dump writes
+  // them in this order.
+  repeated StatementMetadata statements = 20;
+}
+
+// StatementMetadata is one statement of the DDL a server states for a database.
+message StatementMetadata {
+  // The kind of the object the statement creates or alters, such as TABLE,
+  // SEQUENCE or CHANGE STREAM. A dump leaves out a TABLE, INDEX, VIEW or
+  // FUNCTION the metadata does not hold. Empty for a statement that is not
+  // about one object, such as a GRANT, and for one omni does not know, which a
+  // dump always writes.
+  string object_type = 1;
+
+  // The schema of the object, and the schema itself for a SCHEMA. A dump leaves
+  // out a statement whose schema the metadata does not hold.
+  string schema = 2;
+
+  // The name of the object, empty for a SCHEMA.
+  string name = 3;
+
+  // The statement, without its semicolon. Empty when the object holds it: in
+  // TableMetadata.create_options, IndexMetadata.definition,
+  // ViewMetadata.create_statement or FunctionMetadata.definition.
+  string statement = 4;
 }
 
 // ForeignDataWrapperMetadata is a foreign data wrapper the database declares
@@ -724,7 +751,8 @@ message TableMetadata {
   // The data_free is the estimated free data size of a table.
   int64 data_free = 9;
 
-  // The create_options is the create option of a table.
+  // The create_options is the create option of a table. For Spanner, it is the
+  // CREATE TABLE statement the server states.
   string create_options = 10;
 
   // The comment is the comment of a table.
@@ -1396,6 +1424,10 @@ message ViewMetadata {
   // The indexes on the view (SQL Server indexed views). A clustered unique
   // index materializes the view; nonclustered indexes may follow it.
   repeated IndexMetadata indexes = 12;
+
+  // The statement that creates the view, for an engine whose definition is the
+  // view's query alone (Spanner).
+  string create_statement = 13;
 }
 
 // DependencyColumn is the metadata for dependency columns.
