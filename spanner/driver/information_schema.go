@@ -426,6 +426,9 @@ func (b *builder) readIndexes(ctx context.Context) error {
 			continue
 		}
 		name := key(row[:3]...)
+		// The server also states the values it chose for a vector index, which
+		// DDL does not take.
+		indexOptions := slices.DeleteFunc(options[name], func(option string) bool { return strings.HasPrefix(option, "system_optimized_") })
 		index := &metadatapb.IndexMetadata{
 			Name:         row[2],
 			Type:         row[3],
@@ -434,7 +437,7 @@ func (b *builder) readIndexes(ctx context.Context) error {
 			NullFiltered: isTrue(row[5]),
 			InterleaveIn: row[6],
 			Predicate:    row[7],
-			Options:      options[name],
+			Options:      indexOptions,
 		}
 		partitionBy := strings.Split(row[9], "\x00")
 		for _, column := range columnsOf[name] {

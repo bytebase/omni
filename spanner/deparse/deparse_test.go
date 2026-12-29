@@ -132,6 +132,52 @@ func TestMissingColumns(t *testing.T) {
 	require.EqualError(t, err, "index ByN: its columns are not in the metadata")
 }
 
+// TestNarrowedGrants leaves out a grant on any object the metadata does not
+// hold, and on the function that reads a change stream.
+func TestNarrowedGrants(t *testing.T) {
+	metadata := &metadatapb.DatabaseSchemaMetadata{
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Models:        []*metadatapb.ModelMetadata{{Name: "M"}},
+			ChangeStreams: []*metadatapb.ChangeStreamMetadata{{Name: "C", All: true}},
+		}},
+		Grants: []*metadatapb.GrantMetadata{
+			{Role: "r", Privilege: "EXECUTE", ObjectType: "MODEL", Name: "M"},
+			{Role: "r", Privilege: "SELECT", ObjectType: "CHANGE STREAM", Name: "C"},
+			{Role: "r", Privilege: "EXECUTE", ObjectType: "TABLE FUNCTION", Name: "READ_C"},
+			{Role: "r", ObjectType: "ROLE", Name: "reader"},
+		},
+	}
+	require.Equal(t, script(
+		"CREATE MODEL M REMOTE", "CREATE CHANGE STREAM C FOR ALL",
+		"GRANT EXECUTE ON MODEL M TO ROLE r", "GRANT SELECT ON CHANGE STREAM C TO ROLE r",
+		"GRANT EXECUTE ON TABLE FUNCTION READ_C TO ROLE r", "GRANT ROLE reader TO ROLE r",
+	), render(t, metadata))
+	metadata.Schemas[0].Models, metadata.Schemas[0].ChangeStreams = nil, nil
+	require.Equal(t, script("GRANT ROLE reader TO ROLE r"), render(t, metadata))
+}
+
+// TestCTENames does not take the name of a CTE for the object it hides.
+func TestCTENames(t *testing.T) {
+	for query, want := range map[string][]string{
+		"WITH Z AS (SELECT 1 AS Id) SELECT Id FROM z":                                      nil,
+		"WITH Z AS (SELECT Id FROM Z) SELECT Id FROM Z":                                    {".z"},
+		"WITH Y AS (SELECT Id FROM Z), Z AS (SELECT Id FROM Y) SELECT Id FROM Z":           {".z"},
+		"WITH RECURSIVE Z AS (SELECT 1 AS Id UNION ALL SELECT Id FROM Z) SELECT Id FROM Z": nil,
+		"WITH Z AS (SELECT 1 AS Id) SELECT Id FROM s.Z":                                    {"s.z"},
+		"SELECT (WITH Z AS (SELECT 1 AS Id) SELECT Id FROM Z) FROM Z":                      {".z"},
+		"WITH Z AS (SELECT 1 AS Id) SELECT Id FROM (SELECT Id FROM Z JOIN T USING (Id))":   {".t"},
+	} {
+		require.Equal(t, want, references(query), query)
+	}
+	require.Equal(t, script(
+		"CREATE VIEW A SQL SECURITY INVOKER AS WITH Z AS (SELECT 1 AS Id) SELECT Id FROM Z",
+		"CREATE VIEW Z SQL SECURITY INVOKER AS SELECT a.Id FROM A a",
+	), render(t, &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Views: []*metadatapb.ViewMetadata{
+		{Name: "A", Definition: "WITH Z AS (SELECT 1 AS Id) SELECT Id FROM Z"},
+		{Name: "Z", Definition: "SELECT a.Id FROM A a"},
+	}}}}))
+}
+
 // TestReferences reads names from a statement the parser refuses by its tokens.
 func TestReferences(t *testing.T) {
 	require.Subset(t, references("SELECT 1 FROM FROM `s`.`T` u"), []string{".t", "s.t", ".u"})

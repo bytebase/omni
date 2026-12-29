@@ -4,6 +4,7 @@ package deparse
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -81,13 +82,14 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 		held[o.key] = true
 	}
 	for _, grant := range metadata.GetGrants() {
-		switch grant.GetObjectType() {
-		case "TABLE", "VIEW", "FUNCTION":
-			if !held[objectKey(grant.GetSchema(), grant.GetName())] {
-				continue
-			}
+		on := grant.GetName()
+		if grant.GetObjectType() == "TABLE FUNCTION" {
+			// Spanner makes it with the change stream it reads.
+			on = strings.TrimPrefix(on, "READ_")
 		}
-		w.write(grantStatement(grant))
+		if grant.GetObjectType() == "ROLE" || held[objectKey(grant.GetSchema(), on)] {
+			w.write(grantStatement(grant))
+		}
 	}
 	return w.b.String(), nil
 }
@@ -269,27 +271,71 @@ func references(statement string) []string {
 		}
 		return keys
 	}
-	addPath := func(path *ast.PathExpr) {
-		if path != nil {
-			add(path.Parts...)
+	ast.Walk(&referenceVisitor{add: add, ctes: make(map[string]bool)}, file)
+	return keys
+}
+
+// referenceVisitor adds the names a tree refers to, but not those of the CTEs in
+// scope.
+type referenceVisitor struct {
+	add  func(parts ...string)
+	ctes map[string]bool
+}
+
+func (v *referenceVisitor) Visit(node ast.Node) ast.Visitor {
+	switch n := node.(type) {
+	case *ast.QueryStmt:
+		// A query's CTEs are in scope in it alone.
+		query := &referenceVisitor{add: v.add, ctes: maps.Clone(v.ctes)}
+		if n.With == nil {
+			return query
+		}
+		query.define(n.With)
+		rest := *n
+		rest.With = nil
+		ast.Walk(query, &rest)
+		return nil
+	case *ast.PipeWith:
+		v.define(n.With)
+		return nil
+	case *ast.TableExpr:
+		v.addTable(n.Path)
+	case *ast.CallArg:
+		v.addTable(n.Path)
+	case *ast.FuncCall:
+		v.addPath(n.Name)
+	case *ast.SequenceArg:
+		v.addPath(n.Path)
+	case *ast.GraphTableQuery:
+		v.addPath(n.Graph)
+	case *ast.GraphSubqueryExpr:
+		v.addPath(n.Graph)
+	}
+	return v
+}
+
+// define puts the CTEs of a WITH in scope. One sees those before it, and all of
+// them in a WITH RECURSIVE.
+func (v *referenceVisitor) define(with *ast.WithClause) {
+	if with.Recursive {
+		for _, cte := range with.CTEs {
+			v.ctes[strings.ToLower(cte.Name)] = true
 		}
 	}
-	ast.Inspect(file, func(node ast.Node) bool {
-		switch n := node.(type) {
-		case *ast.TableExpr:
-			addPath(n.Path)
-		case *ast.FuncCall:
-			addPath(n.Name)
-		case *ast.SequenceArg:
-			addPath(n.Path)
-		case *ast.CallArg:
-			addPath(n.Path)
-		case *ast.GraphTableQuery:
-			addPath(n.Graph)
-		case *ast.GraphSubqueryExpr:
-			addPath(n.Graph)
-		}
-		return true
-	})
-	return keys
+	for _, cte := range with.CTEs {
+		ast.Walk(v, cte.Query)
+		v.ctes[strings.ToLower(cte.Name)] = true
+	}
+}
+
+func (v *referenceVisitor) addTable(path *ast.PathExpr) {
+	if path != nil && (len(path.Parts) != 1 || !v.ctes[strings.ToLower(path.Parts[0])]) {
+		v.addPath(path)
+	}
+}
+
+func (v *referenceVisitor) addPath(path *ast.PathExpr) {
+	if path != nil {
+		v.add(path.Parts...)
+	}
 }

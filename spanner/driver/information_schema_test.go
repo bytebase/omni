@@ -87,6 +87,8 @@ var documented = map[string][][]string{
 		{"TABLE_SCHEMA", "TABLE_NAME", "INDEX_NAME", "OPTION_NAME", "OPTION_TYPE", "OPTION_VALUE"},
 		{"", "Docs", "ByVector", "distance_type", "STRING", "COSINE"},
 		{"", "Docs", "ByVector", "num_leaves", "INT64", "100"},
+		{"", "Docs", "ByVector", "system_optimized_num_leaves", "INT64", "100"},
+		{"", "Docs", "ByVector", "system_optimized_tree_depth", "INT64", "2"},
 	},
 	"TABLE_CONSTRAINTS": {
 		{"TABLE_SCHEMA", "TABLE_NAME", "CONSTRAINT_NAME", "CONSTRAINT_SCHEMA", "CONSTRAINT_TYPE", "ENFORCED"},
