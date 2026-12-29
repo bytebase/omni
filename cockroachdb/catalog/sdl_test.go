@@ -21,11 +21,8 @@ func TestLoadSDLRefuses(t *testing.T) {
 		"missing column":     "CREATE TABLE t (a INT8); COMMENT ON COLUMN t.b IS 'x'",
 		"table as select":    "CREATE TABLE t AS SELECT 1",
 		"unknown sequence":   "ALTER SEQUENCE s INCREMENT BY 2",
-		"locality":           "CREATE TABLE t (id INT8 PRIMARY KEY) LOCALITY GLOBAL",
 		"temporary":          "CREATE TEMP TABLE t (id INT8 PRIMARY KEY)",
 		"temporary sequence": "CREATE TEMP SEQUENCE s",
-		"unique no index":    "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, UNIQUE WITHOUT INDEX (a))",
-		"column no index":    "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 UNIQUE WITHOUT INDEX)",
 		"partition":          "CREATE TABLE t (id INT8 PRIMARY KEY) PARTITION BY LIST (id) (PARTITION p VALUES IN (1))",
 		"family twice":       "CREATE TABLE t (id INT8 PRIMARY KEY, a STRING, b STRING FAMILY f1, FAMILY f1 (id, a))",
 		"column in two":      "CREATE TABLE t (id INT8 PRIMARY KEY, a STRING, FAMILY f1 (id, a), FAMILY f2 (a))",
@@ -42,6 +39,11 @@ func TestLoadSDLRefuses(t *testing.T) {
 		"sequence twice":     "CREATE SEQUENCE s; CREATE SEQUENCE s",
 		"type twice":         "CREATE TYPE e AS ENUM ('a'); CREATE TYPE e AS ENUM ('b')",
 		"function twice":     "CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 1 $$; CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$",
+		"partition all":      "CREATE TABLE t (id INT8 PRIMARY KEY, r INT8 NOT NULL) PARTITION ALL BY LIST (r) (PARTITION p VALUES IN (1))",
+		"policy twice":       "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE POLICY p ON t; CREATE POLICY p ON t",
+		"policy no table":    "CREATE POLICY p ON t",
+		"trigger twice":      "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f(); CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f()",
+		"rowid of a key":     "CREATE TABLE t (id INT8 PRIMARY KEY); COMMENT ON COLUMN t.rowid IS 'x'",
 		"rowid reference":    "CREATE TABLE p (a INT8); CREATE TABLE c (id INT8 PRIMARY KEY, pid INT8 REFERENCES p)",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -81,13 +83,13 @@ CREATE TABLE public.teams (id INT8 PRIMARY KEY);`
 
 // TestLoadSDLReadsDump reads the DDL cockroachdb/driver dumps, which Bytebase
 // hands the SDL diff as a raw schema, and requires the SDL rendered from it to
-// hold the same schema. LoadSDL refuses the one table with partitions.
+// hold the same schema. LoadSDL refuses a table with partitions.
 func TestLoadSDLReadsDump(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "driver", "testdata", "dump", "default.sql"))
 	require.NoError(t, err)
 	_, err = catalog.LoadSDL(string(text))
-	require.ErrorContains(t, err, "table app.parted: PARTITION BY is not supported")
-	dump := regexp.MustCompile(`(?m)^CREATE (?:TABLE "app"\."parted" (?s:.*?);\n|INDEX parted_.*\n)`).ReplaceAllString(string(text), "")
+	require.ErrorContains(t, err, "table app.parted_all: PARTITION BY is not supported")
+	dump := regexp.MustCompile(`(?m)^CREATE (?:TABLE "app"\."parted\w*" (?s:.*?);\n|(?:UNIQUE )?INDEX parted_.*\n)`).ReplaceAllString(string(text), "")
 	loaded, err := catalog.LoadSDL(string(dump))
 	require.NoError(t, err)
 	sdl, err := catalog.DatabaseDefinition(loaded, catalog.DefinitionOptions{SDLFormat: true})

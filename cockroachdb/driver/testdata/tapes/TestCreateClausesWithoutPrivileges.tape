@@ -23,7 +23,7 @@
 | 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ) own
 | INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -71,7 +71,7 @@
 | 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ) own
 | INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -127,7 +127,7 @@
 | 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ) own
 | INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -175,7 +175,7 @@
 | 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ) own
 | INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"

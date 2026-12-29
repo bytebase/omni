@@ -297,6 +297,27 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 		return l.createRoutine(n)
 	case *tree.AlterTable:
 		return l.alterTable(n)
+	case *tree.AlterTableLocality:
+		table, err := l.createdTable(n.Name)
+		if err != nil {
+			return err
+		}
+		setLocality(table, n.Locality)
+	case *tree.CreatePolicy:
+		table, err := l.createdTable(n.TableName)
+		if err != nil {
+			return err
+		}
+		if skip, err := repeated(findPolicy(table, string(n.PolicyName)) != nil, n.IfNotExists, string(n.PolicyName)); skip || err != nil {
+			return err
+		}
+		table.Policies = append(table.Policies, sdlPolicy(n))
+	case *tree.CreateTrigger:
+		table, err := l.createdTable(n.TableName)
+		if err != nil {
+			return err
+		}
+		return addTrigger(table, n)
 	case *tree.CommentOnSchema:
 		l.schema(string(n.Name.SchemaName)).Comment = comment(n.Comment)
 	case *tree.CommentOnTable:
@@ -311,11 +332,17 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 			return fmt.Errorf("table %s is not created", n.TableName)
 		}
 		column := findColumn(table, string(n.ColumnName))
+		if column == nil && string(n.ColumnName) == addHiddenKey(table) {
+			column = findColumn(table, string(n.ColumnName))
+		}
 		if column == nil {
 			return fmt.Errorf("column %s is not created", n.ColumnItem)
 		}
 		column.Comment = comment(n.Comment)
 	case *tree.CommentOnIndex:
+		if table := schemaTable(l.schema(schemaOf(&n.Index.Table)), string(n.Index.Table.ObjectName)); table != nil && string(n.Index.Index) == table.Name+"_pkey" {
+			addHiddenKey(table)
+		}
 		index := l.findIndex(schemaOf(&n.Index.Table), string(n.Index.Table.ObjectName), string(n.Index.Index))
 		if index == nil {
 			return fmt.Errorf("index %s is not created", n.Index.String())
@@ -426,6 +453,10 @@ func applySequenceOptions(sequence *metadatapb.SequenceMetadata, options tree.Se
 			sequence.Start = value
 		case tree.SeqOptCache:
 			sequence.CacheSize = value
+		case tree.SeqOptCacheNode:
+			sequence.NodeCacheSize = value
+		case tree.SeqOptVirtual:
+			sequence.Virtual = true
 		case tree.SeqOptCycle:
 			sequence.Cycle = true
 		case tree.SeqOptNoCycle:
@@ -440,6 +471,10 @@ func applySequenceOptions(sequence *metadatapb.SequenceMetadata, options tree.Se
 		default:
 			return fmt.Errorf("sequence option %s is not supported", option.Name)
 		}
+	}
+	if cacheSize(sequence.CacheSize) != "1" {
+		// CockroachDB uses, and states, a session's cache before a node's.
+		sequence.NodeCacheSize = ""
 	}
 	if !create {
 		limit := sequenceLimit(sequence.DataType)
@@ -562,10 +597,6 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 	if n.Persistence.IsTemporary() {
 		return fmt.Errorf("table %s: a temporary table is not a schema definition", n.Table.String())
 	}
-	if n.Locality != nil {
-		// The sync reads no locality, so a migration could not keep one.
-		return fmt.Errorf("table %s: LOCALITY is not supported", n.Table.String())
-	}
 	if n.PartitionByTable != nil {
 		// A migration compares no partitions, so it could not change them.
 		return fmt.Errorf("table %s: PARTITION BY is not supported", n.Table.String())
@@ -605,7 +636,112 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 			return err
 		}
 	}
+	if n.Locality != nil {
+		setLocality(table, n.Locality)
+	}
 	return createFamilies(table, n.Defs)
+}
+
+// createdTable returns the table a statement names, which the SDL has created
+// before.
+func (l *sdlLoader) createdTable(name *tree.UnresolvedObjectName) (*metadatapb.TableMetadata, error) {
+	table := schemaTable(l.schema(name.Schema()), name.Object())
+	if table == nil {
+		return nil, fmt.Errorf("table %s is not created", name)
+	}
+	return table, nil
+}
+
+// setLocality sets a table's locality. CockroachDB adds the hidden column of
+// each row's region to a table REGIONAL BY ROW that has none.
+func setLocality(table *metadatapb.TableMetadata, locality *tree.Locality) {
+	table.Locality = localityText(locality)
+	if locality.LocalityLevel != tree.LocalityLevelRow || locality.RegionalByRowColumn != "" || findColumn(table, regionColumn) != nil {
+		return
+	}
+	table.Columns = append(table.Columns, &metadatapb.ColumnMetadata{
+		Name:        regionColumn,
+		Position:    int32(len(table.Columns) + 1),
+		Type:        "public.crdb_internal_region",
+		Default:     "default_to_database_primary_region(gateway_region())::public.crdb_internal_region",
+		IsInvisible: true,
+	})
+}
+
+// addHiddenKey gives a table that declares no primary key the hidden rowid key
+// CockroachDB gives it, which SDL names only to comment on it, and returns the
+// column's name; "" for a table with a key of its own.
+func addHiddenKey(table *metadatapb.TableMetadata) string {
+	if slices.ContainsFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary }) {
+		if column, _ := hiddenKey(table); column != nil {
+			return column.Name
+		}
+		return ""
+	}
+	name := "rowid"
+	for n := 1; findColumn(table, name) != nil; n++ {
+		name = "rowid_" + strconv.Itoa(n)
+	}
+	table.Columns = append(table.Columns, &metadatapb.ColumnMetadata{Name: name, Position: int32(len(table.Columns) + 1), Type: "INT8", Default: "unique_rowid()", IsInvisible: true})
+	table.Indexes = append([]*metadatapb.IndexMetadata{{Name: table.Name + "_pkey", Primary: true, Unique: true, Expressions: []string{name}, Descending: []bool{false}}}, table.Indexes...)
+	return name
+}
+
+// addUnique adds a unique constraint no index backs, named as CockroachDB
+// names it when the SDL does not: unique_ and its columns, then _1, _2 and on
+// until no constraint of the table has the name.
+func addUnique(table *metadatapb.TableMetadata, name string, columns []string, predicate tree.Expr) {
+	if name == "" {
+		base := "unique_" + strings.Join(columns, "_")
+		name = base
+		for i := 1; constraintTaken(table, name); i++ {
+			name = base + "_" + strconv.Itoa(i)
+		}
+	}
+	unique := &metadatapb.UniqueConstraintMetadata{Name: name, Columns: columns}
+	if predicate != nil {
+		unique.Predicate = sdlExpr(predicate)
+	}
+	table.UniqueConstraints = append(table.UniqueConstraints, unique)
+}
+
+func sdlPolicy(n *tree.CreatePolicy) *metadatapb.PolicyMetadata {
+	policy := &metadatapb.PolicyMetadata{Name: string(n.PolicyName), Restrictive: n.Type == tree.PolicyTypeRestrictive, Command: "ALL"}
+	if n.Cmd != tree.PolicyCommandDefault {
+		policy.Command = n.Cmd.String()
+	}
+	for _, role := range n.Roles {
+		policy.Roles = append(policy.Roles, tree.AsString(&role))
+	}
+	if len(policy.Roles) == 0 {
+		policy.Roles = []string{"public"}
+	}
+	if n.Exprs.Using != nil {
+		policy.UsingExpression = sdlExpr(n.Exprs.Using)
+	}
+	if n.Exprs.WithCheck != nil {
+		policy.CheckExpression = sdlExpr(n.Exprs.WithCheck)
+	}
+	return policy
+}
+
+func addTrigger(table *metadatapb.TableMetadata, n *tree.CreateTrigger) error {
+	replace := n.Replace
+	n.Replace = false
+	events := make([]string, len(n.Events))
+	for i, event := range n.Events {
+		events[i] = tree.AsString(event)
+	}
+	trigger := &metadatapb.TriggerMetadata{Name: string(n.Name), Timing: tree.AsString(&n.ActionTime), Event: strings.Join(events, " OR "), Body: tree.AsString(n)}
+	if i := slices.IndexFunc(table.Triggers, func(t *metadatapb.TriggerMetadata) bool { return t.Name == trigger.Name }); i >= 0 {
+		if !replace {
+			return fmt.Errorf("trigger %s is created twice", trigger.Name)
+		}
+		table.Triggers[i] = trigger
+		return nil
+	}
+	table.Triggers = append(table.Triggers, trigger)
+	return nil
 }
 
 // createFamilies sets the column families a CREATE TABLE declares, as
@@ -770,9 +906,8 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 		addPrimaryKey(schema, table, string(column.Unique.ConstraintName), index)
 	}
 	if column.Unique.WithoutIndex {
-		return fmt.Errorf("column %s: UNIQUE WITHOUT INDEX is not supported", column.Name)
-	}
-	if column.Unique.IsUnique && !column.PrimaryKey.IsPrimaryKey {
+		addUnique(table, string(column.Unique.ConstraintName), []string{string(column.Name)}, nil)
+	} else if column.Unique.IsUnique && !column.PrimaryKey.IsPrimaryKey {
 		// A key that is also UNIQUE is one index, the primary key.
 		index := &tree.CreateIndex{Unique: true, Columns: tree.IndexElemList{{Column: column.Name}}, Name: column.Unique.ConstraintName}
 		key := sdlIndex(schema, table.Name, table.Indexes, index)
@@ -837,8 +972,12 @@ func (l *sdlLoader) addTableDef(schema string, table *metadatapb.TableMetadata, 
 	case *tree.ColumnTableDef, *tree.FamilyTableDef:
 	case *tree.UniqueConstraintTableDef:
 		if d.WithoutIndex {
-			// The sync reads indexes; a constraint without one is lost.
-			return fmt.Errorf("UNIQUE WITHOUT INDEX is not supported")
+			columns := make([]string, len(d.Columns))
+			for i, column := range d.Columns {
+				columns[i] = string(column.Column)
+			}
+			addUnique(table, string(d.Name), columns, d.Predicate)
+			return nil
 		}
 		index := indexOf(&d.IndexTableDef)
 		if d.PrimaryKey {
@@ -960,11 +1099,12 @@ func sdlCheck(table *metadatapb.TableMetadata, name string, expr tree.Expr) *met
 	return &metadatapb.CheckConstraintMetadata{Name: name, Expression: "((" + sdlExpr(expr) + "))"}
 }
 
-// constraintTaken reports whether a check or a foreign key of a table has a
-// name.
+// constraintTaken reports whether a check, a foreign key or a unique
+// constraint without an index of a table has a name.
 func constraintTaken(table *metadatapb.TableMetadata, name string) bool {
 	return slices.ContainsFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool { return c.Name == name }) ||
-		slices.ContainsFunc(table.ForeignKeys, func(fk *metadatapb.ForeignKeyMetadata) bool { return fk.Name == name })
+		slices.ContainsFunc(table.ForeignKeys, func(fk *metadatapb.ForeignKeyMetadata) bool { return fk.Name == name }) ||
+		findUnique(table, name) != nil
 }
 
 type columnCollector struct{ visit func(string) }
@@ -1038,7 +1178,11 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 				return err
 			}
 			if c.ValidationBehavior == tree.ValidationSkip {
-				switch c.ConstraintDef.(type) {
+				switch def := c.ConstraintDef.(type) {
+				case *tree.UniqueConstraintTableDef:
+					if def.WithoutIndex {
+						table.UniqueConstraints[len(table.UniqueConstraints)-1].NotValidated = true
+					}
 				case *tree.CheckConstraintTableDef:
 					table.CheckConstraints[len(table.CheckConstraints)-1].NotValidated = true
 				case *tree.ForeignKeyConstraintTableDef:
@@ -1062,6 +1206,16 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 			}
 			if fk := findForeignKey(table, string(c.Constraint)); fk != nil {
 				fk.NotValidated = false
+			}
+			if unique := findUnique(table, string(c.Constraint)); unique != nil {
+				unique.NotValidated = false
+			}
+		case *tree.AlterTableSetRLSMode:
+			switch c.Mode {
+			case tree.TableRLSEnable, tree.TableRLSDisable:
+				table.RowLevelSecurity = c.Mode == tree.TableRLSEnable
+			case tree.TableRLSForce, tree.TableRLSNoForce:
+				table.ForceRowLevelSecurity = c.Mode == tree.TableRLSForce
 			}
 		case *tree.AlterTableSetStorageParams:
 			// A dump locks a table once nothing else changes it.
@@ -1328,9 +1482,16 @@ func (l *sdlLoader) commentOnConstraint(n *tree.CommentOnConstraint) error {
 			return nil
 		}
 	}
+	if unique := findUnique(table, name); unique != nil {
+		unique.Comment = comment(n.Comment)
+		return nil
+	}
+	if name == table.Name+"_pkey" {
+		addHiddenKey(table)
+	}
 	for _, index := range table.Indexes {
 		if index.Name == name {
-			index.Comment = comment(n.Comment)
+			index.ConstraintComment = comment(n.Comment)
 			return nil
 		}
 	}

@@ -158,7 +158,11 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indexes from database %q: %w", d.databaseName, err)
 	}
-	familyMap, sequenceCaches, err := getCreateClauses(txn, columnMap, indexMap)
+	uniqueMap, err := getUniqueConstraints(txn, indexMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get unique constraints from database %q: %w", d.databaseName, err)
+	}
+	clauses, err := getCreateClauses(txn, columnMap, indexMap, uniqueMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get what only CREATE statements state from database %q: %w", d.databaseName, err)
 	}
@@ -169,6 +173,10 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	tableMap, externalTableMap, err := getTables(txn, isAtLeastPG10, columnMap, indexMap, checksMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", d.databaseName, err)
+	}
+	policyMap, err := getPolicies(txn)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get row-level security policies from database %q: %w", d.databaseName, err)
 	}
 	var tablePartitionMap map[tableKey][]*metadatapb.TablePartitionMetadata
 	if isAtLeastPG10 {
@@ -197,7 +205,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get functions from database %q: %w", d.databaseName, err)
 	}
-	sequenceMap, err := getSequences(txn, sequenceCaches)
+	// A database with no trigger function has no trigger and sends no query.
+	var triggerMap map[tableKey][]*metadatapb.TriggerMetadata
+	if hasTriggerFunction(functionMap) {
+		triggerMap, err = getTriggers(txn)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get triggers from database %q: %w", d.databaseName, err)
+		}
+	}
+	sequenceMap, err := getSequences(txn, clauses.sequences)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get sequences from database %q: %w", d.databaseName, err)
 	}
@@ -233,7 +249,13 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	for _, schemaName := range schemas {
 		tables := tableMap[schemaName]
 		for _, table := range tables {
-			table.ColumnFamilies = familyMap[tableKey{Schema: schemaName, Table: table.Name}]
+			key := tableKey{Schema: schemaName, Table: table.Name}
+			table.ColumnFamilies = clauses.families[key]
+			table.Locality = clauses.localities[key]
+			table.PartitionAllBy = clauses.partitionAllBy[key]
+			table.UniqueConstraints = uniqueMap[key]
+			table.Policies = policyMap[key]
+			table.Triggers = triggerMap[key]
 			if isAtLeastPG10 {
 				table.Partitions = warpTablePartitions(tablePartitionMap, schemaName, table.Name)
 			}
@@ -577,7 +599,9 @@ func getListTableQuery(isAtLeastPG10 bool) string {
 	SELECT tbl.schemaname, tbl.tablename,
 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 		obj_description(pc.oid, 'pg_class') AS comment,
-		array_to_string(pc.reloptions, ', ') AS options
+		array_to_string(pc.reloptions, ', ') AS options,
+		COALESCE(pc.relrowsecurity, false) AS row_security,
+		COALESCE(pc.relforcerowsecurity, false) AS force_row_security
 	FROM pg_catalog.pg_tables tbl
 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')` + fmt.Sprintf(`
@@ -608,7 +632,7 @@ func getTables(txn *sql.Tx, isAtLeastPG10 bool, columnMap map[tableKey][]*metada
 		table := &metadatapb.TableMetadata{}
 		var schemaName string
 		var comment, options sql.NullString
-		if err := rows.Scan(&schemaName, &table.Name, &table.RowCount, &comment, &options); err != nil {
+		if err := rows.Scan(&schemaName, &table.Name, &table.RowCount, &comment, &options, &table.RowLevelSecurity, &table.ForceRowLevelSecurity); err != nil {
 			return nil, nil, err
 		}
 		// The storage parameters, row-level TTL among them, as CREATE
@@ -857,58 +881,83 @@ var ownCreateStatements = fmt.Sprintf(`(
 INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id`, crrawanalysis.SystemSchemaWhereClause)
 
 // listCreateClausesQuery reads the CREATE TABLE of each table, and the CREATE
-// SEQUENCE of each sequence that may have a CACHE. create_nofks leaves out
+// SEQUENCE of each sequence that may be cached or VIRTUAL. create_nofks leaves out
 // foreign keys, whose ON UPDATE is an action.
 var listCreateClausesQuery = `
 SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
 FROM ` + ownCreateStatements + `
-WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
+WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
 ORDER BY schema_name, descriptor_name;`
+
+// createClauses is what the CREATE statements state and no catalog table does.
+type createClauses struct {
+	families map[tableKey][]*metadatapb.ColumnFamilyMetadata
+	// localities holds each table's LOCALITY, but for the default.
+	localities map[tableKey]string
+	// partitionAllBy holds the PARTITION ALL BY of each table with one.
+	partitionAllBy map[tableKey]string
+	sequences      map[tableKey]sequenceOptions
+}
+
+// sequenceOptions are the options of a sequence its catalog row leaves out.
+type sequenceOptions struct {
+	cache, nodeCache string
+	virtual          bool
+}
 
 // getCreateClauses reads what no catalog table states. It sets each column's
 // ON UPDATE expression and the modifiers of its type, and each index's storage
-// parameters and partitions, from its table's CREATE TABLE, and returns each
-// table's column families and each sequence's CACHE as their statements state
-// them.
-func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata) (map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]string, error) {
+// parameters and partitions, from its table's CREATE TABLE, and returns the
+// rest. uniques holds the unique constraints no index backs.
+func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, uniques map[tableKey][]*metadatapb.UniqueConstraintMetadata) (*createClauses, error) {
 	rows, err := txn.Query(listCreateClausesQuery)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer rows.Close()
-	families := make(map[tableKey][]*metadatapb.ColumnFamilyMetadata)
-	caches := make(map[tableKey]string)
+	clauses := &createClauses{
+		families:       make(map[tableKey][]*metadatapb.ColumnFamilyMetadata),
+		localities:     make(map[tableKey]string),
+		partitionAllBy: make(map[tableKey]string),
+		sequences:      make(map[tableKey]sequenceOptions),
+	}
 	for rows.Next() {
 		var schemaName, tableName, kind, statement string
 		if err := rows.Scan(&schemaName, &tableName, &kind, &statement); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		key := tableKey{Schema: schemaName, Table: tableName}
 		if kind == "sequence" {
-			if m := sequenceCache.FindStringSubmatch(quotedName.ReplaceAllString(statement, `""`)); m != nil {
-				caches[key] = m[1]
-			}
+			clauses.sequences[key] = statedSequenceOptions(statement)
 			continue
 		}
-		statement, empty := withoutEmptyFamily(statement)
+		statement, empty := withoutEmptyFamily(quoteUniqueColumns(statement, uniques[key]))
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
 			// A server newer than the parser may state a clause it does not
 			// know. The catalogs have the table but for what is read here, so
 			// it is synced as they state it, unless that would lose a clause
 			// a migration then drops.
-			if !strings.Contains(statement, "ON UPDATE") && !strings.Contains(statement, "FAMILY") {
+			if !unsyncedClause.MatchString(statement) {
 				continue
 			}
-			return nil, nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
+			return nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
 		}
 		if empty != "" {
-			families[key] = append(families[key], &metadatapb.ColumnFamilyMetadata{Name: empty})
+			clauses.families[key] = append(clauses.families[key], &metadatapb.ColumnFamilyMetadata{Name: empty})
 		}
 		for _, stmt := range stmts {
 			create, ok := stmt.AST.(*tree.CreateTable)
 			if !ok {
 				continue
+			}
+			if locality := create.Locality; locality != nil {
+				if text := tree.AsString(locality); text != defaultLocality {
+					clauses.localities[key] = strings.TrimPrefix(text, "LOCALITY ")
+				}
+			}
+			if create.PartitionByTable.ContainsPartitions() && create.PartitionByTable.All {
+				clauses.partitionAllBy[key] = strings.TrimSpace(tree.AsString(create.PartitionByTable))
 			}
 			columns := make(map[string]*metadatapb.ColumnMetadata)
 			for _, column := range columnMap[key] {
@@ -925,7 +974,7 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 					for _, column := range d.Columns {
 						family.Columns = append(family.Columns, string(column))
 					}
-					families[key] = append(families[key], family)
+					clauses.families[key] = append(clauses.families[key], family)
 				case *tree.ColumnTableDef:
 					column := columns[string(d.Name)]
 					if column == nil {
@@ -937,7 +986,7 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 					}
 				case *tree.IndexTableDef:
 					if err := completeIndex(indexes[string(d.Name)], d.StorageParams, d.PartitionByIndex); err != nil {
-						return nil, nil, err
+						return nil, err
 					}
 				case *tree.UniqueConstraintTableDef:
 					partition := d.PartitionByIndex
@@ -946,14 +995,24 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 						partition = &tree.PartitionByIndex{PartitionBy: create.PartitionByTable.PartitionBy}
 					}
 					if err := completeIndex(indexes[string(d.Name)], d.StorageParams, partition); err != nil {
-						return nil, nil, err
+						return nil, err
 					}
 				}
 			}
 		}
 	}
-	return families, caches, rows.Err()
+	return clauses, rows.Err()
 }
+
+// defaultLocality is the locality a table of a multi-region database has when
+// it states none. It is synced as none, so the table's definition reads in a
+// database without regions too.
+const defaultLocality = "LOCALITY REGIONAL BY TABLE IN PRIMARY REGION"
+
+// unsyncedClause matches the clauses of a CREATE TABLE that no catalog table
+// states and a migration would drop. The server quotes a region's name that
+// begins with a capital, so an unquoted P is the primary region's.
+var unsyncedClause = regexp.MustCompile(`ON UPDATE|FAMILY|PARTITION|LOCALITY (?:GLOBAL|REGIONAL BY ROW|REGIONAL BY TABLE IN [^P])`)
 
 // statedType returns a column's type as its CREATE TABLE states it where the
 // catalogs leave out a modifier: the precision of a time, timestamp or
@@ -1260,10 +1319,15 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 }
 
 // listEnumTypeQuery reads each enum's comment by its descriptor ID, which is
-// its pg_type oid less 100000; obj_description does not find it by the oid.
+// its pg_type oid less 100000; obj_description does not find it by the oid. A
+// multi-region database's crdb_internal_region holds its regions: the database
+// creates it and no statement may change it. Any other database may hold a type
+// of that name.
 var listEnumTypeQuery = `
 SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
-	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
+	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0),
+	pn.nspname = 'public' AND pt.typname = 'crdb_internal_region' AND EXISTS (
+		SELECT 1 FROM crdb_internal.databases WHERE name = current_database() AND primary_region IS NOT NULL)
 FROM pg_type pt
 JOIN pg_namespace pn ON pt.typnamespace = pn.oid
 LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid` + fmt.Sprintf(`
@@ -1278,23 +1342,25 @@ func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error
 	}
 	defer rows.Close()
 	var currentSchema, currentName, currentComment string
+	var currentRegions bool
 	var values []string
 	flush := func() {
 		if currentSchema == "" {
 			return
 		}
-		enumMap[currentSchema] = append(enumMap[currentSchema], &metadatapb.EnumTypeMetadata{Name: currentName, Values: values, Comment: currentComment})
+		enumMap[currentSchema] = append(enumMap[currentSchema], &metadatapb.EnumTypeMetadata{Name: currentName, Values: values, Comment: currentComment, SkipDump: currentRegions})
 	}
 	for rows.Next() {
 		var schemaName, typeName string
 		// An enum may have no value.
 		var value, comment sql.NullString
-		if err := rows.Scan(&schemaName, &typeName, &value, &comment); err != nil {
+		var regions bool
+		if err := rows.Scan(&schemaName, &typeName, &value, &comment, &regions); err != nil {
 			return nil, err
 		}
 		if currentSchema != schemaName || currentName != typeName {
 			flush()
-			currentSchema, currentName, currentComment, values = schemaName, typeName, comment.String, nil
+			currentSchema, currentName, currentComment, currentRegions, values = schemaName, typeName, comment.String, regions, nil
 		}
 		if value.Valid {
 			values = append(values, value.String)
@@ -1307,8 +1373,11 @@ func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error
 	return enumMap, nil
 }
 
+// listCompositeTypeQuery reads each composite type's comment as
+// listEnumTypeQuery reads an enum's.
 var listCompositeTypeQuery = `
-SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
+SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod), (SELECT d.description FROM pg_description d
+	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 FROM pg_type pt
 JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
 JOIN pg_namespace pn ON pn.oid = pt.typnamespace
@@ -1327,11 +1396,12 @@ func getCompositeTypes(txn *sql.Tx) (map[string][]*metadatapb.CompositeTypeMetad
 	var current *metadatapb.CompositeTypeMetadata
 	for rows.Next() {
 		var schemaName, typeName, attributeName, attributeType string
-		if err := rows.Scan(&schemaName, &typeName, &attributeName, &attributeType); err != nil {
+		var comment sql.NullString
+		if err := rows.Scan(&schemaName, &typeName, &attributeName, &attributeType, &comment); err != nil {
 			return nil, err
 		}
 		if current == nil || currentSchema != schemaName || currentName != typeName {
-			current = &metadatapb.CompositeTypeMetadata{Name: typeName}
+			current = &metadatapb.CompositeTypeMetadata{Name: typeName, Comment: comment.String}
 			compositeMap[schemaName] = append(compositeMap[schemaName], current)
 			currentSchema, currentName = schemaName, typeName
 		}
@@ -1348,14 +1418,33 @@ func getCompositeTypes(txn *sql.Tx) (map[string][]*metadatapb.CompositeTypeMetad
 // PER NODE CACHE is another option.
 var sequenceCache = regexp.MustCompile(`(?:^|[^E]) CACHE (\d+)`)
 
+var sequenceNodeCache = regexp.MustCompile(` PER NODE CACHE (\d+)`)
+
+var sequenceVirtual = regexp.MustCompile(` VIRTUAL\b`)
+
 // quotedName matches a quoted identifier, which the cache match skips so a
 // name holding "CACHE 4" supplies no option.
 var quotedName = regexp.MustCompile(`"(?:[^"]|"")*"`)
 
-// getSequences gets all sequences of a database. caches holds the CACHE of each
-// that states one, which CockroachDB does only in its CREATE statement:
-// pg_sequence.seqcache reads 1 whatever it is.
-func getSequences(txn *sql.Tx, caches map[tableKey]string) (map[string][]*metadatapb.SequenceMetadata, error) {
+// statedSequenceOptions reads the options a CREATE SEQUENCE the server writes
+// states.
+func statedSequenceOptions(statement string) sequenceOptions {
+	statement = quotedName.ReplaceAllString(statement, `""`)
+	var options sequenceOptions
+	if m := sequenceCache.FindStringSubmatch(statement); m != nil {
+		options.cache = m[1]
+	}
+	if m := sequenceNodeCache.FindStringSubmatch(statement); m != nil {
+		options.nodeCache = m[1]
+	}
+	options.virtual = sequenceVirtual.MatchString(statement)
+	return options
+}
+
+// getSequences gets all sequences of a database. stated holds the options of
+// each that CockroachDB states only in its CREATE statement:
+// pg_sequence.seqcache reads 1 whatever the CACHE is.
+func getSequences(txn *sql.Tx, stated map[tableKey]sequenceOptions) (map[string][]*metadatapb.SequenceMetadata, error) {
 	// A sequence's OWNED BY column is its pg_depend row of type 'a': the
 	// owning table and, as refobjsubid, the column's attnum.
 	query := `
@@ -1382,7 +1471,8 @@ func getSequences(txn *sql.Tx, caches map[tableKey]string) (map[string][]*metada
 		if err := rows.Scan(&schemaName, &sequence.Name, &sequence.DataType, &sequence.Start, &sequence.MinValue, &sequence.MaxValue, &sequence.Increment, &cycleOption, &ownerTable, &ownerColumn); err != nil {
 			return nil, err
 		}
-		sequence.CacheSize = caches[tableKey{Schema: schemaName, Table: sequence.Name}]
+		options := stated[tableKey{Schema: schemaName, Table: sequence.Name}]
+		sequence.CacheSize, sequence.NodeCacheSize, sequence.Virtual = options.cache, options.nodeCache, options.virtual
 		sequence.OwnerTable, sequence.OwnerColumn = ownerTable.String, ownerColumn.String
 		sequence.Cycle = strings.EqualFold(cycleOption, "YES")
 		sequenceMap[schemaName] = append(sequenceMap[schemaName], sequence)
@@ -1524,6 +1614,20 @@ func getFunctions(txn *sql.Tx) (map[string][]*metadatapb.FunctionMetadata, error
 
 	return functionMap, nil
 }
+
+// hasTriggerFunction reports whether a routine returns TRIGGER.
+func hasTriggerFunction(functions map[string][]*metadatapb.FunctionMetadata) bool {
+	for _, schema := range functions {
+		for _, function := range schema {
+			if triggerFunction.MatchString(function.Definition) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+var triggerFunction = regexp.MustCompile(`(?i)\bRETURNS\s+TRIGGER\b`)
 
 func isAtLeastPG10(version string) bool {
 	v, err := semver.ParseTolerant(version)

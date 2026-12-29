@@ -187,7 +187,7 @@ func TestCreateClausesWithoutPrivileges(t *testing.T) {
 CREATE TABLE touched (id INT PRIMARY KEY, at TIMESTAMP DEFAULT now() ON UPDATE now(), FAMILY f1 (id), FAMILY f2 (at));
 CREATE SEQUENCE cached CACHE 10;
 CREATE USER no_privileges;`)
-			read := func(asUser string) (string, map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]string) {
+			read := func(asUser string) (string, map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]sequenceOptions) {
 				txn, err := db.BeginTx(context.Background(), nil)
 				if err != nil {
 					t.Fatal(err)
@@ -197,11 +197,11 @@ CREATE USER no_privileges;`)
 					t.Fatal(err)
 				}
 				at := &metadatapb.ColumnMetadata{Name: "at"}
-				families, caches, err := getCreateClauses(txn, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}}, nil)
+				clauses, err := getCreateClauses(txn, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}}, nil, nil)
 				if err != nil {
 					t.Fatal(err)
 				}
-				return at.OnUpdate, families, caches
+				return at.OnUpdate, clauses.families, clauses.sequences
 			}
 			onUpdate, families, caches := read("root")
 			if onUpdate == "" || len(families) != 1 || len(caches) != 1 {
@@ -214,8 +214,72 @@ CREATE USER no_privileges;`)
 			if diff := cmp.Diff(families, gotFamilies, protocmp.Transform()); diff != "" {
 				t.Errorf("families (-root +login):\n%s", diff)
 			}
-			if diff := cmp.Diff(caches, gotCaches); diff != "" {
+			if diff := cmp.Diff(caches, gotCaches, cmp.AllowUnexported(sequenceOptions{})); diff != "" {
 				t.Errorf("sequence caches (-root +login):\n%s", diff)
+			}
+		})
+	}
+}
+
+// TestSyncTriggers reads the triggers as an admin and as a login that has no
+// privilege on one of the tables: SHOW TRIGGERS fails on it, which must not fail
+// the sync.
+func TestSyncTriggers(t *testing.T) {
+	d := openTestDriver(t)
+	mustExec(t, d.db, `
+CREATE TABLE seen (id INT8 PRIMARY KEY);
+CREATE TABLE unseen (id INT8 PRIMARY KEY);
+CREATE FUNCTION f() RETURNS TRIGGER LANGUAGE PLPGSQL AS $$ BEGIN RETURN NEW; END $$;
+CREATE TRIGGER on_seen BEFORE INSERT ON seen FOR EACH ROW EXECUTE FUNCTION f();
+CREATE TRIGGER on_unseen BEFORE INSERT ON unseen FOR EACH ROW EXECUTE FUNCTION f();
+CREATE USER reads_one;
+GRANT SELECT ON seen TO reads_one;
+CREATE TABLE quoted (id INT8 PRIMARY KEY);
+CREATE TRIGGER "On Quoted" BEFORE INSERT ON quoted FOR EACH ROW EXECUTE FUNCTION f('it is');
+CREATE TRIGGER "q""r" AFTER DELETE ON quoted FOR EACH ROW WHEN ((OLD).id > 1) EXECUTE FUNCTION f();
+CREATE TRIGGER plain AFTER DELETE ON quoted FOR EACH ROW EXECUTE FUNCTION f();
+GRANT SELECT ON quoted TO reads_one;`)
+	bodies := func(asUser string) map[string][]string {
+		txn, err := d.db.BeginTx(context.Background(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer txn.Rollback()
+		if _, err := txn.Exec("SET LOCAL ROLE " + asUser); err != nil {
+			t.Fatal(err)
+		}
+		triggers, err := getTriggers(txn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := make(map[string][]string)
+		for key, list := range triggers {
+			for _, trigger := range list {
+				got[key.Table] = append(got[key.Table], trigger.Name+" "+trigger.Timing+" "+trigger.Event+": "+trigger.Body)
+			}
+		}
+		return got
+	}
+	// v25.2.3's SHOW CREATE TRIGGER finds no name that needs quotes, and only an
+	// admin may read a table's descriptor.
+	database := d.databaseName + ".public."
+	seen := []string{"on_seen BEFORE INSERT: CREATE TRIGGER on_seen BEFORE INSERT ON " + database + "seen FOR EACH ROW EXECUTE FUNCTION " + database + "f()"}
+	plain := "plain AFTER DELETE: CREATE TRIGGER plain AFTER DELETE ON " + database + "quoted FOR EACH ROW EXECUTE FUNCTION " + database + "f()"
+	for user, want := range map[string]map[string][]string{
+		"root": {
+			"seen":   seen,
+			"unseen": {"on_unseen BEFORE INSERT: CREATE TRIGGER on_unseen BEFORE INSERT ON " + database + "unseen FOR EACH ROW EXECUTE FUNCTION " + database + "f()"},
+			"quoted": {
+				`On Quoted BEFORE INSERT: CREATE TRIGGER "On Quoted" BEFORE INSERT ON public.quoted FOR EACH ROW EXECUTE FUNCTION public.f('it is')`,
+				plain,
+				`q"r AFTER DELETE: CREATE TRIGGER "q""r" AFTER DELETE ON public.quoted FOR EACH ROW WHEN ((old).id > 1) EXECUTE FUNCTION public.f()`,
+			},
+		},
+		"reads_one": {"seen": seen, "quoted": {plain}},
+	} {
+		t.Run(user, func(t *testing.T) {
+			if diff := cmp.Diff(want, bodies(user)); diff != "" {
+				t.Errorf("triggers (-want +got):\n%s", diff)
 			}
 		})
 	}

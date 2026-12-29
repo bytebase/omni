@@ -75,6 +75,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	if opts.PrintHeader {
 		buf.WriteString(header)
 	}
+	writeSessionSettings(&buf, metadata.Schemas)
 	for _, schema := range metadata.Schemas {
 		if schema.SkipDump {
 			continue
@@ -117,6 +118,9 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	for _, schema := range schemas {
 		writeSchemaForeignKeys(&buf, schema)
 	}
+	for _, schema := range schemas {
+		writeSchemaGuards(&buf, schema)
+	}
 	r.writeLocks(&buf)
 	return buf.String(), nil
 }
@@ -124,6 +128,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 // SchemaDefinition renders one schema and the objects in it.
 func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	var buf strings.Builder
+	writeSessionSettings(&buf, []*metadatapb.SchemaMetadata{schema})
 	writeSchema(&buf, schema)
 	writeSchemaOwnerAndComment(&buf, schema)
 	r := newRenderer("", []*metadatapb.SchemaMetadata{schema})
@@ -140,15 +145,18 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		}
 	}
 	writeSchemaForeignKeys(&buf, schema)
+	writeSchemaGuards(&buf, schema)
 	r.writeLocks(&buf)
 	return buf.String(), nil
 }
 
-// TableDefinition renders one table, its indexes and its foreign keys.
+// TableDefinition renders one table, its indexes, its foreign keys, its
+// row-level security and its triggers.
 func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
 	var buf strings.Builder
 	owner := &metadatapb.SchemaMetadata{Name: schema, Tables: []*metadatapb.TableMetadata{table}, Sequences: sequences}
 	r := newRenderer("", []*metadatapb.SchemaMetadata{owner})
+	writeSessionSettings(&buf, []*metadatapb.SchemaMetadata{owner})
 	r.writeTable(&buf, schema, table)
 	for _, d := range r.flushDefaults() {
 		buf.WriteString(d.sql + ";\n\n")
@@ -160,7 +168,11 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences [
 	}
 	for _, fk := range table.ForeignKeys {
 		writeForeignKey(&buf, schema, table.Name, fk)
+		if fk.Comment != "" {
+			writeConstraintComment(&buf, schema, table.Name, fk.Name, fk.Comment)
+		}
 	}
+	writeGuards(&buf, schema, table)
 	r.writeLocks(&buf)
 	return buf.String(), nil
 }
@@ -294,10 +306,14 @@ func identityOptions(column *metadatapb.ColumnMetadata, sequence *metadatapb.Seq
 		{"MINVALUE", sequence.MinValue, derived.MinValue},
 		{"MAXVALUE", sequence.MaxValue, derived.MaxValue},
 		{"CACHE", cacheSize(sequence.CacheSize), "1"},
+		{"PER NODE CACHE", cacheSize(sequence.NodeCacheSize), "1"},
 	} {
 		if option[1] != option[2] {
 			options = append(options, option[0]+" "+option[1])
 		}
+	}
+	if sequence.Virtual {
+		options = append(options, "VIRTUAL")
 	}
 	if sequence.Cycle {
 		options = append(options, "CYCLE")
@@ -723,11 +739,10 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	r.created(schema, table.Name)
 	columns, primary, checks := tableShape(table)
 	r.writeCreateTable(buf, schema, table, columns, primary, checks)
-	if primary != nil {
-		buf.WriteString(partitionClause(primary))
-	}
+	buf.WriteString(tablePartitions(table))
 	unlocked, locked := withoutSchemaLock(table)
 	writeStorageParams(buf, unlocked)
+	writeLocality(buf, table)
 	buf.WriteString(";\n\n")
 	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Owner != "" {
@@ -739,6 +754,15 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	for _, column := range columns {
 		if column.Comment != "" {
 			writeColumnComment(buf, schema, table.Name, column)
+		}
+	}
+	writeHiddenKeyComment(buf, schema, table, columns)
+	for _, unique := range table.UniqueConstraints {
+		if unique.NotValidated {
+			fmt.Fprintf(buf, "ALTER TABLE %s.%s ADD %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), addUniqueClause(unique))
+		}
+		if unique.Comment != "" {
+			writeConstraintComment(buf, schema, table.Name, unique.Name, unique.Comment)
 		}
 	}
 	for _, check := range checks {
@@ -806,7 +830,8 @@ func checkClause(check *metadatapb.CheckConstraintMetadata) string {
 }
 
 // writeIndexes writes the secondary indexes of a table or materialized view
-// and every index comment, the primary key's included.
+// and every comment on an index or on the constraint it backs, the primary
+// key's included.
 func (r renderer) writeIndexes(buf *strings.Builder, schema, table string, indexes []*metadatapb.IndexMetadata) {
 	for _, index := range indexes {
 		if !index.Primary {
@@ -816,6 +841,17 @@ func (r renderer) writeIndexes(buf *strings.Builder, schema, table string, index
 		if index.Comment != "" {
 			writeIndexComment(buf, schema, table, index)
 		}
+		if index.ConstraintComment != "" {
+			writeConstraintComment(buf, schema, table, index.Name, index.ConstraintComment)
+		}
+	}
+}
+
+// writeHiddenKeyComment writes the comment on the hidden rowid of a table
+// whose definition leaves the column out of columns.
+func writeHiddenKeyComment(buf *strings.Builder, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) {
+	if column, _ := hiddenKey(table); column.GetComment() != "" && findColumnIn(columns, column.Name) == nil {
+		writeColumnComment(buf, schema, table.Name, column)
 	}
 }
 
@@ -956,6 +992,12 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *m
 		}
 		sep()
 		buf.WriteString(checkClause(check))
+	}
+	for _, unique := range table.UniqueConstraints {
+		if !unique.NotValidated {
+			sep()
+			buf.WriteString(uniqueClause(unique))
+		}
 	}
 	for _, family := range familyClauses(table, columns) {
 		sep()
@@ -1140,6 +1182,12 @@ func writeCreateSequence(buf *strings.Builder, schema string, sequence *metadata
 		quoteIdent(schema), quoteIdent(sequence.Name), sequence.DataType, sequence.Start, sequence.Increment, sequence.MinValue, sequence.MaxValue)
 	if sequence.CacheSize != "" {
 		fmt.Fprintf(buf, "\n\tCACHE %s", sequence.CacheSize)
+	}
+	if sequence.NodeCacheSize != "" {
+		fmt.Fprintf(buf, "\n\tPER NODE CACHE %s", sequence.NodeCacheSize)
+	}
+	if sequence.Virtual {
+		buf.WriteString("\n\tVIRTUAL")
 	}
 	if sequence.Cycle {
 		buf.WriteString("\n\tCYCLE")

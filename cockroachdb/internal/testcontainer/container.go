@@ -48,6 +48,10 @@ const Default = "default"
 // tests that run omni's output on it.
 const V241 = "v24.1"
 
+// Regions is the pin row of a server in the region us-east1, for the tests of
+// a multi-region database, which any other server refuses.
+const Regions = "regions"
+
 var server = &tape.Server{Pins: Pins, Live: live, Codec: Codec{}}
 
 // Open returns t's connection to CockroachDB: a replay of its tape, or the
@@ -243,18 +247,22 @@ func (in *instance) start(ctx context.Context) (err error) {
 			err = fmt.Errorf("docker provider panic: %v", r)
 		}
 	}()
+	cmd := []string{
+		"start-single-node",
+		"--insecure",
+		"--listen-addr=:26257",
+		"--http-addr=:8080",
+		"--store=type=mem,size=25%",
+	}
+	if in.pin.Role == Regions {
+		cmd = append(cmd, "--locality=region=us-east1")
+	}
 	c, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        in.pin.ImageRef(),
 			ExposedPorts: []string{"26257/tcp"},
-			Cmd: []string{
-				"start-single-node",
-				"--insecure",
-				"--listen-addr=:26257",
-				"--http-addr=:8080",
-				"--store=type=mem,size=25%",
-			},
-			WaitingFor: wait.ForLog("node startup completed").WithStartupTimeout(2 * time.Minute),
+			Cmd:          cmd,
+			WaitingFor:   wait.ForLog("node startup completed").WithStartupTimeout(2 * time.Minute),
 		},
 		Started: true,
 	})

@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -17,12 +19,12 @@ import (
 
 // TestDump renders the synced schema, holds it to testdata/dump/default.sql,
 // then drops the schema, restores that text, and requires the same metadata
-// back, and from the server the same CREATE TABLE for each table: metadata
-// that leaves something out is the same before and after without it.
+// back, and from the server the same CREATE statements: metadata that leaves
+// something out is the same before and after without it.
 func TestDump(t *testing.T) {
 	d := openTestDriver(t)
 	ctx := context.Background()
-	for _, name := range []string{"corpus.sql", "partitions.sql"} {
+	for _, name := range []string{"corpus.sql", "partitions.sql", "guards.sql"} {
 		corpus, err := os.ReadFile(filepath.Join("testdata", "dump", name))
 		if err != nil {
 			t.Fatal(err)
@@ -34,7 +36,7 @@ func TestDump(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	statements := createTableStatements(t, d.db)
+	statements := createStatements(t, d.db)
 
 	var out bytes.Buffer
 	if err := d.Dump(ctx, &out, before); err != nil {
@@ -67,8 +69,8 @@ func TestDump(t *testing.T) {
 	if diff := cmp.Diff(before, after, protocmp.Transform()); diff != "" {
 		t.Errorf("the dump did not restore the schema (-before +after):\n%s", diff)
 	}
-	if diff := cmp.Diff(statements, createTableStatements(t, d.db)); diff != "" {
-		t.Errorf("the dump did not restore the tables (-before +after):\n%s", diff)
+	if diff := cmp.Diff(statements, createStatements(t, d.db)); diff != "" {
+		t.Errorf("the dump did not restore the statements (-before +after):\n%s", diff)
 	}
 }
 
@@ -83,27 +85,52 @@ func execScript(t *testing.T, db *sql.DB, script string) {
 	}
 }
 
-// createTableStatements returns the server's CREATE TABLE of each table of the
-// schema app, by name.
-func createTableStatements(t *testing.T, db *sql.DB) map[string]string {
+// createStatements returns the server's CREATE statement of each table, view and
+// sequence of the schema app by name, a table's row-level security and
+// constraints on lines of their own, and the trigger SHOW CREATE TRIGGER can name.
+func createStatements(t *testing.T, db *sql.DB) map[string][]string {
 	t.Helper()
-	rows, err := db.Query(`SELECT descriptor_name, create_statement FROM crdb_internal.create_statements
-		WHERE database_name = current_database() AND schema_name = 'app' AND descriptor_type = 'table'
-		ORDER BY descriptor_name`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	statements := make(map[string]string)
-	for rows.Next() {
-		var name, statement string
-		if err := rows.Scan(&name, &statement); err != nil {
+	statements := make(map[string][]string)
+	for _, query := range []string{
+		`SELECT descriptor_name, create_statement || e'\n' || array_to_string(rls_statements, e'\n') FROM crdb_internal.create_statements
+			WHERE database_name = current_database() AND schema_name = 'app' ORDER BY descriptor_name`,
+		`SELECT 'guarded ' || trigger_name, create_statement FROM [SHOW CREATE TRIGGER log_removal ON app.guarded]`,
+	} {
+		rows, err := db.Query(query)
+		if err != nil {
 			t.Fatal(err)
 		}
-		statements[name] = statement
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatal(err)
+		for rows.Next() {
+			var name, statement string
+			if err := rows.Scan(&name, &statement); err != nil {
+				t.Fatal(err)
+			}
+			statements[name] = createLines(statement)
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		rows.Close()
 	}
 	return statements
+}
+
+// createLines is a statement's lines, those of the constraints, indexes,
+// comments and policies CockroachDB lists in the order they were made sorted. The server
+// states AS only for a sequence created with it, INT8 or not.
+func createLines(statement string) []string {
+	statement = strings.Replace(statement, " AS INT8 MINVALUE ", " MINVALUE ", 1)
+	lines := strings.Split(statement, "\n")
+	unordered := regexp.MustCompile(`^(\t(CONSTRAINT|UNIQUE INDEX|INDEX|INVERTED INDEX|crdb_internal_\w+_shard_)|COMMENT ON |CREATE POLICY )`)
+	var kept, sorted []string
+	for _, line := range lines {
+		line = strings.TrimRight(line, ",;")
+		if unordered.MatchString(line) {
+			sorted = append(sorted, line)
+		} else {
+			kept = append(kept, line)
+		}
+	}
+	slices.Sort(sorted)
+	return append(kept, sorted...)
 }

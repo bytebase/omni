@@ -518,6 +518,14 @@ message SequenceMetadata {
 
   // PostgreSQL CREATE UNLOGGED SEQUENCE (PostgreSQL 15 and later).
   bool unlogged = 20;
+
+  // CockroachDB's PER NODE CACHE: how many values each node, rather than each
+  // session, caches. Empty when the sequence states none.
+  string node_cache_size = 21;
+
+  // Whether the sequence is VIRTUAL (CockroachDB): it draws its values from
+  // unique_rowid() rather than counting.
+  bool virtual = 22;
 }
 
 message TriggerMetadata {
@@ -757,11 +765,12 @@ message TableMetadata {
   // PostgreSQL CREATE UNLOGGED TABLE.
   bool unlogged = 41;
 
-  // PostgreSQL ENABLE ROW LEVEL SECURITY and FORCE ROW LEVEL SECURITY.
+  // PostgreSQL's and CockroachDB's ENABLE ROW LEVEL SECURITY and FORCE ROW
+  // LEVEL SECURITY.
   bool row_level_security = 42;
   bool force_row_level_security = 43;
 
-  // The row-level security policies on the table (PostgreSQL specific).
+  // The row-level security policies on the table (PostgreSQL and CockroachDB).
   repeated PolicyMetadata policies = 44;
 
   // SQL Server's PERIOD FOR SYSTEM_TIME and system versioning. Unset for a
@@ -785,6 +794,38 @@ message TableMetadata {
   // the table names them. A partition's parent is not listed here: the parent
   // lists the partition among its partitions.
   repeated DependencyTable inherits = 49;
+
+  // CockroachDB's LOCALITY of a table of a multi-region database, without the
+  // word: GLOBAL, REGIONAL BY TABLE IN "us-west1", REGIONAL BY ROW, or
+  // REGIONAL BY ROW AS and its column. Empty for the default, REGIONAL BY
+  // TABLE IN PRIMARY REGION, and in a database without regions.
+  string locality = 50;
+
+  // CockroachDB's UNIQUE WITHOUT INDEX constraints, which no index of the
+  // table backs.
+  repeated UniqueConstraintMetadata unique_constraints = 51;
+
+  // CockroachDB's PARTITION ALL BY clause, which partitions the table and
+  // every index of it, as SHOW CREATE TABLE states it. Empty for a table whose
+  // PARTITION BY partitions its primary key alone, whose definition holds it.
+  string partition_all_by = 52;
+}
+
+// UniqueConstraintMetadata is a unique constraint no index backs: CockroachDB's
+// UNIQUE WITHOUT INDEX.
+message UniqueConstraintMetadata {
+  string name = 1;
+
+  repeated string columns = 2;
+
+  // The condition of the rows the constraint covers, or empty for all.
+  string predicate = 3;
+
+  // Whether the rows that existed when the constraint was added have not been
+  // validated (NOT VALID).
+  bool not_validated = 4;
+
+  string comment = 5;
 }
 
 // ColumnFamilyMetadata is a CockroachDB column family: the columns stored
@@ -1575,6 +1616,10 @@ message IndexMetadata {
   // Whether the primary key or unique constraint the index backs is
   // INITIALLY DEFERRED (PostgreSQL).
   bool initially_deferred = 30;
+
+  // The comment on the primary key or unique constraint the index backs, where
+  // the engine keeps it apart from the comment on the index (CockroachDB).
+  string constraint_comment = 31;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
