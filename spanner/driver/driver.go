@@ -109,7 +109,7 @@
 // asks first which tables and columns of it the server has, because the emulator
 // lacks many that the reference documents. Dump renders the metadata through
 // spanner/deparse and asks the server nothing. An object comes after what it
-// names, and foreign keys and grants come last.
+// names, foreign keys after all tables, and grants last.
 //
 // INFORMATION_SCHEMA does not state everything, so a restore of a dump loses:
 //

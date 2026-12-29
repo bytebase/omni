@@ -23,8 +23,8 @@ const (
 const defaultLocalityGroup = "default"
 
 // DatabaseDefinition renders a synced database as the statements that create it.
-// An object comes after the ones its text names, and foreign keys and grants
-// come last. An object marked skip_dump is left out, as is a grant on an object
+// An object comes after the ones its text names, foreign keys after all tables,
+// and grants last. An object marked skip_dump is left out, as is a grant on an object
 // the metadata does not hold.
 func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	var w writer
@@ -60,9 +60,6 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	}
 	w.writeInOrder(objects)
 
-	if err := w.writeForeignKeys(schemas); err != nil {
-		return "", err
-	}
 	for _, role := range metadata.GetRoles() {
 		w.write("CREATE ROLE " + QuoteIdentifier(role.GetName()))
 	}
@@ -97,9 +94,6 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata) (string, er
 	}
 	var w writer
 	w.writeInOrder(objects)
-	if err := w.writeForeignKeys(schemas); err != nil {
-		return "", err
-	}
 	return w.b.String(), nil
 }
 
@@ -125,29 +119,15 @@ type writer struct {
 
 func (w *writer) write(statement string) { w.b.WriteString(statement + ";\n") }
 
-func (w *writer) writeForeignKeys(schemas []*metadatapb.SchemaMetadata) error {
-	for _, schema := range schemas {
-		for _, table := range schema.GetTables() {
-			if table.GetSkipDump() {
-				continue
-			}
-			for _, key := range table.GetForeignKeys() {
-				name := path(schema.GetName(), table.GetName())
-				if len(key.GetColumns()) == 0 || len(key.GetReferencedColumns()) == 0 {
-					return fmt.Errorf("foreign key %s of table %s: its columns are not in the metadata", key.GetName(), name)
-				}
-				w.write("ALTER TABLE " + name + " ADD " + foreignKey(key))
-			}
-		}
-	}
-	return nil
-}
-
 // writeInOrder writes objects in their order, but each after the ones it needs.
 func (w *writer) writeInOrder(objects []*object) {
 	byKey := make(map[string]*object, len(objects))
 	for _, o := range objects {
-		if o.kind == kindFunction {
+		switch o.kind {
+		case kindForeignKey:
+			// Nothing names one.
+			continue
+		case kindFunction:
 			byKey[o.key+callSuffix] = o
 			continue
 		}
@@ -176,16 +156,21 @@ func (w *writer) writeInOrder(objects []*object) {
 	}
 }
 
-// The kinds of object, in the order a dump writes them.
+// The kinds of object, in the order a dump writes them. A function comes after
+// the indexes, one of which a FORCE_INDEX hint in it can name, and after the
+// foreign keys and change streams, which alter their tables: the emulator does
+// not alter one a function reads. A table that calls a function brings it
+// forward.
 const (
 	kindSequence = iota
-	kindFunction
 	kindTable
 	kindIndex
+	kindForeignKey
+	kindChangeStream
+	kindFunction
 	kindModel
 	kindView
 	kindGraph
-	kindChangeStream
 )
 
 // object is an object of a schema with the statements that create it.
@@ -245,6 +230,13 @@ func schemaObjects(schemas []*metadatapb.SchemaMetadata) ([]*object, error) {
 					return nil, fmt.Errorf("index %s: its columns are not in the metadata", path(in, index.GetName()))
 				}
 				add(kindIndex, index.GetName(), indexStatement(in, table.GetName(), index), []string{o.key})
+			}
+			for _, key := range table.GetForeignKeys() {
+				name := path(in, table.GetName())
+				if len(key.GetColumns()) == 0 || len(key.GetReferencedColumns()) == 0 {
+					return nil, fmt.Errorf("foreign key %s of table %s: its columns are not in the metadata", key.GetName(), name)
+				}
+				objects = append(objects, &object{kind: kindForeignKey, statements: []string{"ALTER TABLE " + name + " ADD " + foreignKey(key)}})
 			}
 		}
 		for _, model := range schema.GetModels() {

@@ -65,6 +65,7 @@ var documented = map[string][][]string{
 	"INDEXES": {
 		{"TABLE_SCHEMA", "TABLE_NAME", "INDEX_NAME", "INDEX_TYPE", "IS_UNIQUE", "IS_NULL_FILTERED", "FILTER", "SPANNER_IS_MANAGED", "SEARCH_PARTITION_BY"},
 		{"", "Docs", "ByBody", "INDEX", "false", "false", "Body IS NOT NULL", "false", ""},
+		{"", "Docs", "ByOwner", "INDEX", "false", "false", "", "false", ""},
 		{"", "Docs", "ByTokens", "SEARCH", "true", "false", "", "false", "Owner"},
 		{"", "Docs", "ByVector", "VECTOR", "false", "false", "Embedding IS NOT NULL", "false", ""},
 		{"", "Docs", "IDX_Docs_Managed", "INDEX", "false", "false", "", "true", ""},
@@ -74,6 +75,7 @@ var documented = map[string][][]string{
 	"INDEX_COLUMNS": {
 		{"TABLE_SCHEMA", "TABLE_NAME", "INDEX_NAME", "ORDINAL_POSITION", "COLUMN_NAME", "COLUMN_ORDERING", "SPANNER_TYPE"},
 		{"", "Docs", "ByBody", "1", "Body", "ASC", "STRING(MAX)"},
+		{"", "Docs", "ByOwner", "1", "Owner", "ASC", "INT64"},
 		{"", "Docs", "ByTokens", "", "Body", "", "STRING(MAX)"},
 		{"", "Docs", "ByTokens", "1", "Tokens", "", "TOKENLIST"},
 		{"", "Docs", "ByTokens", "2", "Owner", "ASC", "INT64"},
@@ -107,6 +109,7 @@ var documented = map[string][][]string{
 	"ROUTINES": {
 		{"SPECIFIC_SCHEMA", "SPECIFIC_NAME", "ROUTINE_NAME", "ROUTINE_BODY", "ROUTINE_DEFINITION", "DATA_TYPE"},
 		{"", "ANext", "ANext", "SQL", "ZNext(x) + y", "INT64"},
+		{"", "Forced", "Forced", "SQL", "(SELECT COUNT(*) FROM Docs@{FORCE_INDEX=ByOwner})", "INT64"},
 		{"", "READ_Changes", "READ_Changes", "EXTERNAL", "", ""},
 		{"", "ZNext", "ZNext", "SQL", "x + 1", "INT64"},
 		{"s", "Bodies", "Bodies", "SQL", "(SELECT COUNT(*) FROM Names)", "INT64"},
@@ -123,6 +126,15 @@ var documented = map[string][][]string{
 		{"SPECIFIC_SCHEMA", "SPECIFIC_NAME", "OPTION_NAME", "OPTION_TYPE", "OPTION_VALUE"},
 		{"s", "Remote", "endpoint", "STRING", "https://us-central1-p.cloudfunctions.net/f"},
 	},
+	// The emulator has this one, and states the properties of a label in any order.
+	"PROPERTY_GRAPHS": {{"PROPERTY_GRAPH_SCHEMA", "PROPERTY_GRAPH_NAME", "PROPERTY_GRAPH_METADATA_JSON"}, {"", "Library", `{
+		"name": "Library",
+		"labels": [{"name": "Doc", "propertyDeclarationNames": ["Text", "Id"]}],
+		"nodeTables": [{
+			"name": "Docs", "kind": "NODE", "baseSchemaName": "", "baseTableName": "Docs", "keyColumns": ["Id"], "labelNames": ["Doc"],
+			"propertyDefinitions": [{"propertyDeclarationName": "Id", "valueExpressionSql": "Id"}, {"propertyDeclarationName": "Text", "valueExpressionSql": "Body"}]
+		}]
+	}`}},
 	"ROLES":         {{"ROLE_NAME", "IS_SYSTEM"}, {"public", "true"}, {"reader", "false"}, {"writer", "false"}},
 	"ROLE_GRANTEES": {{"ROLE_NAME", "GRANTEE"}, {"reader", "writer"}},
 	"TABLE_PRIVILEGES": {

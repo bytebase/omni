@@ -17,5 +17,5 @@ CREATE TABLE Singers (
 ) PRIMARY KEY (Id);
 CREATE UNIQUE INDEX SingersByFirstName ON Singers (FirstName);
 CREATE INDEX SingersByLastName ON Singers (LastName DESC);
-CREATE VIEW SingerNames SQL SECURITY INVOKER AS SELECT s.Id AS Id, s.LastName AS LastName FROM Singers s;
 ALTER TABLE Albums ADD CONSTRAINT FK_Singer FOREIGN KEY (SingerId) REFERENCES Singers (Id);
+CREATE VIEW SingerNames SQL SECURITY INVOKER AS SELECT s.Id AS Id, s.LastName AS LastName FROM Singers s;

@@ -833,10 +833,6 @@
                   "name": "Person",
                   "properties": [
                     {
-                      "name": "Id",
-                      "expression": "Id"
-                    },
-                    {
                       "name": "FullName",
                       "expression": "Name"
                     }

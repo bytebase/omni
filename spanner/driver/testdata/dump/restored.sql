@@ -98,19 +98,6 @@ CREATE VECTOR INDEX DocumentsVector ON Documents (Embedding) WHERE Embedding IS 
 CREATE INDEX `Select` ON `Order` (Region);
 CREATE INDEX sales.LinesById ON sales.Lines (Id, Line), INTERLEAVE IN sales.Orders;
 CREATE INDEX sales.OrdersByCustomer ON sales.Orders (Customer);
-CREATE MODEL Predict INPUT (x STRING(MAX) OPTIONS (required=TRUE)) OUTPUT (y STRING(MAX) OPTIONS (required=TRUE)) REMOTE OPTIONS (endpoint='//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e');
-CREATE VIEW ZNames SQL SECURITY INVOKER AS SELECT p.Id, p.Name FROM Root p WHERE p.Name != ';';
-CREATE VIEW ANames SQL SECURITY INVOKER AS SELECT z.Name, z.Id + 1 AS Next FROM ZNames z;
-CREATE VIEW sales.Totals SQL SECURITY INVOKER AS SELECT o.Customer, COUNT(*) AS N FROM sales.Orders o GROUP BY o.Customer;
-CREATE PROPERTY GRAPH Family
-  NODE TABLES (
-    Root KEY (Id) LABEL Person PROPERTIES (Id, Name AS FullName) LABEL Thing PROPERTIES (Id))
-  EDGE TABLES (
-    Knows KEY (Id, Other) SOURCE KEY (Id) REFERENCES Root (Id) DESTINATION KEY (Other) REFERENCES Root (Id) LABEL Knows PROPERTIES (Since) LABEL Bare NO PROPERTIES);
-CREATE CHANGE STREAM Changes FOR Root(Name), sales.Orders OPTIONS (retention_period='36h');
-CREATE CHANGE STREAM Everything FOR ALL;
-CREATE CHANGE STREAM Keys FOR Child();
-CREATE CHANGE STREAM `Nothing`;
 ALTER TABLE ForwardA ADD CONSTRAINT ToB FOREIGN KEY (B) REFERENCES ForwardB (Id) ON DELETE CASCADE;
 ALTER TABLE ForwardA ADD CONSTRAINT ToSelf FOREIGN KEY (B) REFERENCES ForwardA (Id);
 ALTER TABLE ForwardB ADD CONSTRAINT ToA FOREIGN KEY (A) REFERENCES ForwardA (Id);
@@ -119,3 +106,16 @@ ALTER TABLE Pairs ADD CONSTRAINT NotKey FOREIGN KEY (Y) REFERENCES sales.Pair (C
 ALTER TABLE Pairs ADD CONSTRAINT NotKeyAgain FOREIGN KEY (Z) REFERENCES sales.Pair (C);
 ALTER TABLE Unnamed ADD CONSTRAINT FK_Unnamed_Root_CA98F73159B9B321_1 FOREIGN KEY (Y) REFERENCES Root (Id);
 ALTER TABLE sales.Orders ADD CONSTRAINT ToRoot FOREIGN KEY (Customer) REFERENCES Root (Id);
+CREATE CHANGE STREAM Changes FOR Root(Name), sales.Orders OPTIONS (retention_period='36h');
+CREATE CHANGE STREAM Everything FOR ALL;
+CREATE CHANGE STREAM Keys FOR Child();
+CREATE CHANGE STREAM `Nothing`;
+CREATE MODEL Predict INPUT (x STRING(MAX) OPTIONS (required=TRUE)) OUTPUT (y STRING(MAX) OPTIONS (required=TRUE)) REMOTE OPTIONS (endpoint='//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e');
+CREATE VIEW ZNames SQL SECURITY INVOKER AS SELECT p.Id, p.Name FROM Root p WHERE p.Name != ';';
+CREATE VIEW ANames SQL SECURITY INVOKER AS SELECT z.Name, z.Id + 1 AS Next FROM ZNames z;
+CREATE VIEW sales.Totals SQL SECURITY INVOKER AS SELECT o.Customer, COUNT(*) AS N FROM sales.Orders o GROUP BY o.Customer;
+CREATE PROPERTY GRAPH Family
+  NODE TABLES (
+    Root KEY (Id) LABEL Person PROPERTIES (Name AS FullName) LABEL Thing PROPERTIES (Id))
+  EDGE TABLES (
+    Knows KEY (Id, Other) SOURCE KEY (Id) REFERENCES Root (Id) DESTINATION KEY (Other) REFERENCES Root (Id) LABEL Knows PROPERTIES (Since) LABEL Bare NO PROPERTIES);

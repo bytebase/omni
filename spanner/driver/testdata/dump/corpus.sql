@@ -60,8 +60,9 @@ CREATE VIEW ANames SQL SECURITY INVOKER AS SELECT z.Name, z.Id + 1 AS Next FROM 
 
 CREATE MODEL Predict INPUT (x STRING(MAX) OPTIONS (required = true)) OUTPUT (y STRING(MAX) OPTIONS (required = true)) REMOTE OPTIONS (endpoint = '//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e');
 CREATE TABLE Knows (Id INT64, Other INT64, Since TIMESTAMP) PRIMARY KEY (Id, Other);
+-- The emulator states the properties of a label in no fixed order, so each has one.
 CREATE PROPERTY GRAPH Family
-  NODE TABLES (Root KEY (Id) LABEL Person PROPERTIES (Id, Name AS FullName) LABEL Thing PROPERTIES (Id))
+  NODE TABLES (Root KEY (Id) LABEL Person PROPERTIES (Name AS FullName) LABEL Thing PROPERTIES (Id))
   EDGE TABLES (Knows KEY (Id, Other) SOURCE KEY (Id) REFERENCES Root (Id) DESTINATION KEY (Other) REFERENCES Root (Id) LABEL Knows PROPERTIES (Since) LABEL Bare NO PROPERTIES);
 CREATE CHANGE STREAM Everything FOR ALL;
 CREATE CHANGE STREAM Nothing;
