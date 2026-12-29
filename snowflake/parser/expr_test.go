@@ -2306,3 +2306,64 @@ func TestExpr_GreaterEqualArgUnchanged(t *testing.T) {
 		t.Errorf("arg0 = %T, want *ast.BinaryExpr (a >= b)", fc.Args[0])
 	}
 }
+
+// TestExpr_LocCoversOperands checks that an infix or postfix expression's Loc
+// covers it from its first operand's first byte to its last token.
+func TestExpr_LocCoversOperands(t *testing.T) {
+	for _, expr := range []string{
+		"a > 0",
+		"t.a + 1",
+		"a - b - c",
+		"a || 'x' || b",
+		"(a + 1) * 2",
+		"-a % 2",
+		"a = 1 AND b = 2 OR c = 3",
+		"a IS NOT NULL",
+		"a + 1 IS DISTINCT FROM b",
+		"a + 1 BETWEEN 0 AND b + 1",
+		"a + 1 NOT IN (1, 2)",
+		"a IN (SELECT 1)",
+		"a || b LIKE 'x' ESCAPE '!'",
+		"a ILIKE ANY ('x', 'y')",
+		"a REGEXP 'x'",
+		"a::NUMBER(10, 2)",
+		"a COLLATE 'en'",
+		"v:a.b[0]",
+		"SUM(a) OVER (PARTITION BY b)",
+	} {
+		sql := "SELECT  " + expr + "  FROM t"
+		file, err := Parse(sql)
+		if err != nil {
+			t.Errorf("%s: %v", expr, err)
+			continue
+		}
+		loc := ast.NodeLoc(file.Stmts[0].(*ast.SelectStmt).Targets[0].Expr)
+		if got := sql[loc.Start:loc.End]; got != expr {
+			t.Errorf("Loc of %q covers %q", expr, got)
+		}
+	}
+}
+
+func TestExpr_LocNestedOperands(t *testing.T) {
+	sql := "a - b > 0 AND c IN (SELECT 1)"
+	expr, err := testParseExpr(sql)
+	if err != nil {
+		t.Fatal(err)
+	}
+	and := expr.(*ast.BinaryExpr)
+	gt := and.Left.(*ast.BinaryExpr)
+	for _, tc := range []struct {
+		node ast.Node
+		want string
+	}{
+		{gt, "a - b > 0"},
+		{gt.Left, "a - b"},
+		{and.Right, "c IN (SELECT 1)"},
+		{and.Right.(*ast.InExpr).Values[0], "(SELECT 1)"},
+	} {
+		loc := ast.NodeLoc(tc.node)
+		if got := sql[loc.Start:loc.End]; got != tc.want {
+			t.Errorf("Loc covers %q, want %q", got, tc.want)
+		}
+	}
+}

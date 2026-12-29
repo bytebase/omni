@@ -38,7 +38,7 @@ func checkRequireIsNull(sql string, s *statement, r *reporter) {
 				if v.Op == ast.BinNe {
 					fix = "IS NOT NULL"
 				}
-				rng := rangeOf(span(v))
+				rng := rangeOf(v.Loc)
 				text := "= NULL"
 				if rng.Start < rng.End && rng.End <= len(sql) {
 					text = oneLine(sql[rng.Start:rng.End])
@@ -62,27 +62,6 @@ func isNull(n ast.Node) bool {
 		return isNull(v.Expr)
 	}
 	return false
-}
-
-// span is the range of an expression's text: from the first byte any node
-// in it covers to the last. The parser starts a binary expression's
-// location at its operator, so its own location leaves the left operand
-// out.
-func span(n ast.Node) ast.Loc {
-	out := ast.Loc{Start: -1, End: -1}
-	ast.Inspect(n, func(m ast.Node) bool {
-		loc := ast.NodeLoc(m)
-		if loc.Start >= 0 && loc.End > loc.Start {
-			if out.Start < 0 || loc.Start < out.Start {
-				out.Start = loc.Start
-			}
-			if loc.End > out.End {
-				out.End = loc.End
-			}
-		}
-		return true
-	})
-	return out
 }
 
 // predicates lists the expressions of the statement that are evaluated for

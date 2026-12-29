@@ -70,9 +70,8 @@ func TestQuerySpanResults(t *testing.T) {
 	}{
 		{"SELECT A AS X, T.D FROM T1 T", []string{"X<-DB.PUBLIC.T1.A plain", "D<-DB.PUBLIC.T1.D plain"}},
 		{"SELECT A + B AS S FROM T1", []string{"S<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
-		// An unaliased expression is named by its source text from the node's
-		// Loc, which for a binary expression starts at the operator.
-		{"SELECT A + B FROM T1", []string{"+ B<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
+		// An unaliased expression is named by its source text.
+		{"SELECT A + B FROM T1", []string{"A + B<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
 		{"SELECT UPPER(A) FROM T1", []string{"UPPER(A)<-DB.PUBLIC.T1.A"}},
 		{"SELECT * FROM T3", []string{"E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
 		{"SELECT * FROM OTHER.T1", []string{"Z<-DB.OTHER.T1.Z plain"}},
