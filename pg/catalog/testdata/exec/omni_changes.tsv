@@ -31,12 +31,6 @@ afunc.support/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.seq_plain → table rel.t_plain (a)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.seq_plain → table column rel.t_plain.ctid (a)
 at.add_column.deferrable_unique	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint t_plain_c_key on rel.t_plain (i)
-at.add_column.foreign_identity	12-13	pg	+ pg_depend  type rel.ft_plain_c_seq → sequence rel.ft_plain_c_seq (i)
-at.add_column.foreign_identity	12-13	pg	+ pg_type  type rel.ft_plain_c_seq
-at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_c_seq → sequence rel.ft_plain_c_seq (i)
-at.add_column.foreign_identity_owned_by	12-13	pg	+ pg_type  type rel.ft_plain_c_seq
-at.add_column.foreign_identity_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ft_identity_name → sequence rel.seq_ft_identity_name (i)
-at.add_column.foreign_identity_sequence_name	12-13	pg	+ pg_type  type rel.seq_ft_identity_name
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_constraint  table constraint dep_child_q_fkey on rel.dep_child
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → index rel.t_fk_target_a_key (n)
 at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.dep_child.q (a)
@@ -55,22 +49,6 @@ at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depen
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table constraint t_partitioned_q_fkey on rel.t_partitioned (P)
 at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table rel.t_partition (S)
-at.add_column.identity	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
-at.add_column.identity	12-13	pg	+ pg_type  type rel.t_plain_c_seq
-at.add_column.identity_owned_by	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
-at.add_column.identity_owned_by	12-13	pg	+ pg_type  type rel.t_plain_c_seq
-at.add_column.identity_sequence_cross_database	12-13	pg	+ pg_depend  type rel.s → sequence rel.s (i)
-at.add_column.identity_sequence_cross_database	12-13	pg	+ pg_type  type rel.s
-at.add_column.identity_sequence_no_schema	12-13	pg	+ pg_depend  type rel.s → sequence rel.s (i)
-at.add_column.identity_sequence_no_schema	12-13	pg	+ pg_type  type rel.s
-at.add_column.identity_sequence_options	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
-at.add_column.identity_sequence_options	12-13	pg	+ pg_type  type rel.t_plain_c_seq
-at.add_column.serial	12-13	pg	+ pg_depend  type rel.t_plain_c_seq → sequence rel.t_plain_c_seq (i)
-at.add_column.serial	12-13	pg	+ pg_type  type rel.t_plain_c_seq
-at.add_column.serial_type_taken	12-13	pg	+ pg_depend  type rel.t_plain_c_seq1 → sequence rel.t_plain_c_seq1 (i)
-at.add_column.serial_type_taken	12-13	pg	+ pg_type  type rel.t_plain_c_seq1
-at.add_column.temp_serial	12-13	pg	+ pg_depend  type pg_temp.t_temp_c_seq → sequence pg_temp.t_temp_c_seq (i)
-at.add_column.temp_serial	12-13	pg	+ pg_type  type pg_temp.t_temp_c_seq
 at.add_constraint.exclude_expression	12-18	omni	+ pg_class  index rel.ex_new  relnatts = 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_constraint  table constraint ex_new on rel.t_plain  conkey = ∅
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indkey = 
@@ -107,80 +85,6 @@ at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_constraint 
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint ck_new on rel.t_partition → table constraint ck_new on rel.t_partitioned (P)
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint ck_new on rel.t_partition → table rel.t_partition (S)
 at.add_constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_constraint  table constraint ck_new on rel.t_partition  conparentid = -
-at.add_identity	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity.foreign	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/clauses_on	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/clauses_on	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/dependent:rel.ft_plain.a:check	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/dependent:rel.ft_plain.a:check	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/dependent:rel.ft_plain.a:generated	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/dependent:rel.ft_plain.a:generated	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/dependent:rel.ft_plain.a:statistics	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/dependent:rel.ft_plain.a:statistics	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/dependent:rel.ft_plain.a:trigger_when	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/dependent:rel.ft_plain.a:trigger_when	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/dependent:rel.ft_plain.a:view	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/dependent:rel.ft_plain.a:view	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign/nameres:rel.ft_plain=found	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign/nameres:rel.ft_plain=found	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign_options	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign_options	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign_owned_by	12-13	pg	+ pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.add_identity.foreign_owned_by	12-13	pg	+ pg_type  type rel.ft_plain_a_seq
-at.add_identity.foreign_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ft_add_identity_name → sequence rel.seq_ft_add_identity_name (i)
-at.add_identity.foreign_sequence_name	12-13	pg	+ pg_type  type rel.seq_ft_add_identity_name
-at.add_identity.inherited	12-13	pg	+ pg_depend  type rel.t_inh_parent_a_seq → sequence rel.t_inh_parent_a_seq (i)
-at.add_identity.inherited	12-13	pg	+ pg_type  type rel.t_inh_parent_a_seq
-at.add_identity.options	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity.options	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity.owned_by	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity.owned_by	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity.partition	12-13	pg	+ pg_depend  type rel.t_partition_a_seq → sequence rel.t_partition_a_seq (i)
-at.add_identity.partition	12-13	pg	+ pg_type  type rel.t_partition_a_seq
-at.add_identity.partitioned	12-13	pg	+ pg_depend  type rel.t_partitioned_a_seq → sequence rel.t_partitioned_a_seq (i)
-at.add_identity.partitioned	12-13	pg	+ pg_type  type rel.t_partitioned_a_seq
-at.add_identity.sequence_cross_database	12-13	pg	+ pg_depend  type rel.s → sequence rel.s (i)
-at.add_identity.sequence_cross_database	12-13	pg	+ pg_type  type rel.s
-at.add_identity.sequence_no_schema	12-13	pg	+ pg_depend  type rel.s → sequence rel.s (i)
-at.add_identity.sequence_no_schema	12-13	pg	+ pg_type  type rel.s
-at.add_identity.sequence_options	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity.sequence_options	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/clauses_on	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/clauses_on	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:check	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:check	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:foreign_key	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:foreign_key	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:generated	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:generated	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:index	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:index	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:owned_sequence	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:owned_sequence	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:policy	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:policy	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:statistics	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:statistics	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:trigger_when	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:trigger_when	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain.a:view	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain.a:view	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain:child	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain:child	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain:foreign_key	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain:foreign_key	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain:publication	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain:publication	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain:trigger	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain:trigger	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/dependent:rel.t_plain:view	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/dependent:rel.t_plain:view	12-13	pg	+ pg_type  type rel.t_plain_a_seq
-at.add_identity/nameres:rel.t_plain=found	12-13	pg	+ pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.add_identity/nameres:rel.t_plain=found	12-13	pg	+ pg_type  type rel.t_plain_a_seq
 at.alter_constraint.referenced_partitioned	18	pg	~ pg_constraint  table constraint fk_parted_1 on rel.t_plain  condeferrable = true
 at.alter_constraint.referenced_partitioned	12-17	pg	~ pg_constraint  table constraint t_plain_a_fkey on rel.t_plain  condeferrable = true
 at.attach_index_partition.constraint	12-18	pg	~ pg_index  index rel.u_ak  indisvalid = true
@@ -221,14 +125,6 @@ at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partiti
 at.disable_trigger.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
 at.disable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = D
 at.disable_trigger_all.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
-at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
-at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
-at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
-at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_type  type rel.dep_sequence
-at.drop_column/dependent:rel.t_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
-at.drop_column/dependent:rel.t_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
-at.drop_column/dependent:rel.t_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
-at.drop_column/dependent:rel.t_plain.b:owned_sequence+cascade	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	- pg_attribute  table rel.t_partition column k
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	- pg_attribute  table rel.t_partitioned column k
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attbyval = true
@@ -255,71 +151,7 @@ at.drop_constraint.parent	12-18	pg	- pg_depend  table constraint ck_a on rel.t_c
 at.drop_constraint.partitioned	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (n)
 at.drop_constraint/dependent:rel.t_check:child	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
 at.drop_constraint/dependent:rel.t_check:child+cascade	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
-at.drop_identity	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity.foreign	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/clauses_on	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/clauses_on	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/dependent:rel.ft_plain.a:check	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/dependent:rel.ft_plain.a:check	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/dependent:rel.ft_plain.a:generated	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/dependent:rel.ft_plain.a:generated	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/dependent:rel.ft_plain.a:owned_sequence	13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/dependent:rel.ft_plain.a:statistics	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/dependent:rel.ft_plain.a:statistics	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/dependent:rel.ft_plain.a:trigger_when	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/dependent:rel.ft_plain.a:trigger_when	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/dependent:rel.ft_plain.a:view	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/dependent:rel.ft_plain.a:view	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign/nameres:rel.ft_plain=found	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign/nameres:rel.ft_plain=found	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.foreign_if_exists	12-13	pg	- pg_depend  type rel.ft_plain_a_seq → sequence rel.ft_plain_a_seq (i)
-at.drop_identity.foreign_if_exists	12-13	pg	- pg_type  type rel.ft_plain_a_seq
-at.drop_identity.if_exists_identity	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity.if_exists_identity	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity.partitioned	12-13	pg	- pg_depend  type rel.t_pident_a_seq → sequence rel.t_pident_a_seq (i)
-at.drop_identity.partitioned	12-13	pg	- pg_type  type rel.t_pident_a_seq
-at.drop_identity/clauses_on	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/clauses_on	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:check	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:check	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:foreign_key	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:foreign_key	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:generated	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:generated	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:index	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:index	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:owned_sequence	13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:owned_sequence	13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:policy	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:policy	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:statistics	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:statistics	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:trigger_when	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:trigger_when	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain.a:view	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain.a:view	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain:child	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain:child	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain:foreign_key	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain:foreign_key	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain:publication	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain:publication	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain:trigger	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain:trigger	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain_a_seq
-at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
-at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = O
-at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_a_seq  typowner = role owner_a
-at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_c_seq  typowner = role owner_a
-at.owner_to.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
-at.owner_to.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
-at.owner_to.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
-at.owner_to/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
@@ -649,10 +481,6 @@ cmt.extension	12-18	pg	+ pg_description  extension tablefunc
 cmt.rule.view_return	12-18	pg	+ pg_description  rule "_RETURN" on rel.v_plain
 cmt.table/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
 cmt.table/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
-csch.create.elements	12-13	pg	+ pg_depend  type sch_pm_elements.seq_pm_element → sequence sch_pm_elements.seq_pm_element (i)
-csch.create.elements	12-13	pg	+ pg_type  type sch_pm_elements.seq_pm_element
-csch.create.elements_owned	12-13	pg	+ pg_depend  type sch_pm_elements_owned.seq_pm_owned → sequence sch_pm_elements_owned.seq_pm_owned (i)
-csch.create.elements_owned	12-13	pg	+ pg_type  type sch_pm_elements_owned.seq_pm_owned
 ct.create.check_whole_row	12-18	omni	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = ∅
 ct.create.check_whole_row	12-18	pg	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = {0}
 ct.create.column_default_null	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
@@ -682,40 +510,6 @@ ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_ne
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new → table column rel.t_ct_new.a (a)
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new → table column rel.t_partition.k (n)
 ct.create.foreign_key_to_partitioned	18	pg	+ pg_depend  table constraint t_ct_new_a_fkey_1 on rel.t_ct_new → table constraint t_ct_new_a_fkey on rel.t_ct_new (i)
-ct.create.identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_by_default	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_by_default	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_no_options	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_no_options	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_options	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_options	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_owned_by_none	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_owned_by_none	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_owned_by_table	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_owned_by_table	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_restart	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_restart	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_restart_bare	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_restart_bare	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.identity_sequence_cross_database	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
-ct.create.identity_sequence_cross_database	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create.identity_sequence_name	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
-ct.create.identity_sequence_name	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create.identity_sequence_name/long:seq_ct_new	12-13	pg	+ pg_depend  type rel.seq_ct_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → sequence rel.seq_ct_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (i)
-ct.create.identity_sequence_name/long:seq_ct_new	12-13	pg	+ pg_type  type rel.seq_ct_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-ct.create.identity_sequence_name_temp	12-13	pg	+ pg_depend  type pg_temp.seq_ct_new → sequence pg_temp.seq_ct_new (i)
-ct.create.identity_sequence_name_temp	12-13	pg	+ pg_type  type pg_temp.seq_ct_new
-ct.create.identity_sequence_name_unqualified	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
-ct.create.identity_sequence_name_unqualified	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create.identity_sequence_no_schema	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
-ct.create.identity_sequence_no_schema	12-13	pg	+ pg_type  type rel.seq_ct_new
-ct.create.identity_sequence_temp_schema	12-13	pg	+ pg_depend  type pg_temp.seq_ct_new → sequence pg_temp.seq_ct_new (i)
-ct.create.identity_sequence_temp_schema	12-13	pg	+ pg_type  type pg_temp.seq_ct_new
-ct.create.identity_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → sequence pg_temp.t_ct_new_a_seq (i)
-ct.create.identity_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
-ct.create.identity_unlogged_table	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.identity_unlogged_table	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	12-17	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13015
 ct.create.inherits/nameres:rel.t_plain=catalog_pg_class	18	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13016
@@ -741,49 +535,17 @@ ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  t
 ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_excluding	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_excluding	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_excluding	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_identity	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_identity_serial	12-18	pg	+ pg_depend  default value for rel.t_ct_new.a → sequence rel.t_ct_serial_a_seq (n)
 ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_including_all	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.primary_key_options	12-18	omni	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = Unique_ConstraintTrigger_#
 ct.create.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_ct_new → table constraint pk_ct on rel.t_ct_new (i)
 ct.create.primary_key_options	12-18	pg	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = PK_ConstraintTrigger_#
-ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_b_seq → sequence rel.t_ct_new_b_seq (i)
-ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_c_seq → sequence rel.t_ct_new_c_seq (i)
-ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_d_seq → sequence rel.t_ct_new_d_seq (i)
-ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_e_seq → sequence rel.t_ct_new_e_seq (i)
-ct.create.serial	12-13	pg	+ pg_depend  type rel.t_ct_new_f_seq → sequence rel.t_ct_new_f_seq (i)
-ct.create.serial	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.serial	12-13	pg	+ pg_type  type rel.t_ct_new_b_seq
-ct.create.serial	12-13	pg	+ pg_type  type rel.t_ct_new_c_seq
-ct.create.serial	12-13	pg	+ pg_type  type rel.t_ct_new_d_seq
-ct.create.serial	12-13	pg	+ pg_type  type rel.t_ct_new_e_seq
-ct.create.serial	12-13	pg	+ pg_type  type rel.t_ct_new_f_seq
-ct.create.serial_primary_key	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.serial_primary_key	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
-ct.create.serial_sequence_taken	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq1 → sequence rel.t_ct_new_a_seq1 (i)
-ct.create.serial_sequence_taken	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq1
-ct.create.serial_temp	12-13	pg	+ pg_depend  type pg_temp.t_ct_new_a_seq → sequence pg_temp.t_ct_new_a_seq (i)
-ct.create.serial_temp	12-13	pg	+ pg_type  type pg_temp.t_ct_new_a_seq
-ct.create.serial_unlogged	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.serial_unlogged	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.unique_table	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct on rel.t_ct_new (i)
 ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx on rel.t_ct_new (i)
-ct.create_foreign_table.identity	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
-ct.create_foreign_table.identity	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
-ct.create_foreign_table.identity_options	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
-ct.create_foreign_table.identity_options	12-13	pg	+ pg_type  type rel.seq_ct_new
 ct.create_foreign_table.like	18	pg	+ pg_depend  table constraint ck_ct_like on rel.ft_ct_new → foreign table column rel.ft_ct_new.a (n)
-ct.create_foreign_table.serial	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
-ct.create_foreign_table.serial	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column a
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column b
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_class  table pg_temp.t_ctas_temp
@@ -934,16 +696,6 @@ dr.drop_schema.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstor
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
 dr.drop_schema.cascade_extension_member	12-18	pg	- pg_description  extension hstore
 dr.drop_schema/system:sch_pm_plain=public	12-18	pg	- pg_description  schema public
-dr.drop_sequence	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
-dr.drop_sequence	12-13	pg	- pg_type  type rel.seq_plain
-dr.drop_sequence.default_cascade	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
-dr.drop_sequence.default_cascade	12-13	pg	- pg_type  type rel.seq_plain
-dr.drop_sequence.owned	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
-dr.drop_sequence.owned	12-13	pg	- pg_type  type rel.seq_plain
-dr.drop_sequence/clauses_on	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
-dr.drop_sequence/clauses_on	12-13	pg	- pg_type  type rel.seq_plain
-dr.drop_sequence/nameres:rel.seq_plain=found	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
-dr.drop_sequence/nameres:rel.seq_plain=found	12-13	pg	- pg_type  type rel.seq_plain
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -955,10 +707,6 @@ dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.ghstor
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
 dr.drop_table.cascade_extension_member	12-18	pg	- pg_description  extension hstore
-dr.drop_table.owned_sequence	12-13	pg	- pg_depend  type rel.t_dr_serial_a_seq → sequence rel.t_dr_serial_a_seq (i)
-dr.drop_table.owned_sequence	12-13	pg	- pg_depend  type rel.t_dr_serial_b_seq → sequence rel.t_dr_serial_b_seq (i)
-dr.drop_table.owned_sequence	12-13	pg	- pg_type  type rel.t_dr_serial_a_seq
-dr.drop_table.owned_sequence	12-13	pg	- pg_type  type rel.t_dr_serial_b_seq
 dr.drop_trigger.partitioned	12-18	pg	- pg_depend  trigger trg_dr_cloned on rel.t_partition → table rel.t_partition (S)
 dr.drop_trigger.partitioned	12-18	pg	- pg_depend  trigger trg_dr_cloned on rel.t_partition → trigger trg_dr_cloned on rel.t_partitioned (P)
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
@@ -1690,97 +1438,13 @@ range.create/type:multirange	14-18	pg	+ pg_proc  function ty.r_tb_new_multirange
 range.create/type:multirange	14-18	pg	+ pg_proc  function ty.r_tb_new_multirange(ty.r_tb_new[])
 rnobj.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proname = f_rnobj
 rnobj.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proname = f_rnobj
-rnrel.index/kind:rel.i_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typname = i_rnr_new
-rnrel.index/kind:rel.i_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.i_rnr_new
-rnrel.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new
-rnrel.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new
-rnrel.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new
-rnrel.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new
-rnrel.sequence/collision:seq_rnr_new=array_type	12-13	pg	~ pg_type  type rel.seq_plain  typname = _t_plain
-rnrel.sequence/collision:seq_rnr_new=array_type	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel._t_plain
-rnrel.sequence/long:seq_rnr_new	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-rnrel.sequence/long:seq_rnr_new	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-rnrel.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typname = seq_rnr_new
-rnrel.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.seq_rnr_new
-rnrel.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typname = t_rnr_new
-rnrel.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence rel.t_rnr_new
 rntrg.rename.constraint	12-18	omni	~ pg_trigger  trigger trg_rnr on rel.t_plain  tgconstraint = table constraint trg_rnr_new on rel.t_plain
 rntyp.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typname = e_rnr_new
 rntyp.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typname = _e_rnr_new
 rule.create.select_view	16-18	pg	+ pg_depend  rule "_RETURN" on rel.v_plain → view rel.v_plain (n)
 rule.create.where_subquery	12-18	pg	+ pg_depend  rule r_tr_new on rel.t_plain → table rel.t_plain (n)
-seq.create_sequence	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.bigint_bounds	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.bigint_bounds	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.no_options	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.no_options	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.options	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.options	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:check	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:check	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:foreign_key	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:foreign_key	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:generated	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:generated	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:index	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:index	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:owned_sequence	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:owned_sequence	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:policy	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:policy	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:statistics	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:statistics	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:trigger_when	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:trigger_when	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:view	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain.a:view	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain:child	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain:child	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain:foreign_key	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain:foreign_key	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain:publication	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain:publication	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain:trigger	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain:trigger	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/dependent:rel.t_plain:view	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/dependent:rel.t_plain:view	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_inh_child	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_inh_child	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_inh_parent	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_inh_parent	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_partition	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_partition	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_partitioned	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_partitioned	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_typed	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/kind:rel.t_plain=rel.t_typed	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by/nameres:rel.t_plain=found	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/nameres:rel.t_plain=found	12-13	pg	+ pg_type  type rel.sq_new
 seq.create_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.sq_new → table rel.t_plain (a)
 seq.create_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.sq_new → table column rel.t_plain.ctid (a)
-seq.create_sequence.owned_by/system:rel.t_plain.a=ctid	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by/system:rel.t_plain.a=ctid	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by_foreign	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by_foreign	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by_none	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by_none	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.owned_by_view	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.owned_by_view	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.restart_default	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.restart_default	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence.temporary	12-13	pg	+ pg_depend  type pg_temp.sq_new → sequence pg_temp.sq_new (i)
-seq.create_sequence.temporary	12-13	pg	+ pg_type  type pg_temp.sq_new
-seq.create_sequence.temporary_pg_temp	12-13	pg	+ pg_depend  type pg_temp.sq_new → sequence pg_temp.sq_new (i)
-seq.create_sequence.temporary_pg_temp	12-13	pg	+ pg_type  type pg_temp.sq_new
-seq.create_sequence.unqualified	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence.unqualified	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence/clauses_on	12-13	pg	+ pg_depend  type rel.sq_new → sequence rel.sq_new (i)
-seq.create_sequence/clauses_on	12-13	pg	+ pg_type  type rel.sq_new
-seq.create_sequence/long:sq_new	12-13	pg	+ pg_depend  type rel.sq_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → sequence rel.sq_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (i)
-seq.create_sequence/long:sq_new	12-13	pg	+ pg_type  type rel.sq_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 sext.set_schema	16-18	pg	+ pg_depend  function ext_dest.daitch_mokotoff(pg_catalog.text) → schema ext_dest (n)
 sext.set_schema	16-18	pg	- pg_depend  function ext.daitch_mokotoff(pg_catalog.text) → schema ext (n)
 sext.set_schema	16-18	pg	~ pg_proc  function ext.daitch_mokotoff(pg_catalog.text)  pronamespace = schema ext_dest
@@ -1832,22 +1496,6 @@ ssch.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function 
 ssch.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  pronamespace = schema ssc_dest
 ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function ssc_dest.now() → schema ssc_dest (n)
 ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  pronamespace = schema ssc_dest
-ssch.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
-ssch.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
-ssch.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
-ssch.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
-ssch.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
-ssch.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
-ssch.sequence/system:ssc_dest=pg_catalog	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema pg_catalog
-ssch.sequence/system:ssc_dest=pg_catalog	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence pg_catalog.seq_plain
-ssch.sequence/system:ssc_dest=public	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema public
-ssch.sequence/system:ssc_dest=public	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence public.seq_plain
-ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_a_seq  typnamespace = schema ssc_dest
-ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_a_seq  typrelid = sequence ssc_dest.t_ssc_moved_a_seq
-ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_c_seq  typnamespace = schema ssc_dest
-ssch.table.dependents	12-13	pg	~ pg_type  type rel.t_ssc_moved_c_seq  typrelid = sequence ssc_dest.t_ssc_moved_c_seq
-ssch.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typnamespace = schema ssc_dest
-ssch.table/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typrelid = sequence ssc_dest.seq_plain
 trig.clone.attach_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_new_p → table rel.t_tr_clone_attach_new_p (S)
 trig.clone.attach_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_new_p → trigger trg_tr_clone on rel.t_tr_clone_attach_new (P)
 trig.clone.attach_old	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_p → table rel.t_tr_clone_attach_p (S)
