@@ -640,7 +640,7 @@ func (p *Parser) parsePrimaryExpr() (nodes.ExprNode, error) {
 		// IF(cond, val, val) — reserved keyword also used as function
 		kwIF,
 		// Reserved keywords that are also function names (function_call_keyword / function_call_conflict)
-		kwCHAR, kwINSERT, kwLEFT, kwRIGHT, kwDATABASE,
+		kwCHAR, kwINSERT, kwLEFT, kwRIGHT, kwDATABASE, kwSCHEMA,
 		kwMOD, kwREPEAT, kwREPLACE:
 		if p.funcWordIsName() {
 			return p.parseIdentExpr()
@@ -1162,7 +1162,9 @@ var keywordFuncArity = map[string][2]int{
 	"SECOND": {1, 1}, "TIME": {1, 1}, "TIMESTAMP": {1, 2}, "USER": {0, 0},
 	"YEAR":  {1, 1},
 	"ASCII": {1, 1}, "CHARSET": {1, 1}, "COALESCE": {1, -1}, "COLLATION": {1, 1},
-	"DATABASE": {0, 0}, "IF": {3, 3}, "FORMAT": {2, 3}, "MICROSECOND": {1, 1},
+	// MySQL 8.0 sql/lex.h maps both spellings to DATABASE in function_call_conflict.
+	"DATABASE": {0, 0}, "SCHEMA": {0, 0},
+	"IF": {3, 3}, "FORMAT": {2, 3}, "MICROSECOND": {1, 1},
 	"MOD": {2, 2}, "QUARTER": {1, 1}, "REPEAT": {2, 2}, "REPLACE": {3, 3},
 	"REVERSE": {1, 1}, "ROW_COUNT": {0, 0}, "TRUNCATE": {2, 2}, "WEEK": {1, 2},
 	"GEOMETRYCOLLECTION": {0, -1}, "LINESTRING": {1, -1}, "MULTILINESTRING": {1, -1},
