@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -235,6 +236,7 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "SELECT * FROM TABLE(GENERATOR(ROWCOUNT => 5))", want: []string{}},
 		{statement: "SELECT * FROM TABLE(SPLIT_TO_TABLE('a.b', '.'))", want: []string{}},
 		{statement: "SELECT * FROM TABLE(app.flatten(1))", want: []string{"DB.APP.FLATTEN"}, unexpanded: []string{"DB.APP.FLATTEN"}},
+		{statement: "SELECT * FROM TABLE(app.result_scan('01b0'))", want: []string{"DB.APP.RESULT_SCAN"}, unexpanded: []string{"DB.APP.RESULT_SCAN"}},
 		{statement: "SELECT * FROM TABLE(VALIDATE(t, JOB_ID => '_last'))", want: []string{"T"}, conditions: true},
 		{statement: "SELECT * FROM TABLE(VALIDATE(db2.public.t, JOB_ID => '_last'))", want: []string{"DB2.PUBLIC.T"}, conditions: true},
 
@@ -357,36 +359,121 @@ func TestAccessesMatchTheCatalogsSpellingExactly(t *testing.T) {
 	}
 }
 
-// TestAccessesRefuse holds access to refusing a statement whose text does not
-// say what it reads, writes or switches to.
+// TestAccessesAnswerUnnamedSources holds access to answering a statement whose
+// text does not name everything it reads or writes, where its lineage resolves:
+// it holds the tables the text names, as the span does, and in Unexpanded each
+// built-in function that selects what it reads by its arguments.
+func TestAccessesAnswerUnnamedSources(t *testing.T) {
+	for _, tc := range []struct {
+		statement        string
+		kind             analysis.QueryType // Select, if unset
+		want, unexpanded []string
+		conditions       bool
+	}{
+		{statement: "SELECT * FROM TABLE(RESULT_SCAN('01b0'))", want: []string{}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: `SELECT * FROM TABLE("RESULT_SCAN"('01b0'))`, want: []string{}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "SELECT COUNT(*) FROM TABLE(RESULT_SCAN('01b0'))", want: []string{}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "SELECT t.id, r.* FROM t, TABLE(RESULT_SCAN('01b0')) AS r", want: []string{"T"}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "SELECT id FROM t WHERE id IN (SELECT id FROM TABLE(RESULT_SCAN(LAST_QUERY_ID())))", want: []string{"T"}, unexpanded: []string{"..RESULT_SCAN"}, conditions: true},
+		{statement: "WITH c AS (SELECT * FROM TABLE(RESULT_SCAN('01b0'))) SELECT * FROM c", want: []string{}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "INSERT INTO t SELECT id FROM TABLE(RESULT_SCAN('01b0'))", kind: analysis.DML, want: []string{"T"}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "CREATE TABLE n AS SELECT id FROM TABLE(RESULT_SCAN('01b0'))", kind: analysis.DDL, want: []string{}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "EXPLAIN SELECT id FROM TABLE(RESULT_SCAN('01b0'))", kind: analysis.Explain, want: []string{}, unexpanded: []string{"..RESULT_SCAN"}},
+		{statement: "SELECT * FROM TABLE(TO_QUERY('SELECT * FROM t'))", want: []string{}, unexpanded: []string{"..TO_QUERY"}},
+		{statement: "SELECT * FROM TABLE(CORTEX_SEARCH_DATA_SCAN(SERVICE_NAME => 's'))", want: []string{}, unexpanded: []string{"..CORTEX_SEARCH_DATA_SCAN"}},
+		{statement: "SELECT * FROM TABLE(SYSTEM$DATA_METRIC_SCAN(REF_ENTITY_NAME => 't', METRIC_NAME => 'm'))", want: []string{}, unexpanded: []string{"..SYSTEM$DATA_METRIC_SCAN"}},
+		{statement: "SELECT * FROM TABLE(VALIDATE('t', JOB_ID => '_last'))", want: []string{}, unexpanded: []string{"..VALIDATE"}},
+
+		// No result column comes from the table that the variable names.
+		{statement: "INSERT INTO IDENTIFIER($x) SELECT * FROM t", kind: analysis.DML, want: []string{"IDENTIFIER($X)", "T"}, unexpanded: []string{"IDENTIFIER($X)"}},
+		{statement: "INSERT INTO t SELECT * FROM IDENTIFIER($x)", kind: analysis.DML, want: []string{"IDENTIFIER($X)", "T"}, unexpanded: []string{"IDENTIFIER($X)"}},
+		{statement: "SELECT id FROM t WHERE id IN (SELECT id FROM IDENTIFIER($x))", want: []string{"IDENTIFIER($X)", "T"}, unexpanded: []string{"IDENTIFIER($X)"}, conditions: true},
+		{statement: "EXPLAIN SELECT * FROM IDENTIFIER($x)", kind: analysis.Explain, want: []string{"IDENTIFIER($X)"}, unexpanded: []string{"IDENTIFIER($X)"}},
+
+		{statement: "SELECT * FROM $1", want: []string{}},
+		{statement: "SELECT t.id FROM t, $1 AS r", want: []string{"T"}},
+		{statement: "USE DATABASE IDENTIFIER($d)", want: []string{}},
+		{statement: "USE IDENTIFIER('db2')", want: []string{}},
+	} {
+		t.Run(tc.statement, func(t *testing.T) {
+			got, err := accesses("", tc.statement)
+			require.NoError(t, err)
+			require.Equal(t, cmp.Or(tc.kind, analysis.Select), got[0].Type)
+			require.Equal(t, tc.want, accessNames(got[0].Tables))
+			require.ElementsMatch(t, tc.unexpanded, accessNames(got[0].Unexpanded))
+			require.Equal(t, tc.conditions, got[0].HasConditions)
+			spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "DB", Catalog: accessCatalog()}, []analysis.QuerySpanStatement{{Text: tc.statement}})
+			require.NoError(t, err)
+			span.CheckAccess(t, tc.statement, spans[0], got[0], nil)
+		})
+	}
+}
+
+// TestAccessesRefuse holds access to refusing a query whose text does not say
+// what it reads or switches to, where its lineage does not resolve either.
 func TestAccessesRefuse(t *testing.T) {
 	for _, tc := range []struct{ statement, want string }{
-		{"SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
-		{`SELECT * FROM TABLE("RESULT_SCAN"('01b0'))`, "RESULT_SCAN"},
-		{"SELECT id FROM t WHERE id IN (SELECT id FROM TABLE(RESULT_SCAN(LAST_QUERY_ID())))", "RESULT_SCAN"},
-		{"WITH c AS (SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))) SELECT * FROM c", "RESULT_SCAN"},
-		{"INSERT INTO t SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
-		{"SELECT * FROM TABLE(TO_QUERY('SELECT * FROM t'))", "TO_QUERY"},
-		{"SELECT * FROM TABLE(CORTEX_SEARCH_DATA_SCAN(SERVICE_NAME => 's'))", "CORTEX_SEARCH_DATA_SCAN"},
-		{"SELECT * FROM TABLE(VALIDATE('t', JOB_ID => '_last'))", "VALIDATE"},
+		{"SELECT id FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
+		{"SELECT $1 FROM TABLE(TO_QUERY('SELECT * FROM t'))", "TO_QUERY"},
+		{"SELECT * FROM TABLE(RESULT_SCAN('01b0')) ->> SELECT * FROM $1", "RESULT_SCAN"},
 		{"SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
 		{"SELECT * FROM IDENTIFIER('a' || 'b')", "IDENTIFIER('a' || 'b')"},
 		{"SELECT * FROM IDENTIFIER($x).t", "IDENTIFIER($x).t"},
 		{"SELECT * FROM t, IDENTIFIER($x) AS x", "IDENTIFIER($x)"},
-		{"INSERT INTO IDENTIFIER($x) SELECT * FROM t", "IDENTIFIER($x)"},
-		{"SELECT * FROM $1", "$1"},
+		{"SELECT (SELECT MAX(id) FROM IDENTIFIER($x)) FROM t", "IDENTIFIER($x)"},
+		{"WITH c AS (SELECT * FROM IDENTIFIER($x)) SELECT 1", "IDENTIFIER($x)"},
 		{"SELECT * FROM t ->> SELECT * FROM $2", "$2"},
 		{"SELECT * FROM t ->> SELECT * FROM $0", "$0"},
-		{"USE DATABASE IDENTIFIER($d)", "which database or schema"},
-		{"USE IDENTIFIER('db2')", "which database or schema"},
 		{"USE DATABASE db2 ->> SELECT * FROM t", "USE in a result pipe"},
+		{"USE DATABASE db2 ->> SELECT * FROM information_schema.tables", "USE in a result pipe"},
+		{"SHOW TABLES ->> USE DATABASE db2", "USE in a result pipe"},
 		{"BEGIN USE DATABASE db2; END ->> SELECT 1", "USE in a result pipe"},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			_, err := accesses("", tc.statement)
 			require.ErrorContains(t, err, tc.want)
+			_, err = Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "DB", Catalog: accessCatalog()}, []analysis.QuerySpanStatement{{Text: tc.statement}})
+			require.Error(t, err)
 		})
 	}
+}
+
+// TestAccessesIgnoreUnnamedColumns holds access to answering a query whose
+// lineage is unknown only for the column an IDENTIFIER(...) names, which adds
+// no table.
+func TestAccessesIgnoreUnnamedColumns(t *testing.T) {
+	for statement, want := range map[string][]string{
+		"SELECT IDENTIFIER($c) FROM t":                             {"T"},
+		"SELECT IDENTIFIER($c) FROM t, TABLE(RESULT_SCAN('01b0'))": {"T"},
+	} {
+		got, err := accesses("", statement)
+		require.NoError(t, err, statement)
+		require.Equal(t, want, accessNames(got[0].Tables), statement)
+	}
+}
+
+// TestAccessesAfterUnnamedDatabase holds access to the statements after a USE
+// that names its database by a variable: a query is refused where one of its
+// result columns is from an unqualified table.
+func TestAccessesAfterUnnamedDatabase(t *testing.T) {
+	const use = "USE DATABASE IDENTIFIER($d)"
+	for statement, want := range map[string][]string{
+		"SELECT 1":                  {},
+		"SELECT * FROM db.public.t": {"T"},
+		"SELECT id FROM db.public.t WHERE id IN (SELECT id FROM u)": {"IDENTIFIER($D).PUBLIC.U", "T"},
+		"INSERT INTO t VALUES (1, 'a')":                             {"IDENTIFIER($D).PUBLIC.T"},
+	} {
+		got, err := accesses("", use, statement)
+		require.NoError(t, err, statement)
+		require.Equal(t, want, accessNames(got[1].Tables), statement)
+	}
+	for _, use := range []string{use, "USE IDENTIFIER('db2')", "USE SCHEMA IDENTIFIER($d).public"} {
+		_, err := accesses("", use, "SELECT * FROM t")
+		require.ErrorContains(t, err, "t is in the database a USE IDENTIFIER(", use)
+	}
+	got, err := accesses("", use, "USE DATABASE db2", "SELECT * FROM t")
+	require.NoError(t, err)
+	require.Equal(t, []string{"DB2.PUBLIC.T"}, accessNames(got[2].Tables))
 }
 
 // TestAccessesSyntaxError holds access to placing a syntax error in the script

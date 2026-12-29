@@ -325,7 +325,7 @@ func TestAccessesRefuse(t *testing.T) {
 		{[]string{"mssql"}, "SELECT * FROM OPENQUERY(srv, 'SELECT id FROM t')", `linked server "srv"`},
 		{[]string{"bigquery"}, "SELECT * FROM EXTERNAL_QUERY('connection', 'SELECT id FROM t')", "EXTERNAL_QUERY"},
 		{[]string{"bigquery"}, "SELECT * FROM project.elsewhere.t", "project"},
-		{[]string{"snowflake"}, "SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
+		{[]string{"snowflake"}, "SELECT id FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
 		{[]string{"snowflake"}, "SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
 	} {
 		for _, name := range tc.engines {

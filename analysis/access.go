@@ -27,7 +27,9 @@ type StatementAccess struct {
 	// Unexpanded holds each name, in the statement or behind its views, whose
 	// own reads are unknown, so TablesBehindViews may lack some: a name the
 	// catalog does not have, which may be a view's, a view whose definition
-	// cannot be read, and a table function. A system table is never one.
+	// cannot be read, and a table function. A system table is never one. A
+	// built-in table function that reads what its arguments select, as
+	// Snowflake's RESULT_SCAN does, is here by its name alone and not in Tables.
 	Unexpanded ColumnSet
 	// HasConditions is set when a query has a clause whose columns
 	// ResolvedSpan.PredicateColumns holds, unless the clause holds constants
