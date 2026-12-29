@@ -75,13 +75,15 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 		return nil, "", err
 	}
 	for _, name := range sources.tables {
-		for _, r := range q.candidates(ctx, name, searchesPublic, relations) {
+		for _, r := range relations.first(ctx, q.candidates(name, searchesPublic)) {
 			access.Tables[r] = true
 		}
 	}
 	relations.expand(ctx, access)
 	for _, name := range sources.functions {
-		for _, r := range q.candidates(ctx, name, searchesPublic, relations) {
+		// A table of a function's name says nothing of the function, and the
+		// schema whose overload takes the arguments is not known.
+		for _, r := range q.candidates(name, searchesPublic) {
 			access.Tables[r], access.Unexpanded[r] = true, true
 			delete(access.TablesBehindViews, r)
 		}
@@ -89,22 +91,16 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 	return access, q.use, nil
 }
 
-// candidates returns the relations name may be. With searchesPublic, an
-// unqualified name is in the current schema or else in PUBLIC, the default
-// search path; when the catalog has it in neither, it may be in either.
-func (q *querySpanExtractor) candidates(ctx context.Context, name *ast.ObjectName, searchesPublic bool, relations *relationLookup) []analysis.ColumnResource {
+// candidates returns the objects name may be, in the order they are looked up.
+// With searchesPublic, an unqualified name is in the current schema or else in
+// PUBLIC, the default search path.
+func (q *querySpanExtractor) candidates(name *ast.ObjectName, searchesPublic bool) []analysis.ColumnResource {
 	current := tableResource(name, q.defaultDatbase, q.defaultSchema)
 	if !searchesPublic || !unqualified(name) || q.defaultSchema == publicSchema {
 		return []analysis.ColumnResource{current}
 	}
-	if _, found := relations.lookup(ctx, current); found {
-		return []analysis.ColumnResource{current}
-	}
 	public := current
 	public.Schema = publicSchema
-	if _, found := relations.lookup(ctx, public); found {
-		return []analysis.ColumnResource{public}
-	}
 	return []analysis.ColumnResource{current, public}
 }
 
@@ -148,6 +144,19 @@ func (l *relationLookup) lookup(ctx context.Context, r analysis.ColumnResource) 
 		}
 	}
 	return nil, false
+}
+
+// first returns the first of candidates that the catalog has, or all of them
+// when it has none.
+func (l *relationLookup) first(ctx context.Context, candidates []analysis.ColumnResource) []analysis.ColumnResource {
+	if len(candidates) > 1 {
+		for i, r := range candidates {
+			if _, found := l.lookup(ctx, r); found {
+				return candidates[i : i+1]
+			}
+		}
+	}
+	return candidates
 }
 
 func (l *relationLookup) database(ctx context.Context, name string) *analysis.Lookup {

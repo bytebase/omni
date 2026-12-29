@@ -314,6 +314,10 @@ func TestAccessesSearchPath(t *testing.T) {
 		// The catalog has it in neither schema, so it may be in either.
 		{"SELECT * FROM created", []string{"CREATED", "DB.APP.CREATED"}},
 		{"SELECT * FROM TABLE(my_udtf(1))", []string{"DB.APP.MY_UDTF", "MY_UDTF"}},
+		// A table of a function's name is not the function.
+		{"SELECT * FROM TABLE(local(1))", []string{"DB.APP.LOCAL", "LOCAL"}},
+		{"SELECT * FROM TABLE(t(1))", []string{"DB.APP.T", "T"}},
+		{"SELECT * FROM local, TABLE(app.my_udtf(1))", []string{"DB.APP.LOCAL", "DB.APP.MY_UDTF"}},
 		{"SELECT * FROM app.t", []string{"DB.APP.T"}},
 		{"EXPLAIN SELECT * FROM t", []string{"T"}},
 		{"WITH c AS (SELECT * FROM t) SELECT * FROM c", []string{"T"}},
