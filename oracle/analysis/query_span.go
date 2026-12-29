@@ -516,8 +516,6 @@ func (q *querySpanExtractor) getColumnsForMaterializedView(instance, defaultData
 }
 
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
-	q.source = statement
-
 	named, err := q.getAccess(statement)
 	if err != nil || named == nil {
 		return nil, err

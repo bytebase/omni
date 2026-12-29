@@ -102,6 +102,19 @@ func (c *tableFunctionCollector) visit(root ast.Node, s *queryScope) {
 		case *ast.SelectStmt:
 			c.visitQuery(n, s)
 			return false
+		case *ast.UpdateStmt:
+			c.visitWrite(n, n.Target, n.FromClause, listItems(n.FromClause), s)
+			return false
+		case *ast.DeleteStmt:
+			c.visitWrite(n, n.Target, n.FromClause, listItems(n.FromClause), s)
+			return false
+		case *ast.MergeStmt:
+			source := n.Source
+			if table, ok := source.(*ast.TableRef); ok && n.SourceAlias != nil {
+				source = &ast.TableRef{Name: table.Name, Alias: n.SourceAlias, Dblink: table.Dblink}
+			}
+			c.visitWrite(n, &ast.TableRef{Name: n.Target, Alias: n.TargetAlias}, n.Source, []ast.Node{source}, s)
+			return false
 		case *ast.SubqueryRef:
 			c.visit(n.Subquery, s.isolated())
 			return false
@@ -153,6 +166,22 @@ func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryS
 			c.visit(n, s)
 		}
 		return false
+	})
+}
+
+// visitWrite visits an UPDATE, DELETE or MERGE in scope outer. The items of its
+// clause from do not see target's columns, and the rest of it sees both.
+func (c *tableFunctionCollector) visitWrite(stmt ast.Node, target ast.TableExpr, from ast.Node, items []ast.Node, outer *queryScope) {
+	s := &queryScope{outer: outer, elements: outer.elements, variables: outer.variables}
+	for _, item := range items {
+		c.visitItem(item, s)
+	}
+	s.items = append(s.items, target)
+	ast.Inspect(stmt, func(n ast.Node) bool {
+		if n != stmt && n != from {
+			c.visit(n, s)
+		}
+		return n == stmt
 	})
 }
 
@@ -359,6 +388,12 @@ func itemName(item ast.TableExpr) (schema, name string) {
 		alias = item.Alias
 	case *ast.MatchRecognizeClause:
 		alias = item.Alias
+	case *ast.ContainersExpr:
+		alias = item.Alias
+	case *ast.InlineExternalTable:
+		alias = item.Alias
+	case *ast.InlineAnalyticView:
+		alias = item.Alias
 	default:
 	}
 	if alias == nil {
@@ -386,6 +421,9 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 		if element.Columns != nil {
 			return slices.Contains(stringList(element.Columns), name)
 		}
+		if element.SubAV != nil {
+			return c.analyticViewHasColumn(element.SubAV, name)
+		}
 		return c.queryHasColumn(element.Query, name, &queryScope{elements: s.elements[:i]})
 	case *ast.SubqueryRef:
 		return c.queryHasColumn(item.Subquery, name, s)
@@ -402,6 +440,12 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 		return slices.ContainsFunc(extractJSONTableColumns(item.Columns, nil), func(column analysis.QuerySpanResult) bool { return column.Name == name })
 	case *ast.TableCollectionExpr:
 		return name == "COLUMN_VALUE"
+	case *ast.ContainersExpr:
+		return name == "CON_ID" || c.tableHasColumn(accessResource{Database: item.Name.Schema, Table: item.Name.Name}, name)
+	case *ast.InlineExternalTable:
+		return slices.ContainsFunc(extractInlineExternalTable(item).GetQuerySpanResult(), func(column analysis.QuerySpanResult) bool { return column.Name == name })
+	case *ast.InlineAnalyticView:
+		return c.analyticViewHasColumn(item.Clause, name)
 	// Each of these puts its own columns in the place of those it reads from
 	// its source, whose names mean no column of the item any more.
 	case *ast.PivotClause:
@@ -447,6 +491,23 @@ func namesColumn(name string, nodes ...ast.Node) bool {
 		})
 	}
 	return found
+}
+
+// analyticViewHasColumn reports whether the analytic view clause derives is
+// known to have the column name, from the one it reads or as a measure it adds.
+func (c *tableFunctionCollector) analyticViewHasColumn(clause *ast.SubAVClause, name string) bool {
+	for _, option := range listItems(clause.Options) {
+		option, ok := option.(*ast.DDLOption)
+		if !ok || option.Key != "ADD MEASURES" {
+			continue
+		}
+		for _, measure := range listItems(option.Items) {
+			if measure, ok := measure.(*ast.ResTarget); ok && measure.Name == name {
+				return true
+			}
+		}
+	}
+	return c.tableHasColumn(accessResource{Database: clause.Using.Schema, Table: clause.Using.Name}, name)
 }
 
 func (c *tableFunctionCollector) tableHasColumn(table accessResource, name string) bool {

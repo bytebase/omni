@@ -78,6 +78,7 @@ type statementNames struct {
 // no lineage, or nil for text that holds no statement. It notes the schema an
 // ALTER SESSION SET CURRENT_SCHEMA switches to in q.use.
 func (q *querySpanExtractor) getAccess(statement string) (*statementNames, error) {
+	q.source = statement
 	stmt, err := parseStatement(statement)
 	if err != nil || stmt == nil {
 		return nil, err
@@ -241,6 +242,7 @@ func (q *querySpanExtractor) expandViews(named []accessTable) (behind, unexpande
 			continue
 		}
 		reader := newQuerySpanExtractor(table.column.Database, table.instance, q.catalog)
+		reader.source = view.GetDefinition()
 		through := func(read analysis.ColumnResource) analysis.ColumnResource {
 			if read.Server == "" {
 				read.Instance, read.Server = table.column.Instance, table.column.Server
@@ -359,7 +361,7 @@ func constant(nodes ...ast.Node) bool {
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.NumberLiteral, *ast.StringLiteral, *ast.NullLiteral, *ast.DateTimeLiteral, *ast.IntervalExpr,
-				*ast.List, *ast.ResTarget, *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr, *ast.BoolExpr, *ast.BetweenExpr:
+				*ast.List, *ast.ResTarget, *ast.NamedArgExpr, *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr, *ast.BoolExpr, *ast.BetweenExpr:
 			case *ast.PseudoColumn:
 				only = only && (n.Type == ast.PSEUDO_ROWNUM || n.Type == ast.PSEUDO_LEVEL)
 			default:

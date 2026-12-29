@@ -93,6 +93,7 @@ func accessCatalog() Catalog {
 				view("V_GONE", "SELECT A, B FROM T@GONE"),
 				view("V_FN", "SELECT COLUMN_VALUE A, 1 B FROM TABLE(FN(1))"),
 				view("V_MACRO", "SELECT * FROM MAC(APP2.SEC)"),
+				view("V_PIVOT", `SELECT P."2_N" FROM (SELECT 1 K, 2 C FROM DUAL) PIVOT (SUM(K) AS N FOR C IN (2)) P, TABLE(FN(P."2_N"))`),
 				view("V_MV", "SELECT A, B FROM MV"),
 				view("V_SYNONYM", "SELECT A, B FROM S_SEC"),
 				{Name: "V_NO_COLUMNS"},
@@ -248,6 +249,8 @@ func TestResolveAccess(t *testing.T) {
 		// Table functions: a schema's, a package's, one a synonym gives, and
 		// calls without parentheses or without TABLE.
 		{statement: "SELECT * FROM TABLE(fn(1))", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM TABLE(fn(n => 1))", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM t, TABLE(fn(n => t.a))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(fn)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		{statement: "SELECT * FROM fn(1) f", tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		{statement: "SELECT * FROM TABLE(app2.fn(1))", tables: names("APP2.FN"), unexpanded: names("APP2.FN")},
@@ -299,6 +302,12 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM t, JSON_TABLE(t.a, '$' COLUMNS (NESTED PATH '$.x' COLUMNS (sec NUMBER PATH '$.s'))) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(fn(1)) f, TABLE(fn(f.column_value)) g", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 k, 2 c FROM dual) PIVOT (SUM(k) AS n FOR c IN (2 AS x)) p, TABLE(fn(p.x_n))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: `SELECT * FROM (SELECT 1 k, 2 c FROM dual) PIVOT (SUM(k) AS n FOR c IN (2)) p, TABLE(fn(p."2_N"))`, tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM v_pivot", tables: names("DB.V_PIVOT"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM CONTAINERS(t) c, TABLE(fn(c.a, c.con_id))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM EXTERNAL ((sec NUMBER) TYPE ORACLE_LOADER DEFAULT DIRECTORY d LOCATION ('x.csv')) app2, TABLE(fn(app2.sec))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM ANALYTIC VIEW (USING t ADD MEASURES (sec AS (1))) app2, TABLE(fn(app2.sec, app2.a))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "WITH app2 ANALYTIC VIEW AS (USING t ADD MEASURES (sec AS (1))) SELECT * FROM app2, TABLE(fn(app2.sec, app2.a))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 k, 2 c, 3 sec FROM dual) PIVOT (SUM(k) FOR c IN (2 AS x)) app2, TABLE(fn(app2.sec))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 k, 2 c FROM dual) UNPIVOT (v FOR n IN (k, c)) u, TABLE(fn(u.v, u.n))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "WITH w (k, sec) AS (SELECT 1, 2 FROM dual) SELECT * FROM w MATCH_RECOGNIZE (PARTITION BY sec ORDER BY k MEASURES a.k AS m ONE ROW PER MATCH PATTERN (a) DEFINE a AS a.k > 0) app2, TABLE(fn(app2.sec, app2.m))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
@@ -345,6 +354,15 @@ func TestResolveAccess(t *testing.T) {
 		// Statements that return no rows of a table.
 		{statement: "EXPLAIN PLAN FOR SELECT * FROM v WHERE a = 1", queryType: analysis.Explain, tables: names("DB.V"), behind: names("DB.T"), conditions: true},
 		{statement: "MERGE INTO t USING TABLE(fn(1)) f ON (t.a = f.column_value) WHEN MATCHED THEN UPDATE SET b = 1", queryType: analysis.DML, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN")},
+		// A function's argument in a write names a column of its target, or of the
+		// items it reads, and those items do not see the target.
+		{statement: "DELETE FROM t x WHERE EXISTS (SELECT 1 FROM TABLE(fn(x.a)))", queryType: analysis.DML, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "DELETE FROM t WHERE EXISTS (SELECT 1 FROM TABLE(fn(t.a)))", queryType: analysis.DML, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "UPDATE t x SET b = (SELECT MAX(column_value) FROM TABLE(fn(x.a)))", queryType: analysis.DML, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "UPDATE (SELECT a sec, b FROM t) app2 SET b = (SELECT MAX(column_value) FROM TABLE(fn(app2.sec)))", queryType: analysis.DML, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "UPDATE t app2 SET b = (SELECT MAX(column_value) FROM mac(app2.sec))", queryType: analysis.DML, tables: names("DB.T", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "UPDATE t x SET b = 1 FROM (SELECT 1 sec FROM dual) app2, TABLE(fn(app2.sec, x.a)) y", queryType: analysis.DML, tables: names("DB.T", "DB.FN", "X.A"), unexpanded: names("DB.FN", "X.A"), conditions: true},
+		{statement: "MERGE INTO t x USING app2.sec y ON (x.a = 1) WHEN MATCHED THEN UPDATE SET b = (SELECT MAX(column_value) FROM TABLE(fn(x.a, y.a)))", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM app2.sec; RETURN n; END; SELECT f() FROM t", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
 		// What TABLE reads in PL/SQL may be a variable.
 		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},
