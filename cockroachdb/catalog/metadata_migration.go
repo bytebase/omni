@@ -28,6 +28,7 @@ type MigrationOpType string
 
 // The statements a migration holds.
 const (
+	OpSetSession      MigrationOpType = "SetSession"
 	OpCreateSchema    MigrationOpType = "CreateSchema"
 	OpDropSchema      MigrationOpType = "DropSchema"
 	OpCreateExtension MigrationOpType = "CreateExtension"
@@ -53,11 +54,15 @@ const (
 	OpCreateFunction  MigrationOpType = "CreateFunction"
 	OpDropFunction    MigrationOpType = "DropFunction"
 	OpAlterFunction   MigrationOpType = "AlterFunction"
+	OpCreatePolicy    MigrationOpType = "CreatePolicy"
+	OpDropPolicy      MigrationOpType = "DropPolicy"
+	OpCreateTrigger   MigrationOpType = "CreateTrigger"
+	OpDropTrigger     MigrationOpType = "DropTrigger"
 	OpComment         MigrationOpType = "Comment"
 )
 
 // MigrationOp is one statement of a migration. ParentObject names the table
-// of a column, constraint or index.
+// of a column, constraint, index, policy or trigger.
 type MigrationOp struct {
 	Type         MigrationOpType
 	SchemaName   string
@@ -97,11 +102,13 @@ func MetadataMigration(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata, opts
 // snapshots object by object, each in the form the definitions render, so
 // two databases of different names compare equal where their objects do.
 //
-// The statements run in phases: foreign keys, the views a change rebuilds and
-// the indexes and checks that change are dropped first; then removed tables,
-// columns, routines, sequences, types and schemas; then new schemas, types and
+// The statements run in phases: the session settings the rest need; triggers,
+// policies, foreign keys, the views a change rebuilds and the indexes and
+// checks that change are dropped first; then removed tables, columns,
+// routines, sequences, types and schemas; then new schemas, types and
 // sequences, the columns of kept tables, and new tables, views and routines
-// in dependency order; then indexes, checks, foreign keys and comments.
+// in dependency order; then indexes, checks, foreign keys, policies, triggers
+// and comments.
 func MetadataMigrationPlan(oldMeta, newMeta *metadatapb.DatabaseSchemaMetadata, opts MetadataMigrationOptions) (*MigrationPlan, error) {
 	skip := make(map[string]bool)
 	for _, name := range opts.SkipSchemas {
@@ -157,7 +164,9 @@ func (s *snapshot) table(schema, name string) *metadatapb.TableMetadata {
 
 // phase indexes: the order the statements run in.
 const (
-	phaseDetachDefaults = iota
+	phaseSession = iota
+	phaseDropGuards
+	phaseDetachDefaults
 	phaseDropForeignKeys
 	phaseDropIndexes
 	phaseDropObjects
@@ -175,6 +184,7 @@ const (
 	phaseDropSchemas
 	phaseCreateIndexes
 	phaseAddForeignKeys
+	phaseCreateGuards
 	phaseComments
 	phaseCount
 )
@@ -215,6 +225,10 @@ type differ struct {
 	// sequences, by sequenceKey, of the identities added to kept tables so far.
 	keptRenames     map[string][][2]string
 	addedIdentities map[string]bool
+	// settings holds the session settings the statements need, and updated the
+	// kept tables, by object ID, an UPDATE fills a column of.
+	settings map[string]bool
+	updated  map[string]bool
 }
 
 func (d *differ) add(phase int, op MigrationOp) {
@@ -228,7 +242,10 @@ func (d *differ) diff() error {
 	if err := d.diffTypes(); err != nil {
 		return err
 	}
-	d.diffSequences()
+	if err := d.diffSequences(); err != nil {
+		return err
+	}
+	d.settings, d.updated = make(map[string]bool), make(map[string]bool)
 	d.rebuilt = d.rebuiltViews()
 	d.newRoutines = make(map[string]bool)
 	for _, schema := range d.to.schemas {
@@ -249,6 +266,10 @@ func (d *differ) diff() error {
 	d.diffRoutines()
 	d.orderDrops()
 	d.createObjects()
+	d.diffGuards()
+	for _, setting := range slices.Sorted(maps.Keys(d.settings)) {
+		d.add(phaseSession, MigrationOp{Type: OpSetSession, SQL: setting})
+	}
 	return nil
 }
 
@@ -465,7 +486,7 @@ func (d *differ) alterEnum(schema string, old, new *metadatapb.EnumTypeMetadata)
 	return nil
 }
 
-func (d *differ) diffSequences() {
+func (d *differ) diffSequences() error {
 	// An identity column's sequence comes and goes with its identity, and
 	// the column states its options.
 	d.droppedSequences = make(map[string]bool)
@@ -540,6 +561,9 @@ func (d *differ) diffSequences() {
 				d.add(phaseCreateSequences, MigrationOp{Type: OpCreateSequence, SchemaName: schema.Name, ObjectName: sequence.Name, SQL: statement(buf.String())})
 				continue
 			}
+			if old.Virtual && !sequence.Virtual {
+				return virtualKept(schema.Name, sequence.Name)
+			}
 			var clauses []string
 			for _, c := range [][3]string{
 				{"AS", old.DataType, sequence.DataType},
@@ -561,12 +585,32 @@ func (d *differ) diffSequences() {
 					clauses = append(clauses, "NO CYCLE")
 				}
 			}
+			clauses = append(clauses, nodeOptions(old, sequence)...)
 			if len(clauses) > 0 {
 				d.add(phaseCreateSequences, MigrationOp{Type: OpAlterSequence, SchemaName: schema.Name, ObjectName: sequence.Name,
 					SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s %s", quoteIdent(schema.Name), quoteIdent(sequence.Name), strings.Join(clauses, " "))})
 			}
 		}
 	}
+	return nil
+}
+
+// nodeOptions returns the options only ALTER SEQUENCE takes, an identity's
+// sequence included, that move a sequence from old to new. A session's cache
+// comes before a node's, so a sequence with one states none.
+func nodeOptions(old, new *metadatapb.SequenceMetadata) []string {
+	var options []string
+	if cacheSize(old.NodeCacheSize) != cacheSize(new.NodeCacheSize) && cacheSize(new.CacheSize) == "1" {
+		options = append(options, "PER NODE CACHE "+cacheSize(new.NodeCacheSize))
+	}
+	if new.Virtual && !old.Virtual {
+		options = append(options, "VIRTUAL")
+	}
+	return options
+}
+
+func virtualKept(schema, sequence string) error {
+	return fmt.Errorf("sequence %s.%s stops being VIRTUAL, which CockroachDB cannot do", schema, sequence)
 }
 
 func cacheSize(size string) string {
@@ -720,8 +764,8 @@ func findMaterializedView(schema *metadatapb.SchemaMetadata, name string) *metad
 }
 
 // cascadedForeignKeys returns the source foreign keys, by schema, table and
-// name, that reference the key columns of a unique index or primary key the
-// migration drops.
+// name, that reference the key columns of a unique index, unique constraint or
+// primary key the migration drops.
 // The index drops with CASCADE, which takes such a key with it, so the key is
 // dropped and added again like a changed one.
 func (d *differ) cascadedForeignKeys() map[string]bool {
@@ -752,6 +796,11 @@ func (d *differ) cascadedForeignKeys() map[string]bool {
 				}
 				if newIndex == nil || newIndex.Primary || !sameIndex(schema.Name, table.Name, newIndex, index) || indexReads(index, retypedColumns(table, target)) {
 					dropped[getObjectID(schema.Name, table.Name)+objectIDSeparator+columnSet(index.Expressions)] = true
+				}
+			}
+			for _, unique := range table.UniqueConstraints {
+				if !sameUnique(table, target, unique) {
+					dropped[getObjectID(schema.Name, table.Name)+objectIDSeparator+columnSet(unique.Columns)] = true
 				}
 			}
 		}
@@ -834,7 +883,11 @@ func findForeignKey(table *metadatapb.TableMetadata, name string) *metadatapb.Fo
 	return nil
 }
 
+// foreignKeyClause is a foreign key's definition for comparison, without
+// whether it is validated, which SDL does not declare.
 func foreignKeyClause(fk *metadatapb.ForeignKeyMetadata) string {
+	fk = proto.CloneOf(fk)
+	fk.NotValidated = false
 	var buf strings.Builder
 	writeForeignKey(&buf, "", "", fk)
 	return buf.String()
@@ -879,6 +932,11 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	for _, check := range oldChecks {
 		if c := findCheck(newChecks, check.Name); c == nil || exprKey(c.Expression, columnTypes(newColumns)) != exprKey(check.Expression, columnTypes(oldColumns)) || textReads(check.Expression, retyped) || d.callsDropped(check.Expression) {
 			alter(phaseDropIndexes, OpDropConstraint, check.Name, "DROP CONSTRAINT "+quoteIdent(check.Name))
+		}
+	}
+	for _, unique := range old.UniqueConstraints {
+		if !sameUnique(old, new, unique) {
+			alter(phaseDropIndexes, OpDropConstraint, unique.Name, "DROP CONSTRAINT "+quoteIdent(unique.Name))
 		}
 	}
 	d.diffIndexes(schema, new.Name, old.Indexes, new.Indexes, retyped)
@@ -1069,6 +1127,11 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		if oldSequence != nil && newSequence != nil && column.IdentityGeneration != metadatapb.ColumnMetadata_IDENTITY_GENERATION_UNSPECIFIED && oldSequence.Name != newSequence.Name {
 			d.keptRenames[schema] = append(d.keptRenames[schema], [2]string{oldSequence.Name, newSequence.Name})
 		}
+		if oldSequence != nil && newSequence != nil {
+			if oldSequence.Virtual && !newSequence.Virtual {
+				return virtualKept(schema, newSequence.Name)
+			}
+		}
 		switch {
 		case oldColumn.IdentityGeneration == column.IdentityGeneration:
 			if changes := identityChanges(oldSequence, newSequence); changes != "" {
@@ -1087,8 +1150,17 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 				alter(phaseAlterTables, OpAlterColumn, column.Name, col+changes)
 			}
 		}
+		if oldSequence != nil && newSequence != nil {
+			if options := nodeOptions(oldSequence, newSequence); len(options) > 0 {
+				d.add(phaseAlterTables, MigrationOp{Type: OpAlterSequence, SchemaName: schema, ObjectName: newSequence.Name,
+					SQL: fmt.Sprintf("ALTER SEQUENCE %s.%s %s", quoteIdent(schema), quoteIdent(newSequence.Name), strings.Join(options, " "))})
+			}
+		}
 	}
 
+	if len(backfills) > 0 {
+		d.updated[getObjectID(schema, new.Name)] = true
+	}
 	for _, column := range backfills {
 		// Storage parameters change after this, so the expiration column is
 		// the source's.
@@ -1115,7 +1187,19 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 
 	for _, check := range newChecks {
 		if c := findCheck(oldChecks, check.Name); c == nil || exprKey(c.Expression, columnTypes(oldColumns)) != exprKey(check.Expression, columnTypes(newColumns)) || textReads(c.Expression, retyped) || d.callsDropped(c.Expression) {
-			alter(phaseCreateIndexes, OpAddConstraint, check.Name, fmt.Sprintf("ADD CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression))
+			alter(phaseCreateIndexes, OpAddConstraint, check.Name, "ADD "+checkClause(check))
+		}
+	}
+	for _, unique := range new.UniqueConstraints {
+		oldComment := ""
+		if oldUnique := findUnique(old, unique.Name); oldUnique != nil && sameUnique(old, new, oldUnique) {
+			oldComment = oldUnique.Comment
+		} else {
+			d.settings[uniqueWithoutIndexSetting] = true
+			alter(phaseCreateIndexes, OpAddConstraint, unique.Name, "ADD "+addUniqueClause(unique))
+		}
+		if oldComment != unique.Comment {
+			d.constraintComment(schema, new.Name, unique.Name, unique.Comment)
 		}
 	}
 	for _, fk := range new.ForeignKeys {
@@ -1139,6 +1223,17 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		alter(phaseAlterTables, OpAlterTable, new.Name, "RESET ("+strings.Join(reset, ", ")+")")
 	}
 
+	if old.Locality != new.Locality {
+		// The column of each row's region goes once no row is placed by it.
+		if region := rowRegionColumn(old.Locality); region != "" && findColumn(new, region) == nil {
+			alter(phaseDropIndexes, OpAlterTable, new.Name, "SET LOCALITY "+defaultLocality)
+		}
+		if new.Locality != "" {
+			alter(phaseAlterTables, OpAlterTable, new.Name, "SET LOCALITY "+new.Locality)
+		} else if region := rowRegionColumn(old.Locality); region == "" || findColumn(new, region) != nil {
+			alter(phaseAlterTables, OpAlterTable, new.Name, "SET LOCALITY "+defaultLocality)
+		}
+	}
 	if old.Comment != new.Comment {
 		d.comment(schema, new.Name, "", "TABLE "+name, new.Comment)
 	}
@@ -1151,6 +1246,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			d.comment(schema, column.Name, new.Name, "COLUMN "+name+"."+quoteIdent(column.Name), column.Comment)
 		}
 	}
+	d.hiddenKeyComments(schema, old, new, oldColumns, newColumns)
 	for _, check := range newChecks {
 		oldComment := ""
 		if c := findCheck(oldChecks, check.Name); c != nil && exprKey(c.Expression, columnTypes(oldColumns)) == exprKey(check.Expression, columnTypes(newColumns)) && !textReads(c.Expression, retyped) && !d.callsDropped(c.Expression) {
@@ -1501,6 +1597,9 @@ func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*met
 	for _, index := range newIndexes {
 		oldIndex := find(oldIndexes, index.Name)
 		if !index.Primary && (oldIndex == nil || oldIndex.Primary || !sameIndex(schema, table, oldIndex, index) || indexReads(oldIndex, retyped)) {
+			if implicitlyPartitioned(index) {
+				d.settings[implicitPartitioningSetting] = true
+			}
 			d.add(phaseCreateIndexes, MigrationOp{Type: OpCreateIndex, SchemaName: schema, ObjectName: index.Name, ParentObject: table, SQL: indexStatement(schema, table, index)})
 			oldIndex = nil
 		}
@@ -1509,9 +1608,54 @@ func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*met
 			oldComment = oldIndex.Comment
 		}
 		if oldComment != index.Comment {
-			d.comment(schema, index.Name, table, fmt.Sprintf("INDEX %s.%s@%s", quoteIdent(schema), quoteIdent(table), quoteIdent(index.Name)), index.Comment)
+			d.indexComment(schema, table, index.Name, index.Comment)
+		}
+		if oldIndex.GetConstraintComment() != index.ConstraintComment {
+			d.constraintComment(schema, table, index.Name, index.ConstraintComment)
 		}
 	}
+}
+
+func (d *differ) indexComment(schema, table, name, comment string) {
+	d.comment(schema, name, table, fmt.Sprintf("INDEX %s.%s@%s", quoteIdent(schema), quoteIdent(table), quoteIdent(name)), comment)
+}
+
+// hiddenKeyComments changes the comments on the hidden rowid of a table that
+// stays without a primary key, where the columns compared leave it out, and
+// removes those on its key when the target, loaded from SDL, holds no key.
+func (d *differ) hiddenKeyComments(schema string, old, new *metadatapb.TableMetadata, oldColumns, newColumns []*metadatapb.ColumnMetadata) {
+	oldColumn, oldKey := hiddenKey(old)
+	newColumn, newKey := hiddenKey(new)
+	if newKey == nil && slices.ContainsFunc(new.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary }) {
+		return
+	}
+	column := newColumn
+	if column == nil {
+		column = oldColumn
+	}
+	if column == nil {
+		return
+	}
+	if oldColumn.GetComment() != newColumn.GetComment() && findColumnIn(oldColumns, column.Name) == nil && findColumnIn(newColumns, column.Name) == nil {
+		d.comment(schema, column.Name, new.Name, fmt.Sprintf("COLUMN %s.%s.%s", quoteIdent(schema), quoteIdent(new.Name), quoteIdent(column.Name)), newColumn.GetComment())
+	}
+	if newKey == nil && oldKey.Comment != "" {
+		d.indexComment(schema, new.Name, oldKey.Name, "")
+	}
+	if newKey == nil && oldKey.ConstraintComment != "" {
+		d.constraintComment(schema, new.Name, oldKey.Name, "")
+	}
+}
+
+// sameUnique reports whether a unique constraint of old that no index backs
+// stays as it is in new.
+func sameUnique(old, new *metadatapb.TableMetadata, unique *metadatapb.UniqueConstraintMetadata) bool {
+	target := findUnique(new, unique.Name)
+	if target == nil || uniqueKey(target, columnTypes(new.Columns)) != uniqueKey(unique, columnTypes(old.Columns)) {
+		return false
+	}
+	retyped := retypedColumns(old, new)
+	return !slices.ContainsFunc(unique.Columns, func(column string) bool { return retyped[column] }) && !textReads(unique.Predicate, retyped)
 }
 
 // diffViews drops the views and materialized views that go or are rebuilt,
@@ -1985,6 +2129,9 @@ func (d *differ) createObjects() {
 		}
 		schemas = append(schemas, subset)
 	}
+	for _, setting := range sessionSettings(schemas) {
+		d.settings[setting] = true
+	}
 	r.awaitRoutines(schemas)
 	stale := d.readsBackfilled()
 	for _, object := range orderObjects(schemas) {
@@ -2021,6 +2168,103 @@ func (d *differ) createObjects() {
 	for _, deferred := range r.flushDefaults() {
 		d.add(phaseCreateObjects, MigrationOp{Type: OpAlterColumn, SchemaName: deferred.schema, ObjectName: deferred.column, ParentObject: deferred.table, SQL: deferred.sql})
 	}
+	for _, lock := range r.flushLocks() {
+		d.add(phaseComments, MigrationOp{Type: OpAlterTable, SchemaName: lock.schema, ObjectName: lock.table, ParentObject: lock.table, SQL: lock.sql})
+	}
+}
+
+// diffGuards drops, creates and sets the policies, row-level security and
+// triggers of tables. They go before anything else changes and come back once
+// every object exists, so an UPDATE that fills a column fires no trigger.
+func (d *differ) diffGuards() {
+	// CockroachDB neither drops nor replaces a function a trigger executes.
+	replaced := make(map[string]bool)
+	for _, schema := range d.to.schemas {
+		for _, function := range schema.Functions {
+			old := findFunction(d.from.byName[schema.Name], metadataFuncIdentity(function))
+			if old != nil && routineKey(routineDefinition(old.Definition, d.from.database)) != routineKey(routineDefinition(function.Definition, d.to.database)) {
+				replaced[getObjectID(schema.Name, function.Name)] = true
+			}
+		}
+	}
+	executesDropped := func(trigger *metadatapb.TriggerMetadata) bool {
+		schema, name, ok := triggerFunction(trigger)
+		return ok && d.droppedRoutines[schema+"."+name]
+	}
+	policyKept := func(old, new *metadatapb.TableMetadata, policy *metadatapb.PolicyMetadata) bool {
+		target := findPolicy(new, policy.Name)
+		if target == nil || policyKey(target, columnTypes(new.Columns)) != policyKey(policy, columnTypes(old.Columns)) {
+			return false
+		}
+		changed := retypedColumns(old, new)
+		for _, column := range old.Columns {
+			changed[column.Name] = changed[column.Name] || findColumn(new, column.Name) == nil
+		}
+		text := policy.UsingExpression + " " + policy.CheckExpression
+		return !textReads(text, changed) && !d.policyCallsDropped(policy)
+	}
+	triggerKept := func(schema string, new *metadatapb.TableMetadata, trigger *metadatapb.TriggerMetadata) bool {
+		target := findTrigger(new, trigger.Name)
+		id := getObjectID(schema, new.Name)
+		functionSchema, function, _ := triggerFunction(trigger)
+		return target != nil && triggerKey(target) == triggerKey(trigger) && !executesDropped(trigger) &&
+			!replaced[getObjectID(functionSchema, function)] && !d.backfilled[id] && !d.updated[id]
+	}
+	for _, schema := range d.from.schemas {
+		for _, table := range schema.Tables {
+			target := d.to.table(schema.Name, table.Name)
+			name := quoteIdent(schema.Name) + "." + quoteIdent(table.Name)
+			for _, trigger := range table.Triggers {
+				// A dropped table takes its triggers and policies with it, but
+				// a function they use may drop before it.
+				if target == nil && executesDropped(trigger) || target != nil && !triggerKept(schema.Name, target, trigger) {
+					d.add(phaseDropGuards, MigrationOp{Type: OpDropTrigger, SchemaName: schema.Name, ObjectName: trigger.Name, ParentObject: table.Name,
+						SQL: fmt.Sprintf("DROP TRIGGER %s ON %s", quoteIdent(trigger.Name), name)})
+				}
+			}
+			for _, policy := range table.Policies {
+				if target == nil && d.policyCallsDropped(policy) || target != nil && !policyKept(table, target, policy) {
+					d.add(phaseDropGuards, MigrationOp{Type: OpDropPolicy, SchemaName: schema.Name, ObjectName: policy.Name, ParentObject: table.Name,
+						SQL: fmt.Sprintf("DROP POLICY %s ON %s", quoteIdent(policy.Name), name)})
+				}
+			}
+			if target == nil {
+				continue
+			}
+			if lift, _ := securityModes(table.RowLevelSecurity, table.ForceRowLevelSecurity, target.RowLevelSecurity, target.ForceRowLevelSecurity); len(lift) > 0 {
+				d.add(phaseDropGuards, MigrationOp{Type: OpAlterTable, SchemaName: schema.Name, ObjectName: table.Name, ParentObject: table.Name,
+					SQL: "ALTER TABLE " + name + " " + strings.Join(lift, ", ")})
+			}
+		}
+	}
+	for _, schema := range d.to.schemas {
+		for _, table := range schema.Tables {
+			old := d.from.table(schema.Name, table.Name)
+			for _, policy := range table.Policies {
+				if oldPolicy := findPolicy(old, policy.Name); oldPolicy == nil || !policyKept(old, table, oldPolicy) {
+					d.add(phaseCreateGuards, MigrationOp{Type: OpCreatePolicy, SchemaName: schema.Name, ObjectName: policy.Name, ParentObject: table.Name,
+						SQL: policyStatement(schema.Name, table.Name, policy)})
+				}
+			}
+			if _, set := securityModes(old.GetRowLevelSecurity(), old.GetForceRowLevelSecurity(), table.RowLevelSecurity, table.ForceRowLevelSecurity); len(set) > 0 {
+				d.add(phaseCreateGuards, MigrationOp{Type: OpAlterTable, SchemaName: schema.Name, ObjectName: table.Name, ParentObject: table.Name,
+					SQL: fmt.Sprintf("ALTER TABLE %s.%s %s", quoteIdent(schema.Name), quoteIdent(table.Name), strings.Join(set, ", "))})
+			}
+			for _, trigger := range table.Triggers {
+				if oldTrigger := findTrigger(old, trigger.Name); oldTrigger == nil || !triggerKept(schema.Name, table, oldTrigger) {
+					d.add(phaseCreateGuards, MigrationOp{Type: OpCreateTrigger, SchemaName: schema.Name, ObjectName: trigger.Name, ParentObject: table.Name,
+						SQL: triggerStatement(schema.Name, table.Name, trigger)})
+				}
+			}
+		}
+	}
+}
+
+// policyCallsDropped reports whether a policy calls a routine or a sequence the
+// migration drops.
+func (d *differ) policyCallsDropped(policy *metadatapb.PolicyMetadata) bool {
+	return d.callsDropped(policy.UsingExpression) || d.callsDropped(policy.CheckExpression) ||
+		d.callsDroppedSequence(policy.UsingExpression) || d.callsDroppedSequence(policy.CheckExpression)
 }
 
 // backfill sets a column's default, fills the rows already there with it and
