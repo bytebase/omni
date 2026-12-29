@@ -25,11 +25,7 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 	if c == nil {
 		return dbMeta
 	}
-	if c.targetMeta == nil {
-		resolving := *c
-		resolving.targetMeta = &targetMetaMemo{meta: map[targetMetaKey]targetMetaResult{}, types: map[columnTypeKey]*ResolvedType{}}
-		c = &resolving
-	}
+	c = c.withTargetMemo()
 	db := c.GetDatabase(dbName)
 	if db == nil {
 		return dbMeta
@@ -379,13 +375,26 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 	return meta, ok
 }
 
-// A targetMetaMemo holds the query columns one DatabaseMetadata call
-// resolved. A common table expression's references share its query, so
+// A targetMetaMemo holds the query columns one reading of a query's columns
+// resolved: a DatabaseMetadata call, a view's creation, or a CREATE TABLE
+// ... SELECT's. A common table expression's references share its query, so
 // without it a chain of expressions that each read the one before twice
 // takes time exponential in its length.
 type targetMetaMemo struct {
 	meta  map[targetMetaKey]targetMetaResult
 	types map[columnTypeKey]*ResolvedType
+}
+
+// withTargetMemo is c when it holds a targetMetaMemo, and otherwise a copy
+// of it that holds a new one, as followView copies the catalog: a reader of
+// a query's columns resolves through it, while the catalog does not change.
+func (c *Catalog) withTargetMemo() *Catalog {
+	if c == nil || c.targetMeta != nil {
+		return c
+	}
+	resolving := *c
+	resolving.targetMeta = &targetMetaMemo{meta: map[targetMetaKey]targetMetaResult{}, types: map[columnTypeKey]*ResolvedType{}}
+	return &resolving
 }
 
 type columnTypeKey struct {
@@ -396,7 +405,7 @@ type columnTypeKey struct {
 
 // columnResolvedType is the resolved type of q's idx-th column, which a
 // reference to a view, a derived table or a common table expression reads,
-// as resolve resolves it once per DatabaseMetadata call: an expression
+// as resolve resolves it once per reading (targetMetaMemo): an expression
 // such as x + x reads the column once for each operand.
 func columnResolvedType(c *Catalog, db *Database, q *Query, idx int, resolve func() *ResolvedType) *ResolvedType {
 	if c == nil || c.targetMeta == nil {
@@ -1600,9 +1609,15 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 					// a decimal(28,2) on mysql:8.0.46, and of a DECIMAL(6,2)
 					// and a DECIMAL(8,3) a decimal(30,3). A CTE that reads
 					// itself types its columns as rteColumnMeta does.
+					// A combined type parseColumnResolvedType does not read,
+					// such as a binary string, falls back to the first query
+					// block's: x + 1 over a UNION ALL of two BINARY(3) is a
+					// double on mysql:8.0.46, as over one.
 					if sub.SetOp != SetOpNone || recursive {
 						if meta, ok := rteColumnMeta(c, db, rte, e.AttNum-1, true, false); ok && meta.colType != "" {
-							return parseColumnResolvedType(meta.colType)
+							if rt := parseColumnResolvedType(meta.colType); rt != nil {
+								return rt
+							}
 						}
 					}
 					if subTE := nthNonJunkTarget(sub, e.AttNum-1); subTE != nil {

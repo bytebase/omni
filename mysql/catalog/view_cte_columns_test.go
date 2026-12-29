@@ -61,6 +61,9 @@ func TestViewColumnsThroughCTE(t *testing.T) {
 		{"SELECT SUM(x) AS s FROM (SELECT CAST(1 AS DECIMAL(6,2)) AS x UNION ALL SELECT CAST(2 AS DECIMAL(6,2))) d", []col{{"s", "decimal(28,2)", true, ""}}},
 		{"SELECT SUM(x) AS s FROM (SELECT CAST(1 AS DECIMAL(6,2)) AS x UNION ALL SELECT CAST(2 AS DECIMAL(8,3))) d", []col{{"s", "decimal(30,3)", true, ""}}},
 		{"WITH w AS (SELECT d AS x FROM t UNION ALL SELECT d FROM t) SELECT SUM(x) AS s FROM w", []col{{"s", "decimal(28,2)", true, ""}}},
+		// A combined type the resolved types do not hold, a binary string,
+		// is the first block's.
+		{"SELECT x + 1 AS y FROM (SELECT CAST('1' AS BINARY(3)) AS x UNION ALL SELECT CAST('2' AS BINARY(3))) d", []col{{"y", "double", true, ""}}},
 		// A reference to a same-named expression declared inside the body
 		// is not a recursive one.
 		{"WITH c AS (WITH c AS (SELECT b FROM t) SELECT b FROM c UNION ALL SELECT b FROM t) SELECT b FROM c", []col{{"b", "int", false, ""}}},
@@ -126,13 +129,14 @@ func TestViewColumnsThroughCTE(t *testing.T) {
 	}
 }
 
-// TestViewColumnsThroughCTEChain holds DatabaseMetadata to time linear in a
-// chain of common table expressions that each read the one before twice:
-// they share its query, which is resolved once. Resolved once per reference,
-// 40 of them would take 2^40 resolutions. mysql:8.0.46 itself expands each
-// reference and runs out of memory creating these views, so only how long
-// the catalog takes is held here; TestViewColumnsThroughCTE holds the
-// columns of shorter chains to the server.
+// TestViewColumnsThroughCTEChain holds DatabaseMetadata, and a CREATE TABLE
+// ... SELECT, to time linear in a chain of common table expressions that
+// each read the one before twice: they share its query, which is resolved
+// once. Resolved once per reference, 40 of them would take 2^40
+// resolutions. mysql:8.0.46 itself expands each reference and runs out of
+// memory creating these views, so only how long the catalog takes is held
+// here; TestViewColumnsThroughCTE holds the columns of shorter chains to the
+// server.
 func TestViewColumnsThroughCTEChain(t *testing.T) {
 	const n = 40
 	for _, step := range []string{
@@ -140,24 +144,45 @@ func TestViewColumnsThroughCTEChain(t *testing.T) {
 		"c%d AS (SELECT x + x AS x FROM c%[2]d)",
 	} {
 		var b strings.Builder
-		b.WriteString("CREATE VIEW v AS WITH c0 AS (SELECT b AS x FROM t)")
+		b.WriteString("WITH c0 AS (SELECT b AS x FROM t)")
 		for i := 1; i <= n; i++ {
 			b.WriteString(", ")
 			fmt.Fprintf(&b, step, i, i-1, i-1)
 		}
 		fmt.Fprintf(&b, " SELECT x FROM c%d", n)
 		c := New()
-		mustExec(t, c, "CREATE DATABASE rel; USE rel; CREATE TABLE t (b INT NOT NULL); "+b.String())
-		done := make(chan struct{})
-		go func() {
+		mustExec(t, c, "CREATE DATABASE rel; USE rel; CREATE TABLE t (b INT NOT NULL); CREATE VIEW v AS "+b.String())
+		within(t, "DatabaseMetadata", n, step, func() error {
 			c.DatabaseMetadata("rel")
-			close(done)
-		}()
-		select {
-		case <-done:
-		case <-time.After(time.Minute):
-			t.Fatalf("DatabaseMetadata did not return within a minute for %d expressions of the form %s", n, step)
+			return nil
+		})
+		within(t, "CREATE TABLE ... SELECT", n, step, func() error {
+			results, err := c.Exec("CREATE TABLE k AS "+b.String(), nil)
+			if err != nil {
+				return err
+			}
+			for _, r := range results {
+				if r.Error != nil {
+					return r.Error
+				}
+			}
+			return nil
+		})
+	}
+}
+
+// within fails the test when f fails or does not return within a minute.
+func within(t *testing.T, what string, n int, step string, f func() error) {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- f() }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("%s for %d expressions of the form %s: %v", what, n, step, err)
 		}
+	case <-time.After(time.Minute):
+		t.Fatalf("%s did not return within a minute for %d expressions of the form %s", what, n, step)
 	}
 }
 
