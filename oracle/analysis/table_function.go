@@ -270,22 +270,23 @@ func (c *tableFunctionCollector) visitItem(item ast.Node, s *queryScope) {
 
 // collect adds what the FROM item source, in scope s, reads its rows from.
 func (c *tableFunctionCollector) collect(source *ast.TableCollectionExpr, s *queryScope) {
-	if !isOnly(source) {
-		c.collectCollection(source.Expr, s)
+	if view := onlyView(source); view != nil {
+		c.addArgument(view)
 		return
 	}
-	for _, arg := range listItems(source.FunctionCall.Args) {
-		if name, ok := arg.(*ast.ColumnRef); ok {
-			c.addArgument(name)
-		}
-	}
+	c.collectCollection(source.Expr, s)
 }
 
-// isOnly reports whether source is ONLY (view), which reads the view without
-// its subviews. The parser reads it as the call of a function without TABLE.
-func isOnly(source *ast.TableCollectionExpr) bool {
+// onlyView returns the name of the view in ONLY (view), which reads it without
+// its subviews, or nil for another source. The parser reads the form as the
+// call of a function without TABLE.
+func onlyView(source *ast.TableCollectionExpr) *ast.ColumnRef {
 	call := source.FunctionCall
-	return call != nil && call.Loc.Start == source.Loc.Start && isBuiltin(call, "ONLY")
+	if call == nil || call.Loc.Start != source.Loc.Start || !isBuiltin(call, "ONLY") || len(listItems(call.Args)) != 1 {
+		return nil
+	}
+	view, _ := call.Args.Items[0].(*ast.ColumnRef)
+	return view
 }
 
 func isBuiltin(call *ast.FuncCallExpr, name string) bool {
@@ -611,6 +612,9 @@ func itemName(item ast.TableExpr) (schema, name string) {
 	case *ast.JsonTableRef:
 		alias = item.Alias
 	case *ast.TableCollectionExpr:
+		if view := onlyView(item); view != nil && item.Alias == nil {
+			return view.Table, view.Column
+		}
 		alias = item.Alias
 	case *ast.PivotClause:
 		alias = item.Alias
@@ -645,6 +649,12 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 		}
 		i := s.elementOf(item)
 		if i < 0 {
+			if isDual(item.Name) {
+				return name == "DUMMY"
+			}
+			if item.Flashback != nil && item.Flashback.IsVersions && strings.HasPrefix(name, "VERSIONS_") {
+				return true
+			}
 			return c.tableHasColumn(accessResource{Database: item.Name.Schema, Table: item.Name.Name, LinkedServer: tableLink(item)}, name)
 		}
 		element := s.elements[i]
@@ -672,6 +682,9 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 	case *ast.JsonTableRef:
 		return slices.ContainsFunc(extractJSONTableColumns(item.Columns, nil), func(column analysis.QuerySpanResult) bool { return column.Name == name })
 	case *ast.TableCollectionExpr:
+		if view := onlyView(item); view != nil {
+			return c.tableHasColumn(accessResource{Database: view.Table, Table: view.Column}, name)
+		}
 		return name == "COLUMN_VALUE"
 	case *ast.ContainersExpr:
 		return name == "CON_ID" || c.tableHasColumn(accessResource{Database: item.Name.Schema, Table: item.Name.Name}, name)
@@ -792,6 +805,16 @@ func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string,
 			}
 			continue
 		}
+		// MODEL puts its own columns in the place of those of the FROM clause.
+		if sel.ModelClause != nil {
+			if slices.ContainsFunc(modelColumns(sel.ModelClause), func(column ast.Node) bool {
+				named, ok := column.(*ast.ResTarget)
+				return ok && c.outputName(named) == name
+			}) {
+				return true
+			}
+			continue
+		}
 		for _, item := range fromItems(listItems(sel.FromClause)) {
 			if _, itemName := itemName(item); qualifier != "" && qualifier != itemName {
 				continue
@@ -802,6 +825,16 @@ func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string,
 		}
 	}
 	return false
+}
+
+// modelColumns returns the columns a MODEL clause returns, as the targets that
+// name them.
+func modelColumns(model *ast.ModelClause) []ast.Node {
+	if model.MainModel == nil || model.MainModel.ColumnClauses == nil {
+		return nil
+	}
+	columns := model.MainModel.ColumnClauses
+	return slices.Concat(listItems(columns.PartitionBy), listItems(columns.DimensionBy), listItems(columns.Measures))
 }
 
 // fromItems returns the items of a FROM clause, each join's operands in its

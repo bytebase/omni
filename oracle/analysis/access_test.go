@@ -328,6 +328,10 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "WITH w (k, sec) AS (SELECT 1, 2 FROM dual) SELECT * FROM w MATCH_RECOGNIZE (ORDER BY k MEASURES a.k AS m ALL ROWS PER MATCH PATTERN (a) DEFINE a AS a.k > 0) app2, TABLE(fn(app2.sec))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: `SELECT * FROM (SELECT a + 1, 'x y', MAX(b), (a) FROM t) x, TABLE(fn(x."A+1", x."'XY'", x."MAX(B)", x."(A)"))`, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: `WITH w AS (SELECT t.a + 1, ROWNUM FROM t UNION ALL SELECT a, b FROM t2) SELECT * FROM (SELECT * FROM w) x, TABLE(fn(x."T.A+1", x."ROWNUM"))`, tables: names("DB.T", "DB.T2", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM (SELECT * FROM t MODEL PARTITION BY (a p) DIMENSION BY (b) MEASURES (b AS c, 0 e) RULES (c[ANY] = 1)) x, TABLE(fn(x.p, x.b, x.c, x.e))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM ONLY (t) x, ONLY (app2.sec), TABLE(fn(x.a, sec.b))", tables: names("DB.T", "APP2.SEC", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM dual, (SELECT * FROM dual) x, TABLE(fn(dual.dummy, x.dummy))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t VERSIONS BETWEEN SCN MINVALUE AND MAXVALUE x, TABLE(fn(x.versions_operation, x.ora_rowscn))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		// A subquery's column holds the collection a call in its select list
 		// makes, through the queries of the statement. No name there is a table.
 		{statement: "SELECT * FROM TABLE(SELECT fn(1) FROM dual)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
@@ -371,7 +375,10 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM mac(app2.sec), (SELECT 1 sec FROM dual) app2", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2, (SELECT * FROM mac(app2.sec))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT * FROM created) app2, mac(app2.sec)", tables: names("DB.CREATED", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.CREATED", "DB.MAC"), conditions: true},
-		// A column that PIVOT, UNPIVOT or MATCH_RECOGNIZE reads is none after it.
+		{statement: "SELECT * FROM t AS OF SCN 1 app2, mac(app2.versions_xid)", tables: names("DB.T", "DB.MAC", "APP2.VERSIONS_XID"), unexpanded: names("DB.MAC", "APP2.VERSIONS_XID"), conditions: true},
+		// A column that PIVOT, UNPIVOT, MATCH_RECOGNIZE or MODEL reads is none
+		// after it.
+		{statement: "SELECT * FROM (SELECT * FROM (SELECT 1 sec, 2 a FROM dual) MODEL DIMENSION BY (a) MEASURES (sec AS c) RULES ()) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 sec, 2 c FROM dual) PIVOT (SUM(sec) FOR c IN (2 AS x)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 k, 2 sec FROM dual) PIVOT (SUM(k) FOR sec IN (2 AS x)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 sec, 2 c FROM dual) UNPIVOT (v FOR n IN (sec, c)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
