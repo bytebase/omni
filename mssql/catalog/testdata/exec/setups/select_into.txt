@@ -1,0 +1,6 @@
+# select_into: what each setup changed from the baseline before its cases ran, on each target. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: CREATE TABLE #t (id INT)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none

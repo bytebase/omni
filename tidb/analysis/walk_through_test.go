@@ -236,6 +236,8 @@ func TestEngineWalkThroughWordsErrorsAsTiDBAtTheirStatement(t *testing.T) {
 		{"CREATE TABLE t2 (a BLOB DEFAULT 'x');", code.InvalidColumnDefault, "BLOB, TEXT or JSON column `a` can't have a default value"},
 		{"CREATE TABLE t2 (a INT PRIMARY KEY, b INT PRIMARY KEY);", code.PrimaryKeyExists, "Multiple primary key defined"},
 		{"CREATE TABLE t2 (a INT AUTO_INCREMENT, b INT AUTO_INCREMENT);", code.AutoIncrementExists, "There can be only one auto column and it must be defined as a key"},
+		{"DROP VIEW other.v;", code.NotCurrentDatabase, "Database `other` is not the current database `test`"},
+		{"CREATE TABLE t2 LIKE other.t;", code.NotCurrentDatabase, "Database `other` is not the current database `test`"},
 		{"CREATE TABLE t2 (a INT ON UPDATE NOW());", code.OnUpdateColumnNotDatetimeOrTimestamp, "Column `a` use ON UPDATE but is not DATETIME or TIMESTAMP"},
 	}
 	for _, tt := range tests {

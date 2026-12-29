@@ -2,7 +2,7 @@
 
 What SQL Server does with each DDL statement, on each release and collation it answers for, recorded and replayed without a server. `TestDDLCorpus` in `mssql/catalog` runs it; `mssql/internal/ddlcorpus` records it, and `enginetest/ddlcorpus` holds what every engine's corpus shares. It follows the MySQL corpus, whose [README](../../../../mysql/catalog/testdata/exec/README.md) says what the two have in common; this file says what is SQL Server's own. The design is `docs/specs/2026-12-24-mssql-ddl-behavior-across-releases-design.md`.
 
-A target is a release and the collation of the database, case-insensitive or case-sensitive: `2022/ci`, `2019/cs`. So far the corpus holds one family, `ALTER TABLE` on columns and constraints. The others follow (design, §11).
+A target is a release and the collation of the database, case-insensitive or case-sensitive: `2022/ci`, `2019/cs`. So far the corpus holds what is done to tables. The other families follow (design, §11).
 
 ## Files
 
@@ -39,7 +39,7 @@ As MySQL's, with these differences:
 **Mutations.** A success case with a marker is varied by the shared mutations (`case`, `missing`, `kind`, `clauses-on`, `collision`, `long`), and by two of SQL Server's own:
 
 - **Transplants.** `{column:INT}` marks a value of a kind, here what follows a column's name. Each row of `elements.tsv` of that kind is written in its place, one at a time: most break one rule, and the server says which of its statements check it. The id is `<case>/column:<element>`. One or two cases of an operation hold a marker of each kind it takes.
-- **Twins.** A case runs in a transaction, which is rolled back. One that may answer otherwise outside a transaction runs there a second time, as `<case>/autocommit`: a batch of several statements, a `DROP` of several objects, and any statement with `ONLINE`, `RESUMABLE`, `ALTER INDEX ... RESUME` or `ALTER DATABASE` (`NeedsTwin`).
+- **Twins.** A case runs in a transaction, which is rolled back. One that may answer otherwise outside a transaction runs there a second time, as `<case>/autocommit`: a batch of several statements, a `DROP` of several objects, and any statement with `ONLINE`, `RESUMABLE`, `MEMORY_OPTIMIZED`, `ALTER INDEX ... RESUME` or `ALTER DATABASE`, a `SELECT ... INTO`, and a `CREATE SCHEMA` with statements in it (`NeedsTwin`).
 
 The fixture is every family's, and a change of it makes every target record every case again. What a case needs beyond it goes into its setup.
 

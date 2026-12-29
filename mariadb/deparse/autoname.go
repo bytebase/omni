@@ -237,8 +237,9 @@ func nameText(text string) string {
 // mariadb/parser's skippedComment, skippedCommentEnd and execOpener do. A
 // comment MariaDB skips unread is "/*!" versioned from 50700 to 99999 (five
 // digits, or six when a sixth follows), or "/*!" or "/*M!" versioned 999999,
-// and ends where its nesting, counted over raw bytes, closes. Any other "/*!"
-// or "/*M!" is executable: MariaDB 11.8.8 names "1 /*M!+3*/" as "1 +3".
+// and ends at the first "*/" outside the comments in it, which do not nest in
+// turn. Any other "/*!" or "/*M!" is executable: MariaDB 11.8.8 names
+// "1 /*M!+3*/" as "1 +3".
 func skippedComment(s string, i int) bool {
 	if i+2 >= len(s) || s[i] != '/' || s[i+1] != '*' {
 		return false
@@ -266,18 +267,18 @@ func skippedComment(s string, i int) bool {
 }
 
 func skippedCommentEnd(s string, i int) int {
-	depth := 0
-	for i+1 < len(s) {
+	nested := false
+	for i += 2; i+1 < len(s); {
 		switch {
-		case s[i] == '/' && s[i+1] == '*':
-			depth++
+		case !nested && s[i] == '/' && s[i+1] == '*':
+			nested = true
 			i += 2
 		case s[i] == '*' && s[i+1] == '/':
-			depth--
 			i += 2
-			if depth == 0 {
+			if !nested {
 				return i
 			}
+			nested = false
 		default:
 			i++
 		}

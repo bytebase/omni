@@ -19008,313 +19008,146 @@ view.create.values/long64:v_new	8.0.19-9.7.4/lctn0	omni	+ columns  rel.v_newxxxx
 view.create.values/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.column_1  COLUMN_DEFAULT = ∅
 view.create.window	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `REL`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `REL`.`t_plain`.`a` )  AS `rn` from `REL`.`t_plain`
 view.create.window/case-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `REL`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `REL`.`t_plain`.`a` )  AS `rn` from `REL`.`t_plain`
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/case:rel	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_plain`.`a` )  AS `rn` from `rel`.`t_plain`
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`T_PLAIN`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_PLAIN`.`a` )  AS `rn` from `rel`.`T_PLAIN`
 view.create.window/case:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`T_PLAIN`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_PLAIN`.`a` )  AS `rn` from `rel`.`T_PLAIN`
 view.create.window/case:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  COLUMN_DEFAULT = 0
-view.create.window/case:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/case:v_new	8.0.11/lctn0	mysql	+ columns  rel.V_NEW.rn  COLUMN_TYPE = int unsigned
-view.create.window/case:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  DATA_TYPE = bigint
 view.create.window/case:v_new	8.0.11/lctn0	mysql	+ columns  rel.V_NEW.rn  DATA_TYPE = int
 view.create.window/case:v_new	8.0.11/lctn0	mysql	+ columns  rel.V_NEW.rn  NUMERIC_PRECISION = 10
-view.create.window/case:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  NUMERIC_PRECISION = 20
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.V_NEW.rn  NUMERIC_SCALE = 0
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.v_new.a
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.v_new.rn
 view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ show create view  rel.v_new
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ tables  rel.v_new
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ views  rel.v_new
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ columns  rel.V_NEW.a
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ columns  rel.V_NEW.rn
 view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.V_NEW.rn  COLUMN_DEFAULT = ∅
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.V_NEW.rn  COLUMN_TYPE = 
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.V_NEW.rn  DATA_TYPE = 
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.V_NEW.rn  NUMERIC_PRECISION = ∅
-view.create.window/case:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.V_NEW.rn  NUMERIC_SCALE = ∅
+view.create.window/case:v_new	8.0.11/lctn0	omni	+ columns  rel.V_NEW.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/case:v_new	8.0.11/lctn0	omni	+ columns  rel.V_NEW.rn  DATA_TYPE = bigint
+view.create.window/case:v_new	8.0.11/lctn0	omni	+ columns  rel.V_NEW.rn  NUMERIC_PRECISION = 20
 view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/case:v_new	8.0.46-9.7.4/lctn1	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ show create view  rel.V_NEW
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ tables  rel.V_NEW
 view.create.window/case:v_new	8.0.46-9.7.4/lctn2	omni	+ views  rel.V_NEW
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=fk-child	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=fk-child	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=fk-child	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=fk-child	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=fk-child	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=fk-child	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=fk-child	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=fk-child	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=fk-child	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=fk-child	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=fk-child	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=fk-parent	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=fk-parent	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=fk-parent	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=fk-parent	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=fk-parent	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=fk-parent	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=fk-parent	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=fk-parent	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=memory	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=memory	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=memory	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=memory	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=memory	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=memory	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=memory	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=memory	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=memory	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=memory	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=memory	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=mixed-case	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=mixed-case	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=mixed-case	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`t_mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_mixed`.`a` )  AS `rn` from `rel`.`t_mixed`
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`t_mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`t_mixed`.`a` )  AS `rn` from `rel`.`t_mixed`
 view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=mixed-case	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=mixed-case	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=mixed-case	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=mixed-case	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`T_Mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_Mixed`.`a` )  AS `rn` from `rel`.`T_Mixed`
 view.create.window/kind:rel.t_plain=mixed-case	8.0.46-9.7.4/lctn2	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`T_Mixed`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`T_Mixed`.`a` )  AS `rn` from `rel`.`T_Mixed`
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=myisam	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=myisam	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=myisam	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=myisam	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=myisam	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=myisam	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=myisam	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=myisam	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=myisam	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=myisam	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=myisam	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=other-db	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=other-db	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=other-db	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=other-db	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=other-db	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=other-db	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=other-db	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=other-db	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=other-db	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=other-db	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=other-db	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=partitioned	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=partitioned	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=partitioned	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=partitioned	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=partitioned	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=partitioned	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=partitioned	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=partitioned	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=partitioned	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=partitioned	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=partitioned	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
 view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_DEFAULT = 0
-view.create.window/kind:rel.t_plain=view	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/kind:rel.t_plain=view	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  COLUMN_TYPE = int unsigned
-view.create.window/kind:rel.t_plain=view	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  DATA_TYPE = bigint
 view.create.window/kind:rel.t_plain=view	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  DATA_TYPE = int
 view.create.window/kind:rel.t_plain=view	8.0.11/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 10
-view.create.window/kind:rel.t_plain=view	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_new.rn  NUMERIC_SCALE = 0
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	mysql	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	mysql	+ views  rel.v_new  VIEW_DEFINITION = select `v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
 view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
 view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_DEFAULT = ∅
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = 
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  DATA_TYPE = 
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = ∅
-view.create.window/kind:rel.t_plain=view	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
-view.create.window/kind:rel.t_plain=view	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_new.rn  NUMERIC_SCALE = ∅
+view.create.window/kind:rel.t_plain=view	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/kind:rel.t_plain=view	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  DATA_TYPE = bigint
+view.create.window/kind:rel.t_plain=view	8.0.11/lctn0	omni	+ columns  rel.v_new.rn  NUMERIC_PRECISION = 20
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS select `rel`.`v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
 view.create.window/kind:rel.t_plain=view	8.0.11-8.0.21/lctn0	omni	+ views  rel.v_new  VIEW_DEFINITION = select `rel`.`v_plain`.`a` AS `a`,row_number() OVER (ORDER BY `rel`.`v_plain`.`a` )  AS `rn` from `rel`.`v_plain`
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = 0
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = 0
-view.create.window/long64:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = bigint unsigned
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = bigint unsigned
 view.create.window/long64:v_new	8.0.11/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = int unsigned
-view.create.window/long64:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  DATA_TYPE = bigint
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  DATA_TYPE = bigint
 view.create.window/long64:v_new	8.0.11/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  DATA_TYPE = int
 view.create.window/long64:v_new	8.0.11/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = 10
-view.create.window/long64:v_new	8.0.12-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = 20
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = 20
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = 0
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	mysql	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = 0
 view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = ∅
 view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_DEFAULT = ∅
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = 
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = 
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  DATA_TYPE = 
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  DATA_TYPE = 
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = ∅
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = ∅
-view.create.window/long64:v_new	8.0.11-9.7.4/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = ∅
-view.create.window/long64:v_new	8.0.46-9.7.4/lctn1,lctn2	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_SCALE = ∅
+view.create.window/long64:v_new	8.0.11/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  COLUMN_TYPE = bigint unsigned
+view.create.window/long64:v_new	8.0.11/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  DATA_TYPE = bigint
+view.create.window/long64:v_new	8.0.11/lctn0	omni	+ columns  rel.v_newxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.rn  NUMERIC_PRECISION = 20
 view.create.with.recursive	8.0.11-8.0.12/lctn0	mysql	+ show create view  rel.v_new  text = ERROR 1046: No database selected
 view.create.with.recursive	8.0.11-8.0.12/lctn0	omni	+ show create view  rel.v_new  text = CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`%` SQL SECURITY DEFINER VIEW `rel`.`v_new` AS with recursive `r` (`n`) as (select 1 AS `1` union all select (`r`.`n` + 1) AS `n + 1` from `r` where (`r`.`n` < 3)) select `r`.`n` AS `n` from `r`
 view.create.with.recursive/case:v_new	8.0.46-9.7.4/lctn2	mysql	+ columns  rel.v_new.n

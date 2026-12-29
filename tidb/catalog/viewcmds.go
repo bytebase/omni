@@ -16,7 +16,7 @@ import (
 // TiDB already has, whose body a later ALTER TABLE may have broken, and
 // leaves it unset.
 func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBody bool) error {
-	db, err := c.resolveDatabase(stmt.Name.Schema)
+	db, err := c.databaseFor("CREATE VIEW", stmt.Name)
 	if err != nil {
 		return err
 	}
@@ -155,7 +155,7 @@ func checkViewBodyStar(sel *nodes.SelectStmt, source string) error {
 // viewBlockStar reports the star of one query block that names no relation it
 // can expand from: a block with no table, or a qualified star whose qualifier is
 // not one of the block's relations. TiDB v8.5.5 also refuses every VALUES query
-// primary with the same 1051 Unknown table ''.
+// primary with the same 1051 for a table of no name.
 func viewBlockStar(sel *nodes.SelectStmt, source string) error {
 	if sel.ValuesSource != nil {
 		return errStarNamesNoTable("")
@@ -286,11 +286,11 @@ func containsParamMarker(n nodes.Node) bool {
 
 func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {
 	for _, ref := range stmt.Views {
-		db, err := c.resolveDatabase(ref.Schema)
+		db, err := c.databaseOf("DROP", ref)
 		if err != nil {
-			if stmt.IfExists {
-				continue
-			}
+			return err
+		}
+		if err := checkDroppable(db, ref.Name); err != nil {
 			return err
 		}
 		key := toLower(ref.Name)

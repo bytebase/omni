@@ -1,8 +1,6 @@
 package catalog
 
 import (
-	"fmt"
-
 	nodes "github.com/bytebase/omni/tidb/ast"
 )
 
@@ -69,7 +67,7 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 	}
 	var renames []rename
 	for _, pair := range stmt.Pairs {
-		oldDB, err := c.resolveDatabase(pair.Old.Schema)
+		oldDB, err := c.databaseOf("ALTER", pair.Old)
 		if err != nil {
 			return err
 		}
@@ -93,15 +91,13 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 			return errCachedTable(op)
 		}
 
-		newDB, err := c.resolveDatabase(pair.New.Schema)
+		newDB, err := c.databaseFor("CREATE", pair.New)
 		if err != nil {
 			// A table moved to a schema that does not exist fails where the
 			// rename is applied (v8.5.5: RENAME TABLE accounts TO
 			// simulation_nope.accounts is 1025, not 1049).
 			if tbl != nil && pair.New.Schema != "" && c.GetDatabase(pair.New.Schema) == nil {
-				return &Error{Code: 1025, SQLState: "HY000", Message: fmt.Sprintf(
-					"Error on rename of '%s.%s' to '%s.%s' (errno: 168 - Database `%s` doesn't exist)",
-					oldDB.Name, pair.Old.Name, pair.New.Schema, pair.New.Name, pair.New.Schema)}
+				return errRenameToMissingDatabase(oldDB.Name, pair.Old.Name, pair.New.Schema, pair.New.Name)
 			}
 			return err
 		}

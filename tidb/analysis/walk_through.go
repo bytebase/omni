@@ -563,6 +563,11 @@ func (db walkThroughDatabase) mapErrorNumber(number int, message string) (code.C
 	case errDupTable:
 		return code.TableExists, fmt.Sprintf("Table `%s` already exists", unqualifiedName(name))
 	case errUnknownTable, errNoSuchTable:
+		// The catalog holds the reviewed database alone, and TiDB calls a table
+		// of a database it does not find missing, not the database.
+		if schema, _, ok := strings.Cut(name, "."); ok && schema != "" && !db.isCurrent(schema) {
+			return code.NotCurrentDatabase, fmt.Sprintf("Database `%s` is not the current database `%s`", schema, db.Name)
+		}
 		return code.TableNotExists, fmt.Sprintf("Table `%s` does not exist", unqualifiedName(name))
 	case errDupColumn:
 		return code.ColumnExists, fmt.Sprintf("Column `%s` already exists", unqualifiedName(name))

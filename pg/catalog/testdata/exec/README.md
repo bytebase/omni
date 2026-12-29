@@ -176,8 +176,19 @@ It leaves out these columns:
 - **The row's own key, which the header already holds:** `attrelid`, `indexrelid`, `seqrelid`.
 - **Privileges the catalog records no grants of:** `lanacl`, and `pg_init_privs`.
 - **Operators, operator classes and collations of keys, which are other catalogs:** `indclass`, `indcollation`, `conexclop`, `conpfeqop`, `conppeqop`, `conffeqop`.
-- **Texts the catalog writes otherwise or does not hold, and every stored parse tree's references (`... refs`):** `relpartbound_text`, `indexdef_text`, `ruledef_text`, `tgqual_text`, `proargdefaults_text`, `prosqlbody_text`, `prosrc`, `probin`, `typdefault`, `typdefaultbin_text`.
+- **Texts the catalog does not hold, and every stored parse tree's references (`... refs`):** `tgqual_text` (the catalog keeps a trigger's WHEN as text alone), `prosqlbody_text`, `typdefaultbin_text`, a rule's own `ruledef_text` (the catalog does not deparse a rule's actions).
 - **State the catalog does not keep:** `atthasmissing`, `attoptions`, `attstattarget`, `relispopulated`, `relisshared`, `reltablespace`, `protrftypes`, `inhdetachpending`, `extconfig`, `extcondition`.
+
+The readout writes the texts PostgreSQL's deparse writes from the catalog's own deparse, put in the forms PostgreSQL's functions build:
+
+- `indexdef_text` as pg_get_indexdef: ON ONLY for a partitioned index, the access method, each key's collation, its operator class where it is not the default or has options, the options, its order, INCLUDE, NULLS NOT DISTINCT, WITH, and the predicate through `DeparseExpr`;
+- a view's or materialized view's `ruledef_text` as pg_get_ruledef, around its query's deparse;
+- `relpartbound_text` as pg_get_expr writes a bound, a datum quoted unless its key is a number or a boolean;
+- `proargdefaults_text` as pg_get_function_arguments, the defaults through `DeparseExpr`;
+- `prosrc` and `probin`;
+- a domain's `typdefault`.
+
+None of the texts is compared in place: a rename changes how they read, not what PostgreSQL stores.
 
 omni keeps some facts in another form than pg_depend: a view's dependencies as the view's, a default's as its column's. The readout writes them as PostgreSQL's rows (`readoutDeps`), and adds the rows PostgreSQL records for what omni holds as structure: an object's schema, a row type's relation, a column's type, an extension's members.
 

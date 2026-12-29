@@ -134,7 +134,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 					dbMetadata := &metadata.DatabaseSchemaMetadata{}
 					require.NoErrorf(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata), "case %d", i+1)
 
-					span, _, err := resolveQuerySpan(tc.Statement, resolveOptions{
+					span, err := checkedSpan(t, tc.Statement, resolveOptions{
 						DefaultDatabase:     tc.DefaultDatabase,
 						DefaultSchema:       "PUBLIC",
 						IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
@@ -163,7 +163,7 @@ func TestQuerySpanPivotCorpusFailsClosed(t *testing.T) {
 			dbMetadata := &metadata.DatabaseSchemaMetadata{}
 			require.NoError(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata))
 
-			_, _, err := resolveQuerySpan(tc.Statement, resolveOptions{
+			_, err := checkedSpan(t, tc.Statement, resolveOptions{
 				DefaultDatabase:     tc.DefaultDatabase,
 				DefaultSchema:       "PUBLIC",
 				IgnoreCaseSensitive: tc.IgnoreCaseSensitive,

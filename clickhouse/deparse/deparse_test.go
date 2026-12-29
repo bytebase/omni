@@ -338,11 +338,6 @@ func TestDatabaseDefinitionWritesSyncedStatements(t *testing.T) {
 	require.NoError(t, err)
 
 	want := `--
--- Table structure for ` + "`names`" + `
---
-CREATE DICTIONARY db.names (` + "`id`" + ` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_source' DB 'db')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT());
-
---
 -- Table structure for ` + "`signs`" + `
 --
 CREATE TABLE db.signs (` + "`k`" + ` UInt32 CODEC(Delta(4), ZSTD(1)), ` + "`sign`" + ` Int8) ENGINE = CollapsingMergeTree(sign) PARTITION BY k % 4 ORDER BY k TTL now() + toIntervalDay(1) SETTINGS index_granularity = 8192;
@@ -353,19 +348,9 @@ CREATE TABLE db.signs (` + "`k`" + ` UInt32 CODEC(Delta(4), ZSTD(1)), ` + "`sign
 CREATE VIEW db.z_source (` + "`id`" + ` UInt64) AS SELECT toUInt64(k) AS id FROM db.signs;
 
 --
--- View structure for ` + "`z_storage`" + `
+-- Dictionary structure for ` + "`names`" + `
 --
-CREATE MATERIALIZED VIEW db.z_storage TO db.totals (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
-
---
--- View structure for ` + "`a_forward`" + `
---
-CREATE MATERIALIZED VIEW db.a_forward TO db.z_storage (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
-
---
--- View structure for ` + "`a_reads_view`" + `
---
-CREATE VIEW db.a_reads_view (` + "`k`" + ` UInt32) AS SELECT k FROM db.a_forward;
+CREATE DICTIONARY db.names (` + "`id`" + ` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_source' DB 'db')) LIFETIME(MIN 0 MAX 0) LAYOUT(FLAT());
 
 --
 -- Table structure for ` + "`a_names`" + `
@@ -376,10 +361,73 @@ CREATE TABLE db.a_names (` + "`id`" + ` UInt64) ENGINE = Dictionary('db.names');
 -- View structure for ` + "`a_reads_names`" + `
 --
 CREATE VIEW db.a_reads_names (` + "`id`" + ` UInt64) AS SELECT id FROM db.a_names;
+
+--
+-- Materialized view structure for ` + "`z_storage`" + `
+--
+CREATE MATERIALIZED VIEW db.z_storage TO db.totals (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
+
+--
+-- Materialized view structure for ` + "`a_forward`" + `
+--
+CREATE MATERIALIZED VIEW db.a_forward TO db.z_storage (` + "`k`" + ` UInt32) AS SELECT k FROM db.signs;
+
+--
+-- View structure for ` + "`a_reads_view`" + `
+--
+CREATE VIEW db.a_reads_view (` + "`k`" + ` UInt32) AS SELECT k FROM db.a_forward;
 `
 	require.Equal(t, want, got)
 
 	got, err = GetTableDefinition("a_forward", meta.Schemas[0].Tables[2])
 	require.NoError(t, err)
 	require.Contains(t, got, "CREATE MATERIALIZED VIEW db.a_forward TO db.z_storage")
+}
+
+func TestDatabaseDefinitionRowPolicies(t *testing.T) {
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
+		Name: "db",
+		Schemas: []*metadatapb.SchemaMetadata{{
+			RowPolicies: []*metadatapb.RowPolicyMetadata{
+				{Name: "everything", UsingExpression: "1", ApplyToAll: true},
+				{Name: "nobody", Table: "t"},
+				{Name: "odd`one", Table: "t", Restrictive: true, UsingExpression: "id > 0", ApplyToAll: true, ExceptRoles: []string{"a", "b c"}},
+				{Name: "readers", Table: "t", UsingExpression: "id = 1", Roles: []string{"ALL", "r"}},
+			},
+		}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, strings.ReplaceAll(`--
+-- Row policy structure for "everything" ON "db".*
+--
+CREATE ROW POLICY OR REPLACE "everything" ON "db".* FOR SELECT USING 1 TO ALL;
+
+--
+-- Row policy structure for "nobody" ON "db"."t"
+--
+CREATE ROW POLICY OR REPLACE "nobody" ON "db"."t";
+
+--
+-- Row policy structure for "odd\"one" ON "db"."t"
+--
+CREATE ROW POLICY OR REPLACE "odd\"one" ON "db"."t" AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT "a", "b c";
+
+--
+-- Row policy structure for "readers" ON "db"."t"
+--
+CREATE ROW POLICY OR REPLACE "readers" ON "db"."t" FOR SELECT USING id = 1 TO "ALL", "r";
+`, `"`, "`"), got)
+}
+
+// TestDatabaseDefinitionRefusesMissingStatements holds an object whose
+// statement a sync could not read to an error, not to DDL that makes another.
+func TestDatabaseDefinitionRefusesMissingStatements(t *testing.T) {
+	for _, schema := range []*metadatapb.SchemaMetadata{
+		{Views: []*metadatapb.ViewMetadata{{Name: "v"}}},
+		{Tables: []*metadatapb.TableMetadata{{Name: "mv", Engine: "MaterializedView"}}},
+		{Tables: []*metadatapb.TableMetadata{{Name: "d", Engine: "Dictionary"}}},
+	} {
+		_, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{schema}})
+		require.Error(t, err)
+	}
 }

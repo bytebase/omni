@@ -203,6 +203,33 @@ func nextNonSpaceChar(sql string, pos int) byte {
 	return sql[j]
 }
 
+// caseNeedsOperand reports whether END at this point in a CASE expression
+// is a name. In sql_yacc.yy (simple_expr, when_list), the closing END
+// follows a complete result expression. Skip comments between tokens by
+// looking at the end of the last significant token.
+func caseNeedsOperand(sql string, end int) bool {
+	switch sql[end-1] {
+	case '.':
+		// A decimal literal like 1. can precede the closing END.
+		j := end - 1
+		for j > 0 && sql[j-1] >= '0' && sql[j-1] <= '9' {
+			j--
+		}
+		return j == end-1 || j > 0 && isIdentByte(sql[j-1])
+	case '@', '(', ',', '=', '<', '>', '!', '~', '+', '-', '*', '/', '%', '&', '|', '^':
+		return true
+	}
+	word := prevWord(sql, end)
+	switch word {
+	case "CASE", "WHEN", "THEN", "ELSE", "SELECT", "AS", "AND", "OR", "XOR", "NOT",
+		"BETWEEN", "LIKE", "REGEXP", "RLIKE", "DIV", "MOD":
+		// A qualified identifier or user variable can itself spell a keyword.
+		start := end - len(word)
+		return start == 0 || sql[start-1] != '.' && sql[start-1] != '@'
+	}
+	return false
+}
+
 // Split splits SQL text into segments at top-level semicolons.
 // It is a pure lexical scanner that does not parse SQL, so it works
 // on both valid and invalid SQL. Segments do NOT include the trailing
@@ -222,21 +249,15 @@ func Split(sql string) []Segment {
 	i := 0
 	depth := 0   // compound block nesting depth
 	delim := ";" // active delimiter
-	// atStmtStart tracks whether the next keyword/token would appear at a
-	// statement-start position (after ';', after BEGIN/THEN/ELSE/ELSEIF/DO/
-	// LOOP/REPEAT/UNTIL, after a label ':', at start of input, or across
-	// whitespace/comments). Used to disambiguate IF-as-compound from
-	// IF-as-function-call / DDL-modifier — mirrors MySQL's yacc grammar-
-	// position disambiguation at the text-scan level.
+	// An expression can contain nested CASE expressions but no statements.
+	// Remember the outermost one's depth until its matching END.
+	caseExprDepth := 0
+	caseTokenEnd := 0 // end of the last non-comment token in a CASE expression
+	// A statement may start after a delimiter, label or block opener.
+	// Whitespace and comments preserve that position.
 	atStmtStart := true
-	// routineHeaderParen tracks the parameter list of a CREATE PROCEDURE so its
-	// body position is known: -1 outside a header, 0 after "PROCEDURE" before
-	// the '(' opens, then the open-paren depth. When it returns to 0 the body
-	// (or optional routine characteristics before it) begins at a
-	// statement-start position, so a bare IF body (IF ... END IF) reads as a
-	// compound opener rather than the IF() function or IF EXISTS.
-	// WHILE/CASE/LOOP/REPEAT bodies already open unconditionally; only IF needs
-	// this.
+	// Track the routine parameter list so BEGIN and IF after it can open
+	// the body: -1 outside a header, 0 before '(', then the paren depth.
 	routineHeaderParen := -1
 	// inRoutineChars is true right after a CREATE PROCEDURE's parameter list ')'
 	// while scanning optional routine characteristics (DETERMINISTIC, COMMENT
@@ -244,8 +265,10 @@ func Split(sql string) []Segment {
 	inRoutineChars := false
 	// beforeFunctionBody is true from a CREATE FUNCTION's FUNCTION to its body. The
 	// body is a compound statement or a RETURN, so past the parameter list the
-	// first IF ahead of a RETURN is the compound one.
+	// first BEGIN or IF ahead of a RETURN opens the body.
 	beforeFunctionBody := false
+	// The DECLARE section of a package body can itself contain routines.
+	inPackage := false
 	expectCharString := false
 	// setTarget is where the statement SET STATEMENT ... FOR wraps starts, the innermost one
 	// when they nest, -1 before one.
@@ -281,6 +304,7 @@ func Split(sql string) []Segment {
 				setTarget = -1
 				atStmtStart = true
 				routineHeaderParen = -1
+				inPackage = false
 				inRoutineChars = false
 				beforeFunctionBody = false
 				expectCharString = false
@@ -290,11 +314,15 @@ func Split(sql string) []Segment {
 
 		b := sql[i]
 
+		// Whitespace and comments preserve the previous token in a CASE
+		// expression and leave routine characteristics open.
+		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
+			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#'
+
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
 		// and the routine body, keep atStmtStart=true across characteristic
 		// keywords and COMMENT string literals so a bare IF body opens cleanly.
-		if inRoutineChars && b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
-			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#' {
+		if inRoutineChars && significant {
 			if expectCharString && (b == '\'' || b == '"') {
 				if b == '\'' {
 					i = skipSingleQuoteMySQL(sql, i)
@@ -315,6 +343,8 @@ func Split(sql string) []Segment {
 			inRoutineChars = false
 		}
 
+		// A function's RETURNS clause separates its body from the parameter list.
+		atBodyStart := atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0
 		switch {
 		// Single-quoted string — non-stmt-start after.
 		case b == '\'':
@@ -343,15 +373,19 @@ func Split(sql string) []Segment {
 		case b == '#':
 			i = skipHashComment(sql, i)
 
-		// BEGIN — compound block opener (depth++) unless it's a transaction
-		// (BEGIN WORK, lone BEGIN, XA BEGIN). After a compound BEGIN, the
-		// next token is at stmt-start; after a transaction BEGIN, it's not.
+		// BEGIN can be an unquoted name. It opens a block only at a
+		// statement position (MySQL sql/sql_yacc.yy, sp_unlabeled_block).
+		// BEGIN WORK, a lone BEGIN and XA BEGIN start transactions.
 		case (b == 'b' || b == 'B') && matchWord(sql, i, "BEGIN"):
 			endOfWord := skipToEndOfWord(sql, i)
 			next := nextWordAfter(sql, endOfWord)
 			prev := prevWord(sql, i)
-			isCompound := next != "WORK" && prev != "XA" && nextNonSpaceChar(sql, endOfWord) != ';' && nextNonSpaceChar(sql, endOfWord) != 0
+			after := nextNonSpaceChar(sql, endOfWord)
+			// Package routines can start after a return type or AS at
+			// the package's outer level (CREATE PACKAGE BODY).
+			isCompound := (atBodyStart || inPackage && depth == 1) && next != "WORK" && prev != "XA" && after != ';' && after != 0
 			if isCompound {
+				beforeFunctionBody = false
 				depth++
 				atStmtStart = true
 			} else {
@@ -420,6 +454,7 @@ func Split(sql string) []Segment {
 				head = sql[setTarget:i]
 			}
 			if depth == 0 && !packageInLongerToken(sql, i, i+len("PACKAGE")) && createsPackage(head) {
+				inPackage = true
 				depth++
 			}
 			atStmtStart = false
@@ -432,7 +467,7 @@ func Split(sql string) []Segment {
 		case (b == 'i' || b == 'I') && matchWord(sql, i, "IF"):
 			endOfWord := skipToEndOfWord(sql, i)
 			prev := prevWord(sql, i)
-			if prev != "END" && (atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0) {
+			if prev != "END" && atBodyStart {
 				depth++
 				beforeFunctionBody = false
 			}
@@ -442,8 +477,17 @@ func Split(sql string) []Segment {
 			atStmtStart = false
 			i = endOfWord
 
+		// Oracle mode allows PROCEDURE p AS BEGIN (no parameter list)
+		// and PROCEDURE p() IS BEGIN. AS in SELECT ... AS begin is an alias.
+		case (atStmtStart || routineHeaderParen == 0) && (matchWord(sql, i, "AS") || matchWord(sql, i, "IS")):
+			routineHeaderParen = -1
+			atStmtStart = true
+			i = skipToEndOfWord(sql, i)
+
 		case (b == 'r' || b == 'R') && matchWord(sql, i, "RETURN"):
-			beforeFunctionBody = false
+			// RETURN right after the parameter list introduces an Oracle-mode
+			// return type. After RETURNS type it begins the return expression.
+			beforeFunctionBody = beforeFunctionBody && atStmtStart
 			atStmtStart = false
 			i = skipToEndOfWord(sql, i)
 
@@ -463,6 +507,9 @@ func Split(sql string) []Segment {
 			endOfWord := skipToEndOfWord(sql, i)
 			if prevWord(sql, i) != "END" {
 				depth++
+				if !atBodyStart && caseExprDepth == 0 {
+					caseExprDepth = depth
+				}
 			}
 			atStmtStart = false
 			i = endOfWord
@@ -507,27 +554,40 @@ func Split(sql string) []Segment {
 		// (the compound-close suffix), or the next token in a statement.
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "END"):
 			endOfWord := skipToEndOfWord(sql, i)
-			if depth > 0 && prevWord(sql, i) != "XA" {
+			// In sql_yacc.yy a block ends where another statement could
+			// start. The exceptions are an expression's CASE ... END
+			// and REPEAT ... UNTIL expr END REPEAT. Elsewhere END can
+			// name a column, variable or alias, even inside a routine.
+			// An empty package specification can end right after its name.
+			var closes bool
+			if caseExprDepth != 0 {
+				closes = !caseNeedsOperand(sql, caseTokenEnd)
+			} else {
+				closes = (atStmtStart || inPackage && depth == 1 || nextWordAfter(sql, endOfWord) == "REPEAT") && prevWord(sql, i) != "XA"
+			}
+			if depth > 0 && closes {
+				if depth == caseExprDepth {
+					caseExprDepth = 0
+				}
 				depth--
 			}
 			atStmtStart = false
 			i = endOfWord
 
-		// THEN / ELSE / ELSEIF / DO / UNTIL — these keywords introduce
-		// statement lists (IF branches, WHILE loop body, REPEAT predicate).
-		// Explicitly mark atStmtStart=true after consuming.
+		// THEN and ELSE introduce statements except in a CASE expression.
 		case (b == 't' || b == 'T') && matchWord(sql, i, "THEN"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			atStmtStart = caseExprDepth == 0
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "ELSE"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			atStmtStart = caseExprDepth == 0
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "ELSEIF"):
 			i = skipToEndOfWord(sql, i)
 			atStmtStart = false // ELSEIF is followed by its own condition expr
 		case (b == 'd' || b == 'D') && matchWord(sql, i, "DO"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			// A standalone DO takes an expression. WHILE ... DO takes statements.
+			atStmtStart = !atStmtStart
 		case (b == 'u' || b == 'U') && matchWord(sql, i, "UNTIL"):
 			i = skipToEndOfWord(sql, i)
 			atStmtStart = false // UNTIL is followed by its predicate expr
@@ -546,6 +606,7 @@ func Split(sql string) []Segment {
 				setTarget = -1
 				atStmtStart = true
 				routineHeaderParen = -1
+				inPackage = false
 				inRoutineChars = false
 				beforeFunctionBody = false
 				expectCharString = false
@@ -584,6 +645,9 @@ func Split(sql string) []Segment {
 				atStmtStart = false
 			}
 			i++
+		}
+		if caseExprDepth != 0 && significant {
+			caseTokenEnd = i
 		}
 	}
 
@@ -856,7 +920,11 @@ func skipHandlerConditions(sql string, i int) int {
 			}
 		case i < len(sql) && sql[i] == '`':
 			i = skipBacktick(sql, i)
-		default: // an error number, a condition's name, SQLWARNING or SQLEXCEPTION
+		case i < len(sql) && sql[i] >= '0' && sql[i] <= '9':
+			// sp_cond takes a whole numeric token, including the fraction
+			// in HANDLER FOR 1.5 BEGIN ... END.
+			i += NewLexer(sql[i:]).NextToken().End
+		default: // a condition's name, SQLWARNING or SQLEXCEPTION
 			for i < len(sql) && isIdentChar(sql[i]) {
 				i++
 			}
@@ -992,8 +1060,8 @@ func isExecutableCommentStart(sql string, i int) bool {
 // it. Returns position after the closing */ (or end of input).
 func skipBlockCommentMySQL(sql string, i int) int {
 	if skippedComment(sql, i) {
-		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with its
-		// nesting counted; one that never closes keeps the rest in one
+		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with the
+		// comments in it; one that never closes keeps the rest in one
 		// segment, and the lexer reports it.
 		if end := skippedCommentEnd(sql, i); end >= 0 {
 			return end

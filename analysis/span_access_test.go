@@ -16,6 +16,7 @@ import (
 	mysql "github.com/bytebase/omni/mysql/analysis"
 	oceanbase "github.com/bytebase/omni/oceanbase/analysis"
 	oracle "github.com/bytebase/omni/oracle/analysis"
+	snowflake "github.com/bytebase/omni/snowflake/analysis"
 	tidb "github.com/bytebase/omni/tidb/analysis"
 )
 
@@ -25,21 +26,34 @@ type accessEngine struct {
 		analysis.AccessResolver
 		analysis.QuerySpanResolver
 	}
-	// schema is the schema its unqualified names are in.
+	// schema is the one unqualified names are in.
 	schema string
-	// upper spells every identifier in upper case, as a case-folding engine
-	// stores it.
+	// upper is set where an unquoted name is the upper-case one.
 	upper bool
+	// noViewSpans is set where a query of a view has no lineage.
+	noViewSpans bool
 	// use switches the session to the database named after it, by default USE.
 	use string
 }
 
-// ident is name as the engine stores it.
-func (e accessEngine) ident(name string) string {
+// name returns the catalog's spelling of an unquoted name.
+func (e accessEngine) name(name string) string {
 	if e.upper {
 		return strings.ToUpper(name)
 	}
 	return name
+}
+
+// in names tables of database as the engine's resources do.
+func (e accessEngine) in(database string, tables ...string) []string {
+	var names []string
+	for _, table := range tables {
+		if e.schema != "" {
+			table = e.schema + "." + table
+		}
+		names = append(names, e.name(database+"."+table))
+	}
+	return names
 }
 
 // accessResolvers is every engine that states a statement's access.
@@ -50,6 +64,7 @@ var accessResolvers = map[string]accessEngine{
 	"tidb":      {resolver: tidb.Engine},
 	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
 	"oracle":    {resolver: oracle.Engine, upper: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
+	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},
 }
 
 // accessCatalog has table t in databases db and db2, and in db: view v over
@@ -58,23 +73,24 @@ var accessResolvers = map[string]accessEngine{
 // which reads t, cut and a table gone that no longer exists, and view mixedv
 // over t and a system table.
 func accessCatalog(e accessEngine) analysis.Catalog {
-	columns := []*metadata.ColumnMetadata{{Name: e.ident("id"), Type: "int"}, {Name: e.ident("name"), Type: "text"}}
+	columns := []*metadata.ColumnMetadata{{Name: e.name("id"), Type: "int"}, {Name: e.name("name"), Type: "text"}}
 	view := func(name, query string) *metadata.ViewMetadata {
 		if e.schema != "" {
 			query = fmt.Sprintf("CREATE VIEW %s.%s AS %s", e.schema, name, query)
 		}
-		return &metadata.ViewMetadata{Name: e.ident(name), Definition: query, Columns: columns}
+		return &metadata.ViewMetadata{Name: e.name(name), Definition: query, Columns: columns}
 	}
-	tables := []*metadata.TableMetadata{{Name: e.ident("t"), Columns: columns}, {Name: e.ident("u"), Columns: columns}}
+	tables := []*metadata.TableMetadata{{Name: e.name("t"), Columns: columns}, {Name: e.name("u"), Columns: columns}}
+	db, db2 := e.name("db"), e.name("db2")
 	databases := map[string]*metadata.DatabaseSchemaMetadata{
-		e.ident("db"): {Name: e.ident("db"), Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables, Views: []*metadata.ViewMetadata{
+		db: {Name: db, Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables, Views: []*metadata.ViewMetadata{
 			view("v", "SELECT id, name FROM t"),
-			view("cut", "SELECT id, name FROM WHERE"),
-			{Name: e.ident("hidden"), Definition: "/* the definition is not visible */", Columns: columns},
+			view("cut", "SELECT id, name FROM t WHERE"),
+			{Name: e.name("hidden"), Definition: "/* the definition is not visible */", Columns: columns},
 			view("outerv", "SELECT t.id, cut.name FROM t, cut, gone"),
 			view("mixedv", "SELECT t.id FROM t, INFORMATION_SCHEMA.TABLES"),
 		}}}},
-		e.ident("db2"): {Name: e.ident("db2"), Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables}}},
+		db2: {Name: db2, Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables}}},
 	}
 	get := func(_ context.Context, name string) (*analysis.Database, error) {
 		database, ok := databases[name]
@@ -84,7 +100,7 @@ func accessCatalog(e accessEngine) analysis.Catalog {
 		return &analysis.Database{Name: name, Metadata: database, ObjectCaseSensitive: true}, nil
 	}
 	return analysis.Catalog{
-		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{e.ident("db"), e.ident("db2")}, nil },
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{db, db2}, nil },
 		GetDatabase:       get,
 		GetInstanceDatabase: func(ctx context.Context, _, name string) (*analysis.Database, error) {
 			return get(ctx, name)
@@ -93,7 +109,7 @@ func accessCatalog(e accessEngine) analysis.Catalog {
 }
 
 func accessRequest(e accessEngine) analysis.QuerySpanRequest {
-	return analysis.QuerySpanRequest{Instance: "instance", DefaultDatabase: e.ident("db"), DefaultSchema: e.schema, Catalog: accessCatalog(e)}
+	return analysis.QuerySpanRequest{Instance: "instance", DefaultDatabase: e.name("db"), DefaultSchema: e.schema, Catalog: accessCatalog(e)}
 }
 
 func accessStatements(script ...string) []analysis.QuerySpanStatement {
@@ -110,17 +126,7 @@ func accessStatements(script ...string) []analysis.QuerySpanStatement {
 // has no span.
 func TestAccesses(t *testing.T) {
 	for name, e := range accessResolvers {
-		// in names a table of db as the engine's resources do.
-		in := func(database string, tables ...string) []string {
-			var names []string
-			for _, table := range tables {
-				if e.schema != "" {
-					table = e.schema + "." + table
-				}
-				names = append(names, e.ident(database+"."+table))
-			}
-			return names
-		}
+		in := e.in
 		other := "db2.t"
 		if e.schema != "" {
 			other = "db2." + e.schema + ".t"
@@ -132,14 +138,17 @@ func TestAccesses(t *testing.T) {
 			// noLineage is set for a query QuerySpans fails on or lists no
 			// result columns of.
 			noLineage bool
+			// view is set for a query of a view that has lineage where the
+			// engine's spans read views.
+			view bool
 		}{
 			{statement: "SELECT * FROM t", tables: in("db", "t")},
 			{statement: "SELECT t.id FROM t, " + other + " x", tables: append(in("db", "t"), in("db2", "t")...)},
 			{statement: "WITH c AS (SELECT id FROM t) SELECT * FROM c", tables: in("db", "t")},
 			{statement: "INSERT INTO t (id) SELECT id FROM u", tables: in("db", "t", "u")},
 			// A view is named, and what it reads is not.
-			{statement: "SELECT * FROM v", tables: in("db", "v"), behind: in("db", "t")},
-			{statement: "SELECT v.id FROM v, t", tables: in("db", "t", "v")},
+			{statement: "SELECT * FROM v", tables: in("db", "v"), behind: in("db", "t"), view: true},
+			{statement: "SELECT v.id FROM v, t", tables: in("db", "t", "v"), view: true},
 			{statement: "INSERT INTO u (id) SELECT id FROM v", tables: in("db", "u", "v"), behind: in("db", "t")},
 			// A name the catalog does not have.
 			{statement: "SELECT * FROM created", tables: in("db", "created"), unexpanded: in("db", "created"), noLineage: true},
@@ -164,7 +173,7 @@ func TestAccesses(t *testing.T) {
 				require.Equal(t, tc.conditions, access.HasConditions)
 
 				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements(tc.statement))
-				require.Equal(t, tc.noLineage, err != nil || spans[0].Type == analysis.Select && len(spans[0].Results) == 0, "%v", err)
+				require.Equal(t, tc.noLineage || tc.view && e.noViewSpans, err != nil || spans[0].Type == analysis.Select && len(spans[0].Results) == 0, "%v", err)
 			})
 		}
 	}
@@ -173,8 +182,8 @@ func TestAccesses(t *testing.T) {
 // TestAccessesHasConditions holds HasConditions to the clauses that decide
 // which rows a query returns, constants aside.
 func TestAccessesHasConditions(t *testing.T) {
-	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql", "oracle"}
-	mysqlFamily := all[:4]
+	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "snowflake", "mssql", "oracle"}
+	exceptMSSQL := all[:5]
 	for _, tc := range []struct {
 		engines   []string
 		statement string
@@ -195,24 +204,36 @@ func TestAccessesHasConditions(t *testing.T) {
 		{all, "SELECT id FROM t ORDER BY (SELECT MAX(u.id) FROM u WHERE u.name = 'a')", true},
 		// The condition is the view's, written by its owner.
 		{all, "SELECT * FROM v", false},
-		{mysqlFamily, "SELECT id FROM t LIMIT 10 OFFSET 5", false},
-		{mysqlFamily, "SELECT t.id FROM t JOIN u USING (id)", true},
-		{mysqlFamily, "SELECT * FROM t NATURAL JOIN u", true},
-		{mysqlFamily, "SELECT * FROM t NATURAL LEFT JOIN u", true},
+		{exceptMSSQL, "SELECT id FROM t LIMIT 10 OFFSET 5", false},
+		{exceptMSSQL, "SELECT t.id FROM t JOIN u USING (id)", true},
+		{exceptMSSQL, "SELECT * FROM t NATURAL JOIN u", true},
+		{exceptMSSQL, "SELECT * FROM t NATURAL LEFT JOIN u", true},
 		{[]string{"mysql", "tidb"}, "EXPLAIN ANALYZE SELECT id FROM t WHERE name = 'a'", true},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT j.a FROM t, JSON_TABLE(t.name, '$[*]' COLUMNS (a INT PATH '$')) AS j", true},
-		{[]string{"mssql"}, "SELECT TOP 10 id FROM t", false},
+		{[]string{"mssql", "snowflake"}, "SELECT TOP 10 id FROM t", false},
 		{[]string{"mssql"}, "SELECT TOP (@n) id FROM t", true},
 		{[]string{"mssql"}, "SELECT id FROM t ORDER BY id OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY", false},
 		{[]string{"mssql"}, "SELECT s.value FROM t CROSS APPLY STRING_SPLIT(t.name, ',') AS s", true},
 		{[]string{"mssql"}, "SELECT s.value FROM STRING_SPLIT('a,b', ',') AS s", false},
-		{[]string{"mssql"}, "SELECT p.k FROM t UNPIVOT (val FOR k IN (id, name)) AS p", true},
+		{[]string{"mssql", "snowflake"}, "SELECT p.k FROM t UNPIVOT (val FOR k IN (id, name)) AS p", true},
 		{[]string{"oracle"}, "SELECT id FROM t WHERE ROWNUM <= 10", false},
 		{[]string{"oracle"}, "SELECT id FROM t ORDER BY id OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY", false},
 		{[]string{"oracle"}, "SELECT LEVEL FROM dual CONNECT BY LEVEL <= 10", false},
 		{[]string{"oracle"}, "SELECT id FROM t CONNECT BY PRIOR id = name", true},
 		{[]string{"oracle"}, "SELECT t.id FROM t JOIN u USING (id)", true},
 		{[]string{"oracle"}, "SELECT j.a FROM t, JSON_TABLE(t.name, '$[*]' COLUMNS (a NUMBER PATH '$')) j", true},
+		{[]string{"snowflake"}, "SELECT * FROM t UNPIVOT INCLUDE NULLS (val FOR k IN (id, name)) AS p", false},
+		{[]string{"snowflake"}, "SELECT * FROM t PIVOT (MAX(id) FOR name IN ('a', 'b')) AS p", false},
+		{[]string{"snowflake"}, "SELECT * FROM t PIVOT (MAX(id) FOR name IN (ANY)) AS p", true},
+		{[]string{"snowflake"}, "SELECT id FROM t ORDER BY id OFFSET 5 FETCH NEXT 10 ROWS ONLY", false},
+		{[]string{"snowflake"}, "SELECT id FROM t LIMIT 10 OFFSET (SELECT MAX(id) FROM u)", true},
+		{[]string{"snowflake"}, "SELECT id FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY name) = 1", true},
+		{[]string{"snowflake"}, "SELECT id FROM t CONNECT BY PRIOR id = name", true},
+		{[]string{"snowflake"}, "SELECT id FROM t MINUS SELECT id FROM u", true},
+		{[]string{"snowflake"}, "SELECT t.id FROM t ASOF JOIN u MATCH_CONDITION (t.id >= u.id)", true},
+		{[]string{"snowflake"}, "SELECT f.value FROM t, LATERAL FLATTEN(INPUT => t.name) AS f", true},
+		{[]string{"snowflake"}, "SELECT * FROM TABLE(GENERATOR(ROWCOUNT => 3))", false},
+		{[]string{"snowflake"}, "SELECT * FROM t MATCH_RECOGNIZE (ORDER BY id MEASURES FIRST(name) AS n PATTERN (a+) DEFINE a AS id > 1)", true},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
@@ -240,8 +261,9 @@ func TestAccessesFollowSessionDefaults(t *testing.T) {
 					reads = append(reads, table.Database)
 				}
 			}
-			require.Equal(t, []string{"", "", e.ident("db2"), e.ident("db2"), ""}, databases)
-			require.Equal(t, []string{e.ident("db"), e.ident("db2"), e.ident("db")}, reads)
+			db, db2 := e.name("db"), e.name("db2")
+			require.Equal(t, []string{"", "", db2, db2, ""}, databases)
+			require.Equal(t, []string{db, db2, db}, reads)
 		})
 	}
 }
@@ -269,6 +291,8 @@ func TestAccessesRefuse(t *testing.T) {
 		{[]string{"mariadb"}, "ANALYZE SELECT name INTO @x FROM t", "SELECT ... INTO"},
 		{[]string{"mssql"}, "SELECT * FROM srv.db.dbo.t", `linked server "srv"`},
 		{[]string{"mssql"}, "SELECT * FROM OPENQUERY(srv, 'SELECT id FROM t')", `linked server "srv"`},
+		{[]string{"snowflake"}, "SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
+		{[]string{"snowflake"}, "SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
@@ -283,13 +307,14 @@ func TestAccessesRefuse(t *testing.T) {
 // TestAccessesAllowSystemTables holds Accesses to allowing a statement that
 // reads system tables without naming a user table beside them.
 func TestAccessesAllowSystemTables(t *testing.T) {
-	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql"}
+	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql", "snowflake"}
 	for _, tc := range []struct {
 		engines   []string
 		statement string
 		want      analysis.QueryType
 	}{
-		{all, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
+		{all[:5], "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
+		{[]string{"snowflake"}, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.Select},
 		{all, "SELECT * FROM mixedv", analysis.Select},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{[]string{"mssql"}, "DECLARE @n INT = (SELECT COUNT(*) FROM sys.objects)", analysis.SelectInfoSchema},
@@ -329,9 +354,10 @@ func TestAccessesNameTablesInAnyClause(t *testing.T) {
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
-				accesses, err := accessResolvers[name].resolver.Accesses(context.Background(), accessRequest(accessResolvers[name]), accessStatements(tc.statement))
+				e := accessResolvers[name]
+				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.NoError(t, err)
-				require.Equal(t, []string{"db.t", "db.u"}, sortedTables(accesses[0].Tables))
+				require.Equal(t, e.in("db", "t", "u"), sortedTables(accesses[0].Tables))
 			})
 		}
 	}

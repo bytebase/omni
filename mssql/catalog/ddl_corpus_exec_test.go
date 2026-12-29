@@ -93,7 +93,7 @@ func judgeCorpus(c *ddlcorpus.Corpus, judge *enginecorpus.Judge, targets []engin
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", tg, err)
 		}
-		fixture := enginecorpus.FixtureFor(c.Fixture, tg.Release)
+		fixture := batchesOf(enginecorpus.FixtureFor(c.Fixture, tg.Release))
 		j := judge.Target(tg)
 		cat, refused := newCorpusCatalog(tg, fixture, other)
 		for stmt, v := range refused {
@@ -101,12 +101,16 @@ func judgeCorpus(c *ddlcorpus.Corpus, judge *enginecorpus.Judge, targets []engin
 		}
 		base := cat.Read()
 		j.Fixture(base)
-		twin := map[string]bool{}
-		for _, g := range cases {
-			if g.Mode != "" {
-				twin[strings.TrimSuffix(g.ID, "/"+g.Mode)] = true
-			}
+		// Of two cases with one text the corpus keeps one, so a twin may go by
+		// the id of another case.
+		does := func(g enginecorpus.Generated) string {
+			return strings.Join(g.Setup, "\x00") + "\x01" + g.Statement
 		}
+		twins := map[string]bool{}
+		for _, g := range cases {
+			twins[does(g)] = twins[does(g)] || g.Mode != ""
+		}
+		twin := func(g enginecorpus.Generated) bool { return g.Mode == "" && twins[does(g)] }
 		did := make([]enginecorpus.Did, len(cases))
 		var wg sync.WaitGroup
 		next := make(chan int)
@@ -119,7 +123,7 @@ func judgeCorpus(c *ddlcorpus.Corpus, judge *enginecorpus.Judge, targets []engin
 			})
 		}
 		for i := range cases {
-			if !twin[cases[i].ID] {
+			if !twin(cases[i]) {
 				next <- i
 			}
 		}
@@ -127,7 +131,7 @@ func judgeCorpus(c *ddlcorpus.Corpus, judge *enginecorpus.Judge, targets []engin
 		wg.Wait()
 		for i, g := range cases {
 			text, _ := judge.Answers.Answer(g.ID, tg.String())
-			if twin[g.ID] || did[i].Result == "ok" && rowCodes[enginecorpus.ResultOf(text)] {
+			if twin(g) || did[i].Result == "ok" && rowCodes[enginecorpus.ResultOf(text)] {
 				j.Unjudged(g.ID)
 				continue
 			}
@@ -136,6 +140,34 @@ func judgeCorpus(c *ddlcorpus.Corpus, judge *enginecorpus.Judge, targets []engin
 		out = append(out, j)
 	}
 	return out, nil
+}
+
+// A corpusFixture is what builds the fixture, split once for all the cases of
+// a target.
+type corpusFixture struct {
+	batches []corpusBatch
+	text    string // in lower case, for corpusCatalog
+}
+
+// A corpusBatch is a batch of a fixture's file, the unit the server takes: one
+// that omni cannot read is one refusal, and the others build what they build.
+type corpusBatch struct {
+	sql, file string
+	line      int
+}
+
+func batchesOf(files []enginecorpus.FixtureFile) *corpusFixture {
+	var out corpusFixture
+	for _, f := range files {
+		out.text += strings.ToLower(f.Text) + "\n"
+		at := 0
+		for _, batch := range ddlcorpus.SplitBatches(f.Text) {
+			at += strings.Index(f.Text[at:], batch)
+			out.batches = append(out.batches, corpusBatch{batch, f.Name, 1 + strings.Count(f.Text[:at], "\n")})
+			at += len(batch)
+		}
+	}
+	return &out
 }
 
 // A corpusCatalog is the catalog a case runs on, with the text of what ran on
@@ -149,7 +181,7 @@ type corpusCatalog struct {
 // newCorpusCatalog is a catalog of the database the cases run in, beside the
 // other one the server holds, with the fixture run on it, and omni's result
 // for each of the fixture's statements it refuses, by file and line.
-func newCorpusCatalog(t enginecorpus.Target, fixture []enginecorpus.FixtureFile, other *Catalog) (*corpusCatalog, map[string]string) {
+func newCorpusCatalog(t enginecorpus.Target, fixture *corpusFixture, other *Catalog) (*corpusCatalog, map[string]string) {
 	cat := &corpusCatalog{c: New()}
 	empty := cat.c.Metadata()
 	empty.Name = ddlcorpus.DatabaseName
@@ -163,23 +195,15 @@ func newCorpusCatalog(t enginecorpus.Target, fixture []enginecorpus.FixtureFile,
 		return cat, map[string]string{"(load)": err.Error()}
 	}
 	refused := map[string]string{}
-	for _, f := range fixture {
-		cat.text.WriteString(strings.ToLower(f.Text) + "\n")
-		// A batch at a time, as the server takes it: one that omni cannot
-		// read is one refusal, and the others build what they build.
-		at := 0
-		for _, batch := range ddlcorpus.SplitBatches(f.Text) {
-			at += strings.Index(f.Text[at:], batch)
-			line := 1 + strings.Count(f.Text[:at], "\n")
-			at += len(batch)
-			res, err := cat.c.Exec(batch, &ExecOptions{ContinueOnError: true})
-			if err != nil {
-				refused[fmt.Sprintf("%s:%d", f.Name, line)] = errorVerdict(err)
-			}
-			for _, x := range res {
-				if x.Error != nil {
-					refused[fmt.Sprintf("%s:%d", f.Name, line+x.Line-1)] = errorVerdict(x.Error)
-				}
+	cat.text.WriteString(fixture.text)
+	for _, b := range fixture.batches {
+		res, err := cat.c.Exec(b.sql, &ExecOptions{ContinueOnError: true})
+		if err != nil {
+			refused[fmt.Sprintf("%s:%d", b.file, b.line)] = errorVerdict(err)
+		}
+		for _, x := range res {
+			if x.Error != nil {
+				refused[fmt.Sprintf("%s:%d", b.file, b.line+x.Line-1)] = errorVerdict(x.Error)
 			}
 		}
 	}

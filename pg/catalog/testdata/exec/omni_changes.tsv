@@ -31,26 +31,9 @@ afunc.support/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.seq_plain → table rel.t_plain (a)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.seq_plain → table column rel.t_plain.ctid (a)
 at.add_column.deferrable_unique	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint t_plain_c_key on rel.t_plain (i)
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_constraint  table constraint dep_child_q_fkey on rel.dep_child
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.dep_child.q (a)
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_constraint  table constraint t_inh_child_q_fkey on rel.t_inh_child
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_depend  table constraint t_inh_child_q_fkey on rel.t_inh_child → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_depend  table constraint t_inh_child_q_fkey on rel.t_inh_child → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_depend  table constraint t_inh_child_q_fkey on rel.t_inh_child → table column rel.t_inh_child.q (a)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_constraint  table constraint t_partition_q_fkey on rel.t_partition
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint t_partition_q_fkey on rel.t_partition → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint t_partition_q_fkey on rel.t_partition → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint t_partition_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_constraint  table constraint t_partitioned_q_fkey on rel.t_partition
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table constraint t_partitioned_q_fkey on rel.t_partitioned (P)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table rel.t_partition (S)
 at.add_constraint.exclude_expression	12-18	omni	+ pg_class  index rel.ex_new  relnatts = 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_constraint  table constraint ex_new on rel.t_plain  conkey = ∅
+at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indexdef_text = CREATE INDEX ex_new ON rel.t_plain USING btree ()
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indkey = 
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indnatts = 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indnkeyatts = 0
@@ -60,6 +43,7 @@ at.add_constraint.exclude_expression	12-18	pg	+ pg_class  index rel.ex_new  reln
 at.add_constraint.exclude_expression	12-18	pg	+ pg_constraint  table constraint ex_new on rel.t_plain  conkey = {0}
 at.add_constraint.exclude_expression	12-18	pg	+ pg_depend  index rel.ex_new → table column rel.t_plain.a (a)
 at.add_constraint.exclude_expression	12-18	pg	+ pg_depend  table constraint ex_new on rel.t_plain → table rel.t_plain (a)
+at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indexdef_text = CREATE INDEX ex_new ON rel.t_plain USING btree (((a + 0)))
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indkey = 0
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indnatts = 1
 at.add_constraint.exclude_expression	12-18	pg	+ pg_index  index rel.ex_new  indnkeyatts = 1
@@ -167,7 +151,31 @@ btype.shell/system:ty=pg_catalog	12	pg	+ pg_type  type pg_catalog.sh_tb_new  typ
 btype.shell/system:ty=public	12	omni	+ pg_type  type public.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
 btype.shell/system:ty=public	12	pg	+ pg_type  type public.sh_tb_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
 cext.create	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
+cext.create	12-18	omni	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.set_limit(real)  probin = ∅
 cext.create	12-18	omni	+ pg_proc  function ext.set_limit(real)  proparallel = s
+cext.create	12-18	omni	+ pg_proc  function ext.show_limit()  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create	12-18	omni	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema ext (n)
 cext.create	12-18	pg	+ pg_depend  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
@@ -186,14 +194,38 @@ cext.create	12-18	pg	+ pg_description  extension pg_trgm
 cext.create	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
+cext.create	12-18	pg	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create	12-18	pg	+ pg_proc  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
 cext.create	13-18	pg	+ pg_proc  function ext.gtrgm_options(pg_catalog.internal)
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.set_limit(real)  probin = $libdir/pg_trgm
 cext.create	12-18	pg	+ pg_proc  function ext.set_limit(real)  proparallel = u
+cext.create	12-18	pg	+ pg_proc  function ext.show_limit()  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create	12-18	pg	+ pg_proc  function ext.strict_word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create	12-18	pg	+ pg_proc  function ext.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create	12-18	pg	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create	12-18	pg	+ pg_proc  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create	12-18	pg	+ pg_proc  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create	12-18	pg	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create	12-18	pg	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.cascade	12-13	omni	+ pg_depend  function ext.cube_recv(pg_catalog.internal) → extension cube (e)
 cext.create.cascade	12-13	omni	+ pg_depend  function ext.cube_recv(pg_catalog.internal) → schema ext (n)
 cext.create.cascade	12-13	omni	+ pg_depend  function ext.cube_recv(pg_catalog.internal) → type ext.cube (n)
@@ -204,25 +236,68 @@ cext.create.cascade	12-13	omni	+ pg_depend  type ext.cube → function ext.cube_
 cext.create.cascade	12-13	omni	+ pg_depend  type ext.cube → function ext.cube_send(ext.cube) (n)
 cext.create.cascade	12-18	omni	+ pg_extension  extension cube  extversion = 
 cext.create.cascade	12-18	omni	+ pg_extension  extension earthdistance  extversion = 
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube(double precision)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube(double precision,double precision)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube(double precision[])  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube(double precision[],double precision[])  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube(ext.cube,double precision)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube(ext.cube,double precision,double precision)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_cmp(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_contained(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_contains(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_coord(ext.cube,integer)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_dim(ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_distance(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_enlarge(ext.cube,double precision,integer)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_eq(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_ge(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_gt(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_in(pg_catalog.cstring)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_inter(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_is_point(ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_le(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_ll_coord(ext.cube,integer)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_lt(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_ne(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_out(ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_overlap(ext.cube,ext.cube)  probin = ∅
 cext.create.cascade	12-13	omni	+ pg_proc  function ext.cube_recv(pg_catalog.internal)
+cext.create.cascade	14-18	omni	+ pg_proc  function ext.cube_recv(pg_catalog.internal)  probin = ∅
 cext.create.cascade	12-13	omni	+ pg_proc  function ext.cube_send(ext.cube)
+cext.create.cascade	14-18	omni	+ pg_proc  function ext.cube_send(ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_size(ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_union(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.cube_ur_coord(ext.cube,integer)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.distance_chebyshev(ext.cube,ext.cube)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.distance_taxicab(ext.cube,ext.cube)  probin = ∅
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth()  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth()  proisstrict = true
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth()  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth()  prosrc = earth
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth_box(ext.earth,double precision)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth_box(ext.earth,double precision)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth_box(ext.earth,double precision)  prosrc = earth_box
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  prosrc = earth_distance
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.g_cube_consistent(pg_catalog.internal,ext.cube,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.g_cube_distance(pg_catalog.internal,ext.cube,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.gc_to_sec(double precision)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.gc_to_sec(double precision)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.gc_to_sec(double precision)  prosrc = gc_to_sec
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.geo_distance(pg_catalog.point,pg_catalog.point)  probin = ∅
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.latitude(ext.earth)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.latitude(ext.earth)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.latitude(ext.earth)  prosrc = latitude
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  prosrc = ll_to_earth
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.longitude(ext.earth)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.longitude(ext.earth)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.longitude(ext.earth)  prosrc = longitude
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.sec_to_gc(double precision)  procost = 1
 cext.create.cascade	12-18	omni	+ pg_proc  function ext.sec_to_gc(double precision)  prolang = language c
+cext.create.cascade	12-18	omni	+ pg_proc  function ext.sec_to_gc(double precision)  prosrc = sec_to_gc
 cext.create.cascade	12-18	omni	+ pg_type  type ext.cube  typalign = i
 cext.create.cascade	12-13	omni	+ pg_type  type ext.cube  typreceive = function ext.cube_recv(pg_catalog.internal)
 cext.create.cascade	12-13	omni	+ pg_type  type ext.cube  typsend = function ext.cube_send(ext.cube)
@@ -292,29 +367,80 @@ cext.create.cascade	12-13	pg	+ pg_extension  extension cube  extversion = 1.4
 cext.create.cascade	14-18	pg	+ pg_extension  extension cube  extversion = 1.5
 cext.create.cascade	12-15	pg	+ pg_extension  extension earthdistance  extversion = 1.1
 cext.create.cascade	16-18	pg	+ pg_extension  extension earthdistance  extversion = 1.2
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube(double precision)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube(double precision,double precision)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube(double precision[])  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube(double precision[],double precision[])  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube(ext.cube,double precision)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube(ext.cube,double precision,double precision)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_cmp(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_contained(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_contains(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_coord(ext.cube,integer)  probin = $libdir/cube
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_coord_llur(ext.cube,integer)
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_dim(ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_distance(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_enlarge(ext.cube,double precision,integer)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_eq(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_ge(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_gt(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_in(pg_catalog.cstring)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_inter(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_is_point(ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_le(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_ll_coord(ext.cube,integer)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_lt(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_ne(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_out(ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_overlap(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	14-18	pg	+ pg_proc  function ext.cube_recv(pg_catalog.internal)  probin = $libdir/cube
+cext.create.cascade	14-18	pg	+ pg_proc  function ext.cube_send(ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_size(ext.cube)  probin = $libdir/cube
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_subset(ext.cube,integer[])
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_union(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.cube_ur_coord(ext.cube,integer)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.distance_chebyshev(ext.cube,ext.cube)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.distance_taxicab(ext.cube,ext.cube)  probin = $libdir/cube
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth()  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth()  proisstrict = false
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth()  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.earth()  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.earth()  prosrc = SELECT '6378168'::float8
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth_box(ext.earth,double precision)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth_box(ext.earth,double precision)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.earth_box(ext.earth,double precision)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.earth_box(ext.earth,double precision)  prosrc = SELECT cube_enlarge($1, gc_to_sec($2), 3)
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.earth_distance(ext.earth,ext.earth)  prosrc = SELECT sec_to_gc(cube_distance($1, $2))
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.g_cube_consistent(pg_catalog.internal,ext.cube,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/cube
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.g_cube_distance(pg_catalog.internal,ext.cube,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/cube
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.g_cube_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.g_cube_picksplit(pg_catalog.internal,pg_catalog.internal)
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.g_cube_same(ext.cube,ext.cube,pg_catalog.internal)
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.g_cube_union(pg_catalog.internal,pg_catalog.internal)
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.gc_to_sec(double precision)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.gc_to_sec(double precision)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.gc_to_sec(double precision)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.gc_to_sec(double precision)  prosrc = SELECT CASE WHEN $1 < 0 THEN 0::float8 WHEN $1/earth() > pi() THEN 2*earth() ELSE 2*earth()*sin($1/(2*earth())) END
+cext.create.cascade	12-18	pg	+ pg_proc  function ext.geo_distance(pg_catalog.point,pg_catalog.point)  probin = $libdir/earthdistance
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.latitude(ext.earth)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.latitude(ext.earth)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.latitude(ext.earth)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.latitude(ext.earth)  prosrc = SELECT CASE WHEN cube_ll_coord($1, 3)/earth() < -1 THEN -90::float8 WHEN cube_ll_coord($1, 3)/earth() > 1 THEN 90::float8 ELSE degrees(asin(cube_ll_coord($1, 3)/earth())) END
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.ll_to_earth(double precision,double precision)  prosrc = SELECT cube(cube(cube(earth()*cos(radians($1))*cos(radians($2))),earth()*cos(radians($1))*sin(radians($2))),earth()*sin(radians($1)))::earth
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.longitude(ext.earth)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.longitude(ext.earth)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.longitude(ext.earth)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.longitude(ext.earth)  prosrc = SELECT degrees(atan2(cube_ll_coord($1, 2), cube_ll_coord($1, 1)))
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.sec_to_gc(double precision)  procost = 100
 cext.create.cascade	12-18	pg	+ pg_proc  function ext.sec_to_gc(double precision)  prolang = language sql
+cext.create.cascade	16-18	pg	+ pg_proc  function ext.sec_to_gc(double precision)  prosrc = 
+cext.create.cascade	12-15	pg	+ pg_proc  function ext.sec_to_gc(double precision)  prosrc = SELECT CASE WHEN $1 < 0 THEN 0::float8 WHEN $1/(2*earth()) > 1 THEN pi()*earth() ELSE 2*earth()*asin($1/(2*earth())) END
 cext.create.cascade	12-18	pg	+ pg_type  type ext.cube  typalign = d
 cext.create.cascade	12-13	pg	+ pg_type  type ext.cube  typreceive = -
 cext.create.cascade	12-13	pg	+ pg_type  type ext.cube  typsend = -
@@ -323,7 +449,31 @@ cext.create.cascade	12-18	pg	+ pg_type  type ext.earth  typalign = d
 cext.create.cascade	12-13	pg	+ pg_type  type ext.earth  typsend = -
 cext.create.cascade	12-18	pg	+ pg_type  type ext.earth[]  typalign = d
 cext.create.default_schema	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_out(public.gtrgm)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_same(public.gtrgm,public.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.set_limit(real)  probin = ∅
 cext.create.default_schema	12-18	omni	+ pg_proc  function public.set_limit(real)  proparallel = s
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.show_limit()  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.show_trgm(pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.default_schema	12-18	omni	+ pg_proc  function public.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create.default_schema	12-18	pg	+ pg_depend  function public.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create.default_schema	12-18	pg	+ pg_depend  function public.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema public (n)
 cext.create.default_schema	12-18	pg	+ pg_depend  function public.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
@@ -342,15 +492,63 @@ cext.create.default_schema	12-18	pg	+ pg_description  extension pg_trgm
 cext.create.default_schema	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create.default_schema	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create.default_schema	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
 cext.create.default_schema	13-18	pg	+ pg_proc  function public.gtrgm_options(pg_catalog.internal)
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_out(public.gtrgm)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_same(public.gtrgm,public.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.set_limit(real)  probin = $libdir/pg_trgm
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.set_limit(real)  proparallel = u
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.show_limit()  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.strict_word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create.default_schema	12-18	pg	+ pg_proc  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.default_schema	12-18	pg	+ pg_proc  function public.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.set_limit(real)  probin = ∅
 cext.create.update_path	12-18	omni	+ pg_proc  function ext.set_limit(real)  proparallel = s
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.show_limit()  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.update_path	12-18	omni	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema ext (n)
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
@@ -364,23 +562,68 @@ cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_commu
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create.update_path	12-18	pg	+ pg_description  extension pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.set_limit(real)  probin = $libdir/pg_trgm
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.set_limit(real)  proparallel = u
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.show_limit()  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.strict_word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.update_path	12-18	pg	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.with_version	12-18	omni	+ pg_depend  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.with_version	12-18	omni	+ pg_depend  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create.with_version	12-18	omni	+ pg_depend  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.with_version	12-18	omni	+ pg_depend  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create.with_version	12-18	omni	+ pg_depend  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.with_version	12-18	omni	+ pg_depend  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.set_limit(real)  probin = ∅
 cext.create.with_version	12-18	omni	+ pg_proc  function ext.set_limit(real)  proparallel = s
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.show_limit()  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create.with_version	12-18	omni	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)
 cext.create.with_version	12-18	omni	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)
 cext.create.with_version	12-18	omni	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create.with_version	12-18	omni	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema ext (n)
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
@@ -390,13 +633,58 @@ cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_comm
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create.with_version	12-18	pg	+ pg_description  extension pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.set_limit(real)  probin = $libdir/pg_trgm
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.set_limit(real)  proparallel = u
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.show_limit()  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create.with_version	12-18	pg	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/clauses_on	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.set_limit(real)  probin = ∅
 cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.set_limit(real)  proparallel = s
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.show_limit()  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/clauses_on	12-18	omni	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema ext (n)
 cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
@@ -415,16 +703,64 @@ cext.create/clauses_on	12-18	pg	+ pg_description  extension pg_trgm
 cext.create/clauses_on	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create/clauses_on	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create/clauses_on	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
 cext.create/clauses_on	13-18	pg	+ pg_proc  function ext.gtrgm_options(pg_catalog.internal)
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_out(ext.gtrgm)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_same(ext.gtrgm,ext.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.set_limit(real)  probin = $libdir/pg_trgm
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.set_limit(real)  proparallel = u
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.show_limit()  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.strict_word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/clauses_on	12-18	pg	+ pg_proc  function ext.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_out(pg_catalog.gtrgm)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_same(pg_catalog.gtrgm,pg_catalog.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.set_limit(real)  probin = ∅
 cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.set_limit(real)  proparallel = s
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.show_limit()  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.show_trgm(pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=pg_catalog	12-18	omni	+ pg_proc  function pg_catalog.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_depend  function pg_catalog.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_depend  function pg_catalog.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
 cext.create/system:ext=pg_catalog	13-18	pg	+ pg_depend  function pg_catalog.gtrgm_options(pg_catalog.internal) → extension pg_trgm (e)
@@ -436,16 +772,64 @@ cext.create/system:ext=pg_catalog	12-18	pg	+ pg_description  extension pg_trgm
 cext.create/system:ext=pg_catalog	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create/system:ext=pg_catalog	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create/system:ext=pg_catalog	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	13-18	pg	+ pg_proc  function pg_catalog.gtrgm_options(pg_catalog.internal)
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_out(pg_catalog.gtrgm)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_same(pg_catalog.gtrgm,pg_catalog.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.set_limit(real)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.set_limit(real)  proparallel = u
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.show_limit()  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.strict_word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_proc  function pg_catalog.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	omni	+ pg_extension  extension pg_trgm  extversion = 
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_compress(pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_decompress(pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_in(pg_catalog.cstring)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_out(public.gtrgm)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_same(public.gtrgm,public.gtrgm,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.set_limit(real)  probin = ∅
 cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.set_limit(real)  proparallel = s
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.show_limit()  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.show_trgm(pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.word_similarity(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = ∅
+cext.create/system:ext=public	12-18	omni	+ pg_proc  function public.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = ∅
 cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → extension pg_trgm (e)
 cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal) → schema public (n)
 cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal) → extension pg_trgm (e)
@@ -464,19 +848,107 @@ cext.create/system:ext=public	12-18	pg	+ pg_description  extension pg_trgm
 cext.create/system:ext=public	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create/system:ext=public	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create/system:ext=public	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gin_extract_query_trgm(pg_catalog.text,pg_catalog.internal,smallint,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gin_extract_value_trgm(pg_catalog.text,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gin_trgm_consistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_compress(pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_consistent(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_decompress(pg_catalog.internal)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_in(pg_catalog.cstring)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	13-18	pg	+ pg_proc  function public.gtrgm_options(pg_catalog.internal)
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_out(public.gtrgm)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_penalty(pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_picksplit(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_same(public.gtrgm,public.gtrgm,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.gtrgm_union(pg_catalog.internal,pg_catalog.internal)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.set_limit(real)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.set_limit(real)  proparallel = u
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.show_limit()  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.show_trgm(pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.similarity_dist(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_dist_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
+cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_op(pg_catalog.text,pg_catalog.text)  probin = $libdir/pg_trgm
 cmt.column/system:rel.t_plain.a=ctid	12-18	pg	+ pg_description  table column rel.t_plain.ctid
 cmt.extension	12-18	pg	+ pg_description  extension tablefunc
 cmt.rule.view_return	12-18	pg	+ pg_description  rule "_RETURN" on rel.v_plain
 cmt.table/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
 cmt.table/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
+cmv.create_matview	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview.columns	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a AS x
+cmv.create_matview.columns	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b AS y
+cmv.create_matview.columns	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a AS x
+cmv.create_matview.columns	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b AS y
+cmv.create_matview.function	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT upper(b) AS u
+cmv.create_matview.function	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT upper(t_plain.b) AS u
+cmv.create_matview.options	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.options	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.options	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.options	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview.options/collision:mv_ctas_new=array_type	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT a
+cmv.create_matview.options/collision:mv_ctas_new=array_type	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     b
+cmv.create_matview.options/collision:mv_ctas_new=array_type	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.options/collision:mv_ctas_new=array_type	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     t_plain.b
+cmv.create_matview.options/long:mv_ctas_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT a
+cmv.create_matview.options/long:mv_ctas_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     b
+cmv.create_matview.options/long:mv_ctas_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.options/long:mv_ctas_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     t_plain.b
+cmv.create_matview.rows	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.rows	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.rows	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.rows	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview.tablespace	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.tablespace	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.tablespace	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.tablespace	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview.using	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.using	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.using	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.using	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview.view_source	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.view_source	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.view_source	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT v_plain.a
+cmv.create_matview.view_source	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     v_plain.b
+cmv.create_matview.with_data	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.with_data	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.with_data	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.with_data	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview.with_no_data	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview.with_no_data	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview.with_no_data	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview.with_no_data	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview/clauses_on	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT a
+cmv.create_matview/clauses_on	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     b
+cmv.create_matview/clauses_on	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     ON SELECT TO rel.mv_ctas_new DO INSTEAD  SELECT t_plain.a
+cmv.create_matview/clauses_on	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new  ruledef_text +     t_plain.b
+cmv.create_matview/collision:mv_ctas_new=array_type	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT a
+cmv.create_matview/collision:mv_ctas_new=array_type	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     b
+cmv.create_matview/collision:mv_ctas_new=array_type	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT t_plain.a
+cmv.create_matview/collision:mv_ctas_new=array_type	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     t_plain.b
+cmv.create_matview/collision:mv_ctas_new=array_type+if_not_exists	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT a
+cmv.create_matview/collision:mv_ctas_new=array_type+if_not_exists	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     b
+cmv.create_matview/collision:mv_ctas_new=array_type+if_not_exists	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT t_plain.a
+cmv.create_matview/collision:mv_ctas_new=array_type+if_not_exists	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     t_plain.b
+cmv.create_matview/long:mv_ctas_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT a
+cmv.create_matview/long:mv_ctas_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     b
+cmv.create_matview/long:mv_ctas_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT t_plain.a
+cmv.create_matview/long:mv_ctas_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.mv_ctas_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     t_plain.b
+csch.create.elements	12-15	omni	+ pg_rewrite  rule "_RETURN" on sch_pm_elements.v_pm_element  ruledef_text +     ON SELECT TO sch_pm_elements.v_pm_element DO INSTEAD  SELECT a
+csch.create.elements	12-15	pg	+ pg_rewrite  rule "_RETURN" on sch_pm_elements.v_pm_element  ruledef_text +     ON SELECT TO sch_pm_elements.v_pm_element DO INSTEAD  SELECT t_pm_element.a
 ct.create.check_whole_row	12-18	omni	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = ∅
 ct.create.check_whole_row	12-18	pg	+ pg_constraint  table constraint t_ct_new_check on rel.t_ct_new  conkey = {0}
 ct.create.column_default_null	12-18	omni	+ pg_attrdef  default value for rel.t_ct_new.a
@@ -576,6 +1048,16 @@ ctp.partition_by/long:t_cp_new	12-18	pg	+ pg_depend  table column rel.t_cp_new_x
 ctp.partition_by/long:t_cp_new	12-18	pg	+ pg_depend  table column rel.t_cp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.k → table rel.t_cp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (i)
 ctp.partition_of.before_trigger	13-18	pg	+ pg_depend  trigger trg_cp_before on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.before_trigger	13-18	pg	+ pg_depend  trigger trg_cp_before on rel.t_cp_new → trigger trg_cp_before on rel.t_cp_trg (P)
+ctp.partition_of.bound_collation	14-18	omni	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES IN (?)
+ctp.partition_of.bound_collation	14-18	pg	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES IN ('y')
+ctp.partition_of.bound_collation_type	14-18	omni	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES FROM (?) TO (200)
+ctp.partition_of.bound_collation_type	14-18	pg	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES FROM (100) TO (200)
+ctp.partition_of.bound_expression	12-18	omni	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES FROM (?) TO (?)
+ctp.partition_of.bound_expression	12-18	pg	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES FROM (100) TO (200)
+ctp.partition_of.bound_record	12-18	omni	+ pg_class  table rel.t_cp_comp_1  relpartbound_text = FOR VALUES IN (?)
+ctp.partition_of.bound_record	12-18	pg	+ pg_class  table rel.t_cp_comp_1  relpartbound_text = FOR VALUES IN ('(1,x)')
+ctp.partition_of.bound_volatile	12-18	omni	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES IN (?)
+ctp.partition_of.bound_volatile	12-18	pg	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES IN (5)
 ctp.partition_of.constraint_trigger	12-18	pg	+ pg_constraint  table constraint trg_cp_constraint on rel.t_cp_new
 ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  table constraint trg_cp_constraint on rel.t_cp_new → table rel.t_cp_new (a)
 ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  table constraint trg_cp_constraint on rel.t_cp_new → trigger trg_cp_constraint on rel.t_cp_new (i)
@@ -606,6 +1088,8 @@ ctp.partition_of.inherits_subpartitioned	12-18	omni	+ pg_depend  trigger trg_cp_
 ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
+ctp.partition_of.list_duplicate	12-18	omni	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES IN (3, 3)
+ctp.partition_of.list_duplicate	12-18	pg	+ pg_class  table rel.t_cp_new  relpartbound_text = FOR VALUES IN (3)
 ctp.partition_of.referenced	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.referenced	12-17	pg	+ pg_constraint  table constraint t_cp_referencing_a_k_fkey1 on rel.t_cp_referencing
 ctp.partition_of.referenced	18	pg	+ pg_constraint  table constraint t_cp_referencing_a_k_fkey_1 on rel.t_cp_referencing
@@ -626,6 +1110,336 @@ ctp.partition_of.referenced	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t
 ctp.partition_of.referenced	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
 ctp.partition_of.trigger_columns	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.trigger_columns	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.t_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
+cv.create	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.check_option	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT ft_plain.a
+cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ft_plain.b
+cv.create.check_option/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (ft_plain.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_inh_child.a
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_inh_child.b
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_inh_child.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_inh_parent.a
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_inh_parent.b
+cv.create.check_option/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_inh_parent.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_partition.a
+cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_partition.b
+cv.create.check_option/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_partition.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_partitioned.a
+cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_partitioned.b
+cv.create.check_option/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_partitioned.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_typed.a
+cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_typed.b
+cv.create.check_option/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_typed.a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT v_plain.a
+cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     v_plain.b
+cv.create.check_option/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (v_plain.a > 0);
+cv.create.check_option/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option_cascaded	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option_cascaded	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option_cascaded	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option_cascaded	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option_cascaded	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option_cascaded	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option_local	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option_local	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option_local	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (a > 0);
+cv.create.check_option_local	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT t_plain.a
+cv.create.check_option_local	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     t_plain.b
+cv.create.check_option_local	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +   WHERE (t_plain.a > 0);
+cv.create.check_option_over_readonly_view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option_over_readonly_view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option_over_readonly_view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT v_vs_readonly.a
+cv.create.check_option_over_readonly_view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     v_vs_readonly.b
+cv.create.check_option_over_updatable_view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT a
+cv.create.check_option_over_updatable_view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     b
+cv.create.check_option_over_updatable_view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     ON SELECT TO rel.v_vs_checked DO INSTEAD  SELECT v_vs_updatable.a
+cv.create.check_option_over_updatable_view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_checked  ruledef_text +     v_vs_updatable.b
+cv.create.collation_explicit	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT ((c || d) COLLATE "C") AS cd
+cv.create.collation_explicit	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT ((t_vs_base.c || t_vs_base.d) COLLATE "C") AS cd
+cv.create.column_names	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/collision:x=sibling	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a
+cv.create.column_names/collision:x=sibling	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/collision:x=sibling	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a
+cv.create.column_names/collision:x=sibling	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/collision:x=system	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS ctid
+cv.create.column_names/collision:x=system	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/collision:x=system	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS ctid
+cv.create.column_names/collision:x=system	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT ft_plain.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ft_plain.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.mv_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.mv_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.mv_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT mv_plain.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.mv_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     mv_plain.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_inh_child.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_inh_child.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_inh_parent.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_inh_parent.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_partition.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_partition.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_partitioned.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_partitioned.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_typed.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_typed.b AS y
+cv.create.column_names/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT v_plain.a AS x
+cv.create.column_names/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     v_plain.b AS y
+cv.create.column_names/long:x	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+cv.create.column_names/long:x	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/long:x	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+cv.create.column_names/long:x	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/long:x=truncated_equal	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+cv.create.column_names/long:x=truncated_equal	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/long:x=truncated_equal	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+cv.create.column_names/long:x=truncated_equal	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b AS y
+cv.create.column_names/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b AS y
+cv.create.column_names_fewer	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT a AS x
+cv.create.column_names_fewer	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     b
+cv.create.column_names_fewer	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     ON SELECT TO rel.v_vs_named DO INSTEAD  SELECT t_plain.a AS x
+cv.create.column_names_fewer	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_named  ruledef_text +     t_plain.b
+cv.create.exists_array_type	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT a
+cv.create.exists_array_type	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     b
+cv.create.exists_array_type	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     ON SELECT TO rel._t_plain DO INSTEAD  SELECT t_plain.a
+cv.create.exists_array_type	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel._t_plain  ruledef_text +     t_plain.b
+cv.create.implicit_temporary	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_implicit  ruledef_text +     ON SELECT TO pg_temp.v_vs_implicit DO INSTEAD  SELECT a
+cv.create.implicit_temporary	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_implicit  ruledef_text +     b
+cv.create.implicit_temporary	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_implicit  ruledef_text +     ON SELECT TO pg_temp.v_vs_implicit DO INSTEAD  SELECT t_vs_temp.a
+cv.create.implicit_temporary	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_implicit  ruledef_text +     t_vs_temp.b
+cv.create.option_check_option	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.option_check_option	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.option_check_option	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create.option_check_option	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.option_no_value	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.option_no_value	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.option_no_value	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create.option_no_value	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.option_oids_false	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.option_oids_false	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.option_oids_false	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create.option_oids_false	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.option_toast	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.option_toast	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.option_toast	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create.option_toast	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.options	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.options	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.options	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create.options	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.over_function	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT g
+cv.create.over_function	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT g.g
+cv.create.over_record_function_columns	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT x
+cv.create.over_record_function_columns	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     y
+cv.create.over_record_function_columns	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT f.x
+cv.create.over_record_function_columns	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     f.y
+cv.create.over_view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.over_view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.over_view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT v_vs_updatable.a
+cv.create.over_view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     v_vs_updatable.b
+cv.create.pg_temp	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     ON SELECT TO pg_temp.v_vs_temp DO INSTEAD  SELECT a
+cv.create.pg_temp	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     b
+cv.create.pg_temp	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     ON SELECT TO pg_temp.v_vs_temp DO INSTEAD  SELECT t_plain.a
+cv.create.pg_temp	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     t_plain.b
+cv.create.recursive	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_recursive  ruledef_text +  SELECT n
+cv.create.recursive	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_recursive  ruledef_text +  SELECT v_vs_recursive.n
+cv.create.recursive_temporary	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_recursive  ruledef_text +  SELECT n
+cv.create.recursive_temporary	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_recursive  ruledef_text +  SELECT v_vs_recursive.n
+cv.create.security_invoker	15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create.security_invoker	15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create.security_invoker	15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create.security_invoker	15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create.system_column_name	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a AS ctid
+cv.create.system_column_name	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b AS xmin
+cv.create.system_column_name	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a AS ctid
+cv.create.system_column_name	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b AS xmin
+cv.create.temporary	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     ON SELECT TO pg_temp.v_vs_temp DO INSTEAD  SELECT a
+cv.create.temporary	12-15	omni	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     b
+cv.create.temporary	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     ON SELECT TO pg_temp.v_vs_temp DO INSTEAD  SELECT t_plain.a
+cv.create.temporary	12-15	pg	+ pg_rewrite  rule "_RETURN" on pg_temp.v_vs_temp  ruledef_text +     t_plain.b
+cv.create/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/dependent:rel.t_plain:child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/dependent:rel.t_plain:child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/dependent:rel.t_plain:foreign_key	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/dependent:rel.t_plain:foreign_key	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/dependent:rel.t_plain:publication	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/dependent:rel.t_plain:publication	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/dependent:rel.t_plain:trigger	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/dependent:rel.t_plain:trigger	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/dependent:rel.t_plain:view	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/dependent:rel.t_plain:view	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.ft_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT ft_plain.a
+cv.create/kind:rel.t_plain=rel.ft_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ft_plain.b
+cv.create/kind:rel.t_plain=rel.mv_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.mv_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.mv_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT mv_plain.a
+cv.create/kind:rel.t_plain=rel.mv_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     mv_plain.b
+cv.create/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_inh_child	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_inh_child.a
+cv.create/kind:rel.t_plain=rel.t_inh_child	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_inh_child.b
+cv.create/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_inh_parent	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_inh_parent.a
+cv.create/kind:rel.t_plain=rel.t_inh_parent	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_inh_parent.b
+cv.create/kind:rel.t_plain=rel.t_inh_parent+only	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_inh_parent+only	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_inh_parent+only	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_inh_parent.a
+cv.create/kind:rel.t_plain=rel.t_inh_parent+only	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_inh_parent.b
+cv.create/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_partition	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_partition.a
+cv.create/kind:rel.t_plain=rel.t_partition	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_partition.b
+cv.create/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_partitioned	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_partitioned.a
+cv.create/kind:rel.t_plain=rel.t_partitioned	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_partitioned.b
+cv.create/kind:rel.t_plain=rel.t_partitioned+only	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_partitioned+only	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_partitioned+only	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_partitioned.a
+cv.create/kind:rel.t_plain=rel.t_partitioned+only	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_partitioned.b
+cv.create/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.t_typed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_typed.a
+cv.create/kind:rel.t_plain=rel.t_typed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_typed.b
+cv.create/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/kind:rel.t_plain=rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT v_plain.a
+cv.create/kind:rel.t_plain=rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     v_plain.b
+cv.create/long:v_vs_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.v_vs_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT a
+cv.create/long:v_vs_new	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     b
+cv.create/long:v_vs_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     ON SELECT TO rel.v_vs_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx DO INSTEAD  SELECT t_plain.a
+cv.create/long:v_vs_new	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx  ruledef_text +     t_plain.b
+cv.create/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/nameres:rel.t_plain=found	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/nameres:rel.t_plain=found	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
+cv.create/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT a
+cv.create/nameres:rel.t_plain=shadowed	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     b
+cv.create/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     ON SELECT TO rel.v_vs_new DO INSTEAD  SELECT t_plain.a
+cv.create/nameres:rel.t_plain=shadowed	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.v_vs_new  ruledef_text +     t_plain.b
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column oid
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolbypassrls
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolcanlogin
@@ -661,6 +1475,22 @@ cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_
 cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view column pg_catalog.pg_roles.rolsuper (n)
 cv.or_replace.system_view	12-18	pg	+ pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view column pg_catalog.pg_roles.rolvaliduntil (n)
 cv.or_replace.system_view	12-15	pg	- pg_depend  rule "_RETURN" on pg_catalog.pg_roles → view pg_catalog.pg_roles (n)
+cv.or_replace/missing:rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.missing  ruledef_text +     ON SELECT TO rel.missing DO INSTEAD  SELECT a
+cv.or_replace/missing:rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.missing  ruledef_text +     b
+cv.or_replace/missing:rel.v_plain	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.missing  ruledef_text +   WHERE (a > 0);
+cv.or_replace/missing:rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.missing  ruledef_text +     ON SELECT TO rel.missing DO INSTEAD  SELECT t_view_base.a
+cv.or_replace/missing:rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.missing  ruledef_text +     t_view_base.b
+cv.or_replace/missing:rel.v_plain	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.missing  ruledef_text +   WHERE (t_view_base.a > 0);
+cv.or_replace/nameres:rel.v_plain=not_found	12-15	omni	+ pg_rewrite  rule "_RETURN" on public.v_plain  ruledef_text +     ON SELECT TO public.v_plain DO INSTEAD  SELECT a
+cv.or_replace/nameres:rel.v_plain=not_found	12-15	omni	+ pg_rewrite  rule "_RETURN" on public.v_plain  ruledef_text +     b
+cv.or_replace/nameres:rel.v_plain=not_found	12-15	omni	+ pg_rewrite  rule "_RETURN" on public.v_plain  ruledef_text +   WHERE (a > 0);
+cv.or_replace/nameres:rel.v_plain=not_found	12-15	pg	+ pg_rewrite  rule "_RETURN" on public.v_plain  ruledef_text +     ON SELECT TO public.v_plain DO INSTEAD  SELECT t_view_base.a
+cv.or_replace/nameres:rel.v_plain=not_found	12-15	pg	+ pg_rewrite  rule "_RETURN" on public.v_plain  ruledef_text +     t_view_base.b
+cv.or_replace/nameres:rel.v_plain=not_found	12-15	pg	+ pg_rewrite  rule "_RETURN" on public.v_plain  ruledef_text +   WHERE (t_view_base.a > 0);
+dom.create.default_null	12-18	omni	+ pg_type  type ty.d_dm_new  typdefault = NULL::unknown
+dom.create.default_null	12-18	pg	+ pg_type  type ty.d_dm_new  typdefault = ∅
+dom.create.every_clause	12-18	omni	+ pg_type  type ty.d_dm_new  typdefault = 'x'
+dom.create.every_clause	12-18	pg	+ pg_type  type ty.d_dm_new  typdefault = 'x'::text
 dom.create.over_composite	12-18	omni	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → type ty.ty_comp (n)
 dom.create.over_composite	12-18	omni	+ pg_type  type ty.d_dm_new[]  typalign = i
 dom.create.over_composite	12-18	pg	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → composite type column ty.ty_comp.a (n)
@@ -743,6 +1573,8 @@ dr.drop_type/kind:ty.e_plain=ty.r_plain	12-18	pg	- pg_proc  function ty.r_plain(
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange()
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange(ty.r_plain)
 dr.drop_type/kind:ty.e_plain=ty.r_plain	14-18	pg	- pg_proc  function ty.r_plain_multirange(ty.r_plain[])
+func.create.default/expr:volatile	12-18	omni	+ pg_proc  function fn.f_fn_default(integer,integer,integer)  proargdefaults_text = a integer, b integer DEFAULT int4(random()), c integer DEFAULT 2
+func.create.default/expr:volatile	12-18	pg	+ pg_proc  function fn.f_fn_default(integer,integer,integer)  proargdefaults_text = a integer, b integer DEFAULT random(), c integer DEFAULT 2
 func.create.shell_return	12	omni	+ pg_type  type ty.ty_fn_new  typoutput = function pg_catalog.shell_out(pg_catalog.void)
 func.create.shell_return	12	pg	+ pg_type  type ty.ty_fn_new  typoutput = function pg_catalog.shell_out(pg_catalog.opaque)
 ifs.import	12-18	pg	+ pg_attribute  foreign table fdw.t_fd_import_a column a
@@ -1424,6 +2256,10 @@ rnobj.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg
 rntrg.rename.constraint	12-18	omni	~ pg_trigger  trigger trg_rnr on rel.t_plain  tgconstraint = table constraint trg_rnr_new on rel.t_plain
 rntyp.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typname = e_rnr_new
 rntyp.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typname = _e_rnr_new
+rule.create.select_table	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.t_tr_to_view  ruledef_text +     ON SELECT TO rel.t_tr_to_view DO INSTEAD  SELECT a
+rule.create.select_table	12-15	omni	+ pg_rewrite  rule "_RETURN" on rel.t_tr_to_view  ruledef_text +     b
+rule.create.select_table	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.t_tr_to_view  ruledef_text +     ON SELECT TO rel.t_tr_to_view DO INSTEAD  SELECT t_tr_log.a
+rule.create.select_table	12-15	pg	+ pg_rewrite  rule "_RETURN" on rel.t_tr_to_view  ruledef_text +     t_tr_log.b
 rule.create.select_view	16-18	pg	+ pg_depend  rule "_RETURN" on rel.v_plain → view rel.v_plain (n)
 rule.create.where_subquery	12-18	pg	+ pg_depend  rule r_tr_new on rel.t_plain → table rel.t_plain (n)
 seq.create_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.sq_new → table rel.t_plain (a)

@@ -6,12 +6,13 @@
 (any expression)	144		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	147	1	reached	add.col.default.aggregate	What any expression may meet
 (any expression)	174		waived		gap: The queries of views and bodies ask these, and no family so far has one
+(any expression)	177		tried	select.into.column.identity.function.subquery	What any expression may meet
 (any expression)	178		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	189		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	195	1 10	reached	add.col.type.vector.float16	What any expression may meet
-(any expression)	208	211 213	reached	add.col.default.sequence.missing	What any expression may meet
+(any expression)	208	1 211 213 224	reached	add.col.default.sequence.missing	What any expression may meet
 (any expression)	209		waived		gap: The queries of views and bodies ask these, and no family so far has one
-(any expression)	216		waived		gap: The queries of views and bodies ask these, and no family so far has one
+(any expression)	216	1	reached	select.into.star/kind:dbo.plain=function	What any expression may meet
 (any expression)	227		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	261		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	313		waived		gap: The queries of views and bodies ask these, and no family so far has one
@@ -24,7 +25,7 @@
 (any expression)	451		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	456		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	457		waived		gap: The queries of views and bodies ask these, and no family so far has one
-(any expression)	468		waived		gap: The queries of views and bodies ask these, and no family so far has one
+(any expression)	468	9	reached	select.into.column.collation.conflict	What any expression may meet
 (any expression)	512		waived		gap: The queries of views and bodies ask these, and no family so far has one
 (any expression)	529	1	reached	add.col.computed.cast.invalid	No conversion between two types, in an expression
 (any expression)	1023		waived		gap: The queries of views and bodies ask these, and no family so far has one
@@ -52,14 +53,14 @@ ALTER TABLE ADD CHECK	117	1	reached	add.ck.table.server	Too many parts before a 
 ALTER TABLE ADD CHECK	175	1	reached	add.ck.aggregate	An aggregate
 ALTER TABLE ADD CHECK	207	1	reached	add.ck.column.missing	A column no table has
 ALTER TABLE ADD CHECK	243	1	reached	add.ck.type.unknown	No such type in an expression
-ALTER TABLE ADD CHECK	245	1	reached	add.ck.type-clash	A value a check cannot convert, met while rows are read
+ALTER TABLE ADD CHECK	245	1	reached	add.ck.type-clash	A value that cannot be converted, met while rows are read
 ALTER TABLE ADD CHECK	423	16	reached	add.ck.xml-method	A method of the xml type
 ALTER TABLE ADD CHECK	547	0	reached	add.ck.violated	Rows a constraint refuses
 ALTER TABLE ADD CHECK	1038	4	reached	add.ck.value.name/name:empty	A name too long, empty or with a character no name holds
 ALTER TABLE ADD CHECK	1046	1	reached	add.ck.subquery	A subquery where none is allowed
 ALTER TABLE ADD CHECK	1055		waived		gap: A name with a NUL character, which a case file does not hold
 ALTER TABLE ADD CHECK	1736	1	reached	add.ck.cset	A column set in an expression
-ALTER TABLE ADD CHECK	1750	0 1	reached	add.ck.computed	Follows a constraint's own error
+ALTER TABLE ADD CHECK	1750	0 1	reached	add.ck.computed	Follows the own error of a constraint or an index
 ALTER TABLE ADD CHECK	1760	0	reached	add.ck.text.null	A constraint a type takes none of
 ALTER TABLE ADD CHECK	1764	1	reached	add.ck.computed	A computed column that is not stored, in a constraint
 ALTER TABLE ADD CHECK	1789	1	reached	add.ck.value/check:checksum	CHECKSUM(*)
@@ -94,7 +95,7 @@ ALTER TABLE ADD COLUMN	241	1	reached	add.col.default.date.invalid	A default's va
 ALTER TABLE ADD COLUMN	242	3	reached	add.col.default.datetime.range	A default's value the column's type does not take, met while rows get it
 ALTER TABLE ADD COLUMN	243	1	reached	add.col.computed.type.unknown	No such type in an expression
 ALTER TABLE ADD COLUMN	244	2	reached	add.col.default.smallint.overflow	A default's value the column's type does not take, met while rows get it
-ALTER TABLE ADD COLUMN	245	1	reached	add.col.default.convert.fails	A value a check cannot convert, met while rows are read
+ALTER TABLE ADD COLUMN	245	1	reached	add.col.default.convert.fails	A value that cannot be converted, met while rows are read
 ALTER TABLE ADD COLUMN	248	1	reached	add.col.default.int.overflow	A default's value the column's type does not take, met while rows get it
 ALTER TABLE ADD COLUMN	257	3	reached	add.col.default.convert.variant	No conversion between two types
 ALTER TABLE ADD COLUMN	260		tried	add.col.default.binary	No conversion between two types
@@ -120,13 +121,13 @@ ALTER TABLE ADD COLUMN	1701	1	reached	add.col.row-size	A row that cannot fit
 ALTER TABLE ADD COLUMN	1711	1	reached	add.col.value/column:computed.key.unpersisted	A primary key on a computed column
 ALTER TABLE ADD COLUMN	1715	1	reached	add.col.value/column:fk.computed.cascade	A computed column in a foreign key
 ALTER TABLE ADD COLUMN	1727	1	reached	add.col.filestream.on	FILESTREAM with nowhere to go
-ALTER TABLE ADD COLUMN	1730		tried	add.col.row-size.compressed	A row that may not fit, or not a compressed one
+ALTER TABLE ADD COLUMN	1730		tried	add.col.row-size.compressed	A row a compressed table does not hold
 ALTER TABLE ADD COLUMN	1731	1	reached	add.col.sparse.notnull	A sparse column with what it cannot have
 ALTER TABLE ADD COLUMN	1732	2	reached	add.col.column-set.second	A column set that cannot be
 ALTER TABLE ADD COLUMN	1733	3	reached	add.col.column-set.type	A column set of another type
-ALTER TABLE ADD COLUMN	1734	1	reached	add.col.column-set.sparse-table	A column set that cannot be
+ALTER TABLE ADD COLUMN	1734	1	reached	add.col.column-set.sparse-table	A column set beside sparse columns there are
 ALTER TABLE ADD COLUMN	1736	1	reached	add.col.computed.column-set	A column set in an expression
-ALTER TABLE ADD COLUMN	1750	0 1	reached	add.col.type.vector.default	Follows a constraint's own error
+ALTER TABLE ADD COLUMN	1750	0 1	reached	add.col.type.vector.default	Follows the own error of a constraint or an index
 ALTER TABLE ADD COLUMN	1752	1	reached	add.col.type.vector.default	A vector with a default
 ALTER TABLE ADD COLUMN	1753	0	reached	add.col.value/column:fk.length	Two columns that do not match
 ALTER TABLE ADD COLUMN	1754	0	reached	add.col.identity.default	A default an identity or a rowversion takes none of
@@ -152,23 +153,24 @@ ALTER TABLE ADD COLUMN	1775		tried	add.col.references.primary-key.nonclustered.d
 ALTER TABLE ADD COLUMN	1776	0	reached	add.col.references.no-key	No key to reference
 ALTER TABLE ADD COLUMN	1778	0	reached	add.col.references.type	Two columns that do not match
 ALTER TABLE ADD COLUMN	1779	0	reached	add.col.primary-key.second	A second primary key
+ALTER TABLE ADD COLUMN	1781	1	reached	add.col.default.bound-type.own	A second default
 ALTER TABLE ADD COLUMN	1784	1	reached	add.col.references.computed	A computed column in a foreign key
 ALTER TABLE ADD COLUMN	1785	0	reached	add.col.references.several-paths	A cascade that cannot be
 ALTER TABLE ADD COLUMN	1786	0	reached	add.col.references.rowversion.cascade	Two columns that do not match
-ALTER TABLE ADD COLUMN	1787	0	reached	add.col.references.instead-of-trigger	A cascade that cannot be
+ALTER TABLE ADD COLUMN	1787	0	reached	add.col.references.instead-of-trigger	A cascade onto a table with an INSTEAD OF trigger
 ALTER TABLE ADD COLUMN	1788	0	reached	add.col.references.identity.cascade	A cascade onto an identity column
 ALTER TABLE ADD COLUMN	1789	1	reached	add.col.value.default/default:checksum	CHECKSUM(*)
 ALTER TABLE ADD COLUMN	1791	0	reached	add.col.sparse.default	A sparse column's default
-ALTER TABLE ADD COLUMN	1792		tried	add.col.row-size.data	A row that may not fit, or not a compressed one
+ALTER TABLE ADD COLUMN	1792		tried	add.col.row-size.data	A row that may not fit
 ALTER TABLE ADD COLUMN	1902	3	reached	add.col.unique.clustered	A second clustered index
 ALTER TABLE ADD COLUMN	1908	1	reached	add.col.identity.partitioned	A unique key without the partitioning column
 ALTER TABLE ADD COLUMN	1913	1	reached	add.col.unique.name.taken.index	An index's or statistics' name taken
 ALTER TABLE ADD COLUMN	1919	1 2	reached	add.col.unique.type	A type no key takes
 ALTER TABLE ADD COLUMN	1921	1	reached	add.col.unique.partition-scheme.missing	No such filegroup or partition scheme
 ALTER TABLE ADD COLUMN	1934	1	reached	add.col.settings.quoted-identifier-off	SET options an index or a computed column needs
-ALTER TABLE ADD COLUMN	1935	1	reached	add.col.settings.table	SET options an index or a computed column needs
+ALTER TABLE ADD COLUMN	1935	1	reached	add.col.settings.table	SET options the table was created with
 ALTER TABLE ADD COLUMN	1944	1	reached	add.col.value/column:key.long	A key too long
-ALTER TABLE ADD COLUMN	1946	3	reached	add.col.unique.size.rows	A key too long
+ALTER TABLE ADD COLUMN	1946	3	reached	add.col.unique.size.rows	A key too long, met in a row
 ALTER TABLE ADD COLUMN	1969	3	reached	add.col.filestream	FILESTREAM with nowhere to go
 ALTER TABLE ADD COLUMN	2628	1	reached	add.col.default.truncated	A default's value the column's type does not take, met while rows get it
 ALTER TABLE ADD COLUMN	2702	2	reached	add.col.table.database.missing	No such database
@@ -206,12 +208,12 @@ ALTER TABLE ADD COLUMN	4934	3	reached	add.col.computed.function.reads.persisted	
 ALTER TABLE ADD COLUMN	4936	1	reached	add.col.computed.nondeterministic.persisted	A computed column that cannot be stored
 ALTER TABLE ADD COLUMN	4994		tried	add.col.computed.clr.persisted	A computed column that cannot be stored
 ALTER TABLE ADD COLUMN	6314	1	reached	add.col.type.xml.collection.missing	No such XML schema collection
-ALTER TABLE ADD COLUMN	7711	1	reached	add.col.value.option/option:compression.twice	A compression that cannot be
-ALTER TABLE ADD COLUMN	7722	2	reached	add.col.unique.partition-scheme.compression.range	A compression that cannot be
+ALTER TABLE ADD COLUMN	7711	1	reached	add.col.value.option/option:compression.twice	A partition that is not there, or named twice
+ALTER TABLE ADD COLUMN	7722	2	reached	add.col.unique.partition-scheme.compression.range	A partition that is not there, or named twice
 ALTER TABLE ADD COLUMN	7724	1	reached	add.col.computed.unique.partition-scheme	A partition scheme that does not fit
 ALTER TABLE ADD COLUMN	7726	1	reached	add.col.unique.partition-scheme.type	A partition scheme that does not fit
 ALTER TABLE ADD COLUMN	7727	1	reached	add.col.unique.partition-scheme.collation	A partition scheme that does not fit
-ALTER TABLE ADD COLUMN	7729	3	reached	add.col.value.option/option:compression.partition	A compression that cannot be
+ALTER TABLE ADD COLUMN	7729	3	reached	add.col.value.option/option:compression.partition	A partition that is not there, or named twice
 ALTER TABLE ADD COLUMN	8110	0	reached	add.col.primary-key.twice	Two primary keys
 ALTER TABLE ADD COLUMN	8111	1	reached	add.col.primary-key.null	A primary key on a column that takes NULL
 ALTER TABLE ADD COLUMN	8112	0	reached	add.col.value/column:key.clustered.two	Two clustered keys
@@ -236,8 +238,7 @@ ALTER TABLE ADD COLUMN	10790	1	reached	add.col.value.option/option:bucket-count	
 ALTER TABLE ADD COLUMN	10791	1	reached	add.col.primary-key.hash	An option the index does not take, or with a value it does not
 ALTER TABLE ADD COLUMN	10793	0	reached	add.col.value/column:index.key	An index and a primary key in one column
 ALTER TABLE ADD COLUMN	10798	1	reached	add.col.value.option/option:compression.columnstore	A columnstore's compression
-ALTER TABLE ADD COLUMN	11410		tried	add.col.sparse.default.bound	A sparse column whose type or column has a default or a rule bound
-ALTER TABLE ADD COLUMN	11411	1	reached	add.col.sparse.default.bound	A sparse column whose type or column has a default or a rule bound
+ALTER TABLE ADD COLUMN	11411	1	reached	add.col.sparse.default.bound	A sparse column whose type has a default or a rule bound
 ALTER TABLE ADD COLUMN	11418	1 2	reached	add.col.sparse.compressed	Sparse columns and compression
 ALTER TABLE ADD COLUMN	11431	1	reached	add.col.value.option/option:max-duration	An option the index does not take, or with a value it does not
 ALTER TABLE ADD COLUMN	11432	1	reached	add.col.value.option/option:max-duration.zero	MAX_DURATION out of range
@@ -265,7 +266,7 @@ ALTER TABLE ADD COLUMN	13565	0	reached	add.col.value/column:fk.history	A foreign
 ALTER TABLE ADD COLUMN	13583	1	reached	add.col.temporal.history.unique	A key on a history table
 ALTER TABLE ADD COLUMN	13585		tried	add.col.temporal.computed.function.reads	A computed column on a system-versioned table
 ALTER TABLE ADD COLUMN	13587	1	reached	add.col.generated.period.nullable	A period's column that cannot be
-ALTER TABLE ADD COLUMN	13597	2	reached	add.col.generated.period.has-one	A period's column that cannot be
+ALTER TABLE ADD COLUMN	13597	2	reached	add.col.generated.period.has-one	A second period
 ALTER TABLE ADD COLUMN	13704	1	reached	add.col.temporal.identity	A system-versioned table or its history
 ALTER TABLE ADD COLUMN	13722		tried	add.col.temporal.computed.function.reads	A computed column on a system-versioned table
 ALTER TABLE ADD COLUMN	13723	1	reached	add.col.temporal.rowguidcol	A system-versioned table or its history
@@ -295,10 +296,10 @@ ALTER TABLE ADD COLUMN	35343	1	reached	add.col.columnstore.type	A column a colum
 ALTER TABLE ADD COLUMN	35360		tried	add.col.references.columnstore	A foreign key and a clustered columnstore index
 ALTER TABLE ADD COLUMN	35361		tried	add.col.columnstore.references	A foreign key and a clustered columnstore index
 ALTER TABLE ADD COLUMN	35383	1	reached	add.col.columnstore.default.function	A column added to a columnstore table
-ALTER TABLE ADD COLUMN	35388		tried	add.col.columnstore.computed.persisted	A column a columnstore index does not take
-ALTER TABLE ADD COLUMN	35389	1	reached	add.col.columnstore.computed.lob	A column added to a columnstore table
+ALTER TABLE ADD COLUMN	35388		tried	add.col.columnstore.computed.persisted	A column added to a columnstore table
+ALTER TABLE ADD COLUMN	35389	1	reached	add.col.columnstore.computed.lob	A column a columnstore index does not take
 ALTER TABLE ADD COLUMN	35390		tried	add.col.columnstore.computed	A column a columnstore index does not take
-ALTER TABLE ADD COLUMN	35392	1	reached	add.col.columnstore.computed.unique	A column added to a columnstore table
+ALTER TABLE ADD COLUMN	35392	1	reached	add.col.columnstore.computed.unique	A computed column in a rowstore index beside a columnstore one
 ALTER TABLE ADD COLUMN	37345	1	reached	add.col.generated.transaction.two	A second column of a kind
 ALTER TABLE ADD COLUMN	37346	1	reached	add.col.generated.transaction.type	A period's or a ledger's column that cannot be
 ALTER TABLE ADD COLUMN	37347	1	reached	add.col.generated.transaction.nullable	A period's or a ledger's column that cannot be
@@ -325,7 +326,7 @@ ALTER TABLE ADD DEFAULT	302	1	reached	add.df.value/default:newsequentialid.expre
 ALTER TABLE ADD DEFAULT	1038	4	reached	add.df.value.name/name:empty	A name too long, empty or with a character no name holds
 ALTER TABLE ADD DEFAULT	1046	1	reached	add.df.value/default:subquery	A subquery where none is allowed
 ALTER TABLE ADD DEFAULT	1055		waived		gap: A name with a NUL character, which a case file does not hold
-ALTER TABLE ADD DEFAULT	1750	0 1	reached	add.df.second	Follows a constraint's own error
+ALTER TABLE ADD DEFAULT	1750	0 1	reached	add.df.second	Follows the own error of a constraint or an index
 ALTER TABLE ADD DEFAULT	1752	0	reached	add.df.column.missing	A default for no such column
 ALTER TABLE ADD DEFAULT	1754	0	reached	add.df.identity	A default an identity or a rowversion takes none of
 ALTER TABLE ADD DEFAULT	1755	0	reached	add.df.rowversion	A default an identity or a rowversion takes none of
@@ -348,7 +349,7 @@ ALTER TABLE ADD FOREIGN KEY	547	0	reached	add.fk.violated	Rows a constraint refu
 ALTER TABLE ADD FOREIGN KEY	1038	4	reached	add.fk.value.name/name:empty	A name too long, empty or with a character no name holds
 ALTER TABLE ADD FOREIGN KEY	1055		waived		gap: A name with a NUL character, which a case file does not hold
 ALTER TABLE ADD FOREIGN KEY	1715	1	reached	add.fk.computed.persisted.cascade	A computed column in a foreign key
-ALTER TABLE ADD FOREIGN KEY	1750	0 1	reached	add.fk.implied-key.count	Follows a constraint's own error
+ALTER TABLE ADD FOREIGN KEY	1750	0 1	reached	add.fk.implied-key.count	Follows the own error of a constraint or an index
 ALTER TABLE ADD FOREIGN KEY	1753	0	reached	add.fk.unique-parent	Two columns that do not match
 ALTER TABLE ADD FOREIGN KEY	1757	0	reached	add.fk.type.collation	Two columns that do not match
 ALTER TABLE ADD FOREIGN KEY	1761	0	reached	add.fk.action.set-null.notnull	An action the column does not allow
@@ -371,7 +372,7 @@ ALTER TABLE ADD FOREIGN KEY	1778	0	reached	add.fk.type	Two columns that do not m
 ALTER TABLE ADD FOREIGN KEY	1784	1	reached	add.fk.parent.computed	A computed column in a foreign key
 ALTER TABLE ADD FOREIGN KEY	1785	0	reached	add.fk.self.cascade	A cascade that cannot be
 ALTER TABLE ADD FOREIGN KEY	1786	0	reached	add.fk.rowversion.cascade	Two columns that do not match
-ALTER TABLE ADD FOREIGN KEY	1787	0	reached	add.fk.action.instead-of-trigger	A cascade that cannot be
+ALTER TABLE ADD FOREIGN KEY	1787	0	reached	add.fk.action.instead-of-trigger	A cascade onto a table with an INSTEAD OF trigger
 ALTER TABLE ADD FOREIGN KEY	1788	0	reached	add.fk.identity.cascade	A cascade onto an identity column
 ALTER TABLE ADD FOREIGN KEY	2702	2	reached	add.fk.table.database.missing	No such database
 ALTER TABLE ADD FOREIGN KEY	2714	5	reached	add.fk.name.taken	A name taken
@@ -397,7 +398,7 @@ ALTER TABLE ADD KEY	1038	4	reached	add.pk.value.name/name:empty	A name too long,
 ALTER TABLE ADD KEY	1055		waived		gap: A name with a NUL character, which a case file does not hold
 ALTER TABLE ADD KEY	1505	1	reached	add.pk.duplicate-rows	Rows with one key
 ALTER TABLE ADD KEY	1711		tried	add.pk.computed.nullable	A primary key on a computed column
-ALTER TABLE ADD KEY	1750	0 1	reached	add.pk.filegroup.missing	Follows a constraint's own error
+ALTER TABLE ADD KEY	1750	0 1	reached	add.pk.filegroup.missing	Follows the own error of a constraint or an index
 ALTER TABLE ADD KEY	1779	0	reached	add.pk.second	A second primary key
 ALTER TABLE ADD KEY	1902	3	reached	add.pk.clustered-exists	A second clustered index
 ALTER TABLE ADD KEY	1904	1	reached	add.pk.columns.too-many	Too many columns
@@ -409,9 +410,9 @@ ALTER TABLE ADD KEY	1917	1	reached	add.pk.temporary.online	An online build or dr
 ALTER TABLE ADD KEY	1919	1 2	reached	add.pk.column.type	A type no key takes
 ALTER TABLE ADD KEY	1921	1	reached	add.pk.filegroup.missing	No such filegroup or partition scheme
 ALTER TABLE ADD KEY	1934	1	reached	add.key.settings.computed	SET options an index or a computed column needs
-ALTER TABLE ADD KEY	1935	1	reached	add.key.settings.table	SET options an index or a computed column needs
+ALTER TABLE ADD KEY	1935	1	reached	add.key.settings.table	SET options the table was created with
 ALTER TABLE ADD KEY	1944	1	reached	add.pk.column.size.fixed	A key too long
-ALTER TABLE ADD KEY	1946	3	reached	add.uq.size.rows	A key too long
+ALTER TABLE ADD KEY	1946	3	reached	add.uq.size.rows	A key too long, met in a row
 ALTER TABLE ADD KEY	2702	2	reached	add.pk.table.database.missing	No such database
 ALTER TABLE ADD KEY	2704	1	reached	add.uq.filegroup.with-column	A filegroup where a partition scheme is wanted
 ALTER TABLE ADD KEY	2707		tried	add.uq.computed.function.unbound	A computed column no index takes
@@ -424,12 +425,12 @@ ALTER TABLE ADD KEY	2798		tried	add.uq.computed.clr	A computed column no index t
 ALTER TABLE ADD KEY	2799	1	reached	add.uq.computed.imprecise	A computed column no index takes
 ALTER TABLE ADD KEY	4902	1	reached	add.pk/missing:dbo.plain	No such table
 ALTER TABLE ADD KEY	4909	1	reached	add.pk/kind:dbo.plain=view	Not a table
-ALTER TABLE ADD KEY	7711	1	reached	add.pk.value.option/option:compression.twice	A compression that cannot be
-ALTER TABLE ADD KEY	7722	2	reached	add.pk.partition-scheme.compression.range	A compression that cannot be
+ALTER TABLE ADD KEY	7711	1	reached	add.pk.value.option/option:compression.twice	A partition that is not there, or named twice
+ALTER TABLE ADD KEY	7722	2	reached	add.pk.partition-scheme.compression.range	A partition that is not there, or named twice
 ALTER TABLE ADD KEY	7724	1	reached	add.uq.partition-scheme.computed	A partition scheme that does not fit
 ALTER TABLE ADD KEY	7726	1	reached	add.pk.partition-scheme.type	A partition scheme that does not fit
 ALTER TABLE ADD KEY	7727	1	reached	add.uq.partition-scheme.collation	A partition scheme that does not fit
-ALTER TABLE ADD KEY	7729	3	reached	add.pk.value.option/option:compression.partition	A compression that cannot be
+ALTER TABLE ADD KEY	7729	3	reached	add.pk.value.option/option:compression.partition	A partition that is not there, or named twice
 ALTER TABLE ADD KEY	8111	1	reached	add.pk.nullable	A primary key on a column that takes NULL
 ALTER TABLE ADD KEY	8135	0	reached	add.pk.value/key:pk.no-columns	A table's constraint with no columns
 ALTER TABLE ADD KEY	8166	0	reached	add.pk.value.name/name:hash	A constraint's name that starts with #
@@ -479,12 +480,12 @@ ALTER TABLE ALTER COLUMN	576		tried	alter.col.sparse.row-size	Sparse values that
 ALTER TABLE ALTER COLUMN	1001	1	reached	alter.col.value/type:length.zero	A precision or scale out of range
 ALTER TABLE ALTER COLUMN	1002	1	reached	alter.col.value/type:precision.time	A precision or scale out of range
 ALTER TABLE ALTER COLUMN	1701	1	reached	alter.col.row-size	A row that cannot fit
-ALTER TABLE ALTER COLUMN	1730		tried	alter.col.row-size.compressed	A row that may not fit, or not a compressed one
+ALTER TABLE ALTER COLUMN	1730		tried	alter.col.row-size.compressed	A row a compressed table does not hold
 ALTER TABLE ALTER COLUMN	1731	1	reached	alter.col.add.sparse.notnull	A sparse column with what it cannot have
 ALTER TABLE ALTER COLUMN	1733	3	reached	alter.col.value.column/column:colset.type	A column set of another type
-ALTER TABLE ALTER COLUMN	1750	0	reached	alter.col.add.rowguidcol.again	Follows a constraint's own error
+ALTER TABLE ALTER COLUMN	1750	0	reached	alter.col.add.rowguidcol.again	Follows the own error of a constraint or an index
 ALTER TABLE ALTER COLUMN	1791		tried	alter.col.value.column/column:sparse.default	A sparse column's default
-ALTER TABLE ALTER COLUMN	1792		tried	alter.col.row-size.data	A row that may not fit, or not a compressed one
+ALTER TABLE ALTER COLUMN	1792		tried	alter.col.row-size.data	A row that may not fit
 ALTER TABLE ALTER COLUMN	2628	1	reached	alter.col.shorter.truncates	A value the new type does not take. Which one follows from the two types
 ALTER TABLE ALTER COLUMN	2702	2	reached	alter.col.table.database.missing	No such database
 ALTER TABLE ALTER COLUMN	2715	6	reached	alter.col.type.unknown	No such type
@@ -519,8 +520,8 @@ ALTER TABLE ALTER COLUMN	9400	1	reached	alter.col.text.to-xml.invalid	A value th
 ALTER TABLE ALTER COLUMN	9420		tried	alter.col.text.to-xml.invalid	A value the new type does not take. Which one follows from the two types
 ALTER TABLE ALTER COLUMN	10635	1	reached	alter.col.online.check	A large column built online, after a change in one transaction
 ALTER TABLE ALTER COLUMN	11408	1	reached	alter.col.column-set	A column set added or removed
-ALTER TABLE ALTER COLUMN	11410	1	reached	alter.col.add.sparse.default	A sparse column whose type or column has a default or a rule bound
-ALTER TABLE ALTER COLUMN	11411		tried	alter.col.sparse.default.bound	A sparse column whose type or column has a default or a rule bound
+ALTER TABLE ALTER COLUMN	11410	1	reached	alter.col.add.sparse.default	A sparse column that has a default or a rule bound
+ALTER TABLE ALTER COLUMN	11411		tried	alter.col.sparse.default.bound	A sparse column whose type has a default or a rule bound
 ALTER TABLE ALTER COLUMN	11418	2	reached	alter.col.temporal.sparse	Sparse columns and compression
 ALTER TABLE ALTER COLUMN	11424	1	reached	alter.col.identity.persisted	An identity column whose change needs its rows written
 ALTER TABLE ALTER COLUMN	11426	1	reached	alter.col.temporary.online	An online ALTER COLUMN that cannot be
@@ -550,6 +551,17 @@ ALTER TABLE ALTER COLUMN	35325		tried	alter.col.columnstore	A column of a column
 ALTER TABLE ALTER COLUMN	35343	1	reached	alter.col.columnstore.type	A column a columnstore index does not take
 ALTER TABLE ALTER COLUMN	35352	2	reached	alter.col.online.columnstore	Online on a columnstore table
 ALTER TABLE ALTER COLUMN	42204	1	reached	alter.col.vector.dimensions	A vector's dimensions changed
+ALTER TABLE CHANGE TRACKING	117	1	reached	alter.tracking.table.server	Too many parts before a name
+ALTER TABLE CHANGE TRACKING	1718	1	reached	alter.tracking.enable.database-off	A table change tracking cannot follow, or already does
+ALTER TABLE CHANGE TRACKING	2702	2	reached	alter.tracking.table.database.missing	No such database
+ALTER TABLE CHANGE TRACKING	4902	1	reached	alter.tracking.table.missing	No such table
+ALTER TABLE CHANGE TRACKING	4909	1	reached	alter.tracking.enable/kind:dbo.child=view	Not a table
+ALTER TABLE CHANGE TRACKING	4996	1	reached	alter.tracking.enable.twice	A table change tracking cannot follow, or already does
+ALTER TABLE CHANGE TRACKING	4997	1	reached	alter.tracking.enable.no-key	A table change tracking cannot follow, or already does
+ALTER TABLE CHANGE TRACKING	4998	1	reached	alter.tracking.disable.none	A table change tracking cannot follow, or already does
+ALTER TABLE CHANGE TRACKING	4999	1	reached	alter.tracking.enable.rowversion	A table change tracking cannot follow, or already does
+ALTER TABLE CHANGE TRACKING	13563	1	reached	alter.tracking.enable.history	A table change tracking cannot follow, or already does
+ALTER TABLE CHANGE TRACKING	22119	1	reached	alter.tracking.enable.key-disabled	A table change tracking cannot follow, or already does
 ALTER TABLE CHECK CONSTRAINT	117	1	reached	check.con.table.server	Too many parts before a name
 ALTER TABLE CHECK CONSTRAINT	547	0	reached	check.con.enable.with-check	Rows a constraint refuses
 ALTER TABLE CHECK CONSTRAINT	1989	1	reached	check.con.enable.key-disabled	The referenced key's index is disabled
@@ -600,3 +612,464 @@ ALTER TABLE DROP CONSTRAINT	10635		tried	drop.con.primary-key.online.lob.updated
 ALTER TABLE DROP CONSTRAINT	10798	1	reached	drop.con.value.option/option:compression.columnstore	A columnstore's compression
 ALTER TABLE DROP CONSTRAINT	11432	1	reached	drop.con.value.option/option:max-duration.zero	MAX_DURATION out of range
 ALTER TABLE DROP CONSTRAINT	13557	1	reached	drop.con.primary-key.temporal	The primary key of a system-versioned table
+ALTER TABLE PERIOD	117	1	reached	alter.period.add.table.server	Too many parts before a name
+ALTER TABLE PERIOD	2702	2	reached	alter.period.add.table.database.missing	No such database
+ALTER TABLE PERIOD	4902	1	reached	alter.period.add.table.missing	No such table
+ALTER TABLE PERIOD	4909	1	reached	alter.period.add.view	Not a table
+ALTER TABLE PERIOD	4924	5	reached	alter.period.add.column.missing	No such column
+ALTER TABLE PERIOD	13501	3	reached	alter.period.add.column.type	A period's column that cannot be
+ALTER TABLE PERIOD	13513	1	reached	alter.period.add.column.precision	A period's column that cannot be
+ALTER TABLE PERIOD	13542	0	reached	alter.period.add.rows.future	A period that cannot be added or dropped
+ALTER TABLE PERIOD	13575	0	reached	alter.period.add.rows.end	A period that cannot be added or dropped
+ALTER TABLE PERIOD	13587	3	reached	alter.period.add.column.nullable	A period's column that cannot be
+ALTER TABLE PERIOD	13592	1	reached	alter.period.drop.versioned	A period that cannot be added or dropped
+ALTER TABLE PERIOD	13593	1	reached	alter.period.drop.none	A period that cannot be added or dropped
+ALTER TABLE PERIOD	13594	1	reached	alter.period.drop.other-name	A period that cannot be added or dropped
+ALTER TABLE PERIOD	13597	2	reached	alter.period.add.second	A second period
+ALTER TABLE PERIOD	13598	1	reached	alter.period.add.history	A period that cannot be added or dropped
+ALTER TABLE REBUILD	117	1	reached	alter.rebuild.table.server	Too many parts before a name
+ALTER TABLE REBUILD	122		tried	alter.rebuild.value.option/option:compression-delay	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	129	1	reached	alter.rebuild.value.option/option:fillfactor	FILLFACTOR out of range
+ALTER TABLE REBUILD	155	1	reached	alter.rebuild.options	An option unknown
+ALTER TABLE REBUILD	304	1	reached	alter.rebuild.value.option/option:maxdop.negative	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	1750	0	reached	alter.rebuild.compression.xml.twice	Follows the own error of a constraint or an index
+ALTER TABLE REBUILD	1988	1	reached	alter.rebuild.disabled.online	A disabled clustered index built online
+ALTER TABLE REBUILD	2702	2	reached	alter.rebuild.table.database.missing	No such database
+ALTER TABLE REBUILD	2725	2	reached	alter.rebuild.online.text/autocommit	An online build or drop that cannot be
+ALTER TABLE REBUILD	4902	1	reached	alter.rebuild.table.missing	No such table
+ALTER TABLE REBUILD	4909	1	reached	alter.rebuild/kind:dbo.plain=view	Not a table
+ALTER TABLE REBUILD	4957	3	reached	alter.rebuild.partition.type	A partition number that is no number
+ALTER TABLE REBUILD	7711	1	reached	alter.rebuild.value.option/option:compression.twice	A partition that is not there, or named twice
+ALTER TABLE REBUILD	7722	1 2	reached	alter.rebuild.partition.zero	A partition that is not there
+ALTER TABLE REBUILD	7728	1	reached	alter.rebuild.partition.all.compression.reversed	Partitions listed from the last to the first
+ALTER TABLE REBUILD	7729	3	reached	alter.rebuild.partition.all.compression.none	A partition that is not there, or named twice
+ALTER TABLE REBUILD	7730	1	reached	alter.rebuild.partition.missing	A partition that is not there
+ALTER TABLE REBUILD	7735	1	reached	alter.rebuild.partition.unpartitioned	A partition that is not there
+ALTER TABLE REBUILD	7741	1	reached	alter.rebuild.compression.xml.twice	An option given twice
+ALTER TABLE REBUILD	9108	9	reached	alter.rebuild.value.option/option:statistics-incremental	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	10622	2	reached	alter.rebuild.compression.sparse	A compression that cannot be
+ALTER TABLE REBUILD	10635	1	reached	alter.rebuild.online.text	A large column built online, after a change in one transaction
+ALTER TABLE REBUILD	10737	1	reached	alter.rebuild.value.option/option:compression.partition	A compression that cannot be
+ALTER TABLE REBUILD	10790		tried	alter.rebuild.value.option/option:bucket-count	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	10791		tried	alter.rebuild.value.option/option:bucket-count	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	10798	1	reached	alter.rebuild.compression.columnstore	A columnstore's compression
+ALTER TABLE REBUILD	10799	1	reached	alter.rebuild.columnstore.page	A compression that cannot be
+ALTER TABLE REBUILD	11431		tried	alter.rebuild.value.option/option:max-duration	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	11432	1	reached	alter.rebuild.value.option/option:max-duration.zero	MAX_DURATION out of range
+ALTER TABLE REBUILD	11438		tried	alter.rebuild.value.option/option:resumable	An option the index does not take, or with a value it does not
+ALTER TABLE REBUILD	16209	1	reached	alter.rebuild.value.option/option:xml-compression.partitions	XML compression of a partition, or of a columnstore
+ALTER TABLE REBUILD	16210	1	reached	alter.rebuild.columnstore.xml-compression	XML compression of a partition, or of a columnstore
+ALTER TABLE SET	117	1	reached	alter.set.table.server	Too many parts before a name
+ALTER TABLE SET	155	1	reached	alter.set.lock-escalation.unknown	An option unknown
+ALTER TABLE SET	1724	1	reached	alter.set.filestream-on	A filegroup that holds no FILESTREAM data
+ALTER TABLE SET	2702	2	reached	alter.set.table.database.missing	No such database
+ALTER TABLE SET	2760	1	reached	alter.set.versioning.history.schema.missing	No such schema for a new object
+ALTER TABLE SET	4902	1	reached	alter.set.table.missing	No such table
+ALTER TABLE SET	4909	1	reached	alter.set.lock-escalation/kind:dbo.plain=view	Not a table
+ALTER TABLE SET	13510	1	reached	alter.set.versioning.on.no-period	SYSTEM_VERSIONING that cannot be set
+ALTER TABLE SET	13511	1	reached	alter.set.versioning.history.view	SYSTEM_VERSIONING that cannot be set
+ALTER TABLE SET	13514	1	reached	alter.set.versioning.history.used	A history table whose columns differ, or in use
+ALTER TABLE SET	13515	1	reached	alter.set.versioning.history.key	A history table with what it may not have
+ALTER TABLE SET	13516	1	reached	alter.set.versioning.history.foreign-key	A history table with what it may not have
+ALTER TABLE SET	13517	1	reached	alter.set.versioning.history.check	A history table with what it may not have
+ALTER TABLE SET	13518	1	reached	alter.set.versioning.history.identity	A history table with what it may not have
+ALTER TABLE SET	13519	1	reached	alter.set.versioning.history.computed	A history table with what it may not have
+ALTER TABLE SET	13522	1	reached	alter.set.versioning.history.trigger	A history table with what it may not have
+ALTER TABLE SET	13523	1	reached	alter.set.versioning.history.columns	A history table whose columns differ, or in use
+ALTER TABLE SET	13524	1	reached	alter.set.versioning.history.column.name	A history table whose columns differ, or in use
+ALTER TABLE SET	13525	1	reached	alter.set.versioning.history.column.type	A history table whose columns differ, or in use
+ALTER TABLE SET	13526	1	reached	alter.set.versioning.history.column.collation	A history table whose columns differ, or in use
+ALTER TABLE SET	13528	1	reached	alter.set.versioning.history.column.padding	A history table whose columns differ, or in use
+ALTER TABLE SET	13529	1	reached	alter.set.versioning.history.column.xml	A history table whose columns differ, or in use
+ALTER TABLE SET	13530	1	reached	alter.set.versioning.history.column.nullable.period	A history table whose columns differ, or in use
+ALTER TABLE SET	13531	1	reached	alter.set.versioning.history.column.nullable	A history table whose columns differ, or in use
+ALTER TABLE SET	13533	1	reached	alter.set.versioning.history.column.sparse	A history table whose columns differ, or in use
+ALTER TABLE SET	13534	1	reached	alter.set.versioning.history.column.column-set	A history table whose columns differ, or in use
+ALTER TABLE SET	13539	1	reached	alter.set.versioning.history.missing-schema	SYSTEM_VERSIONING that cannot be set
+ALTER TABLE SET	13541	0	reached	alter.set.versioning.history.rows.reversed	Rows a history table may not hold
+ALTER TABLE SET	13543	0	reached	alter.set.versioning.history.rows.future	Rows a history table may not hold
+ALTER TABLE SET	13553	1	reached	alter.set.versioning.on.no-key	A system-versioned table with no primary key
+ALTER TABLE SET	13566	1	reached	alter.set.versioning.history.temporal	A history table that is versioned itself
+ALTER TABLE SET	13573	0	reached	alter.set.versioning.history.rows.overlap	Rows a history table may not hold
+ALTER TABLE SET	13574	1	reached	alter.set.versioning.history.self	A history table with what it may not have
+ALTER TABLE SET	13580	1	reached	alter.set.versioning.history.column.rowguid	A history table with what it may not have
+ALTER TABLE SET	13581	1	reached	alter.set.versioning.history.column.mask	A history table whose columns differ, or in use
+ALTER TABLE SET	13591	1	reached	alter.set.versioning.off.not-versioned	An option the table cannot be set to
+ALTER TABLE SET	13596	1	reached	alter.set.versioning.on.already	An option the table cannot be set to
+ALTER TABLE SET	13743	1	reached	alter.set.versioning.retention.zero	SYSTEM_VERSIONING that cannot be set
+ALTER TABLE SET	13744	1	reached	alter.set.versioning.retention.unit	SYSTEM_VERSIONING that cannot be set
+ALTER TABLE SET	13749	1	reached	alter.set.versioning.retention.big	SYSTEM_VERSIONING that cannot be set
+ALTER TABLE SET	13757	1	reached	alter.set.versioning.on.other-history	An option the table cannot be set to
+ALTER TABLE SET	13765	1	reached	alter.set.versioning.retention.no-index	An option the table cannot be set to
+ALTER TABLE SET	13774	1	reached	alter.set.versioning.trigger.instead	An option the table cannot be set to
+ALTER TABLE SET	14803	2	reached	alter.set.stretch.on	Stretch Database is not enabled in the database
+ALTER TABLE SET	14878	1	reached	alter.set.stretch.filter	A filter for rows that come back from Stretch Database
+ALTER TABLE SET	33411	4	reached	alter.set.filetable	An option the table cannot be set to
+ALTER TABLE SWITCH	117	1	reached	alter.switch.table.server	Too many parts before a name
+ALTER TABLE SWITCH	1088	29	reached	alter.switch.target.missing	No such target
+ALTER TABLE SWITCH	2702	2 3	reached	alter.switch.target.database.missing	No such database
+ALTER TABLE SWITCH	4900	2	reached	alter.switch.change-tracking	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	4902	1	reached	alter.switch.table.missing	No such table
+ALTER TABLE SWITCH	4904	1	reached	alter.switch.target.rows.partition	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4905	1	reached	alter.switch.target.rows	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4907	1	reached	alter.switch.index.partitions	Indexes that differ
+ALTER TABLE SWITCH	4908	1	reached	alter.switch.index.boundaries	Indexes that differ
+ALTER TABLE SWITCH	4909	1	reached	alter.switch.table.view	Not a table
+ALTER TABLE SWITCH	4911	1	reached	alter.switch.partition.unstated	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4912	1	reached	alter.switch.index.type	Indexes that differ
+ALTER TABLE SWITCH	4913	1	reached	alter.switch.index.clustered	Indexes that differ
+ALTER TABLE SWITCH	4914	1	reached	alter.switch.index.clustered.disabled	Indexes that differ
+ALTER TABLE SWITCH	4915		tried	alter.switch.index.type	Indexes that differ
+ALTER TABLE SWITCH	4942	1	reached	alter.switch.columns.name	Columns that differ
+ALTER TABLE SWITCH	4943	1	reached	alter.switch.columns.count	Columns that differ
+ALTER TABLE SWITCH	4944	1	reached	alter.switch.columns.type	Columns that differ
+ALTER TABLE SWITCH	4945	1	reached	alter.switch.columns.collation	Columns that differ
+ALTER TABLE SWITCH	4946	1	reached	alter.switch.columns.computed.persisted	Columns that differ
+ALTER TABLE SWITCH	4947	1	reached	alter.switch.index.missing	Indexes that differ
+ALTER TABLE SWITCH	4948	1	reached	alter.switch.target.database	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4949	1	reached	alter.switch.target.view	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4950	1	reached	alter.switch.partition.missing	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4952	1	reached	alter.switch.columns.padding	Columns that differ
+ALTER TABLE SWITCH	4953	1	reached	alter.switch.partition.column	Partitions that differ
+ALTER TABLE SWITCH	4955	1	reached	alter.switch.target.same	Two tables or partitions that cannot be switched
+ALTER TABLE SWITCH	4957	3	reached	alter.switch.partition.type	A partition number that is no number
+ALTER TABLE SWITCH	4958	1	reached	alter.switch.columns.rowguid	Columns that differ
+ALTER TABLE SWITCH	4960	1	reached	alter.switch.check.untrusted	Constraints that differ
+ALTER TABLE SWITCH	4964	1	reached	alter.switch.rule	Constraints that differ
+ALTER TABLE SWITCH	4965	1	reached	alter.switch.columns.computed	Columns that differ
+ALTER TABLE SWITCH	4966	1	reached	alter.switch.columns.computed.expression	Columns that differ
+ALTER TABLE SWITCH	4967	1	reached	alter.switch.key	Constraints that differ
+ALTER TABLE SWITCH	4968	1	reached	alter.switch.foreign-key.target	Constraints that differ
+ALTER TABLE SWITCH	4969	1	reached	alter.switch.foreign-key.disabled	Constraints that differ
+ALTER TABLE SWITCH	4970	1	reached	alter.switch.check.target.table	Constraints that differ
+ALTER TABLE SWITCH	4971	1	reached	alter.switch.check.target	Constraints that differ
+ALTER TABLE SWITCH	4972	1	reached	alter.switch.partition.check.null	Constraints that differ
+ALTER TABLE SWITCH	4973	1	reached	alter.switch.partition.range	Partitions that differ
+ALTER TABLE SWITCH	4974	1	reached	alter.switch.foreign-key.untrusted	Constraints that differ
+ALTER TABLE SWITCH	4975	1	reached	alter.switch.check.not-for-replication	Constraints that differ
+ALTER TABLE SWITCH	4976		tried	alter.switch.check.xml	Constraints that differ
+ALTER TABLE SWITCH	4977		tried	alter.switch.check.clr	Constraints that differ
+ALTER TABLE SWITCH	4982	1	reached	alter.switch.partition.check	Partitions that differ
+ALTER TABLE SWITCH	4985	1	reached	alter.switch.columns.nullable	Columns that differ
+ALTER TABLE SWITCH	4986	1	reached	alter.switch.columns.clr	Columns that differ
+ALTER TABLE SWITCH	4987	1	reached	alter.switch.columns.xml	Columns that differ
+ALTER TABLE SWITCH	4993		tried	alter.switch.large-values	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	7722	1	reached	alter.switch.partition.zero	A partition that is not there
+ALTER TABLE SWITCH	7733	4	reached	alter.switch.index.partitioned	Indexes that differ
+ALTER TABLE SWITCH	8604	1	reached	alter.switch.check.name	Constraints that differ
+ALTER TABLE SWITCH	11402	1	reached	alter.switch.indexed-view.target	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	11406	1	reached	alter.switch.compression	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	11412	1	reached	alter.switch.columns.sparse	Columns that differ
+ALTER TABLE SWITCH	11413	1	reached	alter.switch.columns.column-set	Columns that differ
+ALTER TABLE SWITCH	11440		tried	alter.switch.columnstore.order	What differs between tables of 2022
+ALTER TABLE SWITCH	11441		tried	alter.switch.columnstore.order.columns	What differs between tables of 2022
+ALTER TABLE SWITCH	11446	2	reached	alter.switch.compression.xml	What differs between tables of 2022
+ALTER TABLE SWITCH	13546	1	reached	alter.switch.temporal.source	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	13547	1	reached	alter.switch.temporal.history.in	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	13577	1	reached	alter.switch.temporal.target	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	13578	2	reached	alter.switch.temporal.period	A table that is tracked, compressed, versioned or under an indexed view
+ALTER TABLE SWITCH	37382	1	reached	alter.switch.ledger	What differs between tables of 2022
+ALTER TABLE TRIGGER	117	1	reached	alter.trigger.table.server	Too many parts before a name
+ALTER TABLE TRIGGER	2702	2	reached	alter.trigger.table.database	No such database
+ALTER TABLE TRIGGER	4902	1	reached	alter.trigger.table.missing	No such table
+ALTER TABLE TRIGGER	4909	1	reached	alter.trigger.view	Not a table
+ALTER TABLE TRIGGER	4920	0	reached	alter.trigger.several.missing	No such trigger on the table
+ALTER TABLE TRIGGER	4921	0	reached	alter.trigger.other-table	No such trigger on the table
+CREATE TABLE	103	4	reached	create.table.column.long	A name too long, empty or with a character no name holds
+CREATE TABLE	117	1 2	reached	create.table.server	Too many parts before a name
+CREATE TABLE	122	1	reached	create.table.value.option/option:compression-delay	An option the index does not take, or with a value it does not
+CREATE TABLE	128	1	reached	create.table.value.default/default:column	A name where a constant is wanted
+CREATE TABLE	129	1	reached	create.table.value/column:key.fillfactor	FILLFACTOR out of range
+CREATE TABLE	131	2	reached	create.table.value/column:type.size	A length the type does not take
+CREATE TABLE	155	1	reached	create.table.index.option.online	An option unknown
+CREATE TABLE	173	13	reached	create.table.column.rowversion.unnamed	A column with no type
+CREATE TABLE	175	1	reached	create.table.value/column:computed.aggregate	An aggregate
+CREATE TABLE	183	1	reached	create.table.value/column:type.scale	A precision or scale out of range
+CREATE TABLE	193	1	reached	create.table.temporary.long	A temporary table's name too long
+CREATE TABLE	206	2	reached	create.table.value/column:default.convert	No conversion between two types
+CREATE TABLE	207	1	reached	create.table.value/column:computed.unknown	A column no table has
+CREATE TABLE	243	1	reached	create.table.default.type.unknown	No such type in an expression
+CREATE TABLE	245	1	reached	create.table.synapse.as-select.failing-rows	The same, in the query a table is made from
+CREATE TABLE	257	3	reached	create.table.default.variant	No conversion between two types
+CREATE TABLE	302	1	reached	create.table.value.default/default:newsequentialid.expression	NEWSEQUENTIALID out of its place
+CREATE TABLE	304	1	reached	create.table.value.option/option:maxdop.negative	An option the index does not take, or with a value it does not
+CREATE TABLE	350	1	reached	create.table.value/column:type.table	A type no column has
+CREATE TABLE	423	16	reached	create.table.check.xml-method	A method of the xml type
+CREATE TABLE	435	16	reached	create.table.value/column:computed.xml	A method of the xml type
+CREATE TABLE	447	1	reached	create.table.value/column:coll.type	A COLLATE on what is not text
+CREATE TABLE	448	2	reached	create.table.value/column:coll.unknown	A collation unknown, or for another type
+CREATE TABLE	452	1	reached	create.table.value/column:coll.alias	A collation unknown, or for another type
+CREATE TABLE	459	2	reached	create.table.value/column:coll.unicode-only	A collation unknown, or for another type
+CREATE TABLE	1001	1	reached	create.table.value.type/type:length.zero	A precision or scale out of range
+CREATE TABLE	1002	1	reached	create.table.value.type/type:precision.time	A precision or scale out of range
+CREATE TABLE	1038	4 5	reached	create.table.name.empty	A name too long, empty or with a character no name holds
+CREATE TABLE	1046	1	reached	create.table.value/column:computed.subquery	A subquery where none is allowed
+CREATE TABLE	1055		waived		gap: A name with a NUL character, which a case file does not hold
+CREATE TABLE	1701	1	reached	create.table.columns.wide	A row that cannot fit
+CREATE TABLE	1707	1	reached	create.table.textimage.partitioned	TEXTIMAGE_ON with nothing to put there
+CREATE TABLE	1709	1	reached	create.table.textimage.none	TEXTIMAGE_ON with nothing to put there
+CREATE TABLE	1711	1	reached	create.table.value/column:computed.key.unpersisted	A primary key on a computed column
+CREATE TABLE	1715	1	reached	create.table.value/column:fk.computed.cascade	A computed column in a foreign key
+CREATE TABLE	1716	1	reached	create.table.filestream-on	FILESTREAM_ON with no such column
+CREATE TABLE	1727	1	reached	create.table.key.filestream-on	FILESTREAM with nowhere to go
+CREATE TABLE	1730		tried	create.table.columns.wide.compressed	A row a compressed table does not hold
+CREATE TABLE	1731	1	reached	create.table.value/column:sparse.not-null	A sparse column with what it cannot have
+CREATE TABLE	1732	2	reached	create.table.value/column:colset.two	A column set that cannot be
+CREATE TABLE	1733	3	reached	create.table.value/column:colset.type	A column set of another type
+CREATE TABLE	1736	1	reached	create.table.column-set.check	A column set in an expression
+CREATE TABLE	1738	1	reached	create.table.column-set-only	A table with nothing but a column set
+CREATE TABLE	1750	0 1	reached	create.table.references.temporary	Follows the own error of a constraint or an index
+CREATE TABLE	1753	0	reached	create.table.value/column:fk.length	Two columns that do not match
+CREATE TABLE	1754	0	reached	create.table.value/column:identity.default	A default an identity or a rowversion takes none of
+CREATE TABLE	1755	0	reached	create.table.value/column:rowversion.default	A default an identity or a rowversion takes none of
+CREATE TABLE	1757	0	reached	create.table.value/column:fk.collation	Two columns that do not match
+CREATE TABLE	1758		tried	create.table.value.option/option:online	An online constraint beside another
+CREATE TABLE	1759	0	reached	create.table.value/column:computed.computed	A computed column on a computed column
+CREATE TABLE	1760	0	reached	create.table.check.text	A constraint a type takes none of
+CREATE TABLE	1761	0	reached	create.table.value/column:fk.not-null.set-null	An action the column does not allow
+CREATE TABLE	1762	0	reached	create.table.value/column:fk.not-null.set-default	An action the column does not allow
+CREATE TABLE	1763	0	reached	create.table.value/column:fk.database	A referenced table a foreign key cannot reach
+CREATE TABLE	1764	1	reached	create.table.computed.foreign-key.unpersisted	A computed column that is not stored, in a constraint
+CREATE TABLE	1765	1	reached	create.table.computed.foreign-key.set-null	A computed column in a foreign key
+CREATE TABLE	1766	0	reached	create.table.references.temporary	A referenced table a foreign key cannot reach
+CREATE TABLE	1767	0	reached	create.table.value/column:fk.missing	The referenced table is none
+CREATE TABLE	1768	0	reached	create.table.value/column:fk.view	The referenced table is none
+CREATE TABLE	1769	1	reached	create.table.value.fk/fk:column.missing	No such referencing column
+CREATE TABLE	1770	0	reached	create.table.value/column:fk.no-column	No such referenced column
+CREATE TABLE	1771	1	reached	create.table.foreign-key.disabled	The referenced key's index is disabled
+CREATE TABLE	1772		tried	create.table.value.fk/fk:system.table	A referenced table a foreign key cannot reach
+CREATE TABLE	1773	0	reached	create.table.value.fk/fk:referenced.no-primary	No key to reference
+CREATE TABLE	1774	0	reached	create.table.value/column:fk.columns	Two lists of columns that do not match
+CREATE TABLE	1775		tried	create.table.foreign-key.disabled	The referenced key's index is disabled
+CREATE TABLE	1776	0	reached	create.table.foreign-key.self.no-key	No key to reference
+CREATE TABLE	1778	0	reached	create.table.value/column:fk.type	Two columns that do not match
+CREATE TABLE	1781	1	reached	create.table.default.bound-type.own	A second default
+CREATE TABLE	1784	1	reached	create.table.foreign-key.computed	A computed column in a foreign key
+CREATE TABLE	1785	0	reached	create.table.foreign-key.self.cascade	A cascade that cannot be
+CREATE TABLE	1786	0	reached	create.table.foreign-key.rowversion.cascade	Two columns that do not match
+CREATE TABLE	1788	0	reached	create.table.foreign-key.identity.cascade	A cascade onto an identity column
+CREATE TABLE	1789	1	reached	create.table.value.check/check:checksum	CHECKSUM(*)
+CREATE TABLE	1791	0	reached	create.table.value/column:sparse.default	A sparse column's default
+CREATE TABLE	1900	1	reached	create.table.index.clustered.filter	An index of the definition that cannot be
+CREATE TABLE	1904	1	reached	create.table.key.columns.many	Too many columns
+CREATE TABLE	1908	1	reached	create.table.key.partitioned.without-column	A unique key without the partitioning column
+CREATE TABLE	1909	1	reached	create.table.index.column.twice	One column twice
+CREATE TABLE	1911	1 3	reached	create.table.index.column.missing	No such column
+CREATE TABLE	1919	1 3	reached	create.table.sparse.clustered	A type no key takes
+CREATE TABLE	1921	1	reached	create.table.temporary.partitioned	No such filegroup or partition scheme
+CREATE TABLE	1934	1	reached	create.table.computed.settings	SET options an index or a computed column needs
+CREATE TABLE	1944	1	reached	create.table.key.long	A key too long
+CREATE TABLE	1969	1	reached	create.table.filestream	FILESTREAM with nowhere to go
+CREATE TABLE	1999	1	reached	create.table.index.include.type	An index of the definition that cannot be
+CREATE TABLE	2702	2	reached	create.table.database.missing	No such database
+CREATE TABLE	2704	1	reached	create.table.on.filegroup.column	A filegroup where a partition scheme is wanted
+CREATE TABLE	2705	3	reached	create.table.column.twice	Two columns of one name
+CREATE TABLE	2707		tried	create.table.computed.function.unbound.unique	A computed column no index takes
+CREATE TABLE	2709	1	reached	create.table.computed.function.reads.unique	A computed column no index takes
+CREATE TABLE	2714	1 5 6	reached	create.table.taken	A name taken
+CREATE TABLE	2715	6	reached	create.table.temporary.type	No such type
+CREATE TABLE	2716	1	reached	create.table.value.type/type:length.int	A length the type does not take
+CREATE TABLE	2717	2 4	reached	create.table.value.type/type:length.nchar	A length the type does not take
+CREATE TABLE	2726	1	reached	create.table.on.scheme.no-column	A partition scheme that does not fit
+CREATE TABLE	2729	1	reached	create.table.computed.function.unbound.unique	A computed column no index takes
+CREATE TABLE	2738	2	reached	create.table.value/column:rowversion.two	A second rowversion
+CREATE TABLE	2744	2	reached	create.table.value/column:identity.two	An identity the column cannot have
+CREATE TABLE	2749	2	reached	create.table.value/column:identity.type	An identity the column cannot have
+CREATE TABLE	2750	1	reached	create.table.value.type/type:precision	A precision or scale out of range
+CREATE TABLE	2752	1	reached	create.table.value/column:identity.seed	An identity the column cannot have
+CREATE TABLE	2753	2	reached	create.table.value/column:identity.zero	An identity the column cannot have
+CREATE TABLE	2760	1	reached	create.table.schema.missing	No such schema for a new object
+CREATE TABLE	2761	2	reached	create.table.value/column:rowguid.type	ROWGUIDCOL on another type
+CREATE TABLE	2788	2	reached	create.table.computed.synonym	What an expression kept with a table may not name
+CREATE TABLE	2789		tried	create.table.computed.function.database	What an expression kept with a table may not name
+CREATE TABLE	2790		tried	create.table.computed.text	What an expression kept with a table may not name
+CREATE TABLE	2792		tried	create.table.computed.clr.method	What an expression kept with a table may not name
+CREATE TABLE	2796		tried	create.table.computed.partition.database	What an expression kept with a table may not name
+CREATE TABLE	2798		tried	create.table.computed.clr.unique	A computed column no index takes
+CREATE TABLE	2799	1	reached	create.table.computed.imprecise.unique	A computed column no index takes
+CREATE TABLE	3800		tried	create.table.column.name.width	Names too alike in the catalog's collation
+CREATE TABLE	4188	1	reached	create.table.value/column:coll.lob.utf8	A collation unknown, or for another type
+CREATE TABLE	4933		tried	create.table.value/column:computed.unbound	A computed column that cannot be stored
+CREATE TABLE	4934	3	reached	create.table.computed.function.reads.persisted	A computed column that cannot be stored
+CREATE TABLE	4936	1	reached	create.table.value/column:computed.unstable	A computed column that cannot be stored
+CREATE TABLE	4994		tried	create.table.computed.clr.persisted	A computed column that cannot be stored
+CREATE TABLE	6314	1	reached	create.table.value.type/type:xml.collection	No such XML schema collection
+CREATE TABLE	7711	1 2	reached	create.table.compression.partitions.overlap	A partition that is not there, or named twice
+CREATE TABLE	7722	2	reached	create.table.compression.partitions.missing	A partition that is not there, or named twice
+CREATE TABLE	7724	1	reached	create.table.on.scheme.computed	A partition scheme that does not fit
+CREATE TABLE	7726	1	reached	create.table.on.scheme.type	A partition scheme that does not fit
+CREATE TABLE	7727	1	reached	create.table.on.scheme.collation	A partition scheme that does not fit
+CREATE TABLE	7728	1	reached	create.table.compression.partitions.reversed	Partitions listed from the last to the first
+CREATE TABLE	7729	3	reached	create.table.compression.partitions.none	A partition that is not there, or named twice
+CREATE TABLE	7741	1	reached	create.table.compression.xml.twice	An option given twice
+CREATE TABLE	8110	0	reached	create.table.primary-key.second	Two primary keys
+CREATE TABLE	8111	1	reached	create.table.null.primary-key.stated	A primary key on a column that takes NULL
+CREATE TABLE	8112	0	reached	create.table.clustered.second	Two clustered keys
+CREATE TABLE	8135	0	reached	create.table.value.key/key:pk.no-columns	A table's constraint with no columns
+CREATE TABLE	8136	1	reached	create.table.value.fk/fk:column.twice	One column twice
+CREATE TABLE	8138	0	reached	create.table.foreign-key.columns.many	More than 16 columns
+CREATE TABLE	8139	0	reached	create.table.value.fk/fk:column.twice	Two lists of columns that do not match
+CREATE TABLE	8140	0	reached	create.table.foreign-key.column.composite	Two constraints of a kind on one column, or one that names another column
+CREATE TABLE	8141	0	reached	create.table.check.other-column	Two constraints of a kind on one column, or one that names another column
+CREATE TABLE	8147	1	reached	create.table.value/column:identity.null	An identity the column cannot have
+CREATE TABLE	8148	0	reached	create.table.check.unnamed.several	Two constraints of a kind on one column, or one that names another column
+CREATE TABLE	8150	0	reached	create.table.value/column:null.two	Two constraints of a kind on one column, or one that names another column
+CREATE TABLE	8151	0	reached	create.table.value/column:key.both	Two constraints of a kind on one column, or one that names another column
+CREATE TABLE	8166	0	reached	create.table.value.name/name:hash	A constraint's name that starts with #
+CREATE TABLE	8168	0 1	reached	create.table.key.name.same	One name twice in a statement
+CREATE TABLE	8183	1	reached	create.table.value/column:computed.default	A constraint a computed column takes none of
+CREATE TABLE	8196	1	reached	create.table.value/column:rowguid.two	A second ROWGUIDCOL
+CREATE TABLE	9108	9	reached	create.table.value.option/option:statistics-incremental	An option the index does not take, or with a value it does not
+CREATE TABLE	10622	1	reached	create.table.sparse.unique.compressed	A compression that cannot be
+CREATE TABLE	10785		tried	create.table.value/column:index	ALTER TABLE ADD INDEX is a memory-optimized table's
+CREATE TABLE	10790	1	reached	create.table.value.option/option:bucket-count	An option the index does not take, or with a value it does not
+CREATE TABLE	10791	1	reached	create.table.key.hash	An option the index does not take, or with a value it does not
+CREATE TABLE	10793	0	reached	create.table.value/column:index.key	An index and a primary key in one column
+CREATE TABLE	10798	1	reached	create.table.compression.columnstore	A columnstore's compression
+CREATE TABLE	11411	1	reached	create.table.sparse.default.bound	A sparse column whose type has a default or a rule bound
+CREATE TABLE	11418	3	reached	create.table.sparse.compressed	Sparse columns and compression
+CREATE TABLE	11431	1	reached	create.table.value.option/option:max-duration	An option the index does not take, or with a value it does not
+CREATE TABLE	11432	1	reached	create.table.value.option/option:max-duration.zero	MAX_DURATION out of range
+CREATE TABLE	11438	1	reached	create.table.value.option/option:resumable	An option the index does not take, or with a value it does not
+CREATE TABLE	11716		tried	create.table.default.sequence.partition	NEXT VALUE FOR with a clause a default takes none of
+CREATE TABLE	11717	1	reached	create.table.default.sequence.over	NEXT VALUE FOR with a clause a default takes none of
+CREATE TABLE	11719	1	reached	create.table.value/column:computed.sequence	NEXT VALUE FOR where none is allowed
+CREATE TABLE	11730	1	reached	create.table.value.default/default:sequence.database	NEXT VALUE FOR with a clause a default takes none of
+CREATE TABLE	12331	101	reached	create.table.memory-optimized	A memory-optimized table created in a transaction
+CREATE TABLE	12842	5	reached	create.table.computed.catalog-default	What an expression kept with a table may not name
+CREATE TABLE	13501	1 2	reached	create.table.value/column:period.type	A period's column that cannot be
+CREATE TABLE	13502	1	reached	create.table.generated.row-start.two	A period's column that cannot be
+CREATE TABLE	13503	1	reached	create.table.generated.row-end.two	A period's column that cannot be
+CREATE TABLE	13504	1	reached	create.table.temporal.period.no-columns	A period's column that cannot be
+CREATE TABLE	13505	1	reached	create.table.generated.no-end	A period's column that cannot be
+CREATE TABLE	13506	1	reached	create.table.temporal.period.column.missing	A period's column that cannot be
+CREATE TABLE	13507	1	reached	create.table.generated.period.end-name	A period's column that cannot be
+CREATE TABLE	13508	1	reached	create.table.temporal.period.twice	A period's column that cannot be
+CREATE TABLE	13509	1	reached	create.table.temporal.period.missing	A period's column that cannot be
+CREATE TABLE	13510	2	reached	create.table.temporal.no-period	SYSTEM_VERSIONING that cannot be set
+CREATE TABLE	13511	1	reached	create.table.temporal.history.view	SYSTEM_VERSIONING that cannot be set
+CREATE TABLE	13513	1	reached	create.table.temporal.period.precision	A period's column that cannot be
+CREATE TABLE	13514	1	reached	create.table.temporal.history.used	A history table whose columns differ, or in use
+CREATE TABLE	13515	1	reached	create.table.temporal.history.key	A history table with what it may not have
+CREATE TABLE	13516	1	reached	create.table.temporal.history.foreign-key	A history table with what it may not have
+CREATE TABLE	13517	1	reached	create.table.temporal.history.check	A history table with what it may not have
+CREATE TABLE	13518	1	reached	create.table.temporal.history.identity	A history table with what it may not have
+CREATE TABLE	13519	1	reached	create.table.temporal.history.computed	A history table with what it may not have
+CREATE TABLE	13522	1	reached	create.table.temporal.history.trigger	A history table with what it may not have
+CREATE TABLE	13523	1	reached	create.table.temporal.history.columns	A history table whose columns differ, or in use
+CREATE TABLE	13524	1	reached	create.table.temporal.history.column.name	A history table whose columns differ, or in use
+CREATE TABLE	13525	1	reached	create.table.temporal.history.column.type	A history table whose columns differ, or in use
+CREATE TABLE	13526	1	reached	create.table.temporal.history.column.collation	A history table whose columns differ, or in use
+CREATE TABLE	13528	1	reached	create.table.temporal.history.column.padding	A history table whose columns differ, or in use
+CREATE TABLE	13529	1	reached	create.table.temporal.history.column.xml	A history table whose columns differ, or in use
+CREATE TABLE	13530	1	reached	create.table.temporal.history.column.nullable.period	A history table whose columns differ, or in use
+CREATE TABLE	13531	1	reached	create.table.temporal.history.column.nullable	A history table whose columns differ, or in use
+CREATE TABLE	13533	1	reached	create.table.temporal.history.column.sparse	A history table whose columns differ, or in use
+CREATE TABLE	13534	1	reached	create.table.temporal.history.column.column-set	A history table whose columns differ, or in use
+CREATE TABLE	13539	1	reached	create.table.temporal.history.no-schema	SYSTEM_VERSIONING that cannot be set
+CREATE TABLE	13541	0	reached	create.table.temporal.history.rows.reversed	Rows a history table may not hold
+CREATE TABLE	13543	0	reached	create.table.temporal.history.rows.future	Rows a history table may not hold
+CREATE TABLE	13553	1	reached	create.table.temporal.no-key	A system-versioned table with no primary key
+CREATE TABLE	13565	0	reached	create.table.value/column:fk.history	A foreign key and a history table
+CREATE TABLE	13566	1	reached	create.table.temporal.history.versioned	A history table that is versioned itself
+CREATE TABLE	13568	1	reached	create.table.temporary.temporal	A system-versioned temporary table
+CREATE TABLE	13573	0	reached	create.table.temporal.history.rows.overlap	Rows a history table may not hold
+CREATE TABLE	13574	1	reached	create.table.temporal.history.self	A history table with what it may not have
+CREATE TABLE	13580	1	reached	create.table.temporal.history.column.rowguid	A history table with what it may not have
+CREATE TABLE	13581	1	reached	create.table.temporal.history.column.mask	A history table whose columns differ, or in use
+CREATE TABLE	13585	16	reached	create.table.temporal.computed.function.reads	A computed column on a system-versioned table
+CREATE TABLE	13587	1	reached	create.table.temporal.period.nullable	A period's column that cannot be
+CREATE TABLE	13722		tried	create.table.temporal.computed.function.reads	A computed column on a system-versioned table
+CREATE TABLE	13727		tried	create.table.generated.transaction.type	A period's column that cannot be
+CREATE TABLE	13728		tried	create.table.generated.transaction.nullable	A period's column that cannot be
+CREATE TABLE	13733		tried	create.table.generated.transaction.two	A period's column that cannot be
+CREATE TABLE	13743	1	reached	create.table.temporal.retention.zero	SYSTEM_VERSIONING that cannot be set
+CREATE TABLE	13744	1	reached	create.table.temporal.retention.unit	SYSTEM_VERSIONING that cannot be set
+CREATE TABLE	13749	1	reached	create.table.temporal.retention.big	SYSTEM_VERSIONING that cannot be set
+CREATE TABLE	13758		tried	create.table.temporal.foreign-key.cascade	A cascade that cannot be
+CREATE TABLE	14803	1	reached	create.table.stretch.on	Stretch Database is not enabled in the database
+CREATE TABLE	16001		tried	create.table.mask.type	A mask the column cannot have, or no such mask
+CREATE TABLE	16002	0	reached	create.table.value/column:mask.unknown	A mask the column cannot have, or no such mask
+CREATE TABLE	16003	0	reached	create.table.value/column:mask.type	A mask the column cannot have, or no such mask
+CREATE TABLE	16004	0	reached	create.table.value/column:mask.arguments	A mask the column cannot have, or no such mask
+CREATE TABLE	16005	0	reached	create.table.value/column:mask.argument	A mask the column cannot have, or no such mask
+CREATE TABLE	16006	0	reached	create.table.mask.format	A mask the column cannot have, or no such mask
+CREATE TABLE	16009		tried	create.table.column-set.masked	A mask the column cannot have, or no such mask
+CREATE TABLE	16011	0	reached	create.table.mask.long	A mask the column cannot have, or no such mask
+CREATE TABLE	16016	1	reached	create.table.mask.column-set	A mask in a sparse column set
+CREATE TABLE	33293	8	reached	create.table.encrypted	No such column encryption key
+CREATE TABLE	35307	1	reached	create.table.index.columnstore.computed	A column a columnstore index does not take
+CREATE TABLE	35309	1	reached	create.table.value.columnstore/column:sparse	A column a columnstore index does not take
+CREATE TABLE	35314		tried	create.table.value.columnstore/column:colset	A column a columnstore index does not take
+CREATE TABLE	35340		tried	create.table.index.columnstore.lob	A column a columnstore index does not take
+CREATE TABLE	35341		tried	create.table.index.columnstore.decimal	A column a columnstore index does not take
+CREATE TABLE	35343	1	reached	create.table.index.columnstore.type	A column a columnstore index does not take
+CREATE TABLE	35360		tried	create.table.foreign-key.columnstore	A foreign key and a clustered columnstore index
+CREATE TABLE	35361		tried	create.table.index.columnstore.foreign-key	A foreign key and a clustered columnstore index
+CREATE TABLE	35389	1	reached	create.table.index.columnstore.computed.lob	A column a columnstore index does not take
+CREATE TABLE	35390		tried	create.table.value.columnstore/column:computed	A column a columnstore index does not take
+CREATE TABLE	35392	1	reached	create.table.index.columnstore.computed.index	A computed column in a rowstore index beside a columnstore one
+CREATE TABLE	37345	1	reached	create.table.generated.transaction.two	A second column of a kind
+CREATE TABLE	37346	1	reached	create.table.generated.transaction.type	A period's or a ledger's column that cannot be
+CREATE TABLE	37347	1	reached	create.table.generated.transaction.nullable	A period's or a ledger's column that cannot be
+CREATE TABLE	37348	1 2	reached	create.table.value/column:generated.sequence.end	A period's or a ledger's column that cannot be
+CREATE TABLE	37350	1	reached	create.table.ledger.append-only.versioned	A ledger table that cannot be
+CREATE TABLE	37354	1	reached	create.table.ledger.retention	A ledger table that cannot be
+CREATE TABLE	37362	1	reached	create.table.ledger.column-set	A ledger table that cannot be
+CREATE TABLE	37379	1	reached	create.table.ledger.type	A ledger table that cannot be
+CREATE TABLE	37402	1	reached	create.table.ledger.view.no-schema	A ledger table that cannot be
+CREATE TABLE	40514	3	reached	create.table.foreign-key.not-enforced	NOT ENFORCED, which Azure alone takes
+CREATE TABLE	41337	100	reached	create.table.memory-optimized/autocommit	A memory-optimized table in a database that has nowhere for it
+DROP TABLE	103	4	reached	drop.table.long-name	A name too long, empty or with a character no name holds
+DROP TABLE	117	1	reached	drop.table.server	Too many parts before a name
+DROP TABLE	1038	4	reached	drop.table.empty-name	A name too long, empty or with a character no name holds
+DROP TABLE	1055		waived		gap: A name with a NUL character, which a case file does not hold
+DROP TABLE	3701	5	reached	drop.table.other-schema	No such table
+DROP TABLE	3705	1	reached	drop.table.several.view	Another kind of object
+DROP TABLE	3708		tried	drop.table.system.base	A system table
+DROP TABLE	3726	1	reached	drop.table.foreign-key.parent	A table some foreign key references
+DROP TABLE	3729	1	reached	drop.table.schema-bound	A table a schema-bound object uses
+DROP TABLE	13552	1	reached	drop.table.temporal	A system-versioned table or its history
+SELECT INTO	103	4	reached	select.into.long-name	A name too long, empty or with a character no name holds
+SELECT INTO	117	1	reached	select.into.server	Too many parts before a name
+SELECT INTO	193	1	reached	select.into.temporary.long	A temporary table's name too long
+SELECT INTO	194	1	reached	select.into.assign	A query SELECT INTO does not take
+SELECT INTO	196	1	reached	select.into.union.second	A query SELECT INTO does not take
+SELECT INTO	207	1	reached	select.into.column.missing	A column no table has
+SELECT INTO	245	1	reached	select.into.failing-rows	A value that cannot be converted, met while rows are read
+SELECT INTO	458	0	reached	select.into.column.xml.other-database	A typed xml column in another database
+SELECT INTO	1038	4 5	reached	select.into.empty-name	A name too long, empty or with a character no name holds
+SELECT INTO	1055		waived		gap: A name with a NUL character, which a case file does not hold
+SELECT INTO	1057	1	reached	select.into.column.identity.function.union	A query SELECT INTO does not take
+SELECT INTO	1701	1	reached	select.into.column.wide	A row that cannot fit
+SELECT INTO	1921	1	reached	select.into.filegroup.missing	A filegroup that is none
+SELECT INTO	2702	2	reached	select.into.database.missing	No such database
+SELECT INTO	2705	3	reached	select.into.column.twice	Two columns of one name
+SELECT INTO	2714	6	reached	select.into.temporary.taken	A name taken
+SELECT INTO	2726	1	reached	select.into.filegroup.scheme	A filegroup that is none
+SELECT INTO	2749	1	reached	select.into.column.identity.function.type	An identity the column cannot have
+SELECT INTO	2752	1	reached	select.into.column.identity.function.seed	An identity the column cannot have
+SELECT INTO	2753	2	reached	select.into.column.identity.function.increment	An identity the column cannot have
+SELECT INTO	2760	1	reached	select.into.schema.missing	No such schema for a new object
+SELECT INTO	6819	1	reached	select.into.for-xml	A query SELECT INTO does not take
+SELECT INTO	8108	1	reached	select.into.column.identity.function.inherited	Two identity columns
+SELECT INTO	8109	1	reached	select.into.column.identity.function.twice	Two identity columns
+SELECT INTO	13602	1	reached	select.into.for-json	A query SELECT INTO does not take
+TRUNCATE TABLE	103	4	reached	truncate.table.long-name	A name too long, empty or with a character no name holds
+TRUNCATE TABLE	1038	4	reached	truncate.table.empty-name	A name too long, empty or with a character no name holds
+TRUNCATE TABLE	1055		waived		gap: A name with a NUL character, which a case file does not hold
+TRUNCATE TABLE	2702	2	reached	truncate.table.database.missing	No such database
+TRUNCATE TABLE	3729	2	reached	truncate.table.indexed-view	A table a schema-bound object uses
+TRUNCATE TABLE	3754	1	reached	truncate.table.partitions.index.function	An index partitioned otherwise than the table
+TRUNCATE TABLE	3756	1	reached	truncate.table.partitions.index	An index partitioned otherwise than the table
+TRUNCATE TABLE	4701	1	reached	truncate.table.server	No such table, or not a table
+TRUNCATE TABLE	4708	2	reached	truncate.table.view	No such table, or not a table
+TRUNCATE TABLE	4709		tried	truncate.table.system.base	No such table, or not a table
+TRUNCATE TABLE	4712	1	reached	truncate.table.foreign-key.parent	A table some foreign key references
+TRUNCATE TABLE	4716	1	reached	truncate.table.partitions.index.column	An index partitioned by another column. 2019 truncates
+TRUNCATE TABLE	4957		tried	truncate.table.partitions.type	A partition number that is no number
+TRUNCATE TABLE	7711	2	reached	truncate.table.partitions.overlap	A partition that is not there, or named twice
+TRUNCATE TABLE	7722	2	reached	truncate.table.partitions.missing	A partition that is not there, or named twice
+TRUNCATE TABLE	7728	1	reached	truncate.table.partitions.reversed	Partitions listed from the last to the first
+TRUNCATE TABLE	7729	3	reached	truncate.table.partitions.none	A partition that is not there, or named twice
+TRUNCATE TABLE	13545	1	reached	truncate.table.temporal	A system-versioned table or its history

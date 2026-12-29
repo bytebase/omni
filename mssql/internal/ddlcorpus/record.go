@@ -170,10 +170,12 @@ type server struct {
 	mode    mode
 	dirty   bool // the case left what a rollback does not undo
 	altered bool // a setup altered the database's options, or the case did
+	kept    bool // batches of the setup ran in no transaction, or in one before the statement's
 	undone  bool // the refusal ended the transaction, and with it the setup
 	last    *ddlcorpus.Snapshot
-	base    map[string]raw // the base tables before the statement (Options.Base)
-	setups  []string       // the case's setups that ran, and its statement, for again
+	setUp   *ddlcorpus.Snapshot // the readout after the setup
+	base    map[string]raw      // the base tables before the statement (Options.Base)
+	setups  []string            // the case's setups that ran, and its statement, for again
 	stmt    string
 }
 
@@ -181,7 +183,7 @@ type server struct {
 type mode int
 
 const (
-	notBegun mode = iota // nothing of it has run but a setup's ALTER DATABASE
+	notBegun mode = iota // nothing of it has run but what the setup holds of outsideOnly
 	inside               // in a transaction, which Reset rolls back
 	outside              // outside one
 )
@@ -280,8 +282,8 @@ func (s *server) Reset(ctx context.Context) error {
 			return err
 		}
 	}
-	s.mode, s.dirty, s.altered, s.undone, s.last = notBegun, false, false, false, nil
-	s.setups, s.stmt = nil, ""
+	s.mode, s.dirty, s.altered, s.kept, s.undone, s.last = notBegun, false, false, false, false, nil
+	s.setups, s.stmt, s.setUp = nil, "", nil
 	return nil
 }
 
@@ -302,7 +304,14 @@ func (s *server) again(ctx context.Context) error {
 	if s.mode != inside {
 		return nil
 	}
-	setups, stmt := s.setups, s.stmt
+	return s.replay(ctx)
+}
+
+// replay runs what the case has run on the fixture anew. The readout of its
+// setup stays the one its statement is compared with, so what that holds of
+// ids is read again: the setup's objects have others now.
+func (s *server) replay(ctx context.Context) error {
+	setups, stmt, before := s.setups, s.stmt, s.setUp
 	if err := s.Reset(ctx); err != nil {
 		return err
 	}
@@ -310,6 +319,20 @@ func (s *server) again(ctx context.Context) error {
 		if err := s.Setup(ctx, x); err != nil {
 			return err
 		}
+	}
+	if before != nil {
+		now, err := s.conn.readout(ctx, false, waiting...)
+		if err != nil {
+			return err
+		}
+		for rel, rows := range now.Rows {
+			for key, row := range rows {
+				if was := before.Rows[rel][key]; was != nil {
+					was.Facts = row.Facts
+				}
+			}
+		}
+		s.setUp = before
 	}
 	if stmt == "" {
 		return nil
@@ -353,8 +376,8 @@ func (s *server) Facts(ctx context.Context) (*ddlcorpus.Snapshot, error) {
 }
 
 // Begin names the case. The session is the one Reset opened, and its
-// transaction starts with the first batch that is not a setup's ALTER
-// DATABASE, which a transaction refuses.
+// transaction starts after the last batch of the setup that a transaction
+// refuses.
 func (s *server) Begin(_ context.Context, g ddlcorpus.Generated) error {
 	s.g = g
 	return nil
@@ -386,14 +409,19 @@ func (s *server) Setup(ctx context.Context, stmt string) error {
 }
 
 func (s *server) setup(ctx context.Context, stmt string) error {
-	if s.mode == notBegun && isAlterDatabase(words(stmt)) {
-		s.altered = true
+	ws := words(stmt)
+	if s.mode == notBegun && slices.ContainsFunc(s.g.Setup[min(len(s.setups), len(s.g.Setup)):], outsideOnly) {
+		if isAlterDatabase(ws) {
+			s.altered = true
+		} else {
+			s.dirty, s.kept = true, true
+		}
 		return s.conn.run(ctx, stmt)
 	}
 	if err := s.begin(ctx); err != nil {
 		return err
 	}
-	s.dirty = s.dirty || s.mode == outside
+	s.dirty = s.dirty || s.mode == outside || updatesStatistics(ws)
 	return s.conn.run(ctx, stmt)
 }
 
@@ -436,6 +464,10 @@ func (s *server) Execute(ctx context.Context, stmt string, a *ddlcorpus.Answer) 
 		// rollback too.
 		s.dirty = true
 	}
+	if updatesStatistics(ws) {
+		// A rollback leaves the options it gave the statistics.
+		s.dirty = true
+	}
 	if isAlterDatabase(ws) {
 		s.altered = true
 	}
@@ -463,9 +495,30 @@ func (s *server) End() {}
 func (s *server) Read(ctx context.Context) (*ddlcorpus.Snapshot, error) {
 	snap, err := s.read(ctx)
 	for try := 0; try < deadlocks && victim(err); try++ {
-		if err = s.again(ctx); err == nil {
-			snap, err = s.read(ctx)
+		if err = s.again(ctx); err != nil {
+			break
 		}
+		// The other session may be the server's own, which the readout waits
+		// for and which waits for the case: sys.selective_xml_index_paths
+		// reads that way where the case has created or altered such an index.
+		// So the readout goes outside the transaction.
+		kept := s.mode == inside && !s.undone
+		if kept {
+			if err = s.conn.run(ctx, "COMMIT"); err != nil {
+				break
+			}
+			s.mode, s.dirty = outside, true
+		}
+		snap, err = s.read(ctx)
+		if kept && err == nil && s.stmt == "" {
+			// That was the setup. The statement finds it in its own
+			// transaction, as ever.
+			s.setUp = snap
+			err = s.replay(ctx)
+		}
+	}
+	if err == nil && len(s.setups) > 0 && s.stmt == "" {
+		s.setUp = snap
 	}
 	return snap, err
 }
@@ -474,6 +527,13 @@ func (s *server) read(ctx context.Context) (*ddlcorpus.Snapshot, error) {
 	c, err := s.session(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if s.undone && s.kept {
+		// The setup went with the transaction, and so goes what ran before it.
+		if err := s.Reset(ctx); err != nil {
+			return nil, err
+		}
+		c = s.conn
 	}
 	if err := s.letGo(ctx, c); err != nil {
 		return nil, err
@@ -507,7 +567,7 @@ func (s *server) read(ctx context.Context) (*ddlcorpus.Snapshot, error) {
 // it, and opens another. From 2025, sys.json_index_paths reads the table of
 // each JSON index in a transaction of its own, which waits for the case's when
 // that has altered the table: the session is in a deadlock with itself, and
-// its victim each time. The catalog reads the same once committed.
+// its victim each time.
 func (s *server) letGo(ctx context.Context, c *session) error {
 	if s.mode != inside || s.undone || s.baseline == nil || len(s.baseline.Rows["json_index_paths"]) == 0 {
 		return nil
@@ -517,7 +577,13 @@ func (s *server) letGo(ctx context.Context, c *session) error {
 	if err != nil || n == "0" {
 		return err
 	}
-	s.dirty = true
+	return s.commit(ctx, c)
+}
+
+// commit keeps what the case did so far and goes on in another transaction.
+// The catalog reads the same.
+func (s *server) commit(ctx context.Context, c *session) error {
+	s.dirty, s.kept = true, s.kept || s.stmt == ""
 	return c.run(ctx, "COMMIT; BEGIN TRANSACTION")
 }
 

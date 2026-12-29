@@ -18,7 +18,7 @@ import (
 
 // ReadoutRevision numbers the readout: what is read, and how a row is written.
 // Answers of another revision are stale.
-const ReadoutRevision = 1
+const ReadoutRevision = 2
 
 // OwnCollation stands for the collation of the case's database, which a
 // target's profile chooses.
@@ -28,6 +28,8 @@ const OwnCollation = "(the database's)"
 // transaction open, and written with a name for each id it holds.
 type relation struct {
 	view string
+	// query reads the rows where they are not a view's.
+	query string
 	// keep are the rows read, a condition on x; "" for all.
 	keep string
 	// name is a row's name, "" for a row that is not the fixture's or a
@@ -53,7 +55,7 @@ var relations = []relation{
 		only: databaseColumns},
 	{view: "database_principals", keep: "x.principal_id > 4 AND x.is_fixed_role = 0", name: named,
 		drop: fields("sid owning_principal_id")},
-	{view: "schemas", keep: "x.schema_id = 1 OR x.schema_id BETWEEN 5 AND 16383", name: named},
+	{view: "schemas", keep: "x.schema_id NOT IN (2, 3, 4)", name: named},
 	{view: "assemblies", keep: "x.is_user_defined = 1", name: named, drop: fields("assembly_id")},
 	{view: "data_spaces", name: func(_ *names, r raw) string {
 		if r["type"] == "PS" {
@@ -70,6 +72,8 @@ var relations = []relation{
 	{view: "table_types", name: func(n *names, r raw) string { return n.schemas[r["schema_id"]] + "." + r["name"] },
 		only: fields("is_memory_optimized")},
 	{view: "xml_schema_collections", keep: "x.xml_collection_id > 1", name: inSchema},
+	{view: "xml_schema_namespace", query: schemaDocuments, name: func(n *names, r raw) string { return n.collections[r["xml_collection_id"]] },
+		only: fields("document")},
 	{view: "partition_functions", keep: "x.is_system = 0", name: named, drop: fields("is_system")},
 	{view: "partition_parameters", name: func(n *names, r raw) string { return n.functions[r["function_id"]] + "." + r["parameter_id"] },
 		drop: fields("parameter_id")},
@@ -80,7 +84,8 @@ var relations = []relation{
 	{view: "destination_data_spaces", name: func(n *names, r raw) string { return n.spaces[r["partition_scheme_id"]] + "." + r["destination_id"] },
 		drop: fields("partition_scheme_id destination_id")},
 
-	{view: "objects", keep: "x.object_id > 100", name: func(n *names, r raw) string {
+	// What holds a partition's part of an incremental statistics has no type.
+	{view: "objects", keep: "x.object_id > 100 AND x.type_desc IS NOT NULL", name: func(n *names, r raw) string {
 		if t := r["type"]; t == "TT" || t == "IT" {
 			return "" // table_types' and internal_tables'
 		}
@@ -132,9 +137,9 @@ var relations = []relation{
 		return n.under(statOf(n, r), n.columns[r["object_id"]+"."+r["column_id"]])
 	}, drop: fields("stats_id column_id")},
 	{view: "partitions", keep: "x.object_id > 100", name: func(n *names, r raw) string { return n.under(indexOf(n, r), r["partition_number"]) },
-		drop:  fields("partition_id index_id partition_number filestream_filegroup_id xml_compression_desc"),
+		drop:  fields("partition_id index_id partition_number filestream_filegroup_id"),
 		facts: map[string]string{"hobt_id": "new storage"}},
-	{view: "sql_modules", keep: "x.object_id > 100", name: object},
+	{view: "sql_modules", keep: "x.object_id > 100", name: func(n *names, r raw) string { return n.module(r["object_id"]) }},
 	{view: "parameters", keep: "x.object_id > 100", name: func(n *names, r raw) string {
 		p := r["name"]
 		if p == "" {
@@ -150,11 +155,7 @@ var relations = []relation{
 		return n.object(r["object_id"])
 	}, ids: nil},
 	{view: "trigger_events", name: func(n *names, r raw) string {
-		t := n.object(r["object_id"])
-		if t == "" {
-			t = n.triggers[r["object_id"]]
-		}
-		return n.under(t, r["type_desc"])
+		return n.under(n.module(r["object_id"]), r["type_desc"])
 	}, drop: fields("type_desc")},
 	{view: "sequences", name: object, drop: append(fields("system_type_id"), objectColumns...),
 		facts: map[string]string{"current_value": "values taken", "last_used_value": "values taken", "is_exhausted": "values taken"}},
@@ -172,24 +173,30 @@ var relations = []relation{
 	}, drop: append(fields("parent_minor_id lob_data_space_id filestream_data_space_id"), objectColumns...)},
 	{view: "numbered_procedures", name: func(n *names, r raw) string { return n.object(r["object_id"]) + ";" + r["procedure_number"] },
 		drop: fields("procedure_number")},
+	{view: "numbered_procedure_parameters", name: func(n *names, r raw) string {
+		return n.under(n.object(r["object_id"])+";"+r["procedure_number"], r["name"])
+	}, drop: fields("procedure_number system_type_id")},
 	{view: "change_tracking_tables", name: object, only: fields("is_track_columns_updated_on")},
 	{view: "fulltext_catalogs", name: named, drop: fields("fulltext_catalog_id file_id is_importing path")},
 	{view: "fulltext_stoplists", name: named, drop: fields("stoplist_id")},
 	{view: "fulltext_indexes", name: object, only: fields("is_enabled change_tracking_state_desc")},
 	{view: "fulltext_index_columns", name: columnOf("object_id", "column_id"), only: fields("language_id statistical_semantics")},
 	{view: "sql_expression_dependencies", name: func(n *names, r raw) string {
-		from := n.object(r["referencing_id"])
+		from := n.module(r["referencing_id"])
 		if from == "" {
 			return ""
 		}
 		if r["referencing_minor_id"] != "0" {
 			from += "." + n.minor(r["referencing_id"], r["referencing_minor_id"], r["referencing_class_desc"])
 		}
-		to := r["referenced_entity_name"]
+		to := unhash(r["referenced_entity_name"])
 		for _, c := range fields("referenced_schema_name referenced_database_name referenced_server_name") {
 			if r[c] != ddlcorpus.Null && r[c] != "" {
 				to = r[c] + "." + to
 			}
+		}
+		if own := n.object(r["referenced_id"]); strings.HasPrefix(own, "type:") && r["referenced_class_desc"] == "OBJECT_OR_COLUMN" {
+			to = own // a table type's own table
 		}
 		if r["referenced_minor_id"] != "0" {
 			to += "." + n.minor(r["referenced_id"], r["referenced_minor_id"], r["referenced_class_desc"])
@@ -217,6 +224,14 @@ var relations = []relation{
 	{view: "index_resumable_operations", name: indexOf, only: fields("state_desc")},
 }
 
+// schemaDocuments writes out what each XML schema collection holds. The
+// function that does takes a collection's name in a literal alone.
+const schemaDocuments = `DECLARE @x NVARCHAR(MAX) = N'SELECT 0 AS xml_collection_id, CAST(N'''' AS NVARCHAR(MAX)) AS document WHERE 1 = 0';
+SELECT @x = @x + N' UNION ALL SELECT ' + CAST(x.xml_collection_id AS NVARCHAR(10)) + N', CAST(XML_SCHEMA_NAMESPACE(N'''
+	+ REPLACE(SCHEMA_NAME(x.schema_id), N'''', N'''''') + N''', N''' + REPLACE(x.name, N'''', N'''''') + N''') AS NVARCHAR(MAX))'
+FROM sys.xml_schema_collections x WHERE x.xml_collection_id > 1;
+EXEC (@x)`
+
 // databaseColumns are the options of the database shown, those a setup may
 // alter among them.
 var databaseColumns = append(fields("collation_name is_change_tracking_on is_auto_create_stats_on is_query_store_on"), func() []string {
@@ -240,25 +255,28 @@ var noise = func() map[string]bool {
 	for _, c := range fields(`object_id schema_id create_date modify_date is_ms_shipped name
 		is_published is_schema_published is_replicated has_replication_filter is_merge_published is_sync_tran_subscribed
 		is_non_sql_subscribed is_dts_replicated is_auto_executed is_execution_replicated is_repl_serializable_only skips_repl_constraints
-		is_tracked_by_cdc has_unchecked_assembly_data has_opaque_metadata is_date_correlation_view has_snapshot is_remote_data_archive_enabled
+		is_tracked_by_cdc has_unchecked_assembly_data is_date_correlation_view has_snapshot is_remote_data_archive_enabled
 		is_filetable is_external column_encryption_key_id column_encryption_key_database_name encryption_algorithm_name
-		function_id constraint_object_id auto_created suppress_dup_key_messages`) {
+		function_id constraint_object_id auto_created`) {
 		m[c] = true
 	}
 	return m
 }()
 
-// unset are the values, of columns that belong to a feature no case is about
-// (ledger and graph tables, FILESTREAM, encrypted columns) or that the oldest
-// release does not have, that say an object does not use it. A row shows such a column only when it does.
+// unset are the values, of columns that belong to a feature few cases or none
+// are about (ledger and graph tables, FILESTREAM, encrypted columns) or that
+// the oldest release does not have, that say an object does not use it. A row
+// shows such a column only when it does.
 var unset = map[string]string{
 	"encryption_type_desc": ddlcorpus.Null, "graph_type_desc": ddlcorpus.Null, "ledger_view_column_type_desc": ddlcorpus.Null,
 	"is_dropped_ledger_column": "false", "is_data_deletion_filter_column": "false", "is_filestream": "false",
 	"filestream_data_space_id": ddlcorpus.Null, "ledger_type_desc": "NON_LEDGER_TABLE", "ledger_view_id": ddlcorpus.Null,
 	"is_dropped_ledger_table": "false", "is_node": "false", "is_edge": "false", "ledger_view_type_desc": "NON_LEDGER_VIEW",
 	"is_dropped_ledger_view": "false", "data_retention_period": "-1", "data_retention_period_unit_desc": "INFINITE",
-	"auto_drop":             "false",                                             // statistics, from 2022
-	"vector_base_type_desc": ddlcorpus.Null, "vector_dimensions": ddlcorpus.Null, // columns, from 2025
+	"suppress_dup_key_messages": "false",                                             // of an index that ignores duplicates
+	"auto_drop":                 "false",                                             // statistics, from 2022
+	"xml_compression_desc":      "OFF",                                               // a partition, from 2022
+	"vector_base_type_desc":     ddlcorpus.Null, "vector_dimensions": ddlcorpus.Null, // columns, from 2025
 	"data_clustering_ordinal": "0", "is_index_column_expression": "false", // an index's columns, and a computed one, from 2025
 }
 
@@ -282,6 +300,9 @@ func statOf(n *names, r raw) string {
 type names struct {
 	schemas, principals, types, spaces, collections, functions map[string]string
 
+	typeTables map[string]string // a table type's id -> its own table's
+	parameters map[string]string // object id "." parameter id
+
 	objects  map[string]*objectName
 	columns  map[string]string // object id "." column id
 	indexes  map[string]string // object id "." index id
@@ -303,6 +324,12 @@ func (n *names) object(id string) string {
 	return o.schema + "." + o.name
 }
 
+// module is an object's name, or that of a trigger of the database, which is
+// none of its objects.
+func (n *names) module(id string) string {
+	return cmp.Or(n.object(id), n.triggers[id])
+}
+
 // under is a part's name under its owner's, "" when either is unknown.
 func (n *names) under(owner, part string) string {
 	if owner == "" || part == "" {
@@ -320,8 +347,11 @@ func (n *names) stand(name string) string {
 }
 
 func (n *names) minor(object, id, class string) string {
-	if class == "INDEX" {
+	switch class {
+	case "INDEX":
 		return n.indexes[object+"."+id]
+	case "STATISTICS":
+		return n.stats[object+"."+id]
 	}
 	if c := n.columns[object+"."+id]; c != "" {
 		return c
@@ -336,8 +366,12 @@ func (n *names) securable(class, major, minor string) string {
 		return DatabaseName
 	case "SCHEMA":
 		return n.schemas[major]
-	case "TYPE", "TYPE_COLUMN":
+	case "TYPE":
 		return "type:" + n.types[major]
+	case "TYPE_COLUMN":
+		return n.under("type:"+n.types[major], n.columns[n.typeTables[major]+"."+minor])
+	case "DATABASE_FILE":
+		return "file " + major
 	case "XML_SCHEMA_COLLECTION":
 		return n.collections[major]
 	case "PARTITION_FUNCTION":
@@ -347,15 +381,12 @@ func (n *names) securable(class, major, minor string) string {
 	case "DATABASE_PRINCIPAL":
 		return n.principals[major]
 	}
-	o := n.object(major)
-	if o == "" {
-		return ""
-	}
-	if minor == "0" {
+	o := n.module(major)
+	if minor == "0" || o == "" {
 		return o
 	}
 	if class == "PARAMETER" {
-		return o + ".@" + minor
+		return n.under(o, n.parameters[major+"."+minor])
 	}
 	return o + "." + n.minor(major, minor, class)
 }
@@ -393,7 +424,23 @@ func (n *names) resolve(rel *relation, r raw, col string) (string, string) {
 		m = n.spaces
 	case "xml_collection_id":
 		m = n.collections
-	case "parent_object_id", "referenced_object_id", "default_object_id", "rule_object_id", "history_table_id", "referenced_id",
+	case "referenced_id":
+		var name string
+		switch r["referenced_class_desc"] {
+		case "TYPE":
+			name = n.types[v]
+		case "XML_SCHEMA_COLLECTION":
+			name = n.collections[v]
+		case "PARTITION_FUNCTION":
+			name = n.functions[v]
+		default:
+			name = n.object(v)
+		}
+		if name == "" {
+			name = "(another)"
+		}
+		return "referenced", name
+	case "parent_object_id", "referenced_object_id", "default_object_id", "rule_object_id", "history_table_id",
 		"parent_id", "target_object_id", "from_object_id", "to_object_id", "type_table_object_id", "scope_object_id", "ledger_view_id":
 		if o := n.object(v); o != "" {
 			return strings.TrimSuffix(col, "_id"), o
@@ -415,16 +462,24 @@ func (n *names) resolve(rel *relation, r raw, col string) (string, string) {
 }
 
 // generated stands in an answer for what differs from run to run in a name
-// the server made: the digits of the id of its object.
+// the server made: the digits of the id of its object, or of a GUID.
 const generated = "<generated>"
 
 var (
 	madeConstraint = regexp.MustCompile(`\b((?:PK|UQ|DF|CK|FK|EC)__[^'"\[\]]*?__)[0-9A-F]{8}(?:[0-9A-F]{8})?\b`)
 	madeTableType  = regexp.MustCompile(`\b(TT_[^'"\[\]]*?_)[0-9A-F]{8}\b`)
-	madeTypeKey    = regexp.MustCompile(`\b((?:PK|UQ|DF|CK)__TT_[^'"\[\]<]*?_)[0-9A-F]{1,8}(__)`)
-	madeHistory    = regexp.MustCompile(`\b((?:ix_)?MSSQL_(?:Temporal|Ledger)HistoryFor_)[0-9]+(?:_[0-9A-F]{8})?\b`)
-	madeInternal   = regexp.MustCompile(`\b((?:[a-z]+_)+)[1-9][0-9]{6,}(_[0-9]+)?\b`)
-	madeTemp       = regexp.MustCompile(`(#[^'"\[\]]*?)_{5,}[0-9A-F]{12}\b`)
+	// The key of a table a function returns, whose name is made of its id.
+	madeReturned = regexp.MustCompile(`\b((?:PK|UQ|DF|CK)__)#[0-9A-F]{7}(__)`)
+	madeTypeKey  = regexp.MustCompile(`\b((?:PK|UQ|DF|CK)__TT_[^'"\[\]<]*?_)[0-9A-F]{1,8}(__)`)
+	madeHistory  = regexp.MustCompile(`\b((?:ix_)?MSSQL_(?:Temporal|Ledger)HistoryFor_)[0-9]+(?:_[0-9A-F]{8})?\b`)
+	// The tables of a vector index, and their indexes.
+	madeVector   = regexp.MustCompile(`\b((?:vector_index_Graph_Edge|diskanngraph|quantization)_table_)[0-9]+(_\w+)?\b`)
+	madeInternal = regexp.MustCompile(`\b((?:[a-z]+_)+)[1-9][0-9]{6,}(_[0-9]+)?\b`)
+	madeTemp     = regexp.MustCompile(`(#[^'"\[\]]*?)_{5,}[0-9A-F]{12}\b`)
+	// A graph table's columns and index, and what is left of a dropped ledger
+	// table.
+	madeGUID    = regexp.MustCompile(`_[0-9A-F]{32}\b`)
+	madeDropped = regexp.MustCompile(`\b(MSSQL_DroppedLedger\w+?__)[0-9A-F]{8}(?:[0-9A-F]{8})?(_[0-9A-F]{32})\b`)
 )
 
 // unhash writes a name the server made, or a text that holds one, as an
@@ -432,10 +487,14 @@ var (
 // such a name is of its table and column. A table type's own table has a made
 // name too, TT_tt_35BCFE0A, of which the name of its key holds the start.
 func unhash(s string) string {
+	s = madeDropped.ReplaceAllString(s, "${1}"+generated+"${2}")
+	s = madeGUID.ReplaceAllString(s, "_"+generated)
+	s = madeReturned.ReplaceAllString(s, "${1}#"+generated+"${2}")
 	s = madeConstraint.ReplaceAllString(s, "${1}"+generated)
 	s = madeTableType.ReplaceAllString(s, "${1}"+generated)
 	s = madeTypeKey.ReplaceAllString(s, "${1}"+generated+"${2}")
 	s = madeHistory.ReplaceAllString(s, "${1}"+generated)
+	s = madeVector.ReplaceAllString(s, "${1}"+generated+"${2}")
 	s = madeInternal.ReplaceAllString(s, "${1}"+generated+"${2}")
 	return madeTemp.ReplaceAllString(s, "${1}_"+generated)
 }
@@ -456,12 +515,16 @@ func value(v any) string {
 	return fmt.Sprint(v)
 }
 
+// waiting are the views that read in a transaction of their own, which waits
+// for the case's where that has altered what they read.
+var waiting = []string{"json_index_paths", "selective_xml_index_paths", "selective_xml_index_namespaces"}
+
 // factViews are the views Facts reads: the relations that hold what a rollback
 // does not put back, and the names their rows need.
 var factViews = map[string]bool{"schemas": true, "types": true, "table_types": true, "objects": true, "identity_columns": true, "sequences": true}
 
 // readout reads the database's catalog.
-func (c *session) readout(ctx context.Context, facts bool) (*ddlcorpus.Snapshot, error) {
+func (c *session) readout(ctx context.Context, facts bool, less ...string) (*ddlcorpus.Snapshot, error) {
 	have := c.views
 	if have == nil {
 		have = map[string]bool{}
@@ -481,10 +544,14 @@ func (c *session) readout(ctx context.Context, facts bool) (*ddlcorpus.Snapshot,
 	var read []*relation
 	for i := range relations {
 		rel := &relations[i]
-		if !have[rel.view] || facts && !factViews[rel.view] {
+		if !have[rel.view] && rel.query == "" || facts && !factViews[rel.view] || slices.Contains(less, rel.view) {
 			continue
 		}
 		read = append(read, rel)
+		if rel.query != "" {
+			query.WriteString(rel.query + ";\n")
+			continue
+		}
 		query.WriteString("SELECT x.* FROM sys." + rel.view + " x")
 		if rel.keep != "" {
 			query.WriteString(" WHERE " + rel.keep)
@@ -544,6 +611,10 @@ func (c *session) readout(ctx context.Context, facts bool) (*ddlcorpus.Snapshot,
 				if shown == "collation_name" && rel.view != "databases" && v == collation {
 					v = OwnCollation
 				}
+				if shown == "definition" { // of a ledger table's view, and a dropped one's
+					v = madeGUID.ReplaceAllString(v, "_"+generated)
+					v = madeHistory.ReplaceAllString(v, "${1}"+generated)
+				}
 				row.Cols[shown] = v
 			}
 			for f, v := range row.Facts {
@@ -575,12 +646,17 @@ func (rel *relation) shows(r raw, col string) bool {
 	return !described
 }
 
+// fixedPrincipals are those every database has.
+var fixedPrincipals = map[string]string{"0": "public", "1": "dbo", "2": "guest", "3": "INFORMATION_SCHEMA", "4": "sys",
+	"16384": "db_owner", "16385": "db_accessadmin", "16386": "db_securityadmin", "16387": "db_ddladmin", "16389": "db_backupoperator",
+	"16390": "db_datareader", "16391": "db_datawriter", "16392": "db_denydatareader", "16393": "db_denydatawriter"}
+
 // namesOf reads the names the rows of a readout give.
 func namesOf(rows map[string][]raw, numbers map[string]int) *names {
-	n := &names{schemas: map[string]string{"4": "sys"}, principals: map[string]string{"0": "public", "1": "dbo", "2": "guest"},
+	n := &names{schemas: map[string]string{"2": "guest", "3": "INFORMATION_SCHEMA", "4": "sys"}, principals: maps.Clone(fixedPrincipals),
 		types: map[string]string{}, spaces: map[string]string{}, collections: map[string]string{"1": "sys"}, functions: map[string]string{},
 		objects: map[string]*objectName{}, columns: map[string]string{}, indexes: map[string]string{}, stats: map[string]string{},
-		triggers: map[string]string{}, made: map[string]string{}}
+		triggers: map[string]string{}, made: map[string]string{}, typeTables: map[string]string{}, parameters: map[string]string{}}
 	byID := func(m map[string]string, view, id string) {
 		for _, r := range rows[view] {
 			m[r[id]] = r["name"]
@@ -602,6 +678,7 @@ func namesOf(rows map[string][]raw, numbers map[string]int) *names {
 	tableTypes := map[string]string{}
 	for _, r := range rows["table_types"] {
 		tableTypes[r["type_table_object_id"]] = "type:" + n.schemas[r["schema_id"]] + "." + r["name"]
+		n.typeTables[r["user_type_id"]] = r["type_table_object_id"]
 	}
 	n.nameMade(rows, numbers)
 	for _, r := range rows["objects"] {
@@ -624,8 +701,11 @@ func namesOf(rows map[string][]raw, numbers map[string]int) *names {
 			n.triggers[r["object_id"]] = r["name"]
 		}
 	}
+	for _, r := range rows["parameters"] {
+		n.parameters[r["object_id"]+"."+r["parameter_id"]] = r["name"]
+	}
 	for _, r := range rows["columns"] {
-		n.columns[r["object_id"]+"."+r["column_id"]] = r["name"]
+		n.columns[r["object_id"]+"."+r["column_id"]] = unhash(r["name"])
 	}
 	for _, r := range rows["identity_columns"] {
 		n.columns[r["object_id"]+"."+r["column_id"]] = r["name"] // for Facts, which reads no columns

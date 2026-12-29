@@ -1,25 +1,20 @@
 // Package driver is ClickHouse's implementation of the driver contract in
 // github.com/bytebase/omni/driver: it connects through clickhouse-go/v2,
 // syncs a server's databases, users and a database's tables, views and
-// data-skipping indexes into omni/metadata, dumps a database's DDL as the
-// server states it, runs interactive queries, and executes change scripts.
+// data-skipping indexes into omni/metadata, dumps a synced schema as ClickHouse
+// DDL, runs interactive queries, and executes change scripts.
 //
-// It implements Driver and Executor. Dump asks the
-// server to state each object with SHOW CREATE TABLE, which answers a
-// dictionary's CREATE DICTIONARY and a view's or a materialized view's own
-// statement, because omni's clickhouse tree has no catalog, so nothing renders
-// a synced schema as ClickHouse DDL. The metadata it is given is not read: a
-// caller that edits a synced schema changes nothing in the dump, and a caller
-// that leaves part of the schema out narrows nothing either. The statements are
-// the server's own, so each names its object in the database it was read from
-// and a dump restores into a database of that name; the database itself is the
+// It implements Driver and Executor. Dump renders the metadata it is given and
+// asks the server for nothing (clickhouse/deparse): the sync holds each
+// object's statement as SHOW CREATE TABLE states it, and the database's row
+// policies. Each statement names its object in the database it was read from,
+// so a dump restores into a database of that name; the database itself is the
 // caller's to create, since only SHOW CREATE DATABASE states its engine and
-// comment. A definition's secret is written as the server states it: the dump
-// asks the server to show one in full, which it does only with its
-// display_secrets_in_show_and_select setting and the displaySecretsInShowAndSelect
-// privilege, and writes ClickHouse's [HIDDEN] placeholder otherwise. Statement
-// splitting, limit and explain rewriting, and read-only checks live in
-// clickhouse/analysis, backed by clickhouse/parser.
+// comment. A secret in a definition, such as the password a MySQL table takes,
+// is ClickHouse's [HIDDEN] placeholder on a release that hides one: the metadata is stored and shown, so the
+// sync never asks the server for the secret, and a restore has to state it
+// again. Statement splitting, limit and explain rewriting, and read-only checks
+// live in clickhouse/analysis, backed by clickhouse/parser.
 //
 // Config.Host and Config.Port name the native endpoint, port 9000. Config.Database
 // is the database a sync reads and a query runs in. Config.User and
