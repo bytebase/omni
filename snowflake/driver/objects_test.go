@@ -145,6 +145,8 @@ func TestShownType(t *testing.T) {
 		{`{"type":"ARRAY","elementType":{"type":"TEXT","length":5,"nullable":true,"udtName":"D.\"s\".T"}}`, `ARRAY(D."s".T)`},
 		{`{"type":"MAP","keyType":{"type":"TEXT","length":9,"nullable":false},"valueType":{"type":"TIMESTAMP_TZ","precision":0,"scale":3,"nullable":true}}`, "MAP(VARCHAR(9), TIMESTAMP_TZ(3))"},
 		{`{"type":"OBJECT","fields":[{"fieldName":"a b","fieldType":{"type":"REAL","nullable":true}},{"fieldName":"X","fieldType":{"type":"DATE","nullable":true}}]}`, `OBJECT("a b" FLOAT, X DATE)`},
+		{`{"type":"OBJECT","nullable":true,"fields":[]}`, "OBJECT()"},
+		{`{"type":"ARRAY","elementType":{"type":"OBJECT","nullable":true}}`, "ARRAY(OBJECT)"},
 		{`{"type":"VECTOR","vectorElementType":{"type":"REAL"},"dimension":3}`, "VECTOR(FLOAT, 3)"},
 		{`{"type":"BINARY","length":7,"nullable":true}`, "BINARY(7)"},
 		{`{"type":"INTERVAL DAY TO SECOND","precision":3,"scale":2}`, "INTERVAL DAY(3) TO SECOND(2)"},

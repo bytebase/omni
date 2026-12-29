@@ -274,7 +274,8 @@ func (t *shownType) String() string {
 		return fmt.Sprintf("VECTOR(%s, %d)", element, t.Dimension)
 	case t.Key != nil && t.Value != nil:
 		return "MAP(" + t.Key.String() + ", " + member(t.Value) + ")"
-	case len(t.Fields) > 0:
+	case t.Fields != nil:
+		// OBJECT() has no keys, and OBJECT any.
 		fields := make([]string, 0, len(t.Fields))
 		for _, field := range t.Fields {
 			fields = append(fields, deparse.QuoteIdentifier(field.Name)+" "+member(field.Type))
@@ -600,7 +601,7 @@ type definedObject struct {
 // is GET_DDL's name of its kind. Until then the definition says that there is
 // none, which is what a role that may not read the statement is left with.
 func (s *databaseSync) define(kind, ddl, schema, name, arguments string, definition *string) {
-	*definition = deparse.NotStated(kind, schema, name) + arguments
+	*definition = deparse.NotStated(kind, schema, name, arguments)
 	s.defined = append(s.defined, definedObject{kind: ddl, name: s.qualified(schema, name) + arguments, definition: definition})
 }
 
@@ -729,7 +730,7 @@ func (s *databaseSync) readOtherObjects(ctx context.Context) error {
 			}
 			object := s.addObject(kind.kind, r, clauses)
 			if err != nil {
-				object.Definition = deparse.NotStated(kind.kind, r["schema_name"], r["name"])
+				object.Definition = deparse.NotStated(kind.kind, r["schema_name"], r["name"], "")
 			}
 		}
 	}

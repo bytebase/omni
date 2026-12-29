@@ -79,6 +79,8 @@ type rewritten struct {
 	text string
 	// reads are the names of the objects the server looks up to run it.
 	reads []reference
+	// parameters are those of the routine it creates.
+	parameters []parameter
 }
 
 // reference is the name of an object a statement reads.
@@ -87,6 +89,8 @@ type reference struct {
 	// kinds are how the kinds the name can be of end, or nil for any kind: a
 	// function and a table can have one name.
 	kinds []string
+	// call is what a call of a function passes, or nil where that is not known.
+	call []argument
 }
 
 var (
@@ -113,7 +117,9 @@ type edit struct {
 func unqualify(database, text string, sqlBody bool) rewritten {
 	var r rewritten
 	var edits []edit
-	collect(&r, &edits, database, text, sqlBody, readNames(text), func(offset int) int { return offset })
+	names := readNames(text, nil)
+	r.parameters = names.parameters
+	collect(&r, &edits, database, text, sqlBody, names, func(offset int) int { return offset })
 	slices.SortFunc(edits, func(a, b edit) int { return a.start - b.start })
 	var b strings.Builder
 	kept := 0
@@ -140,7 +146,7 @@ func collect(r *rewritten, edits *[]edit, database, text string, sqlBody bool, n
 				inner, offsets := decode(t.text)
 				innerNames := parsedNames{unknown: true}
 				if !name {
-					innerNames = readNames(inner)
+					innerNames = readNames(inner, names.parameters)
 				}
 				collect(r, edits, database, inner, false, innerNames, func(offset int) int { return at(t.start + offsets[offset]) })
 			}
@@ -182,7 +188,7 @@ func collect(r *rewritten, edits *[]edit, database, text string, sqlBody bool, n
 			parts = parts[1:]
 		}
 		if sequence || !column && !names.bound[t.start] && (object || names.unknown) {
-			r.reads = append(r.reads, reference{parts: parts, kinds: kinds})
+			r.reads = append(r.reads, reference{parts: parts, kinds: kinds, call: names.calls[t.start]})
 		}
 		i = end - 1
 	}
@@ -250,13 +256,19 @@ type parsedNames struct {
 	bound map[int]bool
 	// kinds are the kinds an object can be of, where its place tells.
 	kinds map[int][]string
+	// calls are what the calls of functions pass.
+	calls map[int][]argument
+	// parameters are those of the routine the statement creates.
+	parameters []parameter
 	// unknown is whether the parser does not read the statement, so that any
 	// name in it can be an object's.
 	unknown bool
 }
 
-func readNames(text string) parsedNames {
-	names := parsedNames{objects: map[int]bool{}, columns: map[int]bool{}, bound: map[int]bool{}, kinds: map[int][]string{}}
+// readNames reads the names of a statement, or of the body of a routine that has
+// parameters.
+func readNames(text string, parameters []parameter) parsedNames {
+	names := parsedNames{objects: map[int]bool{}, columns: map[int]bool{}, bound: map[int]bool{}, kinds: map[int][]string{}, calls: map[int][]argument{}}
 	var nodes []ast.Node
 	if file, err := parser.Parse(text); err == nil {
 		nodes = file.Stmts
@@ -295,6 +307,9 @@ func readNames(text string) parsedNames {
 				}
 			case *ast.FuncCallExpr:
 				names.kinds[n.Name.Loc.Start] = functionKinds
+				names.calls[n.Name.Loc.Start] = argumentsOf(n, text, parameters)
+			case *ast.CreateRoutineStmt:
+				names.parameters = parametersOf(n)
 			case *ast.SetOperationStmt:
 				// The WITH of the first query is of the whole operation.
 				var left ast.Node = n

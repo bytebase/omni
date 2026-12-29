@@ -291,7 +291,7 @@
           ],
           "indexes":  [
             {
-              "name":  "SYS_CONSTRAINT_4b93eb7a-4ee9-4eb0-9b6a-f5a7b33b1cbd",
+              "name":  "SYS_CONSTRAINT_49376c9e-e3e9-4be6-80e1-fd18a6aa1afa",
               "expressions":  [
                 "ID"
               ],
@@ -303,7 +303,7 @@
           ],
           "foreignKeys":  [
             {
-              "name":  "SYS_CONSTRAINT_efdfbbac-171d-4069-9f95-f31e77d4f855",
+              "name":  "SYS_CONSTRAINT_b09d6a26-6feb-4e44-adf6-722aa94074ac",
               "columns":  [
                 "Z_ID"
               ],
@@ -407,7 +407,7 @@
           ],
           "indexes":  [
             {
-              "name":  "SYS_CONSTRAINT_c5cb55f0-d1fb-461a-a192-c521fe20ae1d",
+              "name":  "SYS_CONSTRAINT_c0138ea3-441e-453e-a8de-cb0ac6038146",
               "expressions":  [
                 "B"
               ],
@@ -430,7 +430,7 @@
               "rely":  true
             },
             {
-              "name":  "SYS_CONSTRAINT_0249147a-e1ac-4de8-a7f8-97b576dcf70c",
+              "name":  "SYS_CONSTRAINT_340246fa-0af9-496f-849e-0b39f8001269",
               "expressions":  [
                 "A"
               ],
@@ -439,7 +439,7 @@
               "isConstraint":  true
             },
             {
-              "name":  "SYS_CONSTRAINT_5be8c4e3-5048-4ae0-a6a4-d795c3cd60d9",
+              "name":  "SYS_CONSTRAINT_338c7b96-b3a2-43ee-b8fe-f41aa2a43f62",
               "expressions":  [
                 "C",
                 "d e"
@@ -463,7 +463,7 @@
               "rely":  true
             },
             {
-              "name":  "SYS_CONSTRAINT_09f509e9-2b67-4d6f-8efd-e8acdc0333f7",
+              "name":  "SYS_CONSTRAINT_09476ac1-6315-4a31-83fa-49136ccc423d",
               "columns":  [
                 "C"
               ],
@@ -511,6 +511,24 @@
               "position":  4,
               "nullable":  true,
               "type":  "VECTOR(INT, 4)"
+            },
+            {
+              "name":  "NO_KEYS",
+              "position":  5,
+              "nullable":  true,
+              "type":  "OBJECT()"
+            },
+            {
+              "name":  "LISTED",
+              "position":  6,
+              "nullable":  true,
+              "type":  "ARRAY(OBJECT())"
+            },
+            {
+              "name":  "ANY_KEYS",
+              "position":  7,
+              "nullable":  true,
+              "type":  "ARRAY(OBJECT)"
             }
           ],
           "snowflake":  {}
@@ -828,7 +846,7 @@
           ],
           "indexes":  [
             {
-              "name":  "SYS_CONSTRAINT_ba895ebc-a3c8-443c-b0f9-f918a9ad4e52",
+              "name":  "SYS_CONSTRAINT_eecd1809-5908-4522-bfab-de8cb953c685",
               "expressions":  [
                 "ID"
               ],
@@ -838,7 +856,7 @@
               "isConstraint":  true
             },
             {
-              "name":  "SYS_CONSTRAINT_4d103a22-6a22-4748-8c72-3716e8f4dc23",
+              "name":  "SYS_CONSTRAINT_8d64e611-72b4-4814-9209-bb631b10fc64",
               "expressions":  [
                 "D"
               ],
@@ -1165,6 +1183,30 @@
       ],
       "functions":  [
         {
+          "name":  "A_CHAIN",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" BOOLEAN)\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_CHAIN(X::VARCHAR)';",
+          "signature":  "A_CHAIN(BOOLEAN)",
+          "snowflake":  {}
+        },
+        {
+          "name":  "A_CHAIN",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'SELECT OMNI_DUMP.A_APP.A_CHAIN(X, TRUE)';",
+          "signature":  "A_CHAIN(NUMBER)",
+          "snowflake":  {}
+        },
+        {
+          "name":  "A_CHAIN",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" NUMBER(38,0), \"Y\" BOOLEAN)\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_CHAIN(TRUE)';",
+          "signature":  "A_CHAIN(NUMBER, BOOLEAN)",
+          "snowflake":  {}
+        },
+        {
+          "name":  "A_CHAIN",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" VARCHAR)\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS '1';",
+          "signature":  "A_CHAIN(VARCHAR)",
+          "snowflake":  {}
+        },
+        {
           "name":  "A_OVERLOAD",
           "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" BOOLEAN)\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_OVERLOAD(1)';",
           "signature":  "A_OVERLOAD(BOOLEAN)",
@@ -1326,7 +1368,7 @@
       "tasks":  [
         {
           "name":  "A_LAST",
-          "id":  "01c965a8-5fba-9979-0000-00000000269a",
+          "id":  "01c96762-77fd-b82a-0000-000000002800",
           "owner":  "OMNI_ROLE",
           "warehouse":  "OMNI_WH",
           "state":  "STATE_SUSPENDED",
@@ -1334,7 +1376,7 @@
         },
         {
           "name":  "A_LEAF",
-          "id":  "01c965a8-97c0-9e6e-0000-000000002716",
+          "id":  "01c96762-a5f2-aaa0-0000-0000000027ff",
           "owner":  "OMNI_ROLE",
           "comment":  "after the root",
           "warehouse":  "OMNI_WH",
@@ -1346,7 +1388,7 @@
         },
         {
           "name":  "Z_ROOT",
-          "id":  "01c965a8-6021-c286-0000-000000002759",
+          "id":  "01c96762-93a4-c088-0000-0000000027fe",
           "owner":  "OMNI_ROLE",
           "warehouse":  "OMNI_WH",
           "schedule":  "60 MINUTE",
@@ -1810,7 +1852,7 @@
       "tasks":  [
         {
           "name":  "a task",
-          "id":  "01c965a8-35cb-d298-0000-0000000026d5",
+          "id":  "01c96762-486f-e15e-0000-00000000283e",
           "owner":  "OMNI_ROLE",
           "warehouse":  "OMNI_WH",
           "schedule":  "USING CRON 0 0 * * * UTC",

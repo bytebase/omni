@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/snowflake/ast"
 )
 
 func TestUnqualify(t *testing.T) {
@@ -198,6 +199,77 @@ create function S.Z() returns INT as 'S.F(TRUE)';
 	}})))
 }
 
+// TestDatabaseDefinitionOrdersCalledOverloads puts the overload a call is of
+// first, and not another of its name.
+func TestDatabaseDefinitionOrdersCalledOverloads(t *testing.T) {
+	// BOOLEAN calls VARCHAR and NUMBER calls BOOLEAN, each in its own way. A sync
+	// lists them in the order of their types.
+	for _, tc := range []struct{ name, boolean, number string }{
+		{"literals", "D.S.F('x')", "D.S.F(TRUE)"},
+		{"casts", "D.S.F(1::STRING)", "select D.S.F(cast(N as BOOLEAN)) from D.S.T"},
+		{"an operator", "D.S.F(('x'))", "D.S.F(not N)"},
+		{"names", "D.S.F(V => 'x')", "D.S.F(B => X)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			text := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Functions: []*metadatapb.FunctionMetadata{
+				{Name: "F", Definition: "create function D.S.F(B BOOLEAN) returns INT as $$ " + tc.boolean + " $$"},
+				{Name: "F", Definition: "create function D.S.F(N NUMBER(38,0)) returns INT as $$ " + tc.number + " $$"},
+				{Name: "F", Definition: "create function D.S.F(V VARCHAR, M INT default 1) returns INT as '1'"},
+			}}))
+			requireOrder(t, text, "S.F(V VARCHAR", "S.F(B BOOLEAN", "S.F(N NUMBER")
+		})
+	}
+	t.Run("a parameter", func(t *testing.T) {
+		text := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Functions: []*metadatapb.FunctionMetadata{
+			{Name: "F", Definition: `create function D.S.F("A" BOOLEAN, "B" VARCHAR) returns INT as 'D.S.F(b, A)'`},
+			{Name: "F", Definition: `create function D.S.F("A" NUMBER, "B" NUMBER) returns INT as 'D.S.F(TRUE, B::VARCHAR)'`},
+			{Name: "F", Definition: `create function D.S.F("A" VARCHAR, "B" BOOLEAN) returns INT as '1'`},
+		}}))
+		requireOrder(t, text, `S.F("A" VARCHAR`, `S.F("A" BOOLEAN`, `S.F("A" NUMBER`)
+	})
+	t.Run("the number of arguments", func(t *testing.T) {
+		text := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Functions: []*metadatapb.FunctionMetadata{
+			{Name: "F", Definition: "create function D.S.F(A INT) returns INT as 'select max(D.S.F(X, X)) from D.S.T'"},
+			{Name: "F", Definition: "create function D.S.F(A INT, B INT, C INT) returns INT as 'select max(D.S.F(X)) from D.S.T'"},
+			{Name: "F", Definition: "create function D.S.F(A INT, B INT) returns INT as '1'"},
+		}}))
+		requireOrder(t, text, "S.F(A INT, B INT) ", "S.F(A INT) ", "S.F(A INT, B INT, C INT) ")
+	})
+	t.Run("a type that is not known", func(t *testing.T) {
+		text := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Functions: []*metadatapb.FunctionMetadata{
+			{Name: "A", Definition: "create function D.S.A() returns INT as 'select max(D.S.F(X)) from D.S.T'"},
+			{Name: "F", Definition: "create function D.S.F(A INT) returns INT as '1'"},
+			{Name: "F", Definition: "create function D.S.F(A VARCHAR) returns INT as '1'"},
+		}}))
+		requireOrder(t, text, "S.F(A INT", "S.F(A VARCHAR", "S.A()")
+	})
+}
+
+func TestArgumentsOf(t *testing.T) {
+	arguments := func(call string) []argument {
+		return readNames(call, []parameter{{name: "P", kind: ast.TypeDate}, {name: "a b", kind: ast.TypeTime}}).calls[0]
+	}
+	require.Equal(t, []argument{{kind: ast.TypeNumber}, {kind: ast.TypeNumber}, {kind: ast.TypeNumber}, {kind: ast.TypeVarchar}, {kind: ast.TypeBinary}, {kind: ast.TypeBoolean}, {}},
+		arguments("F(1, -1.5, (1e2), $$a$$, X'41', not C, null)"))
+	require.Equal(t, []argument{{kind: ast.TypeDate}, {name: "N", kind: ast.TypeTime}, {}, {}, {}}, arguments(`F(p, n => "a b", T.P, "p", -'1')`))
+	require.Equal(t, []argument{{kind: ast.TypeNumber}, {kind: ast.TypeVarchar}, {kind: ast.TypeTimestampNTZ}, {}, {}},
+		arguments("F(C::INT, cast(C as CHAR(3)), try_cast(C as DATETIME), C::TIMESTAMP, C::ARRAY(INT))"))
+	require.Equal(t, []argument{}, arguments("F()"))
+	require.Nil(t, arguments("F(*)"))
+	require.Nil(t, arguments("F(T.*)"))
+	require.Nil(t, arguments("F(** X)"))
+}
+
+func requireOrder(t *testing.T, text string, parts ...string) {
+	t.Helper()
+	last := -1
+	for _, part := range parts {
+		at := strings.Index(text, part)
+		require.Greater(t, at, last, "%s in\n%s", part, text)
+		last = at
+	}
+}
+
 // TestDatabaseDefinitionOfATable writes every part of a table.
 func TestDatabaseDefinitionOfATable(t *testing.T) {
 	text := &metadatapb.ColumnMetadata{Name: "a b", Type: "TEXT(5)", Collation: "en-ci", Comment: "it's"}
@@ -263,7 +335,8 @@ func TestDatabaseDefinitionOfAView(t *testing.T) {
 }
 
 func TestNotStatedIsOneLine(t *testing.T) {
-	require.Equal(t, `-- Snowflake does not state the definition of this object to the role that read it: view S."a drop table T"`, NotStated("VIEW", "S", "a\ndrop table T"))
+	require.Equal(t, `-- Snowflake does not state the definition of this object to the role that read it: view S."a drop table T"`, NotStated("VIEW", "S", "a\ndrop table T", ""))
+	require.Equal(t, `-- Snowflake does not state the definition of this object to the role that read it: function S.F(D.S."my type")`, NotStated("FUNCTION", "S", "F", "(D.S.\"my\ntype\")"))
 }
 
 func TestDatabaseDefinitionOfAStream(t *testing.T) {

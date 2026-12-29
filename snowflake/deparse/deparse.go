@@ -31,6 +31,8 @@ type object struct {
 	kind, schema, name string
 	stmt               string
 	reads              []reference
+	// parameters are those of a routine, or nil where they are not known.
+	parameters []parameter
 }
 
 // definition is a database being rendered.
@@ -173,6 +175,7 @@ func (d *definition) add(kind, schema, name, stmt string) {
 	stmt = unterminated(stmt)
 	r := unqualify(d.database.GetName(), stmt, routine && inSQL(tokenize(stmt)))
 	o.stmt = createOnly(r.text)
+	o.parameters = r.parameters
 	if kind != "PROCEDURE" {
 		// The server looks up what a procedure reads when it is called.
 		o.reads = r.reads
@@ -375,7 +378,7 @@ func (d *definition) addView(kind, schema string, v view) {
 	name := qualified(schema, v.GetName())
 	if v.GetDefinition() == "" && v.GetSnowflake().GetKind() == "SECURE" {
 		// Snowflake states it to the view's owner only.
-		d.add(kind, schema, v.GetName(), NotStated(kind, schema, v.GetName()))
+		d.add(kind, schema, v.GetName(), NotStated(kind, schema, v.GetName(), ""))
 		return
 	}
 	head, query := splitQuery(v.GetDefinition())
@@ -411,16 +414,19 @@ func (d *definition) addView(kind, schema string, v view) {
 }
 
 // NotStated is the comment a dump holds in place of an object whose definition
-// Snowflake does not state to the role that read it.
-func NotStated(kind, schema, name string) string {
-	return comment("Snowflake does not state the definition of this object to the role that read it", kind, schema, name)
+// Snowflake does not state to the role that read it. arguments are the types of
+// a routine's, in parentheses.
+func NotStated(kind, schema, name, arguments string) string {
+	return oneLine(comment("Snowflake does not state the definition of this object to the role that read it", kind, schema, name) + arguments)
 }
 
 // comment writes why an object is not in a dump, on one line whatever its name
 // holds.
 func comment(reason, kind, schema, name string) string {
-	return "-- " + reason + ": " + strings.ToLower(kind) + " " + strings.NewReplacer("\n", " ", "\r", " ").Replace(qualified(schema, name))
+	return oneLine("-- " + reason + ": " + strings.ToLower(kind) + " " + qualified(schema, name))
 }
+
+func oneLine(text string) string { return strings.NewReplacer("\n", " ", "\r", " ").Replace(text) }
 
 // splitQuery returns what a CREATE VIEW states before the AS of its query, and
 // the query.
@@ -598,7 +604,7 @@ func resolve(named map[[2]string][]*object, schema string, read reference) []*ob
 				objects = append(objects, o)
 			}
 		}
-		return objects
+		return called(objects, read.call)
 	}
 	switch parts := read.parts; len(parts) {
 	case 1:

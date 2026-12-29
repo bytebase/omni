@@ -45,6 +45,10 @@ the synced metadata.
   as `()`. `DESCRIBE AS RESOURCE STAGE` states them as JSON.
 - **A CTE hides a table of its name from its own query too**: `WITH Z AS (SELECT *
   FROM Z)` is refused as an invalid recursion (`001100`).
+- **The server checks a SQL function's body when it creates the function**, so each
+  overload must follow the ones it calls. It picks the overload whose types the call
+  passes exactly, a parameter hides a column of its name, and every number literal is
+  a `NUMBER`.
 - **`CHECK_CONSTRAINTS` lists the checks of a dropped database** of the same name
   beside the live ones, so the sync takes a table's checks from `GET_DDL`.
 - **`COLUMN_DEFAULT` names a sequence without quotes**, so the dump finds it among the
