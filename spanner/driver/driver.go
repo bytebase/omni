@@ -1,8 +1,8 @@
 // Package driver is Spanner's implementation of the driver contract in
 // github.com/bytebase/omni/driver: it reaches a Spanner instance through the
 // cloud.google.com/go/spanner clients, syncs the instance's databases and one
-// database's INFORMATION_SCHEMA into omni/metadata, and runs a script as
-// queries and change scripts.
+// database's INFORMATION_SCHEMA into omni/metadata, and runs a script as queries
+// and change scripts.
 //
 // It implements Driver and Executor. The statements are
 // GoogleSQL, which spanner/parser parses and spanner/analysis analyses. This
@@ -105,12 +105,33 @@
 // COMMIT and ROLLBACK: Bytebase's Spanner driver logged no per-statement command
 // line, and this one does not either.
 //
-// Dump is the database's DDL as the server states it (GetDatabaseDdl), not a
-// rendering of the synced metadata: spanner has no catalog that turns a synced
-// schema back into DDL, and the server's own DDL is what Bytebase dumped. The
-// metadata argument is therefore read by nothing, and a caller that left a table
-// or a view out of it still dumps every object the server holds, exactly as
-// Bytebase's driver did.
+// SyncDatabase reads INFORMATION_SCHEMA and nothing else, in one snapshot. It
+// asks first which tables and columns of it the server has, because the emulator
+// lacks many that the reference documents. Dump renders the metadata through
+// spanner/deparse and asks the server nothing. An object comes after what it
+// names, foreign keys after all tables, and grants last.
+//
+// INFORMATION_SCHEMA does not state everything, so a restore of a dump loses:
+//
+//   - which column is a table's PLACEMENT KEY;
+//   - a proto bundle, without which a column of a proto type is refused;
+//   - a grant on a schema or a sequence;
+//   - that a remote function is DETERMINISTIC;
+//   - a change stream's option the server leaves out, as the emulator does
+//     exclude_insert.
+//
+// A restore also needs what lives outside the database: a placement's instance
+// partition, a model's or remote function's endpoint. It names the constraints
+// that had only a generated name.
+//
+// TestDumpRestores restores a dump on the emulator and compares the DDL the
+// server states for both databases. The emulator does not state functions,
+// placements, synonyms, roles, grants, the options of a table, index or locality
+// group, a NOT ENFORCED key, or a search index's PARTITION BY and ORDER BY, and
+// it pairs the columns of a foreign key by their place in the key it references.
+// TestDumpDocumented reads those from rows as the reference documents them and
+// only creates their dump on the emulator, without a grant on columns, which it
+// refuses. Only a real instance can show that it answers such rows.
 //
 // A statement's error is the client's own, as it returned it. A failure the
 // server reported is a *spanner.Error, which holds the *apierror.APIError the
@@ -123,16 +144,16 @@
 // The emulator note. A recording's server is the Cloud Spanner emulator, pinned
 // in spanner/testdata/pins.tsv and started by spanner/internal/testcontainer. The
 // emulator answers what the driver asks of a server — the admin API, DDL, DML,
-// queries, INFORMATION_SCHEMA — so sync, query, execute, dump and ping are
-// recorded from it. What it cannot answer is documented here and never faked:
-// IAM and the credential chain (the emulator accepts any caller, so a credential
-// path is exercised only by what the driver builds from Config, not by a
-// server's answer), a Private Service Connect endpoint and multi-region routing
-// (the emulator is one process on one address), a real instance's latency (a
-// tape holds latency as the driver's own measurement of a replay), and query
-// plans (an emulator has no optimizer, so AnalyzeQuery answers no plan; the plan
-// rendering is tested from a recorded plan's shape, and the live plan is called
-// out as unverified).
+// queries, INFORMATION_SCHEMA — so sync, query, execute and ping are recorded
+// from it, and a dump is restored into it. What it cannot answer is documented
+// here and never faked: IAM and the credential chain (the emulator accepts any
+// caller, so a credential path is exercised only by what the driver builds from
+// Config, not by a server's answer), a Private Service Connect endpoint and
+// multi-region routing (the emulator is one process on one address), a real
+// instance's latency (a tape holds latency as the driver's own measurement of a
+// replay), and query plans (an emulator has no optimizer, so AnalyzeQuery
+// answers no plan; the plan rendering is tested from a recorded plan's shape,
+// and the live plan is called out as unverified).
 package driver
 
 import (

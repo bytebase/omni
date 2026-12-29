@@ -1,7 +1,9 @@
 package driver
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"net"
@@ -44,10 +46,13 @@ func syncGolden(t *testing.T, got *metadatapb.DatabaseSchemaMetadata, golden str
 	t.Helper()
 	a := require.New(t)
 	if *update {
-		b, err := protojson.MarshalOptions{Multiline: true, Indent: "  "}.Marshal(got)
+		b, err := protojson.Marshal(got)
 		a.NoError(err)
+		// protojson varies its own spacing between builds.
+		var indented bytes.Buffer
+		a.NoError(json.Indent(&indented, b, "", "  "))
 		a.NoError(os.MkdirAll(filepath.Dir(golden), 0o755))
-		a.NoError(os.WriteFile(golden, append(b, '\n'), 0o644))
+		a.NoError(os.WriteFile(golden, append(indented.Bytes(), '\n'), 0o644))
 		return
 	}
 	want := readGolden(t, golden)

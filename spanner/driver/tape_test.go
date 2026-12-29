@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"cloud.google.com/go/spanner/admin/database/apiv1/databasepb"
 	sppb "cloud.google.com/go/spanner/apiv1/spannerpb"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -88,6 +89,8 @@ func (c *tapeClient) CreateDatabase(_ context.Context, instancePath, createState
 	return err
 }
 
+// GetDatabaseDdl returns the DDL the server states, which the driver does not
+// ask and a test compares.
 func (c *tapeClient) GetDatabaseDdl(_ context.Context, database string) ([]string, error) {
 	a, err := c.call(request{Op: opGetDatabaseDdl, Database: database})
 	if err != nil {
@@ -411,7 +414,9 @@ func live(t testing.TB, instance, database, text string) (string, error) {
 	case opCreateDatabase:
 		err = c.CreateDatabase(ctx, req.InstancePath, req.CreateStatement, req.ExtraStatements)
 	case opGetDatabaseDdl:
-		a.Ddl, err = c.GetDatabaseDdl(ctx, req.Database)
+		var ddl *databasepb.GetDatabaseDdlResponse
+		ddl, err = c.(*liveClient).admin.GetDatabaseDdl(ctx, &databasepb.GetDatabaseDdlRequest{Database: req.Database})
+		a.Ddl = ddl.GetStatements()
 	case opRead:
 		var iter RowIterator
 		iter, err = c.Read(ctx, req.Statement)

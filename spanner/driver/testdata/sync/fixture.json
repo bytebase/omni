@@ -29,6 +29,10 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
@@ -36,7 +40,13 @@
           "foreignKeys": [
             {
               "name": "FK_Singer",
+              "columns": [
+                "SingerId"
+              ],
               "referencedTable": "Singers",
+              "referencedColumns": [
+                "Id"
+              ],
               "onDelete": "NO ACTION",
               "onUpdate": "NO ACTION",
               "matchType": "SIMPLE"
@@ -111,6 +121,10 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             },
@@ -119,13 +133,21 @@
               "expressions": [
                 "FirstName"
               ],
+              "descending": [
+                false
+              ],
+              "type": "INDEX",
               "unique": true
             },
             {
               "name": "SingersByLastName",
               "expressions": [
                 "LastName"
-              ]
+              ],
+              "descending": [
+                true
+              ],
+              "type": "INDEX"
             }
           ]
         }

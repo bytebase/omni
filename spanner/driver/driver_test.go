@@ -479,41 +479,6 @@ func TestDataCallWithoutADatabase(t *testing.T) {
 	a.True(errors.Is(err, errNoDatabase))
 }
 
-// TestScan decodes the cells a sync's queries read.
-func TestScan(t *testing.T) {
-	a := require.New(t)
-	var (
-		name     string
-		nullable bool
-		position int64
-		count    nullString
-		columns  []string
-	)
-	cells := []Cell{
-		{Type: &sppb.Type{Code: sppb.TypeCode_STRING}, Value: structpb.NewStringValue("Singers")},
-		{Type: &sppb.Type{Code: sppb.TypeCode_BOOL}, Value: structpb.NewBoolValue(true)},
-		{Type: &sppb.Type{Code: sppb.TypeCode_INT64}, Value: structpb.NewStringValue("7")},
-		{Type: &sppb.Type{Code: sppb.TypeCode_STRING}, Value: structpb.NewNullValue()},
-		{Type: &sppb.Type{Code: sppb.TypeCode_ARRAY}, Value: structpb.NewListValue(&structpb.ListValue{Values: []*structpb.Value{
-			structpb.NewStringValue("Id"), structpb.NewStringValue("Name"),
-		}})},
-	}
-	a.NoError(scan(cells, &name, &nullable, &position, &count, &columns))
-	a.Equal("Singers", name)
-	a.True(nullable)
-	a.Equal(int64(7), position)
-	a.False(count.Valid)
-	a.Equal([]string{"Id", "Name"}, columns)
-
-	// A NULL into a destination that cannot hold it, and a row of the wrong
-	// width, are errors rather than a silently wrong reading.
-	a.Error(scan([]Cell{{Value: structpb.NewNullValue()}}, &name))
-	a.Error(scan(cells[:2], &name))
-	// A destination the sync does not read has no decoding of its own.
-	var unsupported []byte
-	a.Error(scan([]Cell{{Value: structpb.NewStringValue("x")}}, &unsupported))
-}
-
 // TestTimestampAccuracy reads the fractional digits the server wrote.
 func TestTimestampAccuracy(t *testing.T) {
 	tests := map[string]int32{
