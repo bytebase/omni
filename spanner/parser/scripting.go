@@ -178,7 +178,6 @@ func (p *Parser) parseSetStmt() (ast.Node, error) {
 		}
 		stmt.Value = value
 		stmt.Loc.End = p.prev.Loc.End
-		p.fillSubqueries(stmt)
 		return stmt, nil
 
 	case int('@'), tokAtAt:
@@ -239,7 +238,6 @@ func (p *Parser) finishSetVariable(stmt *ast.SetStmt, target ast.Node) (ast.Node
 	stmt.Targets = []ast.Node{target}
 	stmt.Value = value
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

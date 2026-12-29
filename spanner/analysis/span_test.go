@@ -23,7 +23,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 	span.Check(t, span.Suite[[]testcontainer.SpanSchema]{
 		Pins:    testcontainer.Pins,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(schemas []testcontainer.SpanSchema, _, statement string) span.Answer {
+			return omniSpan(t, schemas, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[[]testcontainer.SpanSchema] {
 			o := testcontainer.Open(t)
 			return span.Engine[[]testcontainer.SpanSchema]{
@@ -45,7 +47,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 
 // omniSpan is the resolver's answer, resolved as Bytebase resolves it
 // for Spanner, against the metadata its sync stores.
-func omniSpan(schemas []testcontainer.SpanSchema, _, statement string) span.Answer {
+func omniSpan(t testing.TB, schemas []testcontainer.SpanSchema, statement string) span.Answer {
 	meta := spanMetadata(schemas)
 	opts := spannerResolveOptions()
 	opts.DefaultDatabase = spanDatabase
@@ -55,7 +57,7 @@ func omniSpan(schemas []testcontainer.SpanSchema, _, statement string) span.Answ
 		}
 		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
-	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
+	resolved, err := checkedSpan(t, statement, opts)
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

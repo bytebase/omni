@@ -165,7 +165,6 @@ func (p *Parser) parseCreateMaterializedView(create Token, orReplace bool, scope
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

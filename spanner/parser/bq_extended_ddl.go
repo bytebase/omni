@@ -69,7 +69,6 @@ func (p *Parser) parseDefineStmt() (ast.Node, error) {
 		Options: opts,
 		Loc:     ast.Loc{Start: defineTok.Loc.Start, End: p.prev.Loc.End},
 	}
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -162,7 +161,6 @@ func (p *Parser) parseCreateModel(create Token, orReplace bool, scope string) (a
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

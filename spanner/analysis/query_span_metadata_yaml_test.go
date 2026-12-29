@@ -135,7 +135,7 @@ func runSpanCorpus(t *testing.T, path string, opts resolveOptions) int {
 			caseOpts := opts
 			caseOpts.DefaultDatabase = tc.DefaultDatabase
 			caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-			span, err := newQuerySpanResolver(caseOpts).getQuerySpan(tc.Statement)
+			span, err := checkedSpan(t, tc.Statement, caseOpts)
 			require.NoErrorf(t, err, "case %d %q", i+1, tc.Statement)
 			require.Equal(t, tc.QuerySpan, renderSpan(span), "case %d %q", i+1, tc.Statement)
 		})

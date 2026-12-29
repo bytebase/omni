@@ -285,7 +285,7 @@ func TestProjection_RecursiveCTEPlainness(t *testing.T) {
 }
 
 // TestProjection_CTEReferenceRecorded: a CTE reference (`FROM c`) is recorded in
-// CTEReferences (not AccessTables), so the consumer can surface it in the
+// ctes (not in tables), so the consumer can surface it in the
 // table-level source set while never column-expanding it.
 func TestProjection_CTEReferenceRecorded(t *testing.T) {
 	span, err := syntacticQuerySpan("WITH c AS (SELECT id FROM users) SELECT id FROM c")
@@ -293,10 +293,10 @@ func TestProjection_CTEReferenceRecorded(t *testing.T) {
 		t.Fatalf("error: %v", err)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"users"}) {
-		t.Errorf("AccessTables = %v, want [users] (the CTE reference c is NOT a base table)", got)
+		t.Errorf("tables = %v, want [users] (the CTE reference c is NOT a base table)", got)
 	}
-	if len(span.CTEReferences) != 1 || !strings.EqualFold(span.CTEReferences[0].Table, "c") {
-		t.Errorf("CTEReferences = %+v, want one reference to c", span.CTEReferences)
+	if len(span.named.ctes) != 1 || !strings.EqualFold(span.named.ctes[0].Table, "c") {
+		t.Errorf("CTEReferences = %+v, want one reference to c", span.named.ctes)
 	}
 }
 
@@ -579,7 +579,7 @@ func TestProjection_UnnestImplicitAliasAndLiteral(t *testing.T) {
 	if len(span2.Results) != 1 || len(span2.Results[0].SourceColumns) != 0 {
 		t.Errorf("literal-array element = %+v, want one column with empty (resolved) lineage", span2.Results)
 	}
-	if len(span2.AccessTables) != 0 {
+	if len(span2.named.tables) != 0 {
 		t.Errorf("tables = %v, want [] (a literal array reads no table)", tableNames(span2))
 	}
 }

@@ -25,7 +25,7 @@ func resolvePin(t *testing.T, opts resolveOptions, statement, defaultDatabase st
 	caseOpts := opts
 	caseOpts.DefaultDatabase = defaultDatabase
 	caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-	span, err := newQuerySpanResolver(caseOpts).getQuerySpan(statement)
+	span, err := checkedSpan(t, statement, caseOpts)
 	require.NoError(t, err, "statement: %s", statement)
 	return span
 }
@@ -186,7 +186,7 @@ func TestQuerySpanMissingMetadata(t *testing.T) {
 	opts := bigqueryResolveOptions()
 	opts.DefaultDatabase = "ds1"
 	opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1"})
-	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM missing")
+	span, err := checkedSpan(t, "SELECT id FROM missing", opts)
 	require.NoError(t, err)
 	require.Equal(t, analysis.Select, span.Type)
 	require.NotNil(t, span.NotFoundError)

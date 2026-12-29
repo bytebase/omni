@@ -142,10 +142,6 @@ func (p *Parser) parseCreateFunction(create Token, orReplace bool, scope string,
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	// The function body / TVF query may embed subqueries captured as RawText by the
-	// frozen expressions node; fill them so the query-span consumer sees a complete
-	// tree (mirrors parseStmtWithSubqueries; idempotent).
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

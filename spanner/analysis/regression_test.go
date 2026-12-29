@@ -16,7 +16,7 @@ func TestRegression_Spanner3PartDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
-	ta := span.AccessTables[0]
+	ta := span.named.tables[0]
 	if ta.Database != "db" || ta.Schema != "sch" || ta.Table != "t" || ta.Catalog != "" {
 		t.Errorf("Spanner db.sch.t = {Catalog:%q Database:%q Schema:%q Table:%q}, want {\"\" db sch t}",
 			ta.Catalog, ta.Database, ta.Schema, ta.Table)
@@ -24,11 +24,11 @@ func TestRegression_Spanner3PartDatabase(t *testing.T) {
 }
 
 // Finding #3: DROP/ALTER of non-table objects (SCHEMA/DATABASE/INDEX) must NOT
-// produce fake AccessTables entries.
+// produce fake table entries.
 func TestRegression_DDLNonTableObjects(t *testing.T) {
 	tests := []struct {
 		sql  string
-		want int // expected AccessTables count
+		want int // expected number of tables
 	}{
 		{"DROP SCHEMA s", 0},
 		{"DROP INDEX idx", 0},
@@ -42,15 +42,15 @@ func TestRegression_DDLNonTableObjects(t *testing.T) {
 			if err != nil {
 				t.Fatalf("syntacticQuerySpan(%q) error: %v", tc.sql, err)
 			}
-			if len(span.AccessTables) != tc.want {
-				t.Errorf("AccessTables = %v (%d), want %d", tableNames(span), len(span.AccessTables), tc.want)
+			if len(span.named.tables) != tc.want {
+				t.Errorf("tables = %v (%d), want %d", tableNames(span), len(span.named.tables), tc.want)
 			}
 		})
 	}
 }
 
 // Finding #4: CREATE TABLE source-table references (LIKE / CLONE / COPY /
-// INTERLEAVE parent / FOREIGN KEY references) must appear in AccessTables.
+// INTERLEAVE parent / FOREIGN KEY references) must appear in the tables.
 func TestRegression_CreateTableSourceRefs(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -172,7 +172,7 @@ func TestRegression_RecursiveCTESelfRef(t *testing.T) {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	// `c` references only itself; no base tables.
-	if len(span.AccessTables) != 0 {
+	if len(span.named.tables) != 0 {
 		t.Errorf("tables = %v, want [] (recursive self-ref c is not a base table)", tableNames(span))
 	}
 }
@@ -204,7 +204,7 @@ func TestRegression_CorrelatedPathDerivedAndChained(t *testing.T) {
 	if err != nil {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
-	if len(span.AccessTables) != 0 {
+	if len(span.named.tables) != 0 {
 		t.Errorf("derived-alias correlated path: tables = %v, want [] (subquery has no base table; s.arr is correlated)", tableNames(span))
 	}
 

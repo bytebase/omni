@@ -548,9 +548,11 @@ func (p *Parser) parseDMLTargetPath() (*ast.PathExpr, error) {
 		case p.cur.Type == int('['):
 			// `[index]` — array-element access on the target.
 			p.advance() // '['
-			if _, err := p.parseExpr(); err != nil {
+			index, err := p.parseExpr()
+			if err != nil {
 				return nil, err
 			}
+			p.unplaced = append(p.unplaced, index)
 			closeTok, err := p.expect(int(']'))
 			if err != nil {
 				return nil, err

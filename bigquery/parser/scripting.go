@@ -471,7 +471,6 @@ func (p *Parser) parseForInStmt() (ast.Node, error) {
 	if _, err := p.expect(int(')')); err != nil {
 		return nil, err
 	}
-	p.fillSubqueries(query)
 	stmt.Query = query
 
 	if _, err := p.expect(kwDO); err != nil {
@@ -543,10 +542,6 @@ func (p *Parser) parseDeclareStmt() (ast.Node, error) {
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	// The DEFAULT expression may embed subqueries (e.g.
-	// `DECLARE x DEFAULT (SELECT … LIMIT 1)`); fill them so the query-span walker
-	// can reach the source query.
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -635,7 +630,6 @@ func (p *Parser) parseSetStmt() (ast.Node, error) {
 		}
 		stmt.Value = value
 		stmt.Loc.End = p.prev.Loc.End
-		p.fillSubqueries(stmt)
 		return stmt, nil
 
 	case int('@'), tokAtAt:
@@ -696,7 +690,6 @@ func (p *Parser) finishSetVariable(stmt *ast.SetStmt, target ast.Node) (ast.Node
 	stmt.Targets = []ast.Node{target}
 	stmt.Value = value
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -851,7 +844,6 @@ func (p *Parser) parseRaiseStmt() (ast.Node, error) {
 		}
 		stmt.Message = msg
 		stmt.Loc.End = p.prev.Loc.End
-		p.fillSubqueries(stmt)
 	}
 	return stmt, nil
 }

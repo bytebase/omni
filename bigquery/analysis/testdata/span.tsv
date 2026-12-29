@@ -347,10 +347,10 @@ error:omni	error:invalidQuery	engine	shop	omni_span	lineage	SELECT * FROM Orders
 error:omni	error:invalidQuery	engine	shop	omni_span	tables	SELECT * FROM OrdersOf(1)
 OrderId	OrderId	engine	shop	omni_span	results	SELECT OrderId FROM omni_span.OrdersOf(2)
 -	~	engine	shop	omni_span	lineage	SELECT OrderId FROM omni_span.OrdersOf(2)
--	omni_span.Orders	engine	shop	omni_span	tables	SELECT OrderId FROM omni_span.OrdersOf(2)
+omni_span.OrdersOf	omni_span.Orders	engine	shop	omni_span	tables	SELECT OrderId FROM omni_span.OrdersOf(2)
 Name, Amount	error:invalidQuery	engine	shop	omni_span	results	SELECT c.Name, f.Amount FROM Customers c, OrdersOf(c.CustomerId) f
 omni_span.Customers.Name | -	error:invalidQuery	engine	shop	omni_span	lineage	SELECT c.Name, f.Amount FROM Customers c, OrdersOf(c.CustomerId) f
-omni_span.Customers	error:invalidQuery	engine	shop	omni_span	tables	SELECT c.Name, f.Amount FROM Customers c, OrdersOf(c.CustomerId) f
+omni_span.Customers, omni_span.OrdersOf	error:invalidQuery	engine	shop	omni_span	tables	SELECT c.Name, f.Amount FROM Customers c, OrdersOf(c.CustomerId) f
 EventId	EventId	engine	shop	omni_span	results	SELECT EventId FROM `events_*`
 omni_span.events_2024.EventId omni_span.events_2025.EventId	~	engine	shop	omni_span	lineage	SELECT EventId FROM `events_*`
 omni_span.events_*	omni_span.events_*	engine	shop	omni_span	tables	SELECT EventId FROM `events_*`

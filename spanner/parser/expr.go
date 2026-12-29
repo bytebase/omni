@@ -1125,11 +1125,9 @@ func (p *Parser) parseFuncModifiers(fc *ast.FuncCall) error {
 			return err
 		}
 		fc.Having = &ast.HavingModifier{IsMax: isMax, Expr: hexpr, Loc: ast.Loc{Start: havTok.Loc.Start, End: ast.NodeLoc(hexpr).End}}
-		// The MIN form carries a trailing group-by; consume it best-effort
-		// (GROUP [hint] [AND ORDER] BY grouping_item, …). Only relevant for
-		// parse parity; the items are not retained.
+		// The MIN form carries a trailing group-by.
 		if !isMax && p.cur.Type == kwGROUP {
-			if err := p.skipGroupByTail(); err != nil {
+			if err := p.parseUnplacedGroupBy(); err != nil {
 				return err
 			}
 		}
@@ -1154,7 +1152,7 @@ func (p *Parser) parseFuncModifiers(fc *ast.FuncCall) error {
 	if p.cur.Type == kwWITH && p.peekNext().Type == kwREPORT {
 		p.advance() // WITH
 		p.advance() // REPORT
-		if err := p.skipOptionsList(); err != nil {
+		if err := p.parseUnplacedOptions(); err != nil {
 			return err
 		}
 		fc.WithReport = true
@@ -2820,9 +2818,11 @@ func (p *Parser) parseGeneralizedPath() (string, error) {
 			b.WriteString(pn)
 		case int('['):
 			p.advance()
-			if _, err := p.parseExpr(); err != nil {
+			index, err := p.parseExpr()
+			if err != nil {
 				return "", err
 			}
+			p.unplaced = append(p.unplaced, index)
 			if _, err := p.expect(int(']')); err != nil {
 				return "", err
 			}
@@ -2943,35 +2943,24 @@ func (p *Parser) skipHint() *ParseError {
 	return nil
 }
 
-// skipOptionsList consumes an options_list `( [entry (, entry)*] )` (used by
-// WITH REPORT). The current token is '('. Entry internals are not retained;
-// balance is tracked so nested parens do not close early.
-func (p *Parser) skipOptionsList() error {
-	if _, err := p.expect(int('(')); err != nil {
+// parseUnplacedOptions parses the options_list of WITH REPORT and SELECT WITH,
+// which their nodes do not keep. The current token is '('.
+func (p *Parser) parseUnplacedOptions() error {
+	entries, err := p.parseOptionsParens()
+	if err != nil {
 		return err
 	}
-	depth := 1
-	for depth > 0 {
-		if p.cur.Type == tokEOF {
-			return &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "syntax error: unterminated OPTIONS list"}
-		}
-		switch p.cur.Type {
-		case int('('):
-			depth++
-		case int(')'):
-			depth--
-		}
-		p.advance()
+	for _, entry := range entries {
+		p.unplaced = append(p.unplaced, entry)
 	}
 	return nil
 }
 
-// skipGroupByTail consumes the trailing group-by of the HAVING MIN aggregate
+// parseUnplacedGroupBy parses the trailing group-by of the HAVING MIN aggregate
 // modifier (group_by_clause_prefix): `GROUP [hint] [AND ORDER] BY grouping_item
-// (, grouping_item)*`. The current token is GROUP. Items are not retained;
-// each grouping_item is parsed as an expression (the common case) up to the
-// boundary. Used only for parse parity of the DP HAVING MIN form.
-func (p *Parser) skipGroupByTail() error {
+// (, grouping_item)*`. The current token is GROUP. Each grouping_item is parsed
+// as an expression (the common case), which the FuncCall does not keep.
+func (p *Parser) parseUnplacedGroupBy() error {
 	p.advance() // GROUP
 	if p.cur.Type == int('@') {
 		if herr := p.skipHint(); herr != nil {
@@ -2987,16 +2976,9 @@ func (p *Parser) skipGroupByTail() error {
 	if _, err := p.expect(kwBY); err != nil {
 		return err
 	}
-	for {
-		if _, err := p.parseExpr(); err != nil {
-			return err
-		}
-		if p.cur.Type != int(',') {
-			break
-		}
-		p.advance()
-	}
-	return nil
+	items, err := p.parseExprCommaList()
+	p.unplaced = append(p.unplaced, items...)
+	return err
 }
 
 // ---------------------------------------------------------------------------

@@ -32,8 +32,10 @@
 package parser
 
 import (
-	"github.com/bytebase/omni/bigquery/ast"
+	"slices"
 	"sort"
+
+	"github.com/bytebase/omni/bigquery/ast"
 )
 
 // Parser is a recursive-descent parser for GoogleSQL. It operates on a single
@@ -89,6 +91,9 @@ type Parser struct {
 	// already scanned keeps that linear.
 	bracketGroupEnd map[int]parserCheckpoint
 
+	// unplaced holds the statement's part of ast.File.Unplaced.
+	unplaced []ast.Node
+
 	depth int // nesting depth of the productions being parsed (see enterNesting)
 
 	// textSubqueryDepth holds, by the subquery node's Loc, the nesting depth
@@ -106,6 +111,7 @@ type parserCheckpoint struct {
 	hasNext            bool
 	lexPos, lexStart   int
 	errLen             int
+	unplacedLen        int
 }
 
 // checkpoint captures the current position.
@@ -113,15 +119,16 @@ func (p *Parser) checkpoint() parserCheckpoint {
 	return parserCheckpoint{
 		cur: p.cur, prev: p.prev, nextBuf: p.nextBuf, hasNext: p.hasNext,
 		lexPos: p.lexer.pos, lexStart: p.lexer.start,
-		errLen: len(p.errors),
+		errLen: len(p.errors), unplacedLen: len(p.unplaced),
 	}
 }
 
-// restore rewinds to c, dropping the errors recorded since.
+// restore rewinds to c, dropping the errors and expressions recorded since.
 func (p *Parser) restore(c parserCheckpoint) {
 	p.cur, p.prev, p.nextBuf, p.hasNext = c.cur, c.prev, c.nextBuf, c.hasNext
 	p.lexer.pos, p.lexer.start = c.lexPos, c.lexStart
 	p.errors = p.errors[:c.errLen]
+	p.unplaced = p.unplaced[:c.unplacedLen]
 }
 
 // advance consumes the current token and moves to the next one. Returns the
@@ -375,9 +382,11 @@ func (p *Parser) parseHintBody(hintStart ast.Loc, emptyMsg, untermMsg string) *P
 		if p.cur.Type == tokEOF {
 			return unterminated()
 		}
-		if _, err := p.parseExpr(); err != nil {
+		value, err := p.parseExpr()
+		if err != nil {
 			return fail()
 		}
+		p.unplaced = append(p.unplaced, value)
 		switch p.cur.Type {
 		case int(','):
 			p.advance() // consume ','
@@ -453,10 +462,8 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 	case tokPipe:
 		// A statement that is only a pipe suffix (subpipeline_statement). It is
 		// a complete statement in the grammar, not a fragment: `|> AGGREGATE
-		// COUNT(*) |> WHERE n > 1` runs against the pipeline's input. Its
-		// operators' expressions may embed subqueries, so fill them like the
-		// other statements.
-		return p.parseStmtWithSubqueries(p.parseSubpipelineStmt)
+		// COUNT(*) |> WHERE n > 1` runs against the pipeline's input.
+		return p.parseSubpipelineStmt()
 
 	// --- DDL ---
 	case kwCREATE:
@@ -474,25 +481,23 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 	case kwUNDROP:
 		// UNDROP SCHEMA [IF NOT EXISTS] <path> [FOR SYSTEM_TIME AS OF expr]
 		// [OPTIONS(…)] (undrop_statement). The grammar's action allows only
-		// SCHEMA; every other kind is a syntax error, as in ZetaSQL. The
-		// AS OF expression and the OPTIONS values may embed subqueries, so wrap
-		// for fillSubqueries.
-		return p.parseStmtWithSubqueries(p.parseUndropStmt)
+		// SCHEMA; every other kind is a syntax error, as in ZetaSQL.
+		return p.parseUndropStmt()
 	case kwTRUNCATE:
-		return p.parseStmtWithSubqueries(p.parseTruncateStmt)
+		return p.parseTruncateStmt()
 	case kwDEFINE:
 		// DEFINE TABLE (DEFINE MACRO remains unsupported).
 		return p.parseDefineStmt()
 
 	// --- DML ---
 	case kwINSERT:
-		return p.parseStmtWithSubqueries(p.parseInsertStmt)
+		return p.parseInsertStmt()
 	case kwUPDATE:
-		return p.parseStmtWithSubqueries(p.parseUpdateStmt)
+		return p.parseUpdateStmt()
 	case kwDELETE:
-		return p.parseStmtWithSubqueries(p.parseDeleteStmt)
+		return p.parseDeleteStmt()
 	case kwMERGE:
-		return p.parseStmtWithSubqueries(p.parseMergeStmt)
+		return p.parseMergeStmt()
 
 	// --- DCL ---
 	case kwGRANT:
@@ -538,7 +543,7 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 	case kwDESCRIBE, kwDESC:
 		// Both BigQuery and Spanner reject pipe operators on DESCRIBE
 		// (googlesql.tm:1269).
-		return p.parseStmtWithSubqueries(p.parseDescribeStmt)
+		return p.parseDescribeStmt()
 	case kwSHOW:
 		// SHOW show_target [FROM path] [LIKE 'str'] (show_statement), one of the
 		// statements that may carry a pipe suffix
@@ -548,45 +553,31 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 	case kwANALYZE:
 		return p.parseAnalyzeStmt()
 	case kwASSERT:
-		// ASSERT carries a full expression that may embed subqueries; wrap so they
-		// are re-parsed (fillSubqueries) for the query-span / lineage extractor.
-		return p.parseStmtWithSubqueries(p.parseAssertStmt)
+		return p.parseAssertStmt()
 	case kwCALL:
-		// CALL arguments are full expressions that may embed subqueries; wrap so
-		// they are re-parsed (fillSubqueries) like the query / DML paths. CALL is
-		// one of the statements that may carry a pipe suffix
+		// CALL is one of the statements that may carry a pipe suffix
 		// (sql_statement_body_maybe_pipe_suffix).
 		return p.parseMaybePipeSuffixStmt(p.parseCallStmt)
 	case kwEXECUTE:
 		// EXECUTE IMMEDIATE <sql> [INTO ...] [USING ...] (execute_immediate) — owned
-		// by the parser-scripting node. The SQL / USING expressions may embed
-		// subqueries, filled by parseExecuteImmediateStmt itself. It may carry a
-		// pipe suffix like CALL.
+		// by the parser-scripting node. It may carry a pipe suffix like CALL.
 		return p.parseMaybePipeSuffixStmt(p.parseExecuteImmediateStmt)
 	case kwIMPORT:
 		// IMPORT MODULE|PROTO <path|string> [AS|INTO alias] [OPTIONS(…)]
-		// (import_statement, parser-utility). The OPTIONS values are full
-		// expressions that may embed subqueries, so wrap for fillSubqueries.
-		return p.parseStmtWithSubqueries(p.parseImportStmt)
+		// (import_statement, parser-utility).
+		return p.parseImportStmt()
 	case kwMODULE:
-		// MODULE <path> [OPTIONS(…)] (module_statement, parser-utility). Same
-		// OPTIONS subquery filling.
-		return p.parseStmtWithSubqueries(p.parseModuleStmt)
+		// MODULE <path> [OPTIONS(…)] (module_statement, parser-utility).
+		return p.parseModuleStmt()
 	case kwEXPORT:
-		// EXPORT DATA (AS query) | EXPORT MODEL | EXPORT … METADATA (parser-utility,
-		// still a stub). DATA/MODEL carry expressions (the AS query; OPTIONS values)
-		// that may embed subqueries, so parseExportStmt wraps them for fillSubqueries.
+		// EXPORT DATA (AS query) | EXPORT MODEL | EXPORT … METADATA (parser-utility).
 		return p.parseExportStmt()
 	case kwLOAD:
-		// LOAD DATA (INTO|OVERWRITE) … FROM FILES (…). The OPTIONS / FROM FILES /
-		// PARTITIONS / PARTITION BY / CLUSTER BY clauses parse full expressions that
-		// can embed subqueries, so wrap for fillSubqueries like the DML family.
-		return p.parseStmtWithSubqueries(p.parseLoadData)
+		// LOAD DATA (INTO|OVERWRITE) … FROM FILES (…).
+		return p.parseLoadData()
 	case kwCLONE:
-		// CLONE DATA INTO … FROM source (UNION ALL source)*. Each source can carry a
-		// FOR SYSTEM_TIME AS OF expr and a WHERE expr that may embed subqueries, so
-		// wrap for fillSubqueries.
-		return p.parseStmtWithSubqueries(p.parseCloneData)
+		// CLONE DATA INTO … FROM source (UNION ALL source)*.
+		return p.parseCloneData()
 
 	// --- Procedural / scripting (parser-scripting node) ---
 	//
@@ -625,76 +616,48 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 	}
 }
 
-// parseQueryStatement is the dispatch entry for a query_statement (SELECT /
-// WITH / parenthesized-query / FROM-first head). It parses the full query via
-// parseQuery (select.go + companions), then fills in the inner Query of every
-// expression-embedded subquery node (SubqueryExpr / ExistsExpr /
-// ArraySubqueryExpr) that the expressions node left as RawText-only.
-//
-// The subquery seam: the expressions node captures `(SELECT …)`, `EXISTS(…)`,
-// and `ARRAY(…)` subqueries as RawText with Query nil. After the top-level
-// query parses, fillSubqueries walks the produced tree and gives each one a
-// real *QueryStmt in its Query field: the parse parseSubqueryBodyRaw made of
-// the body in place, or else a re-parse of RawText. This is a post-pass so
-// that only statements that fill their subqueries get them, and it yields a
-// complete tree for the downstream query-span extractor. A re-parse error is
-// surfaced as a diagnostic but does not discard the outer statement.
+// parseQueryStatement parses a query_statement (SELECT / WITH / TABLE /
+// parenthesized-query / FROM-first head) as a node, which is nil on failure
+// where parseQuery's would be a nil *QueryStmt.
 func (p *Parser) parseQueryStatement() (ast.Node, error) {
 	q, err := p.parseQuery()
 	if err != nil {
 		return nil, err
 	}
-	p.fillSubqueries(q)
 	return q, nil
-}
-
-// parseStmtWithSubqueries runs a statement parse function and then fills every
-// expression-embedded subquery the way parseQueryStatement does. It wraps every
-// non-query statement that can carry full expressions: the DML family (VALUES
-// rows, SET / merge-action values, WHERE / ON / merge conditions,
-// ASSERT_ROWS_MODIFIED, THEN RETURN items) AND the utility statements that embed
-// expressions — ASSERT (`ASSERT expression`) and CALL (`CALL p(expr, …)`). Those
-// expressions may contain SubqueryExpr / ExistsExpr / ArraySubqueryExpr captured
-// as RawText with Query==nil by the frozen expressions node. fillSubqueries
-// re-parses each into a real *QueryStmt — which both (a) completes the tree for
-// the downstream query-span / lineage extractor (which walks the AST and needs
-// the inner *QueryStmt to resolve a subquery's tables/columns) and (b) surfaces
-// a malformed embedded subquery (e.g. `UPDATE t SET x = (SELECT 1 FROM s a b)` /
-// `ASSERT (SELECT 1 FROM s a b) = 1`, which the oracle rejects on the stray `b`)
-// as a diagnostic, matching the query-statement path.
-func (p *Parser) parseStmtWithSubqueries(parse func() (ast.Node, error)) (ast.Node, error) {
-	n, err := parse()
-	if err != nil {
-		return nil, err
-	}
-	p.fillSubqueries(n)
-	return n, nil
 }
 
 // parseMaybePipeSuffixStmt parses one of the statements that may carry a pipe
 // suffix (sql_statement_body_maybe_pipe_suffix) and wraps it when a suffix
-// follows, then fills every expression-embedded subquery in the result — in
-// the statement and in the pipe operators' expressions alike.
+// follows.
 func (p *Parser) parseMaybePipeSuffixStmt(parse func() (ast.Node, error)) (ast.Node, error) {
 	start := p.cur.Loc.Start
 	n, err := parse()
 	if err != nil {
 		return nil, err
 	}
-	n, err = p.parseMaybePipeSuffix(n, start)
-	if err != nil {
-		return nil, err
-	}
-	p.fillSubqueries(n)
-	return n, nil
+	return p.parseMaybePipeSuffix(n, start)
 }
 
-// fillSubqueries walks node and re-parses the RawText of every SubqueryExpr /
-// ExistsExpr / ArraySubqueryExpr whose Query is still nil, attaching the parsed
-// *QueryStmt. Re-parse errors are appended to the parser's error list (so
-// Diagnose still surfaces a malformed embedded subquery) but never abort the
-// outer parse. The walk descends into the filled subqueries too, so arbitrarily
-// nested subqueries are completed.
+// fillStatement completes a parsed statement, whatever its kind: it fills the
+// subqueries in its tree and in the expressions the tree does not keep, so a
+// consumer that walks them reaches every query in the text, and a malformed
+// subquery (`UPDATE t SET x = (SELECT 1 FROM s a b)`, which the oracle rejects
+// on the stray `b`) is an error anywhere.
+func (p *Parser) fillStatement(stmt ast.Node) {
+	p.fillSubqueries(stmt)
+	// Filling one may append the expressions its queries do not keep.
+	for i := 0; i < len(p.unplaced); i++ {
+		p.fillSubqueries(p.unplaced[i])
+	}
+}
+
+// fillSubqueries gives every SubqueryExpr / ExistsExpr / ArraySubqueryExpr
+// under node, whose body the expression parser keeps as RawText, a *QueryStmt
+// in Query. That is the parse parseSubqueryBodyRaw made of the body in place,
+// or else a re-parse of RawText. Re-parse errors are appended to the parser's
+// error list and never abort the outer parse. The walk descends into the filled
+// subqueries too, so arbitrarily nested subqueries are completed.
 //
 // The walk runs before parseSingle measures the tree's height (the tree is
 // not complete until the bodies are attached), so it keeps its own stack
@@ -805,6 +768,7 @@ func (p *Parser) reparseSubquery(raw string, textStart, depth int) ast.Node {
 	// subqueries, using the ones the nested parser made in place. Filling them
 	// here as well walked q twice and reported a failing nested body once per
 	// enclosing level.
+	p.unplaced = append(p.unplaced, sub.unplaced...)
 	for off, nested := range sub.parsedSubqueries {
 		p.recordParsedSubquery(off, nested)
 	}
@@ -885,7 +849,7 @@ func parseAll(input string, strictTrailing bool) *ParseResult {
 			// A lone ';' or a comment holds no statement to parse.
 			continue
 		}
-		node, errs := parseSingle(seg.Text, seg.ByteStart, strictTrailing)
+		node, unplaced, errs := parseSingle(seg.Text, seg.ByteStart, strictTrailing)
 		if node != nil && strictTrailing && hasLexErrorIn(lexErrs, seg.ByteStart, seg.ByteEnd) {
 			// The segment lexed with an error (an unterminated comment after
 			// a complete statement, say), which the whole-input pass reports
@@ -895,6 +859,7 @@ func parseAll(input string, strictTrailing bool) *ParseResult {
 		}
 		if node != nil {
 			file.Stmts = append(file.Stmts, node)
+			file.Unplaced = append(file.Unplaced, unplaced...)
 		}
 		result.Errors = append(result.Errors, errs...)
 	}
@@ -941,8 +906,9 @@ func collectLexErrors(input string) []ParseError {
 }
 
 // parseSingle parses one segment (one top-level statement) into a single
-// ast.Node. Returns (node, errors) where node may be nil if the segment failed
-// to parse and errors lists the ParseErrors from PARSING this segment.
+// ast.Node. Returns (node, unplaced, errors) where node may be nil if the
+// segment failed to parse, unplaced is its part of ast.File.Unplaced, and errors
+// lists the ParseErrors from PARSING this segment.
 //
 // Lex errors are NOT promoted here — they are collected once over the whole
 // input by ParseBestEffort (see collectLexErrors) so none is lost to an early
@@ -953,7 +919,7 @@ func collectLexErrors(input string) []ParseError {
 // to NewLexerWithOffset so token and error Loc values stay absolute.
 // strictTrailing selects whether a statement that parsed without consuming the
 // whole segment is rejected (node dropped) or kept as the parsed prefix.
-func parseSingle(segText string, baseOffset int, strictTrailing bool) (ast.Node, []ParseError) {
+func parseSingle(segText string, baseOffset int, strictTrailing bool) (ast.Node, []ast.Node, []ParseError) {
 	p := &Parser{
 		lexer:          NewLexerWithOffset(segText, baseOffset),
 		input:          segText,
@@ -986,7 +952,8 @@ func parseSingle(segText string, baseOffset int, strictTrailing bool) (ast.Node,
 					Message: err.Error(),
 				})
 			}
-		} else if treeTooHigh(node, len(segText)) {
+		} else if p.fillStatement(node); treeTooHigh(node, len(segText)) ||
+			slices.ContainsFunc(p.unplaced, func(n ast.Node) bool { return treeTooHigh(n, len(segText)) }) {
 			// A left-deep chain parsed by a loop is shallow to parse but deep
 			// as a tree, and every consumer that walks the tree recursively
 			// would overflow the stack on it.
@@ -1020,5 +987,5 @@ func parseSingle(segText string, baseOffset int, strictTrailing bool) (ast.Node,
 		p.errors = append(p.errors, *p.syntaxErrorAtCur())
 	}
 
-	return result, p.errors
+	return result, p.unplaced, p.errors
 }

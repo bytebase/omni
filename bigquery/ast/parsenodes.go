@@ -10,6 +10,12 @@ package ast
 // The parser entry point returns *File from Parse.
 type File struct {
 	Stmts []Node
+	// Unplaced holds the expressions in Stmts that no node of a statement
+	// keeps: the values of hints, the options of SELECT WITH and WITH REPORT,
+	// the grouping items of an aggregate's HAVING MIN, and the subscripts in
+	// the path of a DML target. They are here for a walk of the File to reach
+	// every query in the text.
+	Unplaced []Node
 	Loc
 }
 
