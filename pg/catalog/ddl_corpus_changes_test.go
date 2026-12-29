@@ -35,6 +35,8 @@ var comparedChanges = &enginecorpus.Comparison{
 		"pg_policy": comparedColumns["pg_policy"], "pg_extension": comparedColumns["pg_extension"],
 		"pg_inherits": comparedColumns["pg_inherits"], "pg_language": comparedColumns["pg_language"],
 		"pg_depend": nil, "pg_description": comparedColumns["pg_description"], "pg_shdepend": nil,
+		"pg_enum": comparedColumns["pg_enum"], "pg_range": comparedColumns["pg_range"],
+		"pg_aggregate": comparedColumns["pg_aggregate"], "pg_partitioned_table": comparedColumns["pg_partitioned_table"],
 	},
 	SkipRebuilt: true,
 	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
@@ -266,6 +268,36 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	for k, text := range c.comments {
 		if obj := n.commentObject(k); obj != "" {
 			put('C', k.ObjType, k.ObjOID, int32(k.SubID), "pg_description", obj).Cols = map[string]string{"description": text}
+		}
+	}
+	// pg_enum, pg_range, pg_aggregate, pg_partitioned_table: what an enum,
+	// a range type, an aggregate and a partitioned table keep besides.
+	for _, et := range c.enumTypes {
+		for _, v := range et.Values {
+			put('U', 't', v.OID, 0, "pg_enum", "type "+n.typ(et.TypeOID)+" "+v.Label).Cols = map[string]string{
+				"enumlabel": v.Label, "enumsortorder": strconv.FormatFloat(float64(v.SortOrder), 'g', -1, 32), "enumtypid": n.typeRef(et.TypeOID)}
+		}
+	}
+	for _, rt := range c.rangeTypes {
+		v := map[string]string{"rngsubtype": n.typeRef(rt.SubTypeOID), "rngcollation": n.rangeCollation(rt),
+			"rngcanonical": n.procRef(rt.CanonicalOID), "rngsubdiff": n.procRef(rt.SubtypeDiffOID)}
+		if c.Version() >= 14 {
+			v["rngmultitypid"] = n.typeRef(rt.MultirangeOID)
+		}
+		put('G', 't', rt.OID, 0, "pg_range", "type "+n.typ(rt.OID)).Cols = v
+	}
+	for oid, up := range c.userProcs {
+		if oid >= FirstNormalObjectId && up.Kind == 'a' {
+			kind := up.AggKind
+			if kind == 0 {
+				kind = 'n'
+			}
+			put('A', 'f', oid, 0, "pg_aggregate", n.proc(oid)).Cols = map[string]string{"aggkind": charText(kind), "aggnumdirectargs": intText(up.AggNumDirectArgs)}
+		}
+	}
+	for _, rel := range c.relationByOID {
+		if rel.OID >= FirstNormalObjectId && rel.PartitionInfo != nil {
+			put('T', 'r', rel.OID, 0, "pg_partitioned_table", n.object('r', rel.OID, 0, false)).Cols = n.partitionValues(rel)
 		}
 	}
 	n.sharedDepends(s.Rows["pg_shdepend"])

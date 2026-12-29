@@ -243,6 +243,7 @@ at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  tab
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attname = k
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  attstorage = p
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partitioned column b  atttypid = type integer
+at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_partitioned_table  table rel.t_partitioned  partattrs = 2
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	pg	- pg_attribute  table rel.t_partition column b
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	pg	- pg_attribute  table rel.t_partitioned column b
 at.drop_constraint.only_partitioned	18	omni	- pg_constraint  table constraint ck_a on rel.t_check_partition
