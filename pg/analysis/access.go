@@ -43,7 +43,10 @@ func (e *querySpanExtractor) resolveAccess(statement string) (*analysis.Statemen
 	if err != nil {
 		return nil, err
 	}
-	access.HasConditions = hasConditions(root)
+	access.HasConditions, err = e.hasConditions(root)
+	if err != nil {
+		return nil, err
+	}
 	return access, nil
 }
 
@@ -111,25 +114,43 @@ func (e *querySpanExtractor) addUnknownNames(tables, unexpanded analysis.ColumnS
 		add(name, schemasOf(name.Schema, searchPath))
 	}
 	for _, call := range tableFunctionCalls(node) {
-		written := astStrings(call.Funcname)
-		schema, name := "", written[len(written)-1]
-		if len(written) > 1 {
-			schema = written[len(written)-2]
-		}
-		schemas := schemasOf(schema, searchPath)
-		// The path may have an overload of a function built in.
-		defined := slices.DeleteFunc(slices.Clone(schemas), func(schema string) bool {
-			return database == nil || len(database.SearchFunctions([]string{schema}, name)) == 0
-		})
-		switch {
-		case len(defined) > 0:
-			schemas = defined
-		case isBuiltinFunction(call):
-			continue
+		schema, name := functionName(call)
+		schemas := functionSchemas(database, call, searchPath)
+		if len(schemas) == 0 {
+			if isBuiltinFunction(call) {
+				continue
+			}
+			schemas = schemasOf(schema, searchPath)
 		}
 		add(analysis.ColumnResource{Database: e.defaultDatabase, Table: name}, schemas)
 	}
 	return nil
+}
+
+// functionName returns the name of the function call calls and the schema that
+// qualifies it, or "" for either it does not have.
+func functionName(call *ast.FuncCall) (schema, name string) {
+	written := astStrings(call.Funcname)
+	if len(written) > 1 {
+		schema = written[len(written)-2]
+	}
+	if len(written) > 0 {
+		name = written[len(written)-1]
+	}
+	return schema, name
+}
+
+// functionSchemas returns the schemas the function call calls may be in, of
+// those where database has one of its name. A name built in may have an
+// overload in the search path, which a call whose arguments fit it better runs.
+func functionSchemas(database database, call *ast.FuncCall, searchPath []string) []string {
+	if database == nil {
+		return nil
+	}
+	schema, name := functionName(call)
+	return slices.DeleteFunc(schemasOf(schema, searchPath), func(schema string) bool {
+		return len(database.SearchFunctions([]string{schema}, name)) == 0
+	})
 }
 
 // schemasOf returns the schemas a name qualified by schema, or by none, may be
@@ -279,11 +300,9 @@ func dblinkRead(node ast.Node) string {
 	found := ""
 	ast.Inspect(node, func(n ast.Node) bool {
 		if call, ok := n.(*ast.FuncCall); ok {
-			if name := astStrings(call.Funcname); len(name) > 0 {
-				switch function := name[len(name)-1]; function {
-				case "dblink", "dblink_exec", "dblink_open", "dblink_fetch", "dblink_send_query", "dblink_get_result":
-					found = function
-				}
+			switch _, name := functionName(call); name {
+			case "dblink", "dblink_exec", "dblink_open", "dblink_fetch", "dblink_send_query", "dblink_get_result":
+				found = name
 			}
 		}
 		return found == ""
@@ -302,23 +321,24 @@ var builtinFunctionsReturnSet = sync.OnceValue(func() map[string]bool {
 	return returnSet
 })
 
-// isBuiltinFunction reports whether call names a function PostgreSQL itself
-// defines.
+// isBuiltinFunction reports whether PostgreSQL itself defines a function of the
+// name call has.
 func isBuiltinFunction(call *ast.FuncCall) bool {
-	name := astStrings(call.Funcname)
-	if len(name) > 1 {
-		return IsSystemSchema(name[len(name)-2])
+	schema, name := functionName(call)
+	if schema != "" {
+		return IsSystemSchema(schema)
 	}
-	if len(name) == 0 {
-		return false
-	}
-	_, ok := builtinFunctionsReturnSet()[name[0]]
+	_, ok := builtinFunctionsReturnSet()[name]
 	return ok
 }
 
 // hasConditions reports whether root has a query with a clause the span's
 // PredicateColumns hold the columns of, other than one of constants alone.
-func hasConditions(root ast.Node) bool {
+func (e *querySpanExtractor) hasConditions(root ast.Node) (bool, error) {
+	database, err := e.getDatabaseMetadata(e.defaultDatabase)
+	if err != nil {
+		return false, err
+	}
 	found := false
 	ast.Inspect(root, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -329,9 +349,9 @@ func hasConditions(root ast.Node) bool {
 			found = found || n.IsNatural || n.UsingClause != nil || !constant(n.Quals)
 		case *ast.FuncCall:
 			// The body of a function that is not built in may have conditions.
-			found = found || !isBuiltinFunction(n) || !constant(n.AggFilter)
-			if name := astStrings(n.Funcname); !found && builtinFunctionsReturnSet()[name[len(name)-1]] {
-				found = !constant(n.Args)
+			found = found || !isBuiltinFunction(n) || len(functionSchemas(database, n, e.searchPath)) > 0 || !constant(n.AggFilter)
+			if _, name := functionName(n); builtinFunctionsReturnSet()[name] {
+				found = found || !constant(n.Args)
 			}
 		case *ast.RangeFunction:
 			// What a function in FROM is called with decides its rows.
@@ -348,7 +368,7 @@ func hasConditions(root ast.Node) bool {
 		}
 		return !found
 	})
-	return found
+	return found, nil
 }
 
 // constant reports whether nodes are made of literals alone. A node this does

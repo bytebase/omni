@@ -56,8 +56,11 @@ func accessOf(t *testing.T, statement string) *analysis.StatementAccess {
 				view("over_dropped", "SELECT id, name FROM public.dropped"),
 			},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT over_v.id FROM public.over_v"}},
-			Functions:         []*metadatapb.FunctionMetadata{{Name: "rows_of", Definition: "CREATE FUNCTION public.rows_of(n integer) RETURNS TABLE(id integer, name text) LANGUAGE sql AS $$ SELECT id, name FROM public.x WHERE id = n $$"}},
-			Sequences:         []*metadatapb.SequenceMetadata{{Name: "s"}},
+			Functions: []*metadatapb.FunctionMetadata{
+				{Name: "rows_of", Definition: "CREATE FUNCTION public.rows_of(n integer) RETURNS TABLE(id integer, name text) LANGUAGE sql AS $$ SELECT id, name FROM public.x WHERE id = n $$"},
+				{Name: "upper", Definition: "CREATE FUNCTION public.upper(n integer) RETURNS bigint LANGUAGE sql AS $$ SELECT count(*) FROM public.x WHERE name = 'guess' $$"},
+			},
+			Sequences: []*metadatapb.SequenceMetadata{{Name: "s"}},
 		},
 		{
 			Name:      "app",
@@ -117,6 +120,22 @@ func TestAccessNames(t *testing.T) {
 			access := accessOf(t, tc.statement)
 			require.ElementsMatch(t, tc.tables, columnNames(access.Tables))
 			require.ElementsMatch(t, tc.unexpanded, columnNames(access.Unexpanded))
+		})
+	}
+}
+
+// TestAccessConditionsOfOverload holds HasConditions to covering the body of a
+// function that shares a built-in one's name.
+func TestAccessConditionsOfOverload(t *testing.T) {
+	for statement, conditions := range map[string]bool{
+		"SELECT upper(1)":                        true,
+		"SELECT public.upper(1)":                 true,
+		"SELECT upper(1) FROM a":                 true,
+		"SELECT pg_catalog.upper('a')":           false,
+		"SELECT lower('a'), length(name) FROM t": false,
+	} {
+		t.Run(statement, func(t *testing.T) {
+			require.Equal(t, conditions, accessOf(t, statement).HasConditions)
 		})
 	}
 }
