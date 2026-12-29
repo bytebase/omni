@@ -923,7 +923,7 @@ func (p *Parser) backtickQuotedAt(off int) bool {
 		return false
 	}
 	b := p.lexer.input[i]
-	return b == '`' || b == '"' && p.lexer.ansiQuotes
+	return b == '`' || b == '"' && p.lexer.mode.ANSIQuotes
 }
 
 // parseFuncCall parses a function call after the name has been consumed.

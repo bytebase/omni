@@ -2042,8 +2042,7 @@ type Lexer struct {
 	// bytes out.
 	execMarkers []execMarker
 
-	// ansiQuotes lexes '"' as an identifier quote, as sql_mode ANSI_QUOTES does.
-	ansiQuotes bool
+	mode LexOptions
 }
 
 // execComment is an executable comment the lexer is inside: start is the offset
@@ -2116,7 +2115,7 @@ func (l *Lexer) skipExecClose() bool {
 func (l *Lexer) execCommentClose(pos int) int {
 	if l.execMemo == nil {
 		if !execMemoAfter(l.execWalked, len(l.input)) {
-			res := scanExecClose(l.input, pos, nil)
+			res := l.mode.scanExecClose(l.input, pos, nil)
 			if res < 0 {
 				l.execWalked += len(l.input) - pos
 			} else {
@@ -2127,14 +2126,14 @@ func (l *Lexer) execCommentClose(pos int) int {
 		l.execMemo = newExecCloseMemo(len(l.input))
 	}
 	l.execMemo.begin()
-	res := scanExecClose(l.input, pos, l.execMemo)
+	res := l.mode.scanExecClose(l.input, pos, l.execMemo)
 	l.execMemo.end(res)
 	return res
 }
 
 // scanExecClose is execCommentClose's scan. With a memo, it stops at the first
 // offset a recorded scan stood on and returns that scan's result.
-func scanExecClose(input string, pos int, m *execCloseMemo) int {
+func (mode LexOptions) scanExecClose(input string, pos int, m *execCloseMemo) int {
 	for pos < len(input) {
 		if m != nil {
 			if res, ok := m.visit(pos); ok {
@@ -2151,7 +2150,7 @@ func scanExecClose(input string, pos int, m *execCloseMemo) int {
 			// and scanQuotedIdent read them.
 			pos++
 			for pos < len(input) {
-				if input[pos] == '\\' && ch != '`' {
+				if input[pos] == '\\' && mode.backslashEscapes(ch) {
 					pos += 2
 					continue
 				}
@@ -2313,7 +2312,7 @@ func (l *Lexer) nextToken() Token {
 	}
 
 	// Backtick-quoted identifier, or '"'-quoted under ANSI_QUOTES
-	if ch == '`' || ch == '"' && l.ansiQuotes {
+	if ch == '`' || ch == '"' && l.mode.ANSIQuotes {
 		return l.scanQuotedIdent(ch)
 	}
 
@@ -2644,7 +2643,7 @@ func (l *Lexer) scanString(quote byte) Token {
 				closed = true
 				break
 			}
-		} else if ch == '\\' {
+		} else if ch == '\\' && !l.mode.NoBackslashEscapes {
 			l.pos++
 			if l.pos < len(l.input) {
 				esc := l.input[l.pos]

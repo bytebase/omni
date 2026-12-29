@@ -1775,8 +1775,7 @@ type Lexer struct {
 	// closing "*/". expandedText leaves these bytes out.
 	execMarkers []execMarker
 
-	// ansiQuotes lexes '"' as an identifier quote, as sql_mode ANSI_QUOTES does.
-	ansiQuotes bool
+	mode LexOptions
 }
 
 // execComment is an executable comment the lexer is inside: start is the offset
@@ -1883,7 +1882,7 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 			// and scanQuotedIdent read them.
 			pos++
 			for pos < len(l.input) {
-				if l.input[pos] == '\\' && ch != '`' && (ch != '"' || !l.ansiQuotes) {
+				if l.input[pos] == '\\' && l.mode.backslashEscapes(ch) {
 					pos += 2
 					continue
 				}
@@ -2045,7 +2044,7 @@ func (l *Lexer) nextToken() Token {
 	}
 
 	// Backtick-quoted identifier, or '"'-quoted under ANSI_QUOTES
-	if ch == '`' || ch == '"' && l.ansiQuotes {
+	if ch == '`' || ch == '"' && l.mode.ANSIQuotes {
 		return l.scanQuotedIdent(ch)
 	}
 
@@ -2350,7 +2349,7 @@ func (l *Lexer) scanString(quote byte) Token {
 				closed = true
 				break
 			}
-		} else if ch == '\\' {
+		} else if ch == '\\' && !l.mode.NoBackslashEscapes {
 			l.pos++
 			if l.pos < len(l.input) {
 				esc := l.input[l.pos]
