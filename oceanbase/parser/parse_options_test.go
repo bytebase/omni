@@ -34,7 +34,8 @@ func TestRestartPreservesNestingLimit(t *testing.T) {
 	if _, err := Parse(sql); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ParseWithOptions(sql, ParseOptions{MaxNestingDepth: 8}); err == nil {
-		t.Fatal("retry lost its nesting limit")
+	_, err := ParseWithOptions(sql, ParseOptions{MaxNestingDepth: 8})
+	if !isNestingError(err) {
+		t.Fatalf("want nesting error on retry, got %v", err)
 	}
 }
