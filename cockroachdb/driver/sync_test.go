@@ -265,8 +265,12 @@ GRANT SELECT ON quoted TO reads_one;`)
 	database := d.databaseName + ".public."
 	seen := []string{"on_seen BEFORE INSERT: CREATE TRIGGER on_seen BEFORE INSERT ON " + database + "seen FOR EACH ROW EXECUTE FUNCTION " + database + "f()"}
 	plain := "plain AFTER DELETE: CREATE TRIGGER plain AFTER DELETE ON " + database + "quoted FOR EACH ROW EXECUTE FUNCTION " + database + "f()"
-	for user, want := range map[string]map[string][]string{
-		"root": {
+	// In the order of the tape.
+	for _, tc := range []struct {
+		user string
+		want map[string][]string
+	}{
+		{"root", map[string][]string{
 			"seen":   seen,
 			"unseen": {"on_unseen BEFORE INSERT: CREATE TRIGGER on_unseen BEFORE INSERT ON " + database + "unseen FOR EACH ROW EXECUTE FUNCTION " + database + "f()"},
 			"quoted": {
@@ -274,11 +278,11 @@ GRANT SELECT ON quoted TO reads_one;`)
 				plain,
 				`q"r AFTER DELETE: CREATE TRIGGER "q""r" AFTER DELETE ON public.quoted FOR EACH ROW WHEN ((old).id > 1) EXECUTE FUNCTION public.f()`,
 			},
-		},
-		"reads_one": {"seen": seen, "quoted": {plain}},
+		}},
+		{"reads_one", map[string][]string{"seen": seen, "quoted": {plain}}},
 	} {
-		t.Run(user, func(t *testing.T) {
-			if diff := cmp.Diff(want, bodies(user)); diff != "" {
+		t.Run(tc.user, func(t *testing.T) {
+			if diff := cmp.Diff(tc.want, bodies(tc.user)); diff != "" {
 				t.Errorf("triggers (-want +got):\n%s", diff)
 			}
 		})
