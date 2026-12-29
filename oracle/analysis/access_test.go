@@ -263,6 +263,11 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM TABLE(SET(fn(1) MULTISET UNION pkg.fn(1)))", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(CASE WHEN 1 = 1 THEN fn(1) ELSE pkg.fn(1) END)", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN")},
 		{statement: "SELECT * FROM TABLE(DECODE(1, 1, fn(1), pkg.fn(1)))", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN")},
+		{statement: "SELECT * FROM t, TABLE(CAST(fn(t.a) AS nt))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t, TABLE(fn(t.a).items)", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t, TABLE(CASE WHEN t.a = 1 THEN fn(1) END)", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t, TABLE(DECODE(t.a, 1, fn(1)))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM TABLE(CAST((SELECT UPPER(a) FROM t) AS nt))", tables: names("DB.T")},
 		{statement: "SELECT * FROM TABLE(fn(1).items)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		{statement: "SELECT * FROM t WHERE a IN (SELECT column_value FROM TABLE(fn(1)))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(fn(CURSOR(SELECT * FROM t)))", tables: names("DB.FN", "DB.T"), unexpanded: names("DB.FN"), conditions: true},
@@ -273,6 +278,7 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM TABLE(SELECT a FROM t)", tables: names("DB.T")},
 		{statement: "SELECT * FROM t x, TABLE(x.a) y", tables: names("DB.T")},
 		{statement: "SELECT * FROM t x, TABLE(a) y", tables: names("DB.T")},
+		{statement: "SELECT * FROM t x, TABLE(CAST(x.a AS nt)) y", tables: names("DB.T")},
 		{statement: "SELECT * FROM ONLY (v)", tables: names("DB.V"), behind: names("DB.T")},
 		{statement: "SELECT * FROM ONLY (app2.sec)", tables: names("APP2.SEC")},
 
@@ -292,12 +298,22 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM t, XMLTABLE('/r' PASSING t.a COLUMNS sec NUMBER PATH 's') app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM t, JSON_TABLE(t.a, '$' COLUMNS (NESTED PATH '$.x' COLUMNS (sec NUMBER PATH '$.s'))) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(fn(1)) f, TABLE(fn(f.column_value)) g", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 k, 2 c FROM dual) PIVOT (SUM(k) AS n FOR c IN (2 AS x)) p, TABLE(fn(p.x_n))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 k, 2 c, 3 sec FROM dual) PIVOT (SUM(k) FOR c IN (2 AS x)) app2, TABLE(fn(app2.sec))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 k, 2 c FROM dual) UNPIVOT (v FOR n IN (k, c)) u, TABLE(fn(u.v, u.n))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "WITH w (k, sec) AS (SELECT 1, 2 FROM dual) SELECT * FROM w MATCH_RECOGNIZE (PARTITION BY sec ORDER BY k MEASURES a.k AS m ONE ROW PER MATCH PATTERN (a) DEFINE a AS a.k > 0) app2, TABLE(fn(app2.sec, app2.m))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "WITH w (k, sec) AS (SELECT 1, 2 FROM dual) SELECT * FROM w MATCH_RECOGNIZE (ORDER BY k MEASURES a.k AS m ALL ROWS PER MATCH PATTERN (a) DEFINE a AS a.k > 0) app2, TABLE(fn(app2.sec))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		// The alias has no such column, or its item is not one the function
 		// sees.
 		{statement: "SELECT * FROM t app2, mac(app2.sec)", tables: names("DB.T", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM mac(app2.sec), (SELECT 1 sec FROM dual) app2", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2, (SELECT * FROM mac(app2.sec))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT * FROM created) app2, mac(app2.sec)", tables: names("DB.CREATED", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.CREATED", "DB.MAC"), conditions: true},
+		// A column that PIVOT, UNPIVOT or MATCH_RECOGNIZE reads is none after it.
+		{statement: "SELECT * FROM (SELECT 1 sec, 2 c FROM dual) PIVOT (SUM(sec) FOR c IN (2 AS x)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 k, 2 sec FROM dual) PIVOT (SUM(k) FOR sec IN (2 AS x)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 sec, 2 c FROM dual) UNPIVOT (v FOR n IN (sec, c)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "WITH w (k, sec) AS (SELECT 1, 2 FROM dual) SELECT * FROM w MATCH_RECOGNIZE (ORDER BY k MEASURES a.k AS m ONE ROW PER MATCH PATTERN (a) DEFINE a AS a.k > 0) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 
 		// The other table sources, and every clause a subquery stands in.
 		{statement: "SELECT x.* FROM t, XMLTABLE('/r' PASSING t.a COLUMNS c NUMBER PATH 'c') x", tables: names("DB.T"), conditions: true},

@@ -312,8 +312,37 @@ func hasConditions(root ast.Node) bool {
 		case *ast.JsonTableRef:
 			found = found || !constant(n.Expr)
 		case *ast.TableCollectionExpr:
-			if n.FunctionCall != nil && n.FunctionCall.Args != nil && !isOnly(n) {
-				found = found || !constant(n.FunctionCall.Args)
+			found = found || !isOnly(n) && collectionHasConditions(n.Expr)
+		default:
+		}
+		return !found
+	})
+	return found
+}
+
+// collectionHasConditions reports whether the collection expr depends on more
+// than constants for the rows it holds: a function's arguments, or what CASE
+// and DECODE choose by. A column holding a nested table is what the query
+// reads, no condition, and a subquery inside expr is judged on its own.
+func collectionHasConditions(expr ast.ExprNode) bool {
+	found := false
+	ast.Inspect(expr, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectStmt:
+			return false
+		case *ast.FuncCallExpr:
+			found = found || n.Args != nil && !constant(n.Args)
+		case *ast.CaseExpr:
+			found = found || !constant(n.Arg)
+			for _, when := range listItems(n.Whens) {
+				when, ok := when.(*ast.CaseWhen)
+				found = found || ok && !constant(when.Condition)
+			}
+		case *ast.DecodeExpr:
+			found = found || !constant(n.Arg)
+			for _, pair := range listItems(n.Pairs) {
+				pair, ok := pair.(*ast.DecodePair)
+				found = found || ok && !constant(pair.Search)
 			}
 		default:
 		}

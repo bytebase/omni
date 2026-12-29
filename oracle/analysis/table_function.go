@@ -353,6 +353,12 @@ func itemName(item ast.TableExpr) (schema, name string) {
 		alias = item.Alias
 	case *ast.TableCollectionExpr:
 		alias = item.Alias
+	case *ast.PivotClause:
+		alias = item.Alias
+	case *ast.UnpivotClause:
+		alias = item.Alias
+	case *ast.MatchRecognizeClause:
+		alias = item.Alias
 	default:
 	}
 	if alias == nil {
@@ -396,9 +402,51 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 		return slices.ContainsFunc(extractJSONTableColumns(item.Columns, nil), func(column analysis.QuerySpanResult) bool { return column.Name == name })
 	case *ast.TableCollectionExpr:
 		return name == "COLUMN_VALUE"
+	// Each of these puts its own columns in the place of those it reads from
+	// its source, whose names mean no column of the item any more.
+	case *ast.PivotClause:
+		for _, in := range listItems(item.InItems) {
+			for _, aggregate := range listItems(item.Aggregates) {
+				in, ok1 := in.(*ast.PivotInItem)
+				aggregate, ok2 := aggregate.(*ast.PivotAggregate)
+				if ok1 && ok2 && pivotColumnName(pivotInItemName(c.q, in), aggregate.Alias, 0) == name {
+					return true
+				}
+			}
+		}
+		return !namesColumn(name, item.ForColumns, item.Aggregates) && c.hasColumn(item.Source, name, s)
+	case *ast.UnpivotClause:
+		if namesColumn(name, item.ValueColumns, item.PivotColumn) {
+			return true
+		}
+		return !namesColumn(name, item.InputMappings) && c.hasColumn(item.Source, name, s)
+	case *ast.MatchRecognizeClause:
+		for _, measure := range listItems(item.Measures) {
+			if measure, ok := measure.(*ast.ResTarget); ok && measure.Name == name {
+				return true
+			}
+		}
+		return (namesColumn(name, item.PartitionBy) || strings.HasPrefix(item.RowsPerMatch, "ALL ROWS PER MATCH")) &&
+			c.hasColumn(item.Source, name, s)
 	default:
 		return false
 	}
+}
+
+// namesColumn reports whether nodes hold a reference to a column name.
+func namesColumn(name string, nodes ...ast.Node) bool {
+	found := false
+	for _, node := range nodes {
+		if list, ok := node.(*ast.List); ok && list == nil {
+			continue
+		}
+		ast.Inspect(node, func(n ast.Node) bool {
+			column, ok := n.(*ast.ColumnRef)
+			found = found || ok && column.Column == name
+			return !found
+		})
+	}
+	return found
 }
 
 func (c *tableFunctionCollector) tableHasColumn(table accessResource, name string) bool {
