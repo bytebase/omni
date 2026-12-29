@@ -1,8 +1,8 @@
 // Package driver is Spanner's implementation of the driver contract in
 // github.com/bytebase/omni/driver: it reaches a Spanner instance through the
 // cloud.google.com/go/spanner clients, syncs the instance's databases and one
-// database's INFORMATION_SCHEMA and DDL into omni/metadata, and runs a script
-// as queries and change scripts.
+// database's INFORMATION_SCHEMA into omni/metadata, and runs a script as queries
+// and change scripts.
 //
 // It implements Driver and Executor. The statements are
 // GoogleSQL, which spanner/parser parses and spanner/analysis analyses. This
@@ -105,33 +105,33 @@
 // COMMIT and ROLLBACK: Bytebase's Spanner driver logged no per-statement command
 // line, and this one does not either.
 //
-// SyncDatabase also reads the database's DDL as the server states it
-// (GetDatabaseDdl), and spanner/deparse stores each statement on the table,
-// index, view or function it creates, and the others, with the order of them
-// all, in DatabaseSchemaMetadata.statements. Dump renders that and asks the
-// server nothing. An object the metadata does not hold is left out of the dump,
-// and one without a statement is an error. The DDL is a read of its own after
-// the snapshot, so a table dropped between the two fails the dump of that sync.
+// SyncDatabase reads INFORMATION_SCHEMA and nothing else, in one snapshot. It
+// asks first which tables and columns of it the server has, because the emulator
+// lacks many that the reference documents. Dump renders the metadata through
+// spanner/deparse and asks the server nothing. An object comes after what it
+// names, and foreign keys and grants come last.
 //
-// The dump is what the server states, in its order, except that the foreign keys
-// of a table stated before one it references are added at the end. A restore of it
-// loses, or needs from its caller:
+// INFORMATION_SCHEMA does not state everything, so a restore of a dump loses:
 //
-//   - the descriptors of a PROTO BUNDLE: the server returns them beside its
-//     statements, and neither the sync nor Execute carries them;
-//   - what the statements depend on outside the database: a placement's
-//     instance partition, a model's endpoint;
-//   - the database's name, which ALTER DATABASE states.
+//   - which column is a table's PLACEMENT KEY;
+//   - a proto bundle, without which a column of a proto type is refused;
+//   - a grant on a schema or a sequence;
+//   - that a remote function is DETERMINISTIC;
+//   - a change stream's option the server leaves out, as the emulator does
+//     exclude_insert.
 //
-// A narrowed metadata leaves out an object's own statements, not a GRANT, a view
-// or another statement that names it.
+// A restore also needs what lives outside the database: a placement's instance
+// partition, a model's or remote function's endpoint. It names the constraints
+// that had only a generated name.
 //
-// The emulator states less than it takes, so TestDumpRestores does not cover
-// roles and grants, a proto bundle, a locality group on a table or index, or
-// more than one ALTER DATABASE. It also leaves out quotes a name needs, in a
-// column's name with a space and in a keyword of a name with a schema, and such
-// a statement does not restore. Only a real instance can show how it states all
-// of these, and that its order restores as the emulator's does.
+// TestDumpRestores restores a dump on the emulator and compares the DDL the
+// server states for both databases. The emulator does not state functions,
+// placements, synonyms, roles, grants, the options of a table, index or locality
+// group, a NOT ENFORCED key, or a search index's PARTITION BY and ORDER BY, and
+// it pairs the columns of a foreign key by their place in the key it references.
+// TestDumpDocumented reads those from rows as the reference documents them and
+// only creates their dump on the emulator, without a grant on columns, which it
+// refuses. Only a real instance can show that it answers such rows.
 //
 // A statement's error is the client's own, as it returned it. A failure the
 // server reported is a *spanner.Error, which holds the *apierror.APIError the

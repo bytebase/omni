@@ -151,38 +151,6 @@ func TestSyncDatabaseRefusesPostgres(t *testing.T) {
 	require.EqualError(t, err, `spanner database "pg" uses the PostgreSQL dialect, which is not supported; only GoogleSQL databases are`)
 }
 
-// stubDdlClient answers a database that holds nothing and fails to state its DDL.
-type stubDdlClient struct {
-	client
-	err error
-}
-
-func (*stubDdlClient) GetDatabase(context.Context, string) (Database, error) {
-	return Database{Dialect: DialectGoogleSQL}, nil
-}
-
-func (*stubDdlClient) Snapshot(context.Context) (Reader, error) { return emptyReader{}, nil }
-
-func (c *stubDdlClient) GetDatabaseDdl(context.Context, string) ([]string, error) { return nil, c.err }
-
-type emptyReader struct{}
-
-func (emptyReader) Query(context.Context, string) (RowIterator, error) {
-	return &tapeRowIterator{}, nil
-}
-
-func (emptyReader) Close() {}
-
-// TestSyncDatabaseDdlError fails a sync that cannot read the DDL, and does not
-// say that the database is gone.
-func TestSyncDatabaseDdlError(t *testing.T) {
-	want := status.Error(codes.NotFound, "no DDL")
-	d := &Driver{client: &stubDdlClient{err: want}, databaseName: "db", instancePath: InstancePath("p", "i")}
-	_, err := d.SyncDatabase(context.Background())
-	require.ErrorIs(t, err, want)
-	require.NotErrorIs(t, err, driver.ErrNotFound)
-}
-
 func TestSyncInstanceSkipsPostgres(t *testing.T) {
 	ctx := context.Background()
 

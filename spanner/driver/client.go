@@ -43,9 +43,6 @@ type client interface {
 	// applies extra as its extra DDL statements, and waits for the operation.
 	// The database is GoogleSQL, the admin API's default dialect.
 	CreateDatabase(ctx context.Context, instancePath, createStatement string, extra []string) error
-	// GetDatabaseDdl returns database's DDL statements, in the order the server
-	// holds them.
-	GetDatabaseDdl(ctx context.Context, database string) ([]string, error)
 	// Read runs statement as one single-use read-only transaction.
 	Read(ctx context.Context, statement string) (RowIterator, error)
 	// Snapshot returns a reader of one consistent snapshot of the database, held
@@ -349,15 +346,6 @@ func (c *liveClient) CreateDatabase(ctx context.Context, instancePath, createSta
 	}
 	_, err = op.Wait(ctx)
 	return err
-}
-
-// GetDatabaseDdl reads database's DDL from the admin API.
-func (c *liveClient) GetDatabaseDdl(ctx context.Context, database string) ([]string, error) {
-	resp, err := c.admin.GetDatabaseDdl(ctx, &databasepb.GetDatabaseDdlRequest{Database: database})
-	if err != nil {
-		return nil, err
-	}
-	return resp.Statements, nil
 }
 
 // Read runs statement as one single-use read-only transaction. The session goes

@@ -29,15 +29,24 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE Albums (\n  Id INT64 NOT NULL,\n  SingerId INT64 NOT NULL,\n  Title STRING(1024) NOT NULL DEFAULT ('untitled'),\n  CONSTRAINT FK_Singer FOREIGN KEY(SingerId) REFERENCES Singers(Id),\n) PRIMARY KEY(Id)",
           "foreignKeys": [
             {
               "name": "FK_Singer",
+              "columns": [
+                "SingerId"
+              ],
               "referencedTable": "Singers",
+              "referencedColumns": [
+                "Id"
+              ],
               "onDelete": "NO ACTION",
               "onUpdate": "NO ACTION",
               "matchType": "SIMPLE"
@@ -112,6 +121,10 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             },
@@ -120,18 +133,23 @@
               "expressions": [
                 "FirstName"
               ],
-              "unique": true,
-              "definition": "CREATE UNIQUE INDEX SingersByFirstName ON Singers(FirstName)"
+              "descending": [
+                false
+              ],
+              "type": "INDEX",
+              "unique": true
             },
             {
               "name": "SingersByLastName",
               "expressions": [
                 "LastName"
               ],
-              "definition": "CREATE INDEX SingersByLastName ON Singers(LastName DESC)"
+              "descending": [
+                true
+              ],
+              "type": "INDEX"
             }
-          ],
-          "createOptions": "CREATE TABLE Singers (\n  Id INT64 NOT NULL,\n  FirstName STRING(1024),\n  LastName STRING(1024) NOT NULL,\n  Active BOOL,\n  Rating FLOAT64,\n  Photo BYTES(MAX),\n  Born DATE,\n  UpdatedAt TIMESTAMP,\n  Meta JSON,\n  Scores ARRAY<INT64>,\n) PRIMARY KEY(Id)"
+          ]
         }
       ],
       "views": [
@@ -151,32 +169,9 @@
               "nullable": true,
               "type": "STRING(0)"
             }
-          ],
-          "createStatement": "CREATE VIEW SingerNames SQL SECURITY INVOKER AS SELECT s.Id AS Id, s.LastName AS LastName FROM Singers s"
+          ]
         }
       ]
-    }
-  ],
-  "statements": [
-    {
-      "objectType": "TABLE",
-      "name": "Singers"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "SingersByFirstName"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "SingersByLastName"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Albums"
-    },
-    {
-      "objectType": "VIEW",
-      "name": "SingerNames"
     }
   ]
 }

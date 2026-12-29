@@ -24,11 +24,18 @@
                 "Id",
                 "N"
               ],
+              "descending": [
+                false,
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE Adopted (\n  Id INT64 NOT NULL,\n  N INT64 NOT NULL,\n) PRIMARY KEY(Id, N),\n  INTERLEAVE IN Root"
+          "interleave": {
+            "table": "Root"
+          }
         },
         {
           "name": "Baby",
@@ -57,11 +64,21 @@
                 "Seq",
                 "N"
               ],
+              "descending": [
+                false,
+                true,
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE Baby (\n  Id INT64 NOT NULL,\n  Seq INT64 NOT NULL,\n  N INT64 NOT NULL,\n) PRIMARY KEY(Id, Seq DESC, N),\n  INTERLEAVE IN PARENT Child ON DELETE CASCADE"
+          "interleave": {
+            "table": "Child",
+            "inParent": true,
+            "onDelete": "CASCADE"
+          }
         },
         {
           "name": "Child",
@@ -90,7 +107,12 @@
                 "Id",
                 "Seq"
               ],
-              "definition": "CREATE INDEX ChildBySeq ON Child(Id, Seq), INTERLEAVE IN Root"
+              "descending": [
+                false,
+                false
+              ],
+              "type": "INDEX",
+              "interleaveIn": "Root"
             },
             {
               "name": "PRIMARY_KEY",
@@ -98,11 +120,21 @@
                 "Id",
                 "Seq"
               ],
+              "descending": [
+                false,
+                true
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE Child (\n  Id INT64 NOT NULL,\n  Seq INT64 NOT NULL,\n  Stamp TIMESTAMP,\n) PRIMARY KEY(Id, Seq DESC),\n  INTERLEAVE IN PARENT Root ON DELETE CASCADE, ROW DELETION POLICY (OLDER_THAN(Stamp, INTERVAL 7 DAY))"
+          "interleave": {
+            "table": "Root",
+            "inParent": true,
+            "onDelete": "CASCADE"
+          },
+          "rowDeletionPolicy": "OLDER_THAN(Stamp, INTERVAL 7 DAY)"
         },
         {
           "name": "Documents",
@@ -122,7 +154,12 @@
               "name": "Tokens",
               "position": 3,
               "nullable": true,
-              "type": "TOKENLIST"
+              "type": "TOKENLIST",
+              "generation": {
+                "type": "TYPE_VIRTUAL",
+                "expression": "TOKENIZE_FULLTEXT(Body)"
+              },
+              "isInvisible": true
             },
             {
               "name": "Embedding",
@@ -135,36 +172,52 @@
             {
               "name": "DocumentsByBody",
               "expressions": [
-                "Embedding",
                 "Body"
               ],
+              "descending": [
+                true
+              ],
+              "type": "INDEX",
               "unique": true,
-              "definition": "CREATE UNIQUE NULL_FILTERED INDEX DocumentsByBody ON Documents(Body DESC) STORING (Embedding)"
+              "storingColumns": [
+                "Embedding"
+              ],
+              "nullFiltered": true
             },
             {
               "name": "DocumentsSearch",
               "expressions": [
                 "Tokens"
               ],
-              "definition": "CREATE SEARCH INDEX DocumentsSearch ON Documents(Tokens)"
+              "descending": [
+                false
+              ],
+              "type": "SEARCH"
             },
             {
               "name": "DocumentsVector",
               "expressions": [
                 "Embedding"
               ],
-              "definition": "CREATE VECTOR INDEX DocumentsVector ON Documents(Embedding) WHERE Embedding IS NOT NULL OPTIONS ( distance_type = 'COSINE' )"
+              "descending": [
+                false
+              ],
+              "type": "VECTOR",
+              "predicate": "Embedding IS NOT NULL"
             },
             {
               "name": "PRIMARY_KEY",
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
-          ],
-          "createOptions": "CREATE TABLE Documents (\n  Id INT64 NOT NULL,\n  Body STRING(MAX),\n  Tokens TOKENLIST AS (TOKENIZE_FULLTEXT(Body)) HIDDEN,\n  Embedding ARRAY<FLOAT32>(vector_length=>4),\n) PRIMARY KEY(Id)"
+          ]
         },
         {
           "name": "ForwardA",
@@ -194,32 +247,46 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE ForwardA (\n  Id INT64,\n  B INT64,\n  Kind STRING(MAX),\n  CONSTRAINT ToB FOREIGN KEY(B) REFERENCES ForwardB(Id) ON DELETE CASCADE,\n  FOREIGN KEY(B) REFERENCES ForwardB(Id) NOT ENFORCED,\n  CONSTRAINT ToSelf FOREIGN KEY(B) REFERENCES ForwardA(Id),\n  CONSTRAINT KindKnown CHECK(Kind IN ('a, b', '(c')),\n) PRIMARY KEY(Id)",
           "foreignKeys": [
             {
               "name": "ToB",
+              "columns": [
+                "B"
+              ],
               "referencedTable": "ForwardB",
+              "referencedColumns": [
+                "Id"
+              ],
               "onDelete": "CASCADE",
               "onUpdate": "NO ACTION",
               "matchType": "SIMPLE"
             },
             {
-              "name": "FK_ForwardA_ForwardB_9D35157FB9FC53BB_1",
-              "referencedTable": "ForwardB",
-              "onDelete": "NO ACTION",
-              "onUpdate": "NO ACTION",
-              "matchType": "SIMPLE"
-            },
-            {
               "name": "ToSelf",
+              "columns": [
+                "B"
+              ],
               "referencedTable": "ForwardA",
+              "referencedColumns": [
+                "Id"
+              ],
               "onDelete": "NO ACTION",
               "onUpdate": "NO ACTION",
               "matchType": "SIMPLE"
+            }
+          ],
+          "checkConstraints": [
+            {
+              "name": "KindKnown",
+              "expression": "Kind IN ('a, b', '(c')"
             }
           ]
         },
@@ -245,18 +312,66 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE ForwardB (\n  Id INT64,\n  A INT64,\n  CONSTRAINT ToA FOREIGN KEY(A) REFERENCES ForwardA(Id),\n) PRIMARY KEY(Id)",
           "foreignKeys": [
             {
               "name": "ToA",
+              "columns": [
+                "A"
+              ],
               "referencedTable": "ForwardA",
+              "referencedColumns": [
+                "Id"
+              ],
               "onDelete": "NO ACTION",
               "onUpdate": "NO ACTION",
               "matchType": "SIMPLE"
+            }
+          ]
+        },
+        {
+          "name": "Knows",
+          "columns": [
+            {
+              "name": "Id",
+              "position": 1,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Other",
+              "position": 2,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Since",
+              "position": 3,
+              "nullable": true,
+              "type": "TIMESTAMP"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "PRIMARY_KEY",
+              "expressions": [
+                "Id",
+                "Other"
+              ],
+              "descending": [
+                false,
+                false
+              ],
+              "type": "PRIMARY_KEY",
+              "unique": true,
+              "primary": true
             }
           ]
         },
@@ -266,11 +381,22 @@
             {
               "name": "Group",
               "position": 1,
-              "type": "INT64"
+              "type": "INT64",
+              "isIdentity": true,
+              "identityGeneration": "BY_DEFAULT",
+              "identitySequence": "BIT_REVERSED_POSITIVE SKIP RANGE 1, 1000 START COUNTER WITH 50"
+            },
+            {
+              "name": "Other",
+              "position": 2,
+              "nullable": true,
+              "type": "INT64",
+              "isIdentity": true,
+              "identityGeneration": "BY_DEFAULT"
             },
             {
               "name": "Region",
-              "position": 2,
+              "position": 3,
               "type": "STRING(MAX)"
             }
           ],
@@ -280,6 +406,10 @@
               "expressions": [
                 "Group"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             },
@@ -288,10 +418,173 @@
               "expressions": [
                 "Region"
               ],
-              "definition": "CREATE INDEX `Select` ON `Order`(Region)"
+              "descending": [
+                false
+              ],
+              "type": "INDEX"
+            }
+          ]
+        },
+        {
+          "name": "Pairs",
+          "columns": [
+            {
+              "name": "X",
+              "position": 1,
+              "nullable": true,
+              "type": "STRING(10)"
+            },
+            {
+              "name": "Y",
+              "position": 2,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Z",
+              "position": 3,
+              "nullable": true,
+              "type": "INT64"
             }
           ],
-          "createOptions": "CREATE TABLE `Order` (\n  `Group` INT64 NOT NULL GENERATED BY DEFAULT AS IDENTITY,\n  Region STRING(MAX) NOT NULL PLACEMENT KEY,\n  SYNONYM(Orders),\n) PRIMARY KEY(`Group`)"
+          "indexes": [
+            {
+              "name": "PRIMARY_KEY",
+              "expressions": [
+                "X"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
+              "unique": true,
+              "primary": true
+            }
+          ],
+          "foreignKeys": [
+            {
+              "name": "Both",
+              "columns": [
+                "Y",
+                "X"
+              ],
+              "referencedSchema": "sales",
+              "referencedTable": "Pair",
+              "referencedColumns": [
+                "A",
+                "B"
+              ],
+              "onDelete": "NO ACTION",
+              "onUpdate": "NO ACTION",
+              "matchType": "SIMPLE"
+            },
+            {
+              "name": "NotKey",
+              "columns": [
+                "Y"
+              ],
+              "referencedSchema": "sales",
+              "referencedTable": "Pair",
+              "referencedColumns": [
+                "C"
+              ],
+              "onDelete": "NO ACTION",
+              "onUpdate": "NO ACTION",
+              "matchType": "SIMPLE"
+            },
+            {
+              "name": "NotKeyAgain",
+              "columns": [
+                "Z"
+              ],
+              "referencedSchema": "sales",
+              "referencedTable": "Pair",
+              "referencedColumns": [
+                "C"
+              ],
+              "onDelete": "NO ACTION",
+              "onUpdate": "NO ACTION",
+              "matchType": "SIMPLE"
+            }
+          ]
+        },
+        {
+          "name": "Quoted",
+          "columns": [
+            {
+              "name": "a b",
+              "position": 1,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "At",
+              "position": 2,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Contains",
+              "position": 3,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Escape",
+              "position": 4,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Fetch",
+              "position": 5,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Groups",
+              "position": 6,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Lateral",
+              "position": 7,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Treat",
+              "position": 8,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Within",
+              "position": 9,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "Select",
+              "position": 10,
+              "default": "PENDING_COMMIT_TIMESTAMP()",
+              "onUpdate": "PENDING_COMMIT_TIMESTAMP()",
+              "nullable": true,
+              "type": "TIMESTAMP",
+              "options": [
+                "allow_commit_timestamp=TRUE"
+              ]
+            }
+          ],
+          "indexes": [
+            {
+              "name": "PRIMARY_KEY",
+              "type": "PRIMARY_KEY",
+              "unique": true,
+              "primary": true
+            }
+          ]
         },
         {
           "name": "Root",
@@ -312,13 +605,30 @@
               "name": "Computed",
               "position": 3,
               "nullable": true,
-              "type": "INT64"
+              "type": "INT64",
+              "generation": {
+                "type": "TYPE_STORED",
+                "expression": "Id + 1"
+              }
+            },
+            {
+              "name": "Doubled",
+              "position": 4,
+              "nullable": true,
+              "type": "INT64",
+              "generation": {
+                "type": "TYPE_VIRTUAL",
+                "expression": "Id * 2"
+              }
             },
             {
               "name": "UpdatedAt",
-              "position": 4,
+              "position": 5,
               "nullable": true,
-              "type": "TIMESTAMP"
+              "type": "TIMESTAMP",
+              "options": [
+                "allow_commit_timestamp=TRUE"
+              ]
             }
           ],
           "indexes": [
@@ -327,14 +637,87 @@
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE Root (\n  Id INT64 NOT NULL DEFAULT (GET_NEXT_SEQUENCE_VALUE(SEQUENCE ZIds)),\n  Name STRING(MAX),\n  Computed INT64 AS (ANext(Id)) STORED,\n  UpdatedAt TIMESTAMP OPTIONS (\n    allow_commit_timestamp = true\n  ),\n  CONSTRAINT NamePresent CHECK(Name != ''),\n) PRIMARY KEY(Id)"
+          "checkConstraints": [
+            {
+              "name": "NamePresent",
+              "expression": "Name != ''"
+            }
+          ]
+        },
+        {
+          "name": "Unnamed",
+          "columns": [
+            {
+              "name": "Y",
+              "position": 1,
+              "nullable": true,
+              "type": "INT64"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "PRIMARY_KEY",
+              "expressions": [
+                "Y"
+              ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
+              "unique": true,
+              "primary": true
+            }
+          ],
+          "foreignKeys": [
+            {
+              "name": "FK_Unnamed_Root_CA98F73159B9B321_1",
+              "columns": [
+                "Y"
+              ],
+              "referencedTable": "Root",
+              "referencedColumns": [
+                "Id"
+              ],
+              "onDelete": "NO ACTION",
+              "onUpdate": "NO ACTION",
+              "matchType": "SIMPLE"
+            }
+          ],
+          "checkConstraints": [
+            {
+              "name": "CK_Unnamed_00BECCC048182295_1",
+              "expression": "Y > 0"
+            }
+          ]
         }
       ],
       "views": [
+        {
+          "name": "ANames",
+          "definition": "SELECT z.Name, z.Id + 1 AS Next FROM ZNames z",
+          "columns": [
+            {
+              "name": "Name",
+              "position": 1,
+              "nullable": true,
+              "type": "STRING(0)"
+            },
+            {
+              "name": "Next",
+              "position": 2,
+              "nullable": true,
+              "type": "INT64"
+            }
+          ]
+        },
         {
           "name": "ZNames",
           "definition": "SELECT p.Id, p.Name FROM Root p WHERE p.Name != ';'",
@@ -351,47 +734,224 @@
               "nullable": true,
               "type": "STRING(0)"
             }
-          ],
-          "createStatement": "CREATE VIEW ZNames SQL SECURITY INVOKER AS SELECT p.Id, p.Name FROM Root p WHERE p.Name != ';'"
-        },
-        {
-          "name": "ANames",
-          "definition": "SELECT z.Name, ANext(z.Id) AS Next FROM ZNames z",
-          "columns": [
-            {
-              "name": "Name",
-              "position": 1,
-              "nullable": true,
-              "type": "STRING(0)"
-            },
-            {
-              "name": "Next",
-              "position": 2,
-              "nullable": true,
-              "type": "INT64"
-            }
-          ],
-          "createStatement": "CREATE VIEW ANames SQL SECURITY INVOKER AS SELECT z.Name, ANext(z.Id) AS Next FROM ZNames z"
+          ]
         }
       ],
-      "functions": [
+      "sequences": [
         {
-          "name": "ANext",
-          "definition": "CREATE FUNCTION ANext(x INT64) RETURNS INT64 AS (ZNext(x) + 1)"
+          "name": "Skips",
+          "dataType": "INT64",
+          "options": [
+            "sequence_kind='bit_reversed_positive'",
+            "skip_range_max=1000",
+            "skip_range_min=1",
+            "start_with_counter=50"
+          ]
         },
         {
-          "name": "AViews",
-          "definition": "CREATE FUNCTION AViews() RETURNS INT64 AS ((SELECT COUNT(*) FROM ZNames))"
+          "name": "ZIds",
+          "dataType": "INT64",
+          "options": [
+            "sequence_kind='bit_reversed_positive'"
+          ]
+        }
+      ],
+      "changeStreams": [
+        {
+          "name": "Changes",
+          "tables": [
+            {
+              "table": "Root",
+              "columns": [
+                "Name"
+              ]
+            },
+            {
+              "schema": "sales",
+              "table": "Orders",
+              "allColumns": true
+            }
+          ],
+          "options": [
+            "retention_period='36h'"
+          ]
         },
         {
-          "name": "ZNext",
-          "definition": "CREATE FUNCTION ZNext(x INT64) RETURNS INT64 AS (x + 1)"
+          "name": "Everything",
+          "all": true
+        },
+        {
+          "name": "Keys",
+          "tables": [
+            {
+              "table": "Child"
+            }
+          ]
+        },
+        {
+          "name": "Nothing"
+        }
+      ],
+      "models": [
+        {
+          "name": "Predict",
+          "inputs": [
+            {
+              "name": "x",
+              "type": "STRING(MAX)",
+              "options": [
+                "required=TRUE"
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "y",
+              "type": "STRING(MAX)",
+              "options": [
+                "required=TRUE"
+              ]
+            }
+          ],
+          "options": [
+            "endpoint='//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e'"
+          ]
+        }
+      ],
+      "propertyGraphs": [
+        {
+          "name": "Family",
+          "nodes": [
+            {
+              "name": "Root",
+              "table": "Root",
+              "keyColumns": [
+                "Id"
+              ],
+              "labels": [
+                {
+                  "name": "Person",
+                  "properties": [
+                    {
+                      "name": "Id",
+                      "expression": "Id"
+                    },
+                    {
+                      "name": "FullName",
+                      "expression": "Name"
+                    }
+                  ]
+                },
+                {
+                  "name": "Thing",
+                  "properties": [
+                    {
+                      "name": "Id",
+                      "expression": "Id"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "edges": [
+            {
+              "name": "Knows",
+              "table": "Knows",
+              "keyColumns": [
+                "Id",
+                "Other"
+              ],
+              "labels": [
+                {
+                  "name": "Knows",
+                  "properties": [
+                    {
+                      "name": "Since",
+                      "expression": "Since"
+                    }
+                  ]
+                },
+                {
+                  "name": "Bare"
+                }
+              ],
+              "source": {
+                "node": "Root",
+                "columns": [
+                  "Id"
+                ],
+                "nodeColumns": [
+                  "Id"
+                ]
+              },
+              "destination": {
+                "node": "Root",
+                "columns": [
+                  "Other"
+                ],
+                "nodeColumns": [
+                  "Id"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
       "name": "sales",
       "tables": [
+        {
+          "name": "Lines",
+          "columns": [
+            {
+              "name": "Id",
+              "position": 1,
+              "type": "INT64"
+            },
+            {
+              "name": "Line",
+              "position": 2,
+              "nullable": true,
+              "type": "INT64"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "LinesById",
+              "expressions": [
+                "Id",
+                "Line"
+              ],
+              "descending": [
+                false,
+                false
+              ],
+              "type": "INDEX",
+              "interleaveIn": "Orders"
+            },
+            {
+              "name": "PRIMARY_KEY",
+              "expressions": [
+                "Id",
+                "Line"
+              ],
+              "descending": [
+                false,
+                false
+              ],
+              "type": "PRIMARY_KEY",
+              "unique": true,
+              "primary": true
+            }
+          ],
+          "interleave": {
+            "table": "Orders",
+            "inParent": true,
+            "onDelete": "NO ACTION"
+          }
+        },
         {
           "name": "Orders",
           "columns": [
@@ -414,25 +974,76 @@
               "expressions": [
                 "Customer"
               ],
-              "definition": "CREATE INDEX sales.OrdersByCustomer ON sales.Orders(Customer)"
+              "descending": [
+                false
+              ],
+              "type": "INDEX"
             },
             {
               "name": "PRIMARY_KEY",
               "expressions": [
                 "Id"
               ],
+              "descending": [
+                false
+              ],
+              "type": "PRIMARY_KEY",
               "unique": true,
               "primary": true
             }
           ],
-          "createOptions": "CREATE TABLE sales.Orders (\n  Id INT64 NOT NULL DEFAULT (GET_NEXT_SEQUENCE_VALUE(SEQUENCE sales.Ids)),\n  Customer INT64,\n  CONSTRAINT ToRoot FOREIGN KEY(Customer) REFERENCES Root(Id),\n) PRIMARY KEY(Id)",
           "foreignKeys": [
             {
               "name": "ToRoot",
+              "columns": [
+                "Customer"
+              ],
               "referencedTable": "Root",
+              "referencedColumns": [
+                "Id"
+              ],
               "onDelete": "NO ACTION",
               "onUpdate": "NO ACTION",
               "matchType": "SIMPLE"
+            }
+          ]
+        },
+        {
+          "name": "Pair",
+          "columns": [
+            {
+              "name": "A",
+              "position": 1,
+              "nullable": true,
+              "type": "INT64"
+            },
+            {
+              "name": "B",
+              "position": 2,
+              "nullable": true,
+              "type": "STRING(10)"
+            },
+            {
+              "name": "C",
+              "position": 3,
+              "nullable": true,
+              "type": "INT64"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "PRIMARY_KEY",
+              "expressions": [
+                "A",
+                "B"
+              ],
+              "descending": [
+                false,
+                true
+              ],
+              "type": "PRIMARY_KEY",
+              "unique": true,
+              "primary": true
             }
           ]
         }
@@ -454,14 +1065,16 @@
               "nullable": true,
               "type": "INT64"
             }
-          ],
-          "createStatement": "CREATE VIEW sales.Totals SQL SECURITY INVOKER AS SELECT o.Customer, COUNT(*) AS N FROM sales.Orders o GROUP BY o.Customer"
+          ]
         }
       ],
-      "functions": [
+      "sequences": [
         {
-          "name": "Twice",
-          "definition": "CREATE FUNCTION sales.Twice(x INT64) RETURNS INT64 AS (ZNext(x) * 2)"
+          "name": "Ids",
+          "dataType": "INT64",
+          "options": [
+            "sequence_kind='bit_reversed_positive'"
+          ]
         }
       ]
     },
@@ -469,159 +1082,7 @@
       "name": "unused"
     }
   ],
-  "statements": [
-    {
-      "objectType": "DATABASE",
-      "name": "corpus",
-      "statement": "ALTER DATABASE corpus SET OPTIONS (default_sequence_kind = 'bit_reversed_positive')"
-    },
-    {
-      "objectType": "SCHEMA",
-      "schema": "sales",
-      "statement": "CREATE SCHEMA sales"
-    },
-    {
-      "objectType": "SCHEMA",
-      "schema": "unused",
-      "statement": "CREATE SCHEMA unused"
-    },
-    {
-      "objectType": "PLACEMENT",
-      "name": "place",
-      "statement": "CREATE PLACEMENT place OPTIONS ( instance_partition = 'partition' )"
-    },
-    {
-      "objectType": "SEQUENCE",
-      "name": "ZIds",
-      "statement": "CREATE SEQUENCE ZIds OPTIONS (\n  sequence_kind = 'bit_reversed_positive')"
-    },
-    {
-      "objectType": "SEQUENCE",
-      "name": "Skips",
-      "statement": "CREATE SEQUENCE Skips BIT_REVERSED_POSITIVE SKIP RANGE 1, 1000 START COUNTER WITH 50"
-    },
-    {
-      "objectType": "SEQUENCE",
-      "schema": "sales",
-      "name": "Ids",
-      "statement": "CREATE SEQUENCE sales.Ids OPTIONS (\n  sequence_kind = 'bit_reversed_positive')"
-    },
-    {
-      "objectType": "FUNCTION",
-      "name": "ZNext"
-    },
-    {
-      "objectType": "FUNCTION",
-      "name": "ANext"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Root"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Child"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "ChildBySeq"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Baby"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Adopted"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "ForwardA"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "ForwardB"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Order"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "Select"
-    },
-    {
-      "objectType": "TABLE",
-      "name": "Documents"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "DocumentsByBody"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "DocumentsSearch"
-    },
-    {
-      "objectType": "INDEX",
-      "name": "DocumentsVector"
-    },
-    {
-      "objectType": "TABLE",
-      "schema": "sales",
-      "name": "Orders"
-    },
-    {
-      "objectType": "INDEX",
-      "schema": "sales",
-      "name": "OrdersByCustomer"
-    },
-    {
-      "objectType": "CHANGE STREAM",
-      "name": "Everything",
-      "statement": "CREATE CHANGE STREAM Everything FOR ALL"
-    },
-    {
-      "objectType": "CHANGE STREAM",
-      "name": "Changes",
-      "statement": "CREATE CHANGE STREAM Changes FOR Root(Name), sales.Orders OPTIONS ( retention_period = '36h' )"
-    },
-    {
-      "objectType": "MODEL",
-      "name": "Predict",
-      "statement": "CREATE MODEL Predict\nINPUT(\n  x STRING(MAX),\n)\nOUTPUT(\n  y STRING(MAX),\n)\nREMOTE\n OPTIONS ( endpoint = '//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e' )"
-    },
-    {
-      "objectType": "VIEW",
-      "schema": "sales",
-      "name": "Totals"
-    },
-    {
-      "objectType": "VIEW",
-      "name": "ZNames"
-    },
-    {
-      "objectType": "VIEW",
-      "name": "ANames"
-    },
-    {
-      "objectType": "FUNCTION",
-      "schema": "sales",
-      "name": "Twice"
-    },
-    {
-      "objectType": "FUNCTION",
-      "name": "AViews"
-    },
-    {
-      "objectType": "PROPERTY GRAPH",
-      "name": "Family",
-      "statement": "CREATE PROPERTY GRAPH Family\nNODE TABLES(\n  Root KEY(Id) LABEL Person PROPERTIES(\nId,\nName)\n)"
-    },
-    {
-      "objectType": "LOCALITY GROUP",
-      "name": "cold",
-      "statement": "CREATE LOCALITY GROUP cold OPTIONS ( storage = 'ssd', ssd_to_hdd_spill_timespan = '10d' )"
-    }
+  "options": [
+    "default_sequence_kind='bit_reversed_positive'"
   ]
 }

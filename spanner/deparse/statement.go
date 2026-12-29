@@ -1,7 +1,6 @@
 package deparse
 
 import (
-	"cmp"
 	"slices"
 	"strings"
 
@@ -9,294 +8,309 @@ import (
 	"github.com/bytebase/omni/spanner/parser"
 )
 
-// objectTypes maps the word that ends an object's kind in a CREATE or ALTER to
-// the kind.
-var objectTypes = map[string]string{
-	"BUNDLE":    "PROTO BUNDLE",
-	"DATABASE":  "DATABASE",
-	"FUNCTION":  "FUNCTION",
-	"GRAPH":     "PROPERTY GRAPH",
-	"GROUP":     "LOCALITY GROUP",
-	"INDEX":     "INDEX",
-	"MODEL":     "MODEL",
-	"PLACEMENT": "PLACEMENT",
-	"ROLE":      "ROLE",
-	"SCHEMA":    "SCHEMA",
-	"SEQUENCE":  "SEQUENCE",
-	"STREAM":    "CHANGE STREAM",
-	"TABLE":     "TABLE",
-	"VIEW":      "VIEW",
-}
-
-// inMetadata reports whether the metadata holds objects of a type, each with the
-// statement that creates it.
-func inMetadata(objectType string) bool {
-	switch objectType {
-	case "TABLE", "INDEX", "VIEW", "FUNCTION":
-		return true
-	default:
-		return false
+func tableStatement(schema string, table *metadatapb.TableMetadata) string {
+	var b strings.Builder
+	b.WriteString("CREATE TABLE " + path(schema, table.GetName()) + " (\n")
+	for _, column := range table.GetColumns() {
+		b.WriteString("  " + columnDefinition(column) + ",\n")
 	}
+	for _, check := range table.GetCheckConstraints() {
+		b.WriteString("  CONSTRAINT " + QuoteIdentifier(check.GetName()) + " CHECK (" + check.GetExpression() + "),\n")
+	}
+	b.WriteString(") PRIMARY KEY (")
+	for _, index := range table.GetIndexes() {
+		if index.GetPrimary() {
+			b.WriteString(keyList(index))
+		}
+	}
+	b.WriteString(")")
+	if interleave := table.GetInterleave(); interleave != nil {
+		b.WriteString(",\n  INTERLEAVE IN ")
+		if interleave.GetInParent() {
+			b.WriteString("PARENT ")
+		}
+		b.WriteString(path(schema, interleave.GetTable()))
+		if interleave.GetInParent() && interleave.GetOnDelete() != "" {
+			b.WriteString(" ON DELETE " + interleave.GetOnDelete())
+		}
+	}
+	if policy := table.GetRowDeletionPolicy(); policy != "" {
+		b.WriteString(",\n  ROW DELETION POLICY (" + policy + ")")
+	}
+	if options := table.GetOptions(); len(options) > 0 {
+		b.WriteString(",\n " + optionList(options))
+	}
+	return b.String()
 }
 
-// objectKey identifies an object. Spanner ignores the case of a name.
-type objectKey struct {
-	objectType, schema, name string
+func columnDefinition(column *metadatapb.ColumnMetadata) string {
+	var b strings.Builder
+	b.WriteString(QuoteIdentifier(column.GetName()) + " " + column.GetType())
+	if !column.GetNullable() {
+		b.WriteString(" NOT NULL")
+	}
+	if generation := column.GetGeneration(); generation != nil {
+		b.WriteString(" AS (" + generation.GetExpression() + ")")
+		if generation.GetType() == metadatapb.GenerationMetadata_TYPE_STORED {
+			b.WriteString(" STORED")
+		}
+	}
+	if column.GetDefault() != "" {
+		b.WriteString(" DEFAULT (" + column.GetDefault() + ")")
+	}
+	if column.GetOnUpdate() != "" {
+		b.WriteString(" ON UPDATE (" + column.GetOnUpdate() + ")")
+	}
+	if column.GetIsIdentity() {
+		b.WriteString(" GENERATED ")
+		if column.GetIdentityGeneration() == metadatapb.ColumnMetadata_ALWAYS {
+			b.WriteString("ALWAYS")
+		} else {
+			b.WriteString("BY DEFAULT")
+		}
+		b.WriteString(" AS IDENTITY")
+		if sequence := column.GetIdentitySequence(); sequence != "" {
+			b.WriteString(" (" + sequence + ")")
+		}
+	}
+	if column.GetIsInvisible() {
+		b.WriteString(" HIDDEN")
+	}
+	b.WriteString(optionList(column.GetOptions()))
+	return b.String()
 }
 
-func newKey(objectType, schema, name string) objectKey {
-	return objectKey{objectType: objectType, schema: strings.ToLower(schema), name: strings.ToLower(name)}
+func foreignKey(key *metadatapb.ForeignKeyMetadata) string {
+	s := "CONSTRAINT " + QuoteIdentifier(key.GetName()) + " FOREIGN KEY (" + nameList(key.GetColumns()) + ") REFERENCES " +
+		path(key.GetReferencedSchema(), key.GetReferencedTable()) + " (" + nameList(key.GetReferencedColumns()) + ")"
+	if action := key.GetOnDelete(); action != "" && action != "NO ACTION" {
+		s += " ON DELETE " + action
+	}
+	if key.GetNotEnforced() {
+		s += " NOT ENFORCED"
+	}
+	return s
 }
 
-// object is an object the metadata holds and the field its statement is in.
-type object struct {
-	objectType, schema, name string
-	statement                *string
+func indexStatement(schema, table string, index *metadatapb.IndexMetadata) string {
+	var b strings.Builder
+	b.WriteString("CREATE ")
+	// The server states a search index as unique, which its DDL cannot say.
+	if index.GetUnique() && index.GetType() != SearchIndex {
+		b.WriteString("UNIQUE ")
+	}
+	if index.GetNullFiltered() {
+		b.WriteString("NULL_FILTERED ")
+	}
+	if kind := index.GetType(); kind == SearchIndex || kind == VectorIndex {
+		b.WriteString(kind + " ")
+	}
+	b.WriteString("INDEX " + path(schema, index.GetName()) + " ON " + path(schema, table) + " (" + keyList(index) + ")")
+	if columns := index.GetStoringColumns(); len(columns) > 0 {
+		b.WriteString(" STORING (" + nameList(columns) + ")")
+	}
+	if columns := index.GetSearchPartitionBy(); len(columns) > 0 {
+		b.WriteString(" PARTITION BY " + nameList(columns))
+	}
+	if columns := index.GetSearchOrderBy(); len(columns) > 0 {
+		b.WriteString(" ORDER BY " + strings.Join(columns, ", "))
+	}
+	if index.GetPredicate() != "" {
+		b.WriteString(" WHERE " + index.GetPredicate())
+	}
+	if parent := index.GetInterleaveIn(); parent != "" {
+		b.WriteString(", INTERLEAVE IN " + path(schema, parent))
+	}
+	b.WriteString(optionList(index.GetOptions()))
+	return b.String()
 }
 
-func (o object) key() objectKey { return newKey(o.objectType, o.schema, o.name) }
+func viewStatement(schema string, view *metadatapb.ViewMetadata) string {
+	security := view.GetSqlSecurity()
+	if security == "" {
+		// The emulator states none. It has no other.
+		security = "INVOKER"
+	}
+	return "CREATE VIEW " + path(schema, view.GetName()) + " SQL SECURITY " + security + " AS " + view.GetDefinition()
+}
 
-// dumpedObjects lists the objects of the metadata a dump writes a statement for.
-// A primary key is part of its table's.
-func dumpedObjects(metadata *metadatapb.DatabaseSchemaMetadata) []object {
-	var objects []object
-	for _, schema := range metadata.GetSchemas() {
-		if schema.GetSkipDump() {
+func modelStatement(schema string, model *metadatapb.ModelMetadata) string {
+	s := "CREATE MODEL " + path(schema, model.GetName())
+	if len(model.GetInputs()) > 0 || len(model.GetOutputs()) > 0 {
+		s += " INPUT (" + modelColumns(model.GetInputs()) + ") OUTPUT (" + modelColumns(model.GetOutputs()) + ")"
+	}
+	return s + " REMOTE" + optionList(model.GetOptions())
+}
+
+func modelColumns(columns []*metadatapb.ColumnMetadata) string {
+	return join(columns, func(column *metadatapb.ColumnMetadata) string {
+		return QuoteIdentifier(column.GetName()) + " " + column.GetType() + optionList(column.GetOptions())
+	})
+}
+
+func graphStatement(schema string, graph *metadatapb.PropertyGraphMetadata) string {
+	s := "CREATE PROPERTY GRAPH " + path(schema, graph.GetName()) + "\n  NODE TABLES (" + join(graph.GetNodes(), graphElement) + ")"
+	if len(graph.GetEdges()) > 0 {
+		s += "\n  EDGE TABLES (" + join(graph.GetEdges(), graphElement) + ")"
+	}
+	return s
+}
+
+func graphElement(element *metadatapb.GraphElementMetadata) string {
+	var b strings.Builder
+	b.WriteString("\n    " + path(element.GetSchema(), element.GetTable()))
+	if element.GetName() != element.GetTable() {
+		b.WriteString(" AS " + QuoteIdentifier(element.GetName()))
+	}
+	b.WriteString(" KEY (" + nameList(element.GetKeyColumns()) + ")")
+	if source := element.GetSource(); source != nil {
+		b.WriteString(" SOURCE" + nodeReference(source))
+	}
+	if destination := element.GetDestination(); destination != nil {
+		b.WriteString(" DESTINATION" + nodeReference(destination))
+	}
+	for _, label := range element.GetLabels() {
+		b.WriteString(" LABEL " + QuoteIdentifier(label.GetName()))
+		if len(label.GetProperties()) == 0 {
+			b.WriteString(" NO PROPERTIES")
 			continue
 		}
-		for _, table := range schema.GetTables() {
-			if table.GetSkipDump() {
-				continue
+		b.WriteString(" PROPERTIES (" + join(label.GetProperties(), func(property *metadatapb.GraphPropertyMetadata) string {
+			name := QuoteIdentifier(property.GetName())
+			if property.GetExpression() == name {
+				return name
 			}
-			objects = append(objects, object{"TABLE", schema.GetName(), table.GetName(), &table.CreateOptions})
-			for _, index := range table.GetIndexes() {
-				if !index.GetPrimary() {
-					objects = append(objects, object{"INDEX", schema.GetName(), index.GetName(), &index.Definition})
-				}
-			}
-		}
-		for _, view := range schema.GetViews() {
-			if !view.GetSkipDump() {
-				objects = append(objects, object{"VIEW", schema.GetName(), view.GetName(), &view.CreateStatement})
-			}
-		}
-		for _, function := range schema.GetFunctions() {
-			if !function.GetSkipDump() {
-				objects = append(objects, object{"FUNCTION", schema.GetName(), function.GetName(), &function.Definition})
-			}
-		}
+			return property.GetExpression() + " AS " + name
+		}) + ")")
 	}
-	return objects
+	if element.GetDynamicLabel() != "" {
+		b.WriteString(" DYNAMIC LABEL (" + element.GetDynamicLabel() + ")")
+	}
+	if element.GetDynamicProperties() != "" {
+		b.WriteString(" DYNAMIC PROPERTIES (" + element.GetDynamicProperties() + ")")
+	}
+	return b.String()
 }
 
-// AttachStatements stores the DDL a server states for a synced database in its
-// metadata: a statement that creates a table, index, view or function in the
-// object, and the order of them all, with the text of the others, in the
-// database's statements. It adds the functions, which nothing else syncs, and
-// the schemas that hold no table or view.
-//
-// It reads only the words a statement begins with, not the statement, because
-// Spanner states clauses the parser does not know. A statement it cannot place
-// is stored without a name, and a dump writes it as it is.
-func AttachStatements(metadata *metadatapb.DatabaseSchemaMetadata, ddl []string) {
-	schemas := make(map[string]*metadatapb.SchemaMetadata)
-	for _, schema := range metadata.GetSchemas() {
-		schemas[strings.ToLower(schema.GetName())] = schema
-	}
-	schemaOf := func(name string) *metadatapb.SchemaMetadata {
-		schema := schemas[strings.ToLower(name)]
-		if schema == nil {
-			schema = &metadatapb.SchemaMetadata{Name: name}
-			schemas[strings.ToLower(name)] = schema
-			metadata.Schemas = append(metadata.Schemas, schema)
-		}
-		return schema
-	}
-	heads := make([]head, len(ddl))
-	for i, statement := range ddl {
-		heads[i] = readHead(statement)
-		switch h := heads[i]; {
-		case !h.create:
-		case h.objectType == "SCHEMA":
-			schemaOf(h.schema)
-		case h.objectType == "FUNCTION":
-			schema := schemaOf(h.schema)
-			schema.Functions = append(schema.Functions, &metadatapb.FunctionMetadata{Name: h.name})
-		}
-	}
-	slices.SortStableFunc(metadata.Schemas, func(a, b *metadatapb.SchemaMetadata) int {
-		return cmp.Compare(a.GetName(), b.GetName())
-	})
-	for _, schema := range metadata.GetSchemas() {
-		slices.SortStableFunc(schema.Functions, func(a, b *metadatapb.FunctionMetadata) int {
-			return cmp.Compare(a.GetName(), b.GetName())
+func nodeReference(reference *metadatapb.GraphNodeReferenceMetadata) string {
+	return " KEY (" + nameList(reference.GetColumns()) + ") REFERENCES " + QuoteIdentifier(reference.GetNode()) + " (" + nameList(reference.GetNodeColumns()) + ")"
+}
+
+func changeStreamStatement(schema string, stream *metadatapb.ChangeStreamMetadata) string {
+	s := "CREATE CHANGE STREAM " + path(schema, stream.GetName())
+	switch {
+	case stream.GetAll():
+		s += " FOR ALL"
+	case len(stream.GetTables()) > 0:
+		s += " FOR " + join(stream.GetTables(), func(table *metadatapb.ChangeStreamTableMetadata) string {
+			name := path(table.GetSchema(), table.GetTable())
+			if table.GetAllColumns() {
+				return name
+			}
+			return name + "(" + nameList(table.GetColumns()) + ")"
 		})
 	}
-
-	fields := make(map[objectKey]*string)
-	for _, o := range dumpedObjects(metadata) {
-		fields[o.key()] = o.statement
-	}
-	metadata.Statements = make([]*metadatapb.StatementMetadata, 0, len(ddl))
-	for i, statement := range ddl {
-		h := heads[i]
-		stored := &metadatapb.StatementMetadata{ObjectType: h.objectType, Schema: h.schema, Name: h.name, Statement: statement}
-		field := fields[newKey(h.objectType, h.schema, h.name)]
-		switch {
-		case h.schema != "" && schemas[strings.ToLower(h.schema)] == nil, inMetadata(h.objectType) && field == nil:
-			// The sync did not read what the statement is about. Naming it would
-			// make a dump leave the statement out.
-			stored = &metadatapb.StatementMetadata{Statement: statement}
-		case h.create && field != nil && *field == "":
-			*field = statement
-			stored.Statement = ""
-		}
-		metadata.Statements = append(metadata.Statements, stored)
-	}
+	return s + optionList(stream.GetOptions())
 }
 
-// head is what the first words of a statement say it creates or alters.
-type head struct {
-	create                   bool
-	objectType, schema, name string
+func grantStatement(grant *metadatapb.GrantMetadata) string {
+	if grant.GetObjectType() == "ROLE" {
+		return "GRANT ROLE " + QuoteIdentifier(grant.GetName()) + " TO ROLE " + QuoteIdentifier(grant.GetRole())
+	}
+	s := "GRANT " + grant.GetPrivilege()
+	if columns := grant.GetColumns(); len(columns) > 0 {
+		s += "(" + nameList(columns) + ")"
+	}
+	return s + " ON " + grant.GetObjectType() + " " + path(grant.GetSchema(), grant.GetName()) + " TO ROLE " + QuoteIdentifier(grant.GetRole())
 }
 
-// readHead reads the head of a CREATE or ALTER, and returns the zero head for any
-// other statement and for an object it does not know.
-func readHead(statement string) head {
-	s := scan(statement)
-	if !s.word(0, "CREATE") && !s.word(0, "ALTER") {
-		return head{}
-	}
-	i := 1
-	objectType := ""
-	for ; objectType == ""; i++ {
-		word := strings.ToUpper(s.text(i))
-		// A kind omni does not know is named before what it is on or for.
-		if word == "" || word == "ON" || word == "FOR" || !isName(word) {
-			return head{}
-		}
-		objectType = objectTypes[word]
-	}
-	schema, name, _ := s.path(i)
-	if objectType == "SCHEMA" {
-		schema, name = name, ""
-	}
-	return head{create: s.word(0, "CREATE"), objectType: objectType, schema: schema, name: name}
+// Function is a function as INFORMATION_SCHEMA states it.
+type Function struct {
+	Schema, Name string
+	Parameters   []Parameter
+	ReturnType   string
+	// Body is the expression of a SQL function, and empty for a remote one.
+	Body string
+	// Options are a remote function's, each "name=value".
+	Options []string
 }
 
-// splitForeignKeys cuts the foreign keys out of a CREATE TABLE. It returns the
-// statement without them, the statements that add them, and the tables they
-// reference other than the table itself. Any other statement is returned whole.
-func splitForeignKeys(statement string) (create string, alters []string, references []objectKey) {
-	s := scan(statement)
-	if !s.word(0, "CREATE") || !s.word(1, "TABLE") {
-		return statement, nil, nil
-	}
-	schema, name, open := s.path(2)
-	if name == "" || s.text(open) != "(" {
-		return statement, nil, nil
-	}
-	table := newKey("TABLE", schema, name)
-	add := "ALTER TABLE " + statement[s.tokens[2].Loc.Start:s.tokens[open-1].Loc.End] + " ADD "
-	var b strings.Builder
-	// first is the first token of the element being read, and kept is the end of
-	// the text already cut or written.
-	depth, first, kept := 0, open+1, 0
-	for i := open; i < len(s.tokens); i++ {
-		switch s.text(i) {
-		case "(":
-			depth++
-			continue
-		case ")":
-			depth--
-			if depth > 0 {
-				continue
-			}
-		case ",":
-			if depth != 1 {
-				continue
-			}
-		default:
-			continue
-		}
-		clause := first
-		if s.word(clause, "CONSTRAINT") {
-			clause += 2
-		}
-		if s.word(clause, "FOREIGN") && s.word(clause+1, "KEY") {
-			end := s.tokens[i-1].Loc.End
-			alters = append(alters, add+statement[s.tokens[first].Loc.Start:end])
-			// It goes with the comma before it: the server states a table's
-			// columns first.
-			b.WriteString(statement[kept:s.tokens[first-1].Loc.Start])
-			kept = end
-			for j := clause; j < i; j++ {
-				if s.word(j, "REFERENCES") {
-					schema, name, _ := s.path(j + 1)
-					if reference := newKey("TABLE", schema, name); reference != table {
-						references = append(references, reference)
-					}
-					break
-				}
-			}
-		}
-		if depth == 0 {
-			break
-		}
-		first = i + 1
-	}
-	b.WriteString(statement[kept:])
-	return b.String(), alters, references
+// Parameter is a parameter of a Function.
+type Parameter struct {
+	Name, Type, Default string
 }
 
-// scanned is a statement with its tokens.
-type scanned struct {
-	statement string
-	tokens    []parser.Token
+// FunctionDefinition renders the statement that creates a function.
+func FunctionDefinition(function Function) string {
+	s := "CREATE FUNCTION " + path(function.Schema, function.Name) + "(" + join(function.Parameters, func(parameter Parameter) string {
+		p := QuoteIdentifier(parameter.Name) + " " + parameter.Type
+		if parameter.Default != "" {
+			p += " DEFAULT " + parameter.Default
+		}
+		return p
+	}) + ")"
+	if function.ReturnType != "" {
+		s += " RETURNS " + function.ReturnType
+	}
+	if function.Body == "" {
+		return s + " NOT DETERMINISTIC LANGUAGE REMOTE" + optionList(function.Options)
+	}
+	// A body that reads a table must state it, and it is the only one there is.
+	return s + " SQL SECURITY INVOKER AS (" + function.Body + ")"
 }
 
-func scan(statement string) scanned {
-	tokens, _ := parser.Tokenize(statement)
-	return scanned{statement: statement, tokens: tokens}
-}
-
-// text returns a token as it is written, and "" past the last one.
-func (s scanned) text(i int) string {
-	if i >= len(s.tokens) {
+func optionList(options []string) string {
+	if len(options) == 0 {
 		return ""
 	}
-	return s.statement[s.tokens[i].Loc.Start:s.tokens[i].Loc.End]
+	return " OPTIONS (" + strings.Join(options, ", ") + ")"
 }
 
-// word reports whether a token is an unquoted word.
-func (s scanned) word(i int, want string) bool { return strings.EqualFold(s.text(i), want) }
-
-// path reads a name, with its schema if it has one, and returns the index of the
-// token after it. The server leaves out the quotes a keyword needs in a name of
-// two parts, so any word is one.
-func (s scanned) path(i int) (schema, name string, end int) {
-	var parts []string
-	for isName(s.text(i)) {
-		part := s.text(i)
-		if part[0] == '`' {
-			part = s.tokens[i].Str
+func keyList(index *metadatapb.IndexMetadata) string {
+	columns := make([]string, 0, len(index.GetExpressions()))
+	for i, name := range index.GetExpressions() {
+		column := QuoteIdentifier(name)
+		if i < len(index.GetDescending()) && index.GetDescending()[i] {
+			column += " DESC"
 		}
-		parts = append(parts, part)
-		i++
-		if s.text(i) != "." {
-			break
-		}
-		i++
+		columns = append(columns, column)
 	}
-	if len(parts) == 0 {
-		return "", "", i
-	}
-	last := len(parts) - 1
-	return strings.Join(parts[:last], "."), parts[last], i
+	return strings.Join(columns, ", ")
 }
 
-// isName reports whether a token's text is a word or a quoted name.
-func isName(text string) bool {
-	return text != "" && (text[0] == '`' || text[0] == '_' || 'A' <= text[0]&^0x20 && text[0]&^0x20 <= 'Z')
+func nameList(names []string) string { return join(names, QuoteIdentifier) }
+
+func join[T any](items []T, text func(T) string) string {
+	texts := make([]string, 0, len(items))
+	for _, item := range items {
+		texts = append(texts, text(item))
+	}
+	return strings.Join(texts, ", ")
+}
+
+func path(schema, name string) string {
+	if schema == "" {
+		return QuoteIdentifier(name)
+	}
+	return QuoteIdentifier(schema) + "." + QuoteIdentifier(name)
+}
+
+// ddlReserved are the words Spanner's DDL reserves that GoogleSQL's grammar does
+// not have as keywords.
+// https://github.com/GoogleCloudPlatform/cloud-spanner-emulator/blob/v1.5.54/backend/schema/parser/ddl_reserved_words.cc
+var ddlReserved = []string{"AT", "CONTAINS", "ESCAPE", "FETCH", "GROUPS", "LATERAL", "TREAT", "WITHIN"}
+
+// QuoteIdentifier returns a name as DDL takes it, in backquotes when it is a
+// keyword or holds a character a bare name cannot.
+func QuoteIdentifier(name string) string {
+	bare := name != ""
+	for i, c := range name {
+		if c != '_' && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (i == 0 || c < '0' || c > '9') {
+			bare = false
+		}
+	}
+	if _, keyword := parser.KeywordToken(name); bare && !keyword && !slices.Contains(ddlReserved, strings.ToUpper(name)) {
+		return name
+	}
+	return "`" + strings.NewReplacer(`\`, `\\`, "`", "\\`").Replace(name) + "`"
 }

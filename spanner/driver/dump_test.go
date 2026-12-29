@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -15,7 +16,6 @@ import (
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/spanner/internal/testcontainer"
-	"github.com/bytebase/omni/spanner/parser"
 )
 
 // TestDump syncs the fixture database and holds its dump to
@@ -46,18 +46,6 @@ func TestDumpRestores(t *testing.T) {
 	syncGolden(t, synced, filepath.Join("testdata", "sync", "corpus.json"))
 	dumped := dumpOf(t, synced)
 	dumpGolden(t, dumped, filepath.Join("testdata", "dump", "restored.sql"))
-	// Every statement the server states is in the dump. A foreign key it states
-	// before the table it references is moved, which the restore below checks.
-	stated, err := source.client.GetDatabaseDdl(ctx, source.databasePath(""))
-	a.NoError(err)
-	a.Len(synced.Statements, len(stated))
-	script := statementTexts(dumped)
-	for _, statement := range stated {
-		if !strings.Contains(statement, "Forward") {
-			a.Contains(script, statement)
-		}
-	}
-
 	testcontainer.Create(t, "restoretarget", "corpus", nil, nil)
 	target := openDriver(t, "restoretarget", "corpus")
 	defer target.Close()
@@ -67,6 +55,13 @@ func TestDumpRestores(t *testing.T) {
 	a.NoError(err)
 	a.Empty(cmp.Diff(synced, restored, protocmp.Transform()))
 	a.Equal(dumped, dumpOf(t, restored))
+	// The server states the same DDL for both, so the sync reads all of it. The
+	// names it gave the constraints without one are written out.
+	statements := stated(t, target)
+	for i, statement := range statements {
+		statements[i] = generatedName.ReplaceAllString(statement, "")
+	}
+	a.ElementsMatch(stated(t, source), statements)
 
 	// A dump of less than the server holds leaves out only that.
 	for _, schema := range restored.Schemas {
@@ -110,12 +105,13 @@ func dumpGolden(t *testing.T, got, golden string) {
 	require.Equal(t, string(want), got)
 }
 
-func statementTexts(script string) []string {
-	var texts []string
-	for _, segment := range parser.Split(script) {
-		if !segment.Empty() {
-			texts = append(texts, strings.TrimSpace(segment.Text))
-		}
-	}
-	return texts
+// generatedName is the name the server gives a constraint without one.
+var generatedName = regexp.MustCompile(`CONSTRAINT (FK|CK)_Unnamed_\w+ `)
+
+// stated returns the DDL the server states for d's database.
+func stated(t *testing.T, d *Driver) []string {
+	t.Helper()
+	statements, err := d.client.(*tapeClient).GetDatabaseDdl(context.Background(), d.databasePath(""))
+	require.NoError(t, err)
+	return statements
 }

@@ -1,0 +1,11 @@
+-- pin: driver gcr.io/cloud-spanner-emulator/emulator:1.5.54 sha256:caf1bd24c081e005837b5977bae5a250e25cb4da9f25ec1abc91936ad67e4de2 v1.5.54
+
+== TestDumpDocumented driver#1
+> raw
+| {"op":"updateDatabaseDdl","database":"projects/omni/instances/documented/databases/documented","statements":["CREATE SCHEMA s","CREATE PLACEMENT eu OPTIONS (instance_partition='eu-partition')","CREATE LOCALITY GROUP cold OPTIONS (ssd_to_hdd_spill_timespan='10d', storage='ssd')","ALTER LOCALITY GROUP `default` SET OPTIONS (storage='ssd')","CREATE LOCALITY GROUP plain","CREATE FUNCTION ZNext(x INT64) RETURNS INT64 SQL SECURITY INVOKER AS (x + 1)","CREATE FUNCTION ANext(x INT64, y INT64 DEFAULT 2) RETURNS INT64 SQL SECURITY INVOKER AS (ZNext(x) + y)","CREATE TABLE Docs (\n  Id INT64 NOT NULL,\n  Owner INT64 NOT NULL,\n  `At` INT64 NOT NULL,\n  Body STRING(MAX) OPTIONS (locality_group='plain'),\n  Tokens TOKENLIST AS (TOKENIZE_FULLTEXT(Body)) HIDDEN,\n  `Next` INT64 AS (ZNext(Id)) STORED,\n  Embedding ARRAY\u003cFLOAT32\u003e(vector_length=\u003e4),\n) PRIMARY KEY (Id),\n  OPTIONS (locality_group='cold')","ALTER TABLE Docs ADD SYNONYM Papers","CREATE VIEW Names SQL SECURITY INVOKER AS SELECT p.Body FROM Papers p","CREATE FUNCTION s.Bodies() RETURNS INT64 SQL SECURITY INVOKER AS ((SELECT COUNT(*) FROM Names))","CREATE FUNCTION s.`Remote`(x STRING) RETURNS STRING NOT DETERMINISTIC LANGUAGE REMOTE OPTIONS (endpoint='https://us-central1-p.cloudfunctions.net/f')","CREATE TABLE Other (\n  Id INT64 NOT NULL,\n) PRIMARY KEY (Id)","CREATE INDEX ByBody ON Docs (Body) WHERE Body IS NOT NULL","CREATE SEARCH INDEX ByTokens ON Docs (Tokens) STORING (Body) PARTITION BY Owner ORDER BY `At` DESC","CREATE VECTOR INDEX ByVector ON Docs (Embedding) WHERE Embedding IS NOT NULL OPTIONS (distance_type='COSINE', num_leaves=100)","CREATE CHANGE STREAM Changes FOR ALL","ALTER TABLE Docs ADD CONSTRAINT ToOther FOREIGN KEY (Owner) REFERENCES Other (Id) NOT ENFORCED","CREATE ROLE reader","CREATE ROLE writer","GRANT ROLE reader TO ROLE writer","GRANT DELETE ON TABLE Docs TO ROLE writer","GRANT SELECT ON VIEW Names TO ROLE reader","GRANT SELECT ON CHANGE STREAM Changes TO ROLE reader","GRANT EXECUTE ON TABLE FUNCTION READ_Changes TO ROLE reader"]}
+< raw
+| {}
+> raw
+| {"op":"close"}
+< raw
+| {}
