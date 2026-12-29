@@ -161,6 +161,12 @@ func (c *Catalog) execCreateType(n *ast.CreateTypeStmt, source string) error {
 		return nil
 	}
 	schemaName, typeName := tableRefSchemaObject(n.Name, c.defaultSchema)
+	if n.TableDef != nil && !c.lenientMetadataLoad {
+		// It comes before the type's name (measured).
+		if err := bodyIndexError(schemaName+"."+typeName, n.TableDef.Items, n.MemoryOptimized); err != nil {
+			return err
+		}
+	}
 	if err := c.moduleSchemaExists(c.GetSchema(schemaName), schemaName); err != nil {
 		return err
 	}
@@ -169,6 +175,9 @@ func (c *Catalog) execCreateType(n *ast.CreateTypeStmt, source string) error {
 	}
 	userType := &metadata.UserDefinedTypeMetadata{Name: typeName}
 	if n.TableDef != nil && !c.lenientMetadataLoad {
+		if err := bodyFilestreamError(schemaName+"."+typeName, n.TableDef.Items); err != nil {
+			return err
+		}
 		position := 0
 		for _, item := range n.TableDef.Items {
 			column, ok := item.(*ast.ColumnDef)
@@ -219,20 +228,8 @@ func (c *Catalog) tableTypeMetadata(n *ast.CreateTypeStmt, schemaName, source st
 			c.extractColumn(item, table, schemaName, source)
 		case *ast.ConstraintDef:
 			c.extractTableConstraint(item, table, schemaName, source)
-		case *ast.TableTypeIndex:
-			index := &metadata.IndexMetadata{
-				Name:        item.Name,
-				Unique:      item.Unique,
-				Type:        indexType(false, item.Clustered),
-				Expressions: []string{},
-				Descending:  []bool{},
-			}
-			if item.Hash {
-				index.Type = "NONCLUSTERED HASH"
-			}
-			appendIndexColumns(index, item.Columns)
-			index.Definition = indexDefinition(item.IncludeCols, nil, source)
-			table.Indexes = append(table.Indexes, index)
+		case *ast.InlineIndexDef:
+			table.Indexes = append(table.Indexes, inlineIndexMetadata(item, source))
 		}
 	}
 	for _, index := range table.Indexes {

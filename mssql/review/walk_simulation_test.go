@@ -134,13 +134,18 @@ func TestWalkSimulation(t *testing.T) {
 // read from a statement: a key's FILESTREAM_ON (1727, 1716), an IDENTITY's
 // values (2752), XML(1) (2716), a sequence AS XML (11702) and ON PARTITIONS on
 // a table with none (7729). They moved ddl to 94.5%, its count to 7,382.
+// suite:alter-table-index to suite:type-index added ALTER INDEX ... REBUILD
+// and hash keys on a synced table, which the sync does not say is on disk
+// (10785, 10791), and options of CREATE TABLE the walk does not read (LEDGER
+// 37349, ON PARTITIONS 7729, REMOTE_DATA_ARCHIVE 14803 and 15165), which moved
+// ddl to 93.4%, its count to 8,664.
 // INTO in a view became omni's syntax error, which moved queries to 83.1%.
 var walkSimSuites = []struct {
 	name, path, database string
 	minPct               float64
 	minFound             int
 }{
-	{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), "omni_TestSimulation", 94.4, 7382},
+	{"ddl", filepath.Join("..", "catalog", "testdata", "simulate.tsv"), "omni_TestSimulation", 93.4, 8664},
 	{"queries", filepath.Join("..", "catalog", "testdata", "queries", "simulate.tsv"), "omni_TestQuerySimulation", 83.0, 486},
 	{"programs", filepath.Join("..", "catalog", "testdata", "programs", "simulate.tsv"), "omni_TestProgramSimulation", 91.7, 67},
 }
@@ -268,8 +273,12 @@ func walkCompatSimulation(t *testing.T, db *sql.DB) {
 	// suite:select-identity and suite:select-into added 76 SELECT ... INTO,
 	// whose sources the walk does not read (208), nor their set operations
 	// (196), filegroups (1921) and IDENTITY's type and values (243, 2749,
-	// 2752), which moved it to 84.6%.
-	const minWalkSimRecall = 84.6
+	// 2752), which moved it to 84.6%. suite:alter-table-index to
+	// suite:type-index added what a memory-optimized table is refused for
+	// (10785, 10794, 12331, 41321), which the sync does not say a table is,
+	// and options the walk does not read (LEDGER 37349, ON PARTITIONS 7729,
+	// REMOTE_DATA_ARCHIVE 14803, IGNORE_DUP_KEY 1916), which moved it to 83.9%.
+	const minWalkSimRecall = 83.8
 	pct := 0.0
 	if refusedCount > 0 {
 		pct = 100 * float64(foundCount) / float64(refusedCount)
