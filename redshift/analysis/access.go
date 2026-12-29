@@ -35,24 +35,22 @@ func (q *querySpanResolver) resolveAccess(statement string) (*analysis.Statement
 	if q.scriptSearchPath != nil {
 		q.scriptSearchPath.changes.Apply(root)
 	}
-	access.Type = querySpanType(root, false /* allSystems */)
-	// A plain EXPLAIN runs nothing, so it calls nothing.
-	if explain, ok := root.(*ast.ExplainStmt); (!ok || hasExplainAnalyze(explain)) && callsSearchPathSetConfig(root) {
-		access.Type = analysis.QueryTypeUnknown
-	}
+	access.Type = accessType(root)
 	query, queryType := root, access.Type
 	if unload, ok := root.(*ast.UnloadStmt); ok {
 		if query, err = parseOne(unload.Query); err != nil || query == nil {
 			return access, err
 		}
-		queryType = querySpanType(query, false /* allSystems */)
+		queryType = accessType(query)
 	}
 	named, err := q.collectAccessTables(query)
 	if err != nil {
 		return nil, err
 	}
 	allSystems, mixed := isMixedQuery(named.tables)
-	if mixed && queryType == analysis.Select {
+	// A query with a name the metadata has nowhere is answered whatever else it
+	// names, as its span is.
+	if mixed && queryType == analysis.Select && len(named.missing) == 0 {
 		return nil, errMixUserSystemTables
 	}
 	q.addNames(access.Tables, access.Unexpanded, query, named)
@@ -64,6 +62,16 @@ func (q *querySpanResolver) resolveAccess(statement string) (*analysis.Statement
 	}
 	access.HasConditions = hasConditions(query)
 	return access, nil
+}
+
+// accessType returns the type of statement root, which is not known for one
+// that sets the search path by a call.
+func accessType(root ast.Node) analysis.QueryType {
+	// A plain EXPLAIN runs nothing, so it calls nothing.
+	if explain, ok := root.(*ast.ExplainStmt); (!ok || hasExplainAnalyze(explain)) && callsSearchPathSetConfig(root) {
+		return analysis.QueryTypeUnknown
+	}
+	return querySpanType(root, false /* allSystems */)
 }
 
 // parseOne returns the node of the one statement text holds, or nil when it
