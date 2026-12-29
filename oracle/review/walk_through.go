@@ -699,7 +699,7 @@ func (b *builder) callsUserCode(n ast.Node) bool {
 		}
 		// A calculated measure whose expression the parser reads whole may
 		// call anything: the tree holds none of its calls.
-		if clause, ok := m.(*ast.SubAVClause); ok && clause.OpaqueMeasure {
+		if _, ok := m.(*ast.AnalyticViewExpr); ok {
 			calls = true
 		}
 		return !calls

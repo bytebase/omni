@@ -1073,6 +1073,8 @@ type viewCollationInfo struct {
 // columns of a view body that db holds, in c's session. analyzed is the body
 // analyzed, or nil: a column it types as a number or a time has no collation.
 func inferViewColumnMetadata(c *Catalog, sel *nodes.SelectStmt, columns []string, db *Database, analyzed *Query) ([]ViewColumn, error) {
+	// The body's columns are read through one memo (withTargetMemo).
+	c = c.withTargetMemo()
 	cols := make([]ViewColumn, len(columns))
 	for i, name := range columns {
 		cols[i].Name = name

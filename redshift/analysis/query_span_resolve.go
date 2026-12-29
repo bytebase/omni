@@ -3,6 +3,7 @@ package analysis
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -57,29 +58,34 @@ func normalizeSearchPath(searchPath []string) []string {
 }
 
 func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
-	return q.getQuerySpanWithFunctionStack(statement, map[string]bool{})
+	span, _, err := q.getQuerySpanWithFunctionStack(statement, map[string]bool{})
+	return span, err
 }
 
-func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
+// getQuerySpanWithFunctionStack also returns the tables that the bodies of the
+// functions the statement calls read. The statement does not name them, so
+// they are not among the span's SourceColumns.
+func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, functionStack map[string]bool) (*analysis.ResolvedSpan, analysis.ColumnSet, error) {
 	nodes, err := parseRedshiftSpan(statement)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(nodes) == 0 {
-		return emptyQuerySpan(analysis.Select), nil
+		return emptyQuerySpan(analysis.Select), nil, nil
 	}
 	if len(nodes) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(nodes))
+		return nil, nil, fmt.Errorf("expected exactly 1 statement, got %d", len(nodes))
 	}
 
 	node := nodes[0]
 	queryType := querySpanType(node, false /* allSystems */)
 	// A plain EXPLAIN runs nothing, so it calls nothing.
 	if explain, ok := node.(*ast.ExplainStmt); (!ok || hasExplainAnalyze(explain)) && callsSearchPathSetConfig(node) {
-		return emptyQuerySpan(analysis.QueryTypeUnknown), nil
+		return emptyQuerySpan(analysis.QueryTypeUnknown), nil, nil
 	}
 	if explain, ok := node.(*ast.ExplainStmt); ok && hasExplainAnalyze(explain) {
-		return q.getExplainAnalyzeQuerySpan(explain.Query, queryType)
+		span, err := q.getExplainAnalyzeQuerySpan(explain.Query, queryType)
+		return span, nil, err
 	}
 	if unload, ok := node.(*ast.UnloadStmt); ok {
 		return q.getUnloadQuerySpan(unload, functionStack)
@@ -89,51 +95,48 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 		if q.scriptSearchPath != nil {
 			q.scriptSearchPath.changes.Apply(node)
 		}
-		return emptyQuerySpan(queryType), nil
+		return emptyQuerySpan(queryType), nil, nil
 	case *ast.FetchStmt:
 		// A cursor's rows trace to no column here; UntracedRows withholds them.
-		return emptyQuerySpan(queryType), nil
+		return emptyQuerySpan(queryType), nil, nil
 	default:
 	}
 	if queryType != analysis.Select {
-		return emptyQuerySpan(queryType), nil
+		return emptyQuerySpan(queryType), nil, nil
 	}
 
 	accessTables, earlySpan, err := q.collectSelectAccessTables(node)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if earlySpan != nil {
-		return earlySpan, nil
+		return earlySpan, nil, nil
 	}
 
 	cat, err := q.newQuerySpanCatalog()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	selectStmt, _ := node.(*ast.SelectStmt)
 	span, err := getQuerySpanFromSelect(cat, statement, selectStmt)
 	if err != nil {
 		if isQuerySpanNotFound(err) {
-			return q.notFoundQuerySpan(err), nil
+			return q.notFoundQuerySpan(err), nil, nil
 		}
-		return nil, err
+		return nil, nil, err
 	}
 
 	results := q.convertResults(span.Results)
 	functionAccessTables, functionResultSources, functionIssues, err := q.collectFunctionBodySources(node, functionStack, make(map[string]functionBodySources))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	for source := range functionAccessTables {
-		accessTables[source] = true
-	}
-	if functionIssues.functionNotSupportedError != nil && len(accessTables) == 0 {
+	if functionIssues.functionNotSupportedError != nil && len(accessTables) == 0 && len(functionAccessTables) == 0 {
 		accessTables[analysis.ColumnResource{Database: q.defaultDatabase}] = true
 	}
 	mergeFunctionResultSources(results, functionResultSources)
-	if hasRangeVar(node) && hasResultWithoutSource(results) && !q.allAccessTablesExist(accessTables) {
-		return q.notFoundQuerySpan(&analysis.ResourceNotFoundError{Database: &q.defaultDatabase}), nil
+	if hasRangeVar(node) && hasResultWithoutSource(results) && !q.allAccessTablesExist(accessTables, functionAccessTables) {
+		return q.notFoundQuerySpan(&analysis.ResourceNotFoundError{Database: &q.defaultDatabase}), nil, nil
 	}
 
 	resolved := &analysis.ResolvedSpan{
@@ -144,7 +147,7 @@ func (q *querySpanResolver) getQuerySpanWithFunctionStack(statement string, func
 		FunctionNotSupportedError: functionIssues.functionNotSupportedError,
 	}
 	setLookupFailure(resolved, functionIssues.lookupFailure)
-	return resolved, nil
+	return resolved, functionAccessTables, nil
 }
 
 func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType analysis.QueryType) (*analysis.ResolvedSpan, error) {
@@ -167,10 +170,10 @@ func (q *querySpanResolver) getExplainAnalyzeQuerySpan(query ast.Node, queryType
 	}, nil
 }
 
-func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionStack map[string]bool) (*analysis.ResolvedSpan, error) {
-	span, err := q.getQuerySpanWithFunctionStack(unload.Query, functionStack)
+func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionStack map[string]bool) (*analysis.ResolvedSpan, analysis.ColumnSet, error) {
+	span, functionAccessTables, err := q.getQuerySpanWithFunctionStack(unload.Query, functionStack)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	return &analysis.ResolvedSpan{
 		Type:                      analysis.DML,
@@ -180,18 +183,19 @@ func (q *querySpanResolver) getUnloadQuerySpan(unload *ast.UnloadStmt, functionS
 		NotFoundError:             span.NotFoundError,
 		LookupError:               span.LookupError,
 		FunctionNotSupportedError: span.FunctionNotSupportedError,
-	}, nil
+	}, functionAccessTables, nil
 }
 
 func (q *querySpanResolver) collectSelectAccessTables(node ast.Node) (analysis.ColumnSet, *analysis.ResolvedSpan, error) {
-	accessTables, err := q.collectAccessTables(node)
+	named, err := q.collectAccessTables(node)
+	if len(named.missing) > 0 {
+		missing := named.missing[0]
+		return nil, q.notFoundQuerySpan(&analysis.ResourceNotFoundError{Database: &missing.Database, Table: &missing.Table}), nil
+	}
 	if err != nil {
-		var resourceNotFound *analysis.ResourceNotFoundError
-		if errors.As(err, &resourceNotFound) {
-			return nil, q.notFoundQuerySpan(resourceNotFound), nil
-		}
 		return nil, nil, err
 	}
+	accessTables := named.tables
 	allSystems, mixed := isMixedQuery(accessTables)
 	if mixed {
 		return nil, nil, errMixUserSystemTables
@@ -367,15 +371,28 @@ type functionScopeLevel struct {
 	projection *functionProjectionSource
 }
 
-func (q *querySpanResolver) collectAccessTables(node ast.Node) (analysis.ColumnSet, error) {
-	result := make(analysis.ColumnSet)
-	if err := q.collectAccessTablesFromNode(node, map[string]bool{}, result); err != nil {
-		return nil, err
-	}
-	return result, nil
+// namedTables is the tables and views a statement names.
+type namedTables struct {
+	tables analysis.ColumnSet
+	// missing holds, in the order of the walk, the unqualified names no schema
+	// of the search path has, as written.
+	missing []missingTable
 }
 
-func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[string]bool, result analysis.ColumnSet) error {
+type missingTable struct {
+	analysis.ColumnResource
+	// locked is set for a name in a locking clause, which is a FROM item's.
+	locked bool
+}
+
+// collectAccessTables returns the tables and views node names. On an error it
+// returns those found before it.
+func (q *querySpanResolver) collectAccessTables(node ast.Node) (*namedTables, error) {
+	result := &namedTables{tables: analysis.ColumnSet{}}
+	return result, q.collectAccessTablesFromNode(node, map[string]bool{}, result)
+}
+
+func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[string]bool, result *namedTables) error {
 	if node == nil {
 		return nil
 	}
@@ -383,14 +400,20 @@ func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[
 		return q.collectAccessTablesFromSelect(selectStmt, ctes, result)
 	}
 
-	var err error
+	target, with := writeTarget(node)
+	ctes, err := q.collectAccessTablesFromWith(with, ctes, result)
+	if err != nil {
+		return err
+	}
+	_, locked := node.(*ast.LockingClause)
 	ast.Inspect(node, func(n ast.Node) bool {
-		if err != nil {
+		if err != nil || with != nil && n == ast.Node(with) {
 			return false
 		}
 		if n != node {
-			if selectStmt, ok := n.(*ast.SelectStmt); ok {
-				err = q.collectAccessTablesFromSelect(selectStmt, ctes, result)
+			_, isSelect := n.(*ast.SelectStmt)
+			if written, _ := writeTarget(n); isSelect || written != nil {
+				err = q.collectAccessTablesFromNode(n, ctes, result)
 				return false
 			}
 		}
@@ -398,50 +421,82 @@ func (q *querySpanResolver) collectAccessTablesFromNode(node ast.Node, ctes map[
 		if !ok || rangeVar == nil || rangeVar.Relname == "" {
 			return true
 		}
-		if isCTEReference(rangeVar, ctes) {
+		// A statement's target is a relation whatever CTE shares its name.
+		if rangeVar != target && isCTEReference(rangeVar, ctes) {
 			return true
 		}
 
 		resource, resolveErr := q.resolveRangeVar(rangeVar)
+		if notFound, ok := errors.AsType[*analysis.ResourceNotFoundError](resolveErr); ok {
+			result.missing = append(result.missing, missingTable{
+				ColumnResource: analysis.ColumnResource{Database: *notFound.Database, Table: *notFound.Table},
+				locked:         locked,
+			})
+			return true
+		}
 		if resolveErr != nil {
 			err = resolveErr
 			return false
 		}
 		if resource.Table != "" {
-			result[resource] = true
+			result.tables[resource] = true
 		}
 		return true
 	})
-	if err != nil {
-		return err
-	}
-	return nil
+	return err
 }
 
-func (q *querySpanResolver) collectAccessTablesFromSelect(selectStmt *ast.SelectStmt, ctes map[string]bool, result analysis.ColumnSet) error {
+// writeTarget returns the target of an INSERT, UPDATE, DELETE or MERGE, and its
+// WITH clause.
+func writeTarget(node ast.Node) (*ast.RangeVar, *ast.WithClause) {
+	switch n := node.(type) {
+	case *ast.InsertStmt:
+		return n.Relation, n.WithClause
+	case *ast.UpdateStmt:
+		return n.Relation, n.WithClause
+	case *ast.DeleteStmt:
+		return n.Relation, n.WithClause
+	case *ast.MergeStmt:
+		return n.Relation, n.WithClause
+	}
+	return nil, nil
+}
+
+// collectAccessTablesFromWith walks the queries of a WITH clause, if any, and
+// returns the names of the CTEs in scope after it.
+func (q *querySpanResolver) collectAccessTablesFromWith(with *ast.WithClause, ctes map[string]bool, result *namedTables) (map[string]bool, error) {
 	localCTEs := cloneCTENameSet(ctes)
-	if selectStmt.WithClause != nil && selectStmt.WithClause.Ctes != nil {
-		cteScope := cloneCTENameSet(ctes)
-		if selectStmt.WithClause.Recursive {
-			for _, item := range selectStmt.WithClause.Ctes.Items {
-				cte, ok := item.(*ast.CommonTableExpr)
-				if ok && cte.Ctename != "" {
-					cteScope[strings.ToLower(cte.Ctename)] = true
-				}
-			}
-		}
-		for _, item := range selectStmt.WithClause.Ctes.Items {
+	if with == nil || with.Ctes == nil {
+		return localCTEs, nil
+	}
+	cteScope := cloneCTENameSet(ctes)
+	if with.Recursive {
+		for _, item := range with.Ctes.Items {
 			cte, ok := item.(*ast.CommonTableExpr)
-			if !ok || cte.Ctename == "" {
-				continue
+			if ok && cte.Ctename != "" {
+				cteScope[strings.ToLower(cte.Ctename)] = true
 			}
-			if err := q.collectAccessTablesFromNode(cte.Ctequery, cteScope, result); err != nil {
-				return err
-			}
-			name := strings.ToLower(cte.Ctename)
-			cteScope[name] = true
-			localCTEs[name] = true
 		}
+	}
+	for _, item := range with.Ctes.Items {
+		cte, ok := item.(*ast.CommonTableExpr)
+		if !ok || cte.Ctename == "" {
+			continue
+		}
+		if err := q.collectAccessTablesFromNode(cte.Ctequery, cteScope, result); err != nil {
+			return nil, err
+		}
+		name := strings.ToLower(cte.Ctename)
+		cteScope[name] = true
+		localCTEs[name] = true
+	}
+	return localCTEs, nil
+}
+
+func (q *querySpanResolver) collectAccessTablesFromSelect(selectStmt *ast.SelectStmt, ctes map[string]bool, result *namedTables) error {
+	localCTEs, err := q.collectAccessTablesFromWith(selectStmt.WithClause, ctes, result)
+	if err != nil {
+		return err
 	}
 
 	for _, node := range []ast.Node{
@@ -492,7 +547,7 @@ func (q *querySpanResolver) collectAccessTablesFromSelect(selectStmt *ast.Select
 	return nil
 }
 
-func (q *querySpanResolver) collectAccessTablesFromList(list *ast.List, ctes map[string]bool, result analysis.ColumnSet) error {
+func (q *querySpanResolver) collectAccessTablesFromList(list *ast.List, ctes map[string]bool, result *namedTables) error {
 	if list == nil {
 		return nil
 	}
@@ -1633,7 +1688,7 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 	}
 
 	functionStack[cacheKey] = true
-	span, querySpanErr := q.getQuerySpanWithFunctionStack(body, functionStack)
+	span, functionAccessTables, querySpanErr := q.getQuerySpanWithFunctionStack(body, functionStack)
 	delete(functionStack, cacheKey)
 	// A body the parser cannot read is the function's fault, not a syntax
 	// error in the query that calls it.
@@ -1653,8 +1708,10 @@ func (q *querySpanResolver) functionBodySourcesForCall(call *ast.FuncCall, funct
 	if querySpanErr != nil {
 		return functionBodySources{}, fmt.Errorf("failed to get query span for function: %s.%s: %w", functionSchema, functionName, querySpanErr)
 	}
+	accessTables := maps.Clone(span.SourceColumns)
+	maps.Copy(accessTables, functionAccessTables)
 	sources := functionBodySources{
-		accessTables: span.SourceColumns,
+		accessTables: accessTables,
 		results:      span.Results,
 		issues: functionBodyIssues{
 			lookupFailure:             span.LookupFailure(),
@@ -2030,16 +2087,20 @@ func hasRangeVar(node ast.Node) bool {
 	return found
 }
 
-func (q *querySpanResolver) allAccessTablesExist(accessTables analysis.ColumnSet) bool {
-	if len(accessTables) == 0 || q.loadDatabase == nil {
+func (q *querySpanResolver) allAccessTablesExist(sets ...analysis.ColumnSet) bool {
+	if q.loadDatabase == nil {
 		return false
 	}
-	for resource := range accessTables {
-		if !q.accessTableExists(resource) {
-			return false
+	exist := false
+	for _, accessTables := range sets {
+		for resource := range accessTables {
+			if !q.accessTableExists(resource) {
+				return false
+			}
+			exist = true
 		}
 	}
-	return true
+	return exist
 }
 
 func (q *querySpanResolver) accessTableExists(resource analysis.ColumnResource) bool {

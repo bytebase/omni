@@ -98,7 +98,7 @@ func TestSQLStandardBodyLineageMatchesPostgres(t *testing.T) {
 		{"SELECT return_scalar()", "return_scalar", [][]string{{"db.public.t.ssn"}}},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			span := spanFor(t, tc.statement, schema)
+			span, functionTables := spanWithFunctionTables(t, tc.statement, schema)
 			var lineage [][]string
 			named := columnNames(span.PredicateColumns)
 			for _, r := range span.Results {
@@ -106,7 +106,7 @@ func TestSQLStandardBodyLineageMatchesPostgres(t *testing.T) {
 				named = append(named, columnNames(r.SourceColumns)...)
 			}
 			require.Equal(t, tc.lineage, lineage)
-			require.ElementsMatch(t, tablesRead[tc.function], columnNames(span.SourceColumns), "the relations PostgreSQL records the body reading")
+			require.ElementsMatch(t, tablesRead[tc.function], columnNames(functionTables), "the relations PostgreSQL records the body reading")
 			for _, col := range named {
 				require.Contains(t, columnsRead[tc.function], col, "a column PostgreSQL records the body reading")
 			}
