@@ -521,6 +521,11 @@ func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *querySco
 	case isBuiltin(call, "XMLSEQUENCE"), name.Schema == "SYS" && systemCollectionTypes[name.Name]:
 	default:
 		c.addFunction(name, s)
+		// No function of SYS takes a table: DBMS_XPLAN.DISPLAY_CURSOR(s.sql_id)
+		// reads a column of V$SESSION, which the catalog does not have.
+		if function, _ := c.q.functionResource(name); function.Server == "" && function.Database == "SYS" {
+			return
+		}
 		for _, arg := range listItems(call.Args) {
 			c.collectArgument(arg, s)
 		}
@@ -591,8 +596,8 @@ func (q *querySpanExtractor) tableNamed(name *ast.ColumnRef) accessResource {
 // knownTable reports whether the catalog has a table, a view or a synonym
 // called name.
 func (q *querySpanExtractor) knownTable(name *ast.ColumnRef) bool {
-	written, target, err := q.followSynonyms(q.tableNamed(name))
-	return err == nil && (target.database != nil || target.column != written.column)
+	written, target := q.followSynonyms(q.tableNamed(name))
+	return target.database != nil || target.column != written.column
 }
 
 // columnItem returns the FROM item that name, in scope s, is known to be a
@@ -790,8 +795,8 @@ func (c *tableFunctionCollector) tableHasColumn(table accessResource, name strin
 	if table.Database == "" && table.LinkedServer == "" {
 		table.Database, table.Unqualified = c.q.defaultDatabase, true
 	}
-	resolved, err := c.q.resolveAccessTable(table)
-	if err != nil || resolved.database == nil {
+	resolved := c.q.resolveAccessTable(table)
+	if resolved.database == nil {
 		return false
 	}
 	// Every table has these beside its own columns.
@@ -904,17 +909,15 @@ func (q *querySpanExtractor) functionResource(name *ast.ObjectName) (function an
 		if qualified {
 			written.Table = pkg + "." + name.Name
 		}
-		if column, err := q.linkedAccessColumn(written); err == nil {
-			return column, false
-		}
-		return analysis.ColumnResource{Server: name.DBLink, Database: written.Database, Table: written.Table}, false
+		column, _ := q.linkedAccessColumn(written)
+		return column, false
 	}
 	// target returns member of what an object of a schema stands for, and
 	// whether the object is a synonym.
 	target := func(object accessResource, member string) (analysis.ColumnResource, bool) {
 		written := analysis.ColumnResource{Database: object.Database, Table: object.Table + member}
-		source, stands, err := q.followSynonyms(object)
-		if err != nil || stands.column == source.column {
+		source, stands := q.followSynonyms(object)
+		if stands.column == source.column {
 			return written, false
 		}
 		stands.column.Table += member

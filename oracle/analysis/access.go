@@ -40,13 +40,18 @@ func resolveAccess(statement string, opts ResolveOptions) (*analysis.StatementAc
 		Tables:        analysis.ColumnSet{},
 		HasConditions: named.conditional || hasConditions(named.stmt),
 	}
+	// A span fails where the catalog cannot look up the link of a table the
+	// statement names, and not where it cannot look up one behind that.
+	for _, name := range named.linked {
+		if _, err := q.linkedAccessColumn(name); err != nil {
+			return nil, "", err
+		}
+	}
+	q.linksAsWritten = named.queryType != analysis.Select
 	names := slices.Concat(named.written, named.arguments)
 	tables := make([]accessTable, 0, len(names))
 	for _, name := range names {
-		table, err := q.resolveAccessTable(name)
-		if err != nil {
-			return nil, "", err
-		}
+		table := q.resolveAccessTable(name)
 		access.Tables[table.column] = true
 		tables = append(tables, table)
 	}
@@ -148,44 +153,41 @@ func (t accessTable) view() *metadata.ViewMetadata {
 // stands for its target whether the catalog has that or not, except that a
 // name for an object of a system schema the catalog does not have, such as the
 // dictionary view DBA_USERS, stays as written, as in a span.
-func (q *querySpanExtractor) resolveAccessTable(name accessResource) (accessTable, error) {
-	written, target, err := q.followSynonyms(name)
+func (q *querySpanExtractor) resolveAccessTable(name accessResource) accessTable {
+	written, target := q.followSynonyms(name)
 	if target.database == nil && systemSchemaMap[target.column.Database] && target.column.Server == written.column.Server && target.instance == written.instance {
-		return written, err
+		return written
 	}
-	return target, err
+	return target
 }
 
 // followSynonyms returns what name names as it is written, and the end of the
 // synonyms it goes through, private ones and, for an unqualified name, a
 // public one, here and on the instance a database link reaches. Synonyms that
 // loop, which Oracle refuses, end where they start.
-func (q *querySpanExtractor) followSynonyms(name accessResource) (written, target accessTable, err error) {
+func (q *querySpanExtractor) followSynonyms(name accessResource) (written, target accessTable) {
 	// site reads the instance the name is on, reached through link.
 	site, link := q, analysis.ColumnResource{}
 	for hop := 0; hop < maxSynonymChain; hop++ {
 		var database Database
 		if name.LinkedServer != "" {
 			column, err := site.linkedAccessColumn(name)
-			if err != nil {
-				return accessTable{}, accessTable{}, err
+			if err == nil && column.Instance != "" {
+				_, _, database, err = site.getLinkedDatabaseMetadata(name.LinkedServer, name.Database)
 			}
-			if column.Instance == "" {
+			if err != nil || column.Instance == "" {
 				target = accessTable{column: column}
 				if hop == 0 {
 					written = target
 				}
-				return written, target, nil
-			}
-			if _, _, database, err = site.getLinkedDatabaseMetadata(name.LinkedServer, name.Database); err != nil {
-				return accessTable{}, accessTable{}, err
+				return written, target
 			}
 			site = newQuerySpanExtractor(column.Database, column.Instance, q.catalog)
 			link = analysis.ColumnResource{Instance: column.Instance, Server: column.Server}
 			name = accessResource{Database: column.Database, Table: name.Table, Unqualified: name.Database == ""}
-		} else if database, err = site.getDatabaseMetadata(name.Database); err != nil {
+		} else if local, err := site.getDatabaseMetadata(name.Database); err == nil {
 			// A schema that cannot be looked up is one the catalog does not have.
-			database = nil
+			database = local
 		}
 		target = accessTable{column: link, instance: site.instance}
 		target.column.Database, target.column.Table = name.Database, name.Table
@@ -195,16 +197,16 @@ func (q *querySpanExtractor) followSynonyms(name accessResource) (written, targe
 		if hop == 0 {
 			written = target
 		}
-		if target.database != nil {
-			return written, target, nil
+		if target.database != nil || site != q && q.linksAsWritten {
+			return written, target
 		}
 		next, ok := site.synonymTarget(database, name.Table, name.Unqualified)
 		if !ok {
-			return written, target, nil
+			return written, target
 		}
 		name = next
 	}
-	return written, written, nil
+	return written, written
 }
 
 // expandViews returns the tables and views that the views among named read,
@@ -258,10 +260,7 @@ func (q *querySpanExtractor) expandViews(named []accessTable) (behind, unexpande
 		}
 		local, linked := collectAccessTables(reader.defaultDatabase, stmt)
 		for _, name := range slices.Concat(reads, local, linked) {
-			read, err := reader.resolveAccessTable(name)
-			if err != nil {
-				read = accessTable{column: analysis.ColumnResource{Server: name.LinkedServer, Database: name.Database, Table: name.Table}}
-			}
+			read := reader.resolveAccessTable(name)
 			if read.column.Server == "" && systemSchemaMap[read.column.Database] {
 				continue
 			}

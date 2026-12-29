@@ -39,11 +39,7 @@ func checkedSpan(t testing.TB, statement string, opts ResolveOptions) (*analysis
 		}
 		functions := named.functions
 		for _, name := range named.arguments {
-			table, err := q.resolveAccessTable(name)
-			if err != nil {
-				t.Fatalf("%q: %v", statement, err)
-			}
-			functions = append(functions, table.column)
+			functions = append(functions, q.resolveAccessTable(name).column)
 		}
 		for _, name := range functions {
 			if !resolved.SourceColumns[name] {
@@ -113,6 +109,7 @@ func accessCatalog() Catalog {
 				synonym("S_REMOTE", "R", "RT", "LINK"),
 				synonym("S_REMOTE_SYNONYM", "R", "RS", "LINK"),
 				synonym("S_GONE", "R", "RT", "GONE"),
+				synonym("S_BROKEN", "R", "RT", "BROKEN"),
 				synonym("S_PKG", "APP2", "PKG2", ""),
 				synonym("S_FN", "APP2", "FN", ""),
 			},
@@ -132,6 +129,7 @@ func accessCatalog() Catalog {
 			Synonyms: []*metadata.SynonymMetadata{
 				synonym("RS", "R2", "X", ""),
 				synonym("RS_BACK", "DB", "T", "LINK2"),
+				synonym("RS_BROKEN", "R3", "Y", "BROKEN"),
 			},
 		},
 		"B.R2": {Tables: []*metadata.TableMetadata{table("X")}},
@@ -229,6 +227,14 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM app2.t@gone", tables: names(":GONE:APP2.T"), unexpanded: names(":GONE:APP2.T")},
 		{statement: "SELECT nosuch.* FROM app2.t@gone", tables: names(":GONE:APP2.T"), unexpanded: names(":GONE:APP2.T")},
 		{statement: "SELECT * FROM v_gone", tables: names("DB.V_GONE"), behind: names(":GONE:.T"), unexpanded: names(":GONE:.T")},
+		// A link behind the one the statement names may be one the catalog cannot
+		// look up.
+		{statement: "SELECT * FROM rs_broken@link", tables: names(":BROKEN:R3.Y"), unexpanded: names(":BROKEN:R3.Y")},
+		// A write names the other instance's synonym itself, as its span does.
+		{statement: "DELETE FROM rs_broken@link", queryType: analysis.DML, tables: names("B:LINK:R.RS_BROKEN"), unexpanded: names("B:LINK:R.RS_BROKEN")},
+		{statement: "INSERT INTO rs@link SELECT * FROM s_remote_synonym", queryType: analysis.DML, tables: names("B:LINK:R.RS"), unexpanded: names("B:LINK:R.RS")},
+		{statement: "DELETE FROM rv@link", queryType: analysis.DML, tables: names("B:LINK:R.RV"), behind: names("B:LINK:R.RT", "B:LINK:R2.X", "A:LINK2:DB.T")},
+		{statement: "INSERT INTO t SELECT * FROM mac(s_broken)", queryType: analysis.DML, tables: names("DB.T", "DB.MAC", ":BROKEN:R.RT"), unexpanded: names("DB.MAC", ":BROKEN:R.RT"), conditions: true},
 		{statement: "INSERT INTO rt@link SELECT * FROM t", queryType: analysis.DML, tables: names("B:LINK:R.RT", "DB.T")},
 
 		// Synonyms stand for their target, whether the catalog has it or not.
@@ -389,6 +395,12 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM (SELECT 1 sec, 2 c FROM dual) UNPIVOT (v FOR n IN (sec, c)) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "WITH w (k, sec) AS (SELECT 1, 2 FROM dual) SELECT * FROM w MATCH_RECOGNIZE (ORDER BY k MEASURES a.k AS m ONE ROW PER MATCH PATTERN (a) DEFINE a AS a.k > 0) app2, mac(app2.sec)", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 
+		// A function of SYS takes columns and values, and SQL in a text argument
+		// is not the statement's.
+		{statement: "SELECT * FROM sys.v_$session s, TABLE(DBMS_XPLAN.DISPLAY_CURSOR(s.sql_id, s.sql_child_number))", queryType: analysis.SelectInfoSchema, tables: names("SYS.V_$SESSION", "SYS.DBMS_XPLAN.DISPLAY_CURSOR"), unexpanded: names("SYS.DBMS_XPLAN.DISPLAY_CURSOR"), conditions: true},
+		{statement: "SELECT DBMS_XMLGEN.GETXML('SELECT * FROM app2.sec') FROM t", tables: names("DB.T")},
+		{statement: "SELECT x.* FROM XMLTABLE('/ROWSET/ROW' PASSING DBMS_XMLGEN.GETXMLTYPE('SELECT * FROM t') COLUMNS a NUMBER PATH 'A') x", conditions: true},
+
 		// The other table sources, and every clause a subquery stands in.
 		{statement: "SELECT x.* FROM t, XMLTABLE('/r' PASSING t.a COLUMNS c NUMBER PATH 'c') x", tables: names("DB.T"), conditions: true},
 		{statement: "SELECT x.* FROM t, JSON_TABLE(t.a, '$' COLUMNS (c NUMBER PATH '$.c')) x", tables: names("DB.T"), conditions: true},
@@ -477,6 +489,7 @@ func TestResolveAccessRefuses(t *testing.T) {
 		{"SELECT * FROM rt@link, sys.dba_users", errMixUserSystemTables.Error()},
 		{"SELECT a FROM t; SELECT b FROM t", "single statement"},
 		{"SELECT a FROM t@broken", "the catalog is not reachable"},
+		{"SELECT a FROM s_broken", "the catalog is not reachable"},
 		{"SELECT a FROM WHERE", "syntax error"},
 	} {
 		access, _, err := resolveAccess(tc.statement, accessOptions())
@@ -500,7 +513,7 @@ func TestResolveQuerySpanViewWithoutQuery(t *testing.T) {
 // query over system tables and a user's table function to a Select, whose
 // lineage says what the function returns or fails.
 func TestResolveQuerySpanTableFunctionBesideSystemTables(t *testing.T) {
-	for _, statement := range []string{"SELECT * FROM sys.dba_users, TABLE(fn(1))", "SELECT * FROM TABLE(SYS.F(app2.sec)), sys.dba_users"} {
+	for _, statement := range []string{"SELECT * FROM sys.dba_users, TABLE(fn(1))", "SELECT * FROM TABLE(HR.MAC(app2.sec)), sys.dba_users"} {
 		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil && span.Type != analysis.Select {
 			t.Errorf("%s: the span is %s", statement, span.Type)
 		}

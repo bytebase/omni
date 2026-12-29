@@ -153,6 +153,9 @@ type querySpanExtractor struct {
 	// use is the schema an ALTER SESSION SET CURRENT_SCHEMA switches the
 	// session to.
 	use string
+	// linksAsWritten keeps the name of a synonym read through a database link,
+	// as the span of any statement but a SELECT does.
+	linksAsWritten bool
 
 	ctes []*pseudoTable
 
@@ -752,6 +755,9 @@ func (q *querySpanExtractor) resolveSynonyms(local, linked []accessResource) ([]
 	return resolved, linked
 }
 
+// linkedAccessColumn returns the table resource names through its database link,
+// with the link alone when the catalog does not know what that reaches, also
+// when it fails to look the link up.
 func (q *querySpanExtractor) linkedAccessColumn(resource accessResource) (analysis.ColumnResource, error) {
 	column := analysis.ColumnResource{
 		Server:   resource.LinkedServer,
@@ -759,11 +765,8 @@ func (q *querySpanExtractor) linkedAccessColumn(resource accessResource) (analys
 		Table:    resource.Table,
 	}
 	linkedInstanceID, linkedDatabaseName, linkedMeta, err := q.getLinkedDatabaseMetadata(resource.LinkedServer, resource.Database)
-	if err != nil {
-		return analysis.ColumnResource{}, err
-	}
-	if linkedMeta == nil || linkedInstanceID == "" || linkedDatabaseName == "" {
-		return column, nil
+	if err != nil || linkedMeta == nil || linkedInstanceID == "" || linkedDatabaseName == "" {
+		return column, err
 	}
 	column.Instance = linkedInstanceID
 	column.Database = linkedDatabaseName
