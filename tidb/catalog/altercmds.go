@@ -25,12 +25,7 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 	if err := checkAlterColumnCharsets(stmt.Commands); err != nil {
 		return err
 	}
-	// Resolve database.
-	dbName := ""
-	if stmt.Table != nil {
-		dbName = stmt.Table.Schema
-	}
-	db, err := c.resolveDatabase(dbName)
+	db, err := c.databaseOf("ALTER", stmt.Table)
 	if err != nil {
 		return err
 	}
@@ -67,6 +62,17 @@ func (c *Catalog) alterTable(stmt *nodes.AlterTableStmt) error {
 		}
 		if db.Sequences[key] != nil {
 			return errWrongObjectKind(db.Name, tableName, "BASE TABLE")
+		}
+		// The catalog holds no table of a system database, and what TiDB
+		// refuses for every one of them needs none.
+		if isSystemDatabase(db.Name) && len(stmt.Commands) == 1 && stmt.Commands[0] != nil {
+			switch stmt.Commands[0].Type {
+			case nodes.ATCache:
+				return errCacheSystemTable()
+			case nodes.ATSetTiFlashReplica:
+				return errTiFlashReplicaOfSystemTable()
+			default:
+			}
 		}
 		return errNoSuchTable(db.Name, tableName)
 	}
@@ -1432,6 +1438,9 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 	newTable := cmd.NewTable
 	if newTable == nil {
 		newTable = &nodes.TableRef{Name: cmd.NewName}
+	}
+	if newTable.Schema != "" && c.GetDatabase(newTable.Schema) == nil {
+		return errRenameToMissingDatabase(db.Name, tbl.Name, newTable.Schema, newTable.Name)
 	}
 	newDB, err := c.resolveDatabase(newTable.Schema)
 	if err != nil {

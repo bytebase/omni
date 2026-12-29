@@ -1,10 +1,20 @@
 package catalog
 
-import nodes "github.com/bytebase/omni/tidb/ast"
+import (
+	"strings"
+
+	nodes "github.com/bytebase/omni/tidb/ast"
+)
 
 func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 	name := stmt.Name
 	key := toLower(name)
+	if incorrectDatabaseName(name) {
+		return errWrongDBName(name)
+	}
+	if isMemoryDatabase(name) {
+		return errDatabaseAccessDenied(name)
+	}
 	if c.databases[key] != nil {
 		if stmt.IfNotExists {
 			return nil
@@ -60,14 +70,30 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 	return nil
 }
 
+// incorrectDatabaseName reports whether TiDB takes no database of the name: an
+// empty one or one that ends in a space (IsInCorrectIdentifierName in
+// util/util.go).
+func incorrectDatabaseName(name string) bool {
+	return name == "" || strings.HasSuffix(name, " ")
+}
+
 func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 	name := stmt.Name
 	key := toLower(name)
+	if incorrectDatabaseName(name) {
+		return errWrongDBName(name)
+	}
+	if isMemoryDatabase(name) {
+		return errDatabaseAccessDenied(name)
+	}
+	if key == "mysql" {
+		return errDropMySQLDatabase()
+	}
 	if c.databases[key] == nil {
 		if stmt.IfExists {
 			return nil
 		}
-		return errUnknownDatabase(name)
+		return errDropDatabaseMissing(name)
 	}
 	c.orphanedTemporary[key] = c.databases[key].TempTables
 	delete(c.databases, key)
@@ -91,6 +117,16 @@ func (c *Catalog) alterDatabase(stmt *nodes.AlterDatabaseStmt) error {
 	name := stmt.Name
 	if name == "" {
 		name = c.currentDB
+	}
+	if isMemoryDatabase(name) {
+		return errDatabaseAccessDenied(name)
+	}
+	if isSystemDatabase(name) {
+		for _, opt := range stmt.Options {
+			if toLower(opt.Name) == "tiflash replica" {
+				return errTiFlashReplicaOfSystemTable()
+			}
+		}
 	}
 	db, err := c.resolveDatabase(name)
 	if err != nil {

@@ -2661,8 +2661,8 @@ func TestContainer_Section_2_11_CreateDropAlterDatabase(t *testing.T) {
 		if !ok {
 			t.Fatalf("omni: expected *Error, got %T", results[0].Error)
 		}
-		if catErr.Code != ErrUnknownDatabase {
-			t.Errorf("omni error code: got %d, want %d", catErr.Code, ErrUnknownDatabase)
+		if catErr.Code != ErrDBDropExists {
+			t.Errorf("omni error code: got %d, want %d", catErr.Code, ErrDBDropExists)
 		}
 
 		// ALTER DATABASE on nonexistent db should error.

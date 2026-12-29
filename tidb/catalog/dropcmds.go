@@ -22,11 +22,11 @@ func (c *Catalog) dropTable(stmt *nodes.DropTableStmt) error {
 	var missing error
 	dropping := map[string]bool{}
 	for _, ref := range stmt.Tables {
-		db, err := c.resolveDatabase(ref.Schema)
+		db, err := c.databaseOf("DROP", ref)
 		if err != nil {
-			if stmt.IfExists {
-				continue
-			}
+			return err
+		}
+		if err := checkDroppable(db, ref.Name); err != nil {
 			return err
 		}
 		key := toLower(ref.Name)
@@ -111,8 +111,7 @@ func (c *Catalog) checkFKReferences(dbName, tableName string) error {
 
 func (c *Catalog) truncateTable(stmt *nodes.TruncateStmt) error {
 	for _, ref := range stmt.Tables {
-		dbName := ref.Schema
-		db, err := c.resolveDatabase(dbName)
+		db, err := c.databaseOf("DROP", ref)
 		if err != nil {
 			return err
 		}
