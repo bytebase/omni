@@ -350,6 +350,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Annotations != nil {
 			Walk(v, n.Annotations)
 		}
+	case *AnalyticViewExpr:
+		if n.Subqueries != nil {
+			Walk(v, n.Subqueries)
+		}
 	case *AnalyzeStmt:
 		if n.Table != nil {
 			Walk(v, n.Table)
