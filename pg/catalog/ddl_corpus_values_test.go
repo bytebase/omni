@@ -27,28 +27,28 @@ var comparedColumns = map[string][]string{
 	"pg_namespace":         {"nspname", "nspowner", "nspacl"},
 	"pg_description":       {"description"},
 	"pg_class": {"relname", "relnamespace", "relkind", "relpersistence", "reloptions", "reltoastoptions", "relnatts", "relchecks", "relispartition",
-		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident", "relowner", "relacl"},
+		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident", "relowner", "relacl", "relpartbound_text"},
 	"pg_attribute": {"attname", "atttypid", "atttypmod", "attnotnull", "atthasdef", "attidentity", "attgenerated",
 		"attislocal", "attinhcount", "attcollation", "attndims", "attnum", "attlen", "attbyval", "attalign",
 		"attstorage", "attcompression", "attfdwoptions", "attacl"},
 	"pg_type": {"typname", "typnamespace", "typtype", "typcategory", "typlen", "typbyval", "typalign", "typstorage", "typdelim",
 		"typelem", "typarray", "typrelid", "typinput", "typoutput", "typreceive", "typsend", "typmodin",
 		"typmodout", "typanalyze", "typsubscript", "typbasetype", "typtypmod", "typndims", "typnotnull",
-		"typcollation", "typisdefined", "typispreferred", "typowner", "typacl"},
+		"typcollation", "typisdefined", "typispreferred", "typowner", "typacl", "typdefault"},
 	"pg_proc": {"proname", "pronamespace", "prokind", "provolatile", "proisstrict", "proretset", "prorettype", "proargtypes",
 		"proallargtypes", "proargmodes", "proargnames", "prosecdef", "proparallel", "proleakproof",
-		"prolang", "pronargs", "pronargdefaults", "proconfig", "provariadic", "procost", "prorows", "prosupport", "proowner", "proacl"},
+		"prolang", "pronargs", "pronargdefaults", "proconfig", "provariadic", "procost", "prorows", "prosupport", "proowner", "proacl", "prosrc", "probin", "proargdefaults_text"},
 	"pg_constraint": {"conname", "connamespace", "contype", "condeferrable", "condeferred", "convalidated", "conrelid", "contypid",
 		"conindid", "conparentid", "confrelid", "confupdtype", "confdeltype", "confmatchtype", "conislocal",
 		"coninhcount", "connoinherit", "conkey", "confkey", "conbin_text", "confdelsetcols", "conenforced", "conperiod"},
 	"pg_index": {"indrelid", "indnatts", "indnkeyatts", "indisunique", "indnullsnotdistinct", "indisprimary",
-		"indisexclusion", "indisclustered", "indisreplident", "indkey", "indoption", "indimmediate", "indisvalid"},
+		"indisexclusion", "indisclustered", "indisreplident", "indkey", "indoption", "indimmediate", "indisvalid", "indexdef_text"},
 	"pg_attrdef":  {"adrelid", "adnum", "adbin_text"},
 	"pg_sequence": {"seqtypid", "seqstart", "seqincrement", "seqmax", "seqmin", "seqcache", "seqcycle"},
 	"pg_trigger": {"tgname", "tgrelid", "tgfoid", "tgtype", "tgenabled", "tgisinternal", "tgconstrrelid",
 		"tgconstrindid", "tgconstraint", "tgdeferrable", "tginitdeferred", "tgnargs", "tgattr", "tgargs",
 		"tgoldtable", "tgnewtable", "tgparentid"},
-	"pg_rewrite":   {"rulename", "ev_class", "ev_type", "ev_enabled", "is_instead"},
+	"pg_rewrite":   {"rulename", "ruledef_text", "ev_class", "ev_type", "ev_enabled", "is_instead"},
 	"pg_policy":    {"polname", "polrelid", "polcmd", "polpermissive", "polqual_text", "polwithcheck_text", "polroles"},
 	"pg_inherits":  {"inhrelid", "inhparent", "inhseqno"},
 	"pg_language":  {"lanname", "lanispl", "lanpltrusted", "lanplcallfoid", "laninline", "lanvalidator", "lanowner"},
@@ -311,6 +311,7 @@ func (n *namer) classValues(rel *Relation) map[string]string {
 		"relreplident":        charText(replicaIdentity(rel.ReplicaIdentity, rel.RelKind)),
 		"relowner":            ownerRef(rel.OwnerName),
 		"relacl":              n.aclText('r', rel.OID, "", rel.OwnerName),
+		"relpartbound_text":   n.boundText(rel),
 	}
 }
 
@@ -362,6 +363,7 @@ func (n *namer) indexClassValues(idx *Index) map[string]string {
 		"relreplident":        "n",
 		"relowner":            ownerRef(idx.OwnerName),
 		"relacl":              "∅",
+		"relpartbound_text":   "∅",
 	}
 }
 
@@ -389,6 +391,7 @@ func (n *namer) sequenceClassValues(seq *Sequence) map[string]string {
 		"relreplident":        "n",
 		"relowner":            ownerRef(seq.OwnerName),
 		"relacl":              n.aclText('s', seq.OID, "", seq.OwnerName),
+		"relpartbound_text":   "∅",
 	}
 }
 
@@ -427,6 +430,7 @@ func (n *namer) sequenceRowTypeValues(seq *Sequence) map[string]string {
 		"typispreferred": "false",
 		"typowner":       ownerRef(seq.OwnerName),
 		"typacl":         "∅",
+		"typdefault":     "∅",
 	}
 }
 
@@ -648,6 +652,7 @@ func (n *namer) typeValues(bt *BuiltinType) map[string]string {
 		"typcollation":   n.collationRef(bt.Collation),
 		"typisdefined":   boolText(bt.IsDefined),
 		"typispreferred": boolText(bt.IsPreferred),
+		"typdefault":     n.typeDefault(bt),
 		"typowner":       ownerRef(n.typeOwner(bt)),
 		"typacl":         n.aclText('T', bt.OID, "", n.typeOwner(bt)),
 	}
@@ -716,6 +721,7 @@ func (n *namer) procValues(up *UserProc) map[string]string {
 			rows = "1000"
 		}
 	}
+	src, bin := procSource(up)
 	variadic := "-"
 	for i, m := range up.ArgModes {
 		if m == 'v' && i < len(up.AllArgTypes) {
@@ -727,30 +733,33 @@ func (n *namer) procValues(up *UserProc) map[string]string {
 		}
 	}
 	return map[string]string{
-		"proname":         up.Name,
-		"pronamespace":    n.schemaRef(up.Schema),
-		"prokind":         charText(kind),
-		"provolatile":     charText(up.Volatile),
-		"proisstrict":     boolText(up.IsStrict),
-		"proretset":       boolText(up.RetSet),
-		"prorettype":      n.typeRef(up.RetType),
-		"proargtypes":     oidList(args),
-		"proallargtypes":  "[" + strings.Join(all, ", ") + "]",
-		"proargmodes":     modes,
-		"proargnames":     names,
-		"prosecdef":       boolText(up.SecDef),
-		"proparallel":     charText(up.Parallel),
-		"proleakproof":    boolText(up.LeakProof),
-		"prolang":         lang,
-		"pronargs":        intText(len(up.ArgTypes)),
-		"pronargdefaults": intText(up.NArgDefaults),
-		"proconfig":       textArray(n.procConfig(up.SetConfig)),
-		"provariadic":     variadic,
-		"procost":         cost,
-		"prorows":         rows,
-		"prosupport":      n.procRef(up.SupportOID),
-		"proowner":        ownerRef(up.OwnerName),
-		"proacl":          n.aclText('f', up.OID, "", up.OwnerName),
+		"proname":             up.Name,
+		"pronamespace":        n.schemaRef(up.Schema),
+		"prokind":             charText(kind),
+		"provolatile":         charText(up.Volatile),
+		"proisstrict":         boolText(up.IsStrict),
+		"proretset":           boolText(up.RetSet),
+		"prorettype":          n.typeRef(up.RetType),
+		"proargtypes":         oidList(args),
+		"proallargtypes":      "[" + strings.Join(all, ", ") + "]",
+		"proargmodes":         modes,
+		"proargnames":         names,
+		"prosecdef":           boolText(up.SecDef),
+		"proparallel":         charText(up.Parallel),
+		"proleakproof":        boolText(up.LeakProof),
+		"prolang":             lang,
+		"pronargs":            intText(len(up.ArgTypes)),
+		"pronargdefaults":     intText(up.NArgDefaults),
+		"proconfig":           textArray(n.procConfig(up.SetConfig)),
+		"provariadic":         variadic,
+		"procost":             cost,
+		"prorows":             rows,
+		"prosupport":          n.procRef(up.SupportOID),
+		"proowner":            ownerRef(up.OwnerName),
+		"proacl":              n.aclText('f', up.OID, "", up.OwnerName),
+		"prosrc":              src,
+		"probin":              bin,
+		"proargdefaults_text": n.functionArgumentsText(up),
 	}
 }
 
@@ -918,6 +927,7 @@ func (n *namer) indexValues(idx *Index) map[string]string {
 		"indoption":      intVector(option),
 		"indimmediate":   boolText(con == nil || !con.Deferrable),
 		"indisvalid":     boolText(!idx.Invalid),
+		"indexdef_text":  n.indexDefText(idx),
 	}
 	if n.c.Version() >= 15 {
 		v["indnullsnotdistinct"] = boolText(idx.NullsNotDistinct)
@@ -1015,11 +1025,11 @@ func (n *namer) deferrableTriggerValues(con *Constraint) map[string]string {
 }
 
 // ruleValues are a rule's pg_rewrite row's values.
-func (n *namer) ruleValues(name string, rel uint32, event byte, instead bool, mode byte) map[string]string {
+func (n *namer) ruleValues(name, def string, rel uint32, event byte, instead bool, mode byte) map[string]string {
 	if mode == 0 {
 		mode = 'O'
 	}
-	return map[string]string{"rulename": name, "ev_class": n.relRef(rel), "ev_type": charText(event), "ev_enabled": charText(mode), "is_instead": boolText(instead)}
+	return map[string]string{"rulename": name, "ruledef_text": def, "ev_class": n.relRef(rel), "ev_type": charText(event), "ev_enabled": charText(mode), "is_instead": boolText(instead)}
 }
 
 // policyValues are a policy's pg_policy row's values.
@@ -1433,4 +1443,355 @@ func (n *namer) partitionValues(rel *Relation) map[string]string {
 		"partstrat": charText(pi.Strategy), "partnatts": intText(len(pi.KeyAttNums)),
 		"partattrs": intVector(pi.KeyAttNums), "partcollation": oidList(colls), "partdefid": def,
 	}
+}
+
+// funcCallLike matches an index expression pg_get_indexdef writes without
+// parentheses: a plain function call.
+var funcCallLike = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.$"]*\(.*\)$`)
+
+// indexDefText is an index as pg_get_indexdef writes it, built from the
+// catalog's own expression deparse.
+//
+// pg: src/backend/utils/adt/ruleutils.c — pg_get_indexdef_worker
+func (n *namer) indexDefText(idx *Index) string {
+	rel := n.c.relationByOID[idx.RelOID]
+	if rel == nil {
+		return "∅"
+	}
+	rte := []*RangeTableEntry{n.c.buildRelationRTE(rel)}
+	nkey := idx.NKeyColumns
+	if nkey == 0 {
+		nkey = len(idx.Columns)
+	}
+	am := idx.AccessMethod
+	if am == "" {
+		am = "btree"
+	}
+	col := func(i int, k *int) string {
+		if a := idx.Columns[i]; a > 0 {
+			for _, c := range rel.Columns {
+				if c.AttNum == a {
+					return quoteIdentifier(c.Name)
+				}
+			}
+			return "?"
+		}
+		e := ""
+		if *k < len(idx.AnalyzedExprs) && idx.AnalyzedExprs[*k] != nil {
+			e = n.c.DeparseExpr(idx.AnalyzedExprs[*k], rte, false)
+		} else if *k < len(idx.Exprs) {
+			e = idx.Exprs[*k]
+		}
+		*k++
+		if funcCallLike.MatchString(e) {
+			return e
+		}
+		return "(" + e + ")"
+	}
+	k := 0
+	var keys, include []string
+	for i := range idx.Columns {
+		item := col(i, &k)
+		if i >= nkey {
+			include = append(include, item)
+			continue
+		}
+		// A collation of pg_catalog's is visible, so written unqualified.
+		//
+		// pg: src/backend/utils/adt/ruleutils.c — generate_collation_name
+		if i < len(idx.Collations) && len(idx.Collations[i]) > 0 {
+			parts := idx.Collations[i]
+			if len(parts) == 2 && parts[0] == "pg_catalog" {
+				parts = parts[1:]
+			}
+			item += " COLLATE " + strings.Join(quoteAll(parts), ".")
+		}
+		// An operator class is written unless it is the default, and
+		// always when it has options.
+		//
+		// pg: src/backend/utils/adt/ruleutils.c — pg_get_indexdef_worker (get_opclass_name, has_options)
+		options := i < len(idx.OpClassOptions) && idx.OpClassOptions[i] != ""
+		switch {
+		case i < len(idx.OpClasses) && idx.OpClasses[i] != "" && (options || !n.defaultOpClass(idx, i)):
+			item += " " + idx.OpClasses[i]
+		case options:
+			if ref, m := n.indexKeyRef(idx, i); m != nil && ref.typeOID != 0 {
+				item += " " + n.c.builtinDefaultOpClassName(m, ref.typeOID)
+			}
+		}
+		if options {
+			item += " (" + idx.OpClassOptions[i] + ")"
+		}
+		if i < len(idx.IndOption) {
+			desc, nullsFirst := idx.IndOption[i]&1 != 0, idx.IndOption[i]&2 != 0
+			switch {
+			case desc && !nullsFirst:
+				item += " DESC NULLS LAST"
+			case desc:
+				item += " DESC"
+			case nullsFirst:
+				item += " NULLS FIRST"
+			}
+		}
+		keys = append(keys, item)
+	}
+	uniq := ""
+	if idx.IsUnique {
+		uniq = "UNIQUE "
+	}
+	// pg_get_indexdef writes every partitioned index as ON ONLY, whatever
+	// partitions it has.
+	//
+	// pg: src/backend/utils/adt/ruleutils.c — pg_get_indexdef (inherits = false), pg_get_indexdef_worker
+	only := ""
+	if rel.RelKind == 'p' {
+		only = "ONLY "
+	}
+	s := "CREATE " + uniq + "INDEX " + quoteIdentifier(idx.Name) + " ON " + only + n.rel(rel.OID) + " USING " + am + " (" + strings.Join(keys, ", ") + ")"
+	if len(include) > 0 {
+		s += " INCLUDE (" + strings.Join(include, ", ") + ")"
+	}
+	if idx.NullsNotDistinct {
+		s += " NULLS NOT DISTINCT"
+	}
+	if len(idx.Options) > 0 {
+		s += " WITH (" + formatRelOptions(idx.Options) + ")"
+	}
+	if idx.AnalyzedWhere != nil {
+		s += " WHERE " + n.c.DeparseExpr(idx.AnalyzedWhere, rte, false)
+	} else if idx.WhereClause != "" {
+		s += " WHERE (" + idx.WhereClause + ")"
+	}
+	return s
+}
+
+func quoteAll(names []string) []string {
+	out := make([]string, len(names))
+	for i, s := range names {
+		out[i] = quoteIdentifier(s)
+	}
+	return out
+}
+
+// viewRuleText is a view's "_RETURN" rule as pg_get_ruledef writes it.
+//
+// pg: src/backend/utils/adt/ruleutils.c — make_ruledef
+func (n *namer) viewRuleText(rel *Relation) string {
+	def, err := n.c.deparseRelationQuery(rel, false)
+	if err != nil || rel.AnalyzedQuery == nil {
+		return "∅"
+	}
+	return "CREATE RULE \"_RETURN\" AS\n    ON SELECT TO " + n.rel(rel.OID) + " DO INSTEAD " + def
+}
+
+// boundText is a partition's bound as pg_get_expr writes relpartbound: a
+// key's datum quoted unless the key's type is a number or a boolean.
+//
+// pg: src/backend/utils/adt/ruleutils.c — get_rule_expr (PartitionBoundSpec)
+func (n *namer) boundText(rel *Relation) string {
+	b := rel.PartitionBound
+	if b == nil {
+		return "∅"
+	}
+	if b.IsDefault {
+		return "DEFAULT"
+	}
+	parent := n.c.relationByOID[rel.PartitionOf]
+	keyType := func(i int) *BuiltinType {
+		if parent == nil || parent.PartitionInfo == nil || i >= len(parent.PartitionInfo.KeyAttNums) {
+			return nil
+		}
+		pi := parent.PartitionInfo
+		if a := pi.KeyAttNums[i]; a > 0 {
+			for _, c := range parent.Columns {
+				if c.AttNum == a {
+					return n.c.typeByOID[c.TypeOID]
+				}
+			}
+			return nil
+		}
+		k := 0
+		for _, a := range pi.KeyAttNums[:i] {
+			if a == 0 {
+				k++
+			}
+		}
+		if k < len(pi.keyExprTypes) {
+			return n.c.typeByOID[pi.keyExprTypes[k]]
+		}
+		return nil
+	}
+	datum := func(v string, keyword bool, key int) string {
+		// A datum the catalog kept as a Go value, not a text (a COLLATE'd
+		// or computed bound), is written as one unknown.
+		if strings.HasPrefix(v, "&{") || strings.HasPrefix(v, "{") && strings.Contains(v, "0x") {
+			return "?"
+		}
+		if keyword {
+			return v
+		}
+		if bt := keyType(key); bt != nil && (bt.Category == 'N' || bt.Category == 'B') {
+			return v
+		}
+		return "'" + strings.ReplaceAll(v, "'", "''") + "'"
+	}
+	list := func(vs []string, kws []bool, fixedKey bool) string {
+		out := make([]string, len(vs))
+		for i, v := range vs {
+			key := i
+			if fixedKey {
+				key = 0
+			}
+			out[i] = datum(v, i < len(kws) && kws[i], key)
+		}
+		return strings.Join(out, ", ")
+	}
+	switch b.Strategy {
+	case 'l':
+		return "FOR VALUES IN (" + list(b.ListValues, b.ListKeywords, true) + ")"
+	case 'r':
+		return "FOR VALUES FROM (" + list(b.LowerBound, b.LowerKeywords, false) + ") TO (" + list(b.UpperBound, b.UpperKeywords, false) + ")"
+	case 'h':
+		return "FOR VALUES WITH (modulus " + strconv.Itoa(b.Modulus) + ", remainder " + strconv.Itoa(b.Remainder) + ")"
+	}
+	return "∅"
+}
+
+// functionArgumentsText is pg_get_function_arguments: each argument's mode
+// but IN, name and type, and the defaults of the last inputs; a routine
+// with no defaults has none (the readout shows it for proargdefaults).
+//
+// pg: src/backend/utils/adt/ruleutils.c — print_function_arguments
+func (n *namer) functionArgumentsText(up *UserProc) string {
+	if up.NArgDefaults == 0 {
+		return "∅"
+	}
+	types, modes := up.AllArgTypes, up.ArgModes
+	if len(types) == 0 {
+		types = up.ArgTypes
+	}
+	var out []string
+	input := 0
+	for i, t := range types {
+		mode := byte('i')
+		if i < len(modes) {
+			mode = modes[i]
+		}
+		if mode == 't' {
+			continue
+		}
+		var b strings.Builder
+		switch mode {
+		case 'o':
+			b.WriteString("OUT ")
+		case 'b':
+			b.WriteString("INOUT ")
+		case 'v':
+			b.WriteString("VARIADIC ")
+		}
+		if i < len(up.ArgNames) && up.ArgNames[i] != "" {
+			b.WriteString(quoteIdentifier(up.ArgNames[i]) + " ")
+		}
+		b.WriteString(n.c.FormatType(t, -1))
+		if mode == 'i' || mode == 'b' || mode == 'v' {
+			if input >= len(up.ArgTypes)-int(up.NArgDefaults) {
+				if d := n.c.paramDefault(up, input); d != nil {
+					b.WriteString(" DEFAULT " + n.c.DeparseExpr(d, nil, false))
+				}
+			}
+			input++
+		}
+		out = append(out, b.String())
+	}
+	return strings.Join(out, ", ")
+}
+
+// procSource is pg_proc.prosrc and probin: a C routine's symbol and
+// library, another's body; a body in SQL-standard form has an empty source.
+func procSource(up *UserProc) (string, string) {
+	if up.HasSqlBody {
+		return "", "∅"
+	}
+	if strings.EqualFold(up.Language, "c") {
+		// An extension script's routine keeps its symbol alone, the
+		// library (MODULE_PATHNAME) not.
+		if up.LinkSymbol == "" && !strings.Contains(up.Body, "/") {
+			return up.Body, "∅"
+		}
+		sym := up.LinkSymbol
+		if sym == "" {
+			sym = up.Name
+		}
+		return sym, up.Body
+	}
+	return up.Body, "∅"
+}
+
+// typeDefault is a domain's default as pg_type.typdefault holds it.
+func (n *namer) typeDefault(bt *BuiltinType) string {
+	if dt := n.c.domainTypes[bt.OID]; dt != nil && dt.Default != "" {
+		return dt.Default
+	}
+	return "∅"
+}
+
+// defaultOpClass reports whether an index key's operator class is the
+// default one of its access method for the key's type.
+func (n *namer) defaultOpClass(idx *Index, i int) bool {
+	am := idx.AccessMethod
+	if am == "" {
+		am = "btree"
+	}
+	m := n.c.accessMethodByName[am]
+	rel := n.c.relationByOID[idx.RelOID]
+	if m == nil || rel == nil || idx.Columns[i] <= 0 {
+		return false
+	}
+	for _, col := range rel.Columns {
+		if col.AttNum == idx.Columns[i] {
+			name := idx.OpClasses[i]
+			if j := strings.LastIndexByte(name, '.'); j >= 0 {
+				name = name[j+1:]
+			}
+			return n.c.builtinDefaultOpClassName(m, col.TypeOID) == name
+		}
+	}
+	return false
+}
+
+// indexKeyRef is an index key's operator class as the statement named it,
+// with the key's type, and the index's access method.
+func (n *namer) indexKeyRef(idx *Index, i int) (opClassRef, *AccessMethod) {
+	c := n.c
+	amName := idx.AccessMethod
+	if amName == "" {
+		amName = "btree"
+	}
+	ref := opClassRef{}
+	if i < len(idx.OpClasses) && idx.OpClasses[i] != "" {
+		ref.name = idx.OpClasses[i]
+		if dot := strings.LastIndexByte(ref.name, '.'); dot >= 0 {
+			ref.schema, ref.name = ref.name[:dot], ref.name[dot+1:]
+		}
+	}
+	switch {
+	case i >= len(idx.Columns):
+	case idx.Columns[i] > 0:
+		if rel := c.relationByOID[idx.RelOID]; rel != nil {
+			if ci := indexOfAttNum(rel, idx.Columns[i]); ci >= 0 {
+				ref.typeOID = rel.Columns[ci].TypeOID
+			}
+		}
+	default:
+		k := 0
+		for j := 0; j < i; j++ {
+			if idx.Columns[j] == 0 {
+				k++
+			}
+		}
+		if k < len(idx.AnalyzedExprs) && idx.AnalyzedExprs[k] != nil {
+			ref.typeOID = idx.AnalyzedExprs[k].exprType()
+		}
+	}
+	return ref, c.accessMethodByName[amName]
 }
