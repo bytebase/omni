@@ -230,9 +230,35 @@
 > exec
 |
 |
+| -- A table under a name that sorts first whose column defaults to a dictionary's
+| -- attribute: creating it needs the dictionary.
+| CREATE TABLE a_default (
+|   id UInt64,
+|   name String DEFAULT dictGet('omni_testdumprestores.dict', 'name', id)
+| )
+| ENGINE = MergeTree
+| ORDER BY id;
+< ok 0 -
+> exec
+|
+|
+| -- A materialized view that reads another only through IN.
+| CREATE MATERIALIZED VIEW a_in TO target AS SELECT id, name FROM src WHERE id IN z_src_mv;
+< ok 0 -
+> exec
+|
+|
+| -- A table whose engine holds a password, which the server states as [HIDDEN]
+| -- and so does the dump.
+| CREATE TABLE remote (id UInt64) ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', 'password');
+< ok 0 -
+> exec
+|
+|
 | -- Row policies: one a role reads through, a restrictive one whose name needs
-| -- backquotes and that applies to everyone but that role, and one on every table
-| -- of the database. A row policy is an access entity that outlives the database,
+| -- backquotes and that applies to everyone but that role, one on a table the
+| -- database does not have, one that states no condition and applies to nobody,
+| -- and one on every table of the database. A row policy is an access entity that outlives the database,
 | -- so the dump states each with OR REPLACE.
 | CREATE ROLE omni_dump_reader;
 < ok 0 -
@@ -245,6 +271,16 @@
 |
 |
 | CREATE ROW POLICY `odd policy` ON src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader;
+< ok 0 -
+> exec
+|
+|
+| CREATE ROW POLICY absent ON not_there FOR SELECT USING id IN (SELECT id FROM src) TO ALL;
+< ok 0 -
+> exec
+|
+|
+| CREATE ROW POLICY nobody ON src;
 < ok 0 -
 > exec
 |
@@ -352,6 +388,42 @@
 |
 < row
 : string
+| a_default
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_default
+: string
+| name
+: uint64 2
+: string
+| dictGet('omni_testdumprestores.dict', 'name', id)
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | a_dict
 : string
 | id
@@ -398,6 +470,42 @@
 | 0
 : string
 | UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
 : string
 |
 : string
@@ -662,6 +770,24 @@
 < row
 : string
 | query_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| remote
 : string
 | id
 : uint64 1
@@ -931,7 +1057,7 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			create_table_query,
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -945,7 +1071,7 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "create_table_query" "String" "string"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -957,7 +1083,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`.events`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -972,7 +1104,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`.innerXid.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`.innerXid.events`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -987,7 +1125,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'y' AS name FROM omni_testdumprestores.`nl\nmv`
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'y' AS name
+| FROM omni_testdumprestores.`nl\nmv`
 : string
 |
 : string
@@ -996,13 +1142,43 @@
 |
 < row
 : string
+| a_default
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdumprestores.a_default
+| (
+|     `id` UInt64,
+|     `name` String DEFAULT dictGet('omni_testdumprestores.dict', 'name', id)
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
+< row
+: string
 | a_dict
 : string
 | MaterializedView
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'z' AS name FROM omni_testdumprestores.dict_table
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'z' AS name
+| FROM omni_testdumprestores.dict_table
 : string
 |
 : string
@@ -1017,7 +1193,36 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.a_first (`id` UInt64) AS SELECT id FROM omni_testdumprestores.v_names
+| CREATE VIEW omni_testdumprestores.a_first
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.v_names
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_in TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.src
+| WHERE id IN (omni_testdumprestores.z_src_mv)
 : string
 |
 : string
@@ -1032,7 +1237,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.a_mv_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.mv_dict')
+| CREATE TABLE omni_testdumprestores.a_mv_dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.mv_dict')
 : string
 |
 : string
@@ -1047,7 +1256,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.a_query_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.query_dict')
+| CREATE TABLE omni_testdumprestores.a_query_dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.query_dict')
 : string
 |
 : string
@@ -1062,7 +1275,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdumprestores.v_bridge
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.v_bridge
 : string
 |
 : string
@@ -1077,7 +1298,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.dict
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'src'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
 : string
 |
 : string
@@ -1092,7 +1321,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.dict')
+| CREATE TABLE omni_testdumprestores.dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.dict')
 : string
 |
 : string
@@ -1108,7 +1341,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`line\nbreak` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`line\nbreak`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -1123,7 +1362,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'omni_testdumprestores.a_top' AS name FROM omni_testdumprestores.src
+| CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'omni_testdumprestores.a_top' AS name
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -1138,7 +1385,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.mv_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.mv_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
 : string
 |
 : string
@@ -1154,7 +1408,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'x' AS name FROM omni_testdumprestores.src
+| CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'x' AS name
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -1169,7 +1431,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`odd-name` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`odd-name`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -1184,7 +1452,33 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.query_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.query_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| remote
+: string
+| MySQL
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdumprestores.remote
+| (
+|     `id` UInt64
+| )
+| ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', '[HIDDEN]')
 : string
 |
 : string
@@ -1199,7 +1493,17 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.src (`id` UInt64, `name` String, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 4096 COMMENT 'the source'
+| CREATE TABLE omni_testdumprestores.src
+| (
+|     `id` UInt64,
+|     `name` String,
+|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
+| )
+| ENGINE = MergeTree
+| PRIMARY KEY id
+| ORDER BY (id, name)
+| SETTINGS index_granularity = 4096
+| COMMENT 'the source'
 : string
 | the source
 : string
@@ -1214,7 +1518,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.target (`id` UInt64, `name` String) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -1229,7 +1540,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.v_bridge (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdumprestores.mv_base
+| CREATE VIEW omni_testdumprestores.v_bridge
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.mv_base
 : string
 |
 : string
@@ -1244,7 +1563,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.v_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdumprestores.src
+| CREATE VIEW omni_testdumprestores.v_names
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -1259,7 +1586,12 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.v_source (`id` UInt64) AS SELECT id FROM omni_testdumprestores.src
+| CREATE VIEW omni_testdumprestores.v_source
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -1274,7 +1606,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.view_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'v_source')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.view_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'v_source'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
 : string
 |
 : string
@@ -1289,7 +1628,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.view_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.view_dict')
+| CREATE TABLE omni_testdumprestores.view_dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.view_dict')
 : string
 |
 : string
@@ -1304,7 +1647,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT ` omni_testdumprestores.a_mv_dict_table `.id, 'm' AS name FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
+| CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     ` omni_testdumprestores.a_mv_dict_table `.id,
+|     'm' AS name
+| FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
 : string
 |
 : string
@@ -1340,924 +1691,170 @@
 : string
 | name
 : uint64 4
-> exec
-| SET format_display_secrets_in_show_and_select = 1
-< ok 0 -
-> query
-|
-| 		SELECT
-| 			name,
-| 			formatQueryOrNull(create_table_query)
-| 		FROM system.tables
-| 		WHERE database = ? AND NOT match(name, ?)
-| 		ORDER BY name
-: string
-| omni_testdumprestores
-: string
-| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
-< result
-< column "name" "String" "string"
-< column "formatQueryOrNull(create_table_query)" "Nullable(String)" "*string"
-< row
-: string
-| .events
-: string
-| CREATE TABLE omni_testdumprestores.`.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| .innerXid.events
-: string
-| CREATE TABLE omni_testdumprestores.`.innerXid.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| a_after
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'y' AS name
-| FROM omni_testdumprestores.`nl\nmv`
-< row
-: string
-| a_dict
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'z' AS name
-| FROM omni_testdumprestores.dict_table
-< row
-: string
-| a_first
-: string
-| CREATE VIEW omni_testdumprestores.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.v_names
-< row
-: string
-| a_mv_dict_table
-: string
-| CREATE TABLE omni_testdumprestores.a_mv_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.mv_dict')
-< row
-: string
-| a_query_dict_table
-: string
-| CREATE TABLE omni_testdumprestores.a_query_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.query_dict')
-< row
-: string
-| a_top
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.v_bridge
-< row
-: string
-| dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.dict
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'src'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| dict_table
-: string
-| CREATE TABLE omni_testdumprestores.dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.dict')
-< row
-: string
-| line
-| break
-: string
-| CREATE TABLE omni_testdumprestores.`line\nbreak`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| mv_base
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'omni_testdumprestores.a_top' AS name
-| FROM omni_testdumprestores.src
-< row
-: string
-| mv_dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.mv_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| nl
-| mv
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'x' AS name
-| FROM omni_testdumprestores.src
-< row
-: string
-| odd-name
-: string
-| CREATE TABLE omni_testdumprestores.`odd-name`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| query_dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.query_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| src
-: string
-| CREATE TABLE omni_testdumprestores.src
-| (
-|     `id` UInt64,
-|     `name` String,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| PRIMARY KEY id
-| ORDER BY (id, name)
-| SETTINGS index_granularity = 4096
-| COMMENT 'the source'
-< row
-: string
-| target
-: string
-| CREATE TABLE omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| v_bridge
-: string
-| CREATE VIEW omni_testdumprestores.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base
-< row
-: string
-| v_names
-: string
-| CREATE VIEW omni_testdumprestores.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.src
-< row
-: string
-| v_source
-: string
-| CREATE VIEW omni_testdumprestores.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.src
-< row
-: string
-| view_dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.view_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'v_source'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| view_dict_table
-: string
-| CREATE TABLE omni_testdumprestores.view_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.view_dict')
-< row
-: string
-| z_src_mv
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     ` omni_testdumprestores.a_mv_dict_table `.id,
-|     'm' AS name
-| FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'y' AS name
-| FROM omni_testdumprestores.`nl\nmv`
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_after (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_after
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'y' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.nl
-< row
-: string
-| mv
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'z' AS name
-| FROM omni_testdumprestores.dict_table
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_dict (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_dict
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'z' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.dict_table
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST SELECT id FROM omni_testdumprestores.z_src_mv
-< result
-< column "explain" "String" "string"
-< row
-: string
-| SelectWithUnionQuery (children 1)
-< row
-: string
-|  ExpressionList (children 1)
-< row
-: string
-|   SelectQuery (children 2)
-< row
-: string
-|    ExpressionList (children 1)
-< row
-: string
-|     Identifier id
-< row
-: string
-|    TablesInSelectQuery (children 1)
-< row
-: string
-|     TablesInSelectQueryElement (children 1)
-< row
-: string
-|      TableExpression (children 1)
-< row
-: string
-|       TableIdentifier omni_testdumprestores.z_src_mv
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.v_bridge
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_top (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_top
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.v_bridge
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'omni_testdumprestores.a_top' AS name
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores mv_base (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier mv_base
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'omni_testdumprestores.a_top' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     ` omni_testdumprestores.a_mv_dict_table `.id,
-|     'm' AS name
-| FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores z_src_mv (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier z_src_mv
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier  omni_testdumprestores.a_mv_dict_table .id
-< row
-: string
-|      Literal 'm' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src (alias  omni_testdumprestores.a_mv_dict_table )
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_bridge (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_bridge
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.mv_base
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_source (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_source
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
 > query
 |
 | 		SELECT
 | 			short_name,
-| 			table
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
 | 		FROM system.row_policies
-| 		WHERE database = ?
+| 		WHERE database = $1
 | 		ORDER BY table, short_name
 : string
 | omni_testdumprestores
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 < row
 : string
 | everything
 : string
 |
+: uint8 0
+: string
+| 1
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
+< row
+: string
+| absent
+: string
+| not_there
+: uint8 0
+: string
+| id IN (SELECT id FROM src)
+: uint8 1
+: go []string
+| []
+: go []string
+| []
+< row
+: string
+| nobody
+: string
+| src
+: uint8 0
+: string
+|
+: uint8 0
+: go []string
+| []
+: go []string
+| []
 < row
 : string
 | odd policy
 : string
 | src
+: uint8 1
+: string
+| id > 0
+: uint8 1
+: go []string
+| []
+: go []string
+| ["omni_dump_reader"]
 < row
 : string
 | tenant
 : string
 | src
-> query
-| SHOW CREATE ROW POLICY `everything` ON `omni_testdumprestores`.*
-< result
-< column "CREATE ROW POLICY everything ON omni_testdumprestores.*" "String" "string"
-< row
+: uint8 0
 : string
-| CREATE ROW POLICY everything ON omni_testdumprestores.* FOR SELECT USING 1 TO omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `odd policy` ON `omni_testdumprestores`.`src`
-< result
-< column "CREATE ROW POLICY `odd policy` ON omni_testdumprestores.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY `odd policy` ON omni_testdumprestores.src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `tenant` ON `omni_testdumprestores`.`src`
-< result
-< column "CREATE ROW POLICY tenant ON omni_testdumprestores.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY tenant ON omni_testdumprestores.src FOR SELECT USING name != '' TO omni_dump_reader
-> query
-|
-| 		SELECT
-| 			short_name,
-| 			table
-| 		FROM system.row_policies
-| 		WHERE database = ?
-| 		ORDER BY table, short_name
+| name != ''
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
+> query ^
 : string
 | omni_testdumprestores
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 < row
 : string
 | everything
 : string
 |
+: uint8 0
+: string
+| 1
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
+< row
+: string
+| absent
+: string
+| not_there
+: uint8 0
+: string
+| id IN (SELECT id FROM src)
+: uint8 1
+: go []string
+| []
+: go []string
+| []
+< row
+: string
+| nobody
+: string
+| src
+: uint8 0
+: string
+|
+: uint8 0
+: go []string
+| []
+: go []string
+| []
 < row
 : string
 | odd policy
 : string
 | src
+: uint8 1
+: string
+| id > 0
+: uint8 1
+: go []string
+| []
+: go []string
+| ["omni_dump_reader"]
 < row
 : string
 | tenant
 : string
 | src
-> query
-| SHOW CREATE ROW POLICY `everything` ON `omni_testdumprestores`.*
-< result
-< column "CREATE ROW POLICY everything ON omni_testdumprestores.*" "String" "string"
-< row
+: uint8 0
 : string
-| CREATE ROW POLICY everything ON omni_testdumprestores.* FOR SELECT USING 1 TO omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `odd policy` ON `omni_testdumprestores`.`src`
-< result
-< column "CREATE ROW POLICY `odd policy` ON omni_testdumprestores.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY `odd policy` ON omni_testdumprestores.src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `tenant` ON `omni_testdumprestores`.`src`
-< result
-< column "CREATE ROW POLICY tenant ON omni_testdumprestores.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY tenant ON omni_testdumprestores.src FOR SELECT USING name != '' TO omni_dump_reader
+| name != ''
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
 > exec
 | DROP DATABASE IF EXISTS `omni_testdumprestores`
 < ok 0 -
@@ -2266,6 +1863,12 @@
 < ok 0 -
 > exec
 | DROP ROW POLICY `everything` ON `omni_testdumprestores`.*
+< ok 0 -
+> exec
+| DROP ROW POLICY `absent` ON `omni_testdumprestores`.`not_there`
+< ok 0 -
+> exec
+| DROP ROW POLICY `nobody` ON `omni_testdumprestores`.`src`
 < ok 0 -
 > exec
 | DROP ROW POLICY `odd policy` ON `omni_testdumprestores`.`src`
@@ -2333,6 +1936,18 @@
 |
 |
 | --
+| -- Table structure for `remote`
+| --
+| CREATE TABLE omni_testdumprestores.remote
+| (
+|     `id` UInt64
+| )
+| ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', '[HIDDEN]');
+< ok 0 -
+> exec
+|
+|
+| --
 | -- Table structure for `src`
 | --
 | CREATE TABLE omni_testdumprestores.src
@@ -2382,75 +1997,16 @@
 |
 |
 | --
-| -- Dictionary structure for `mv_dict`
+| -- Table structure for `a_default`
 | --
-| CREATE DICTIONARY omni_testdumprestores.mv_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT());
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Dictionary structure for `query_dict`
-| --
-| CREATE DICTIONARY omni_testdumprestores.query_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT());
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Dictionary structure for `view_dict`
-| --
-| CREATE DICTIONARY omni_testdumprestores.view_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'v_source'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT());
-< ok 0 -
-> exec
-|
-|
-| --
-| -- View structure for `a_first`
-| --
-| CREATE VIEW omni_testdumprestores.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.v_names;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- View structure for `v_bridge`
-| --
-| CREATE VIEW omni_testdumprestores.v_bridge
+| CREATE TABLE omni_testdumprestores.a_default
 | (
 |     `id` UInt64,
-|     `name` String
+|     `name` String DEFAULT dictGet('omni_testdumprestores.dict', 'name', id)
 | )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base;
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192;
 < ok 0 -
 > exec
 |
@@ -2472,6 +2028,19 @@
 |
 |
 | --
+| -- View structure for `a_first`
+| --
+| CREATE VIEW omni_testdumprestores.a_first
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.v_names;
+< ok 0 -
+> exec
+|
+|
+| --
 | -- View structure for `v_source`
 | --
 | CREATE VIEW omni_testdumprestores.v_source
@@ -2485,6 +2054,21 @@
 |
 |
 | --
+| -- Dictionary structure for `view_dict`
+| --
+| CREATE DICTIONARY omni_testdumprestores.view_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'v_source'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT());
+< ok 0 -
+> exec
+|
+|
+| --
 | -- Table structure for `dict_table`
 | --
 | CREATE TABLE omni_testdumprestores.dict_table
@@ -2492,6 +2076,22 @@
 |     `id` UInt64
 | )
 | ENGINE = Dictionary('omni_testdumprestores.dict');
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Materialized view structure for `a_dict`
+| --
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'z' AS name
+| FROM omni_testdumprestores.dict_table;
 < ok 0 -
 > exec
 |
@@ -2513,6 +2113,38 @@
 |
 |
 | --
+| -- View structure for `v_bridge`
+| --
+| CREATE VIEW omni_testdumprestores.v_bridge
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.mv_base;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Materialized view structure for `a_top`
+| --
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.v_bridge;
+< ok 0 -
+> exec
+|
+|
+| --
 | -- Materialized view structure for `nl\nmv`
 | --
 | CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target
@@ -2524,6 +2156,22 @@
 |     id,
 |     'x' AS name
 | FROM omni_testdumprestores.src;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Materialized view structure for `a_after`
+| --
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'y' AS name
+| FROM omni_testdumprestores.`nl\nmv`;
 < ok 0 -
 > exec
 |
@@ -2557,33 +2205,48 @@
 |
 |
 | --
-| -- Materialized view structure for `a_after`
+| -- Dictionary structure for `mv_dict`
 | --
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
+| CREATE DICTIONARY omni_testdumprestores.mv_dict
 | (
-|     `id` UInt64,
-|     `name` String
+|     `id` UInt64
 | )
-| AS SELECT
-|     id,
-|     'y' AS name
-| FROM omni_testdumprestores.`nl\nmv`;
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT());
 < ok 0 -
 > exec
 |
 |
 | --
-| -- Materialized view structure for `a_dict`
+| -- Dictionary structure for `query_dict`
 | --
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
+| CREATE DICTIONARY omni_testdumprestores.query_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT());
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Materialized view structure for `a_in`
+| --
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_in TO omni_testdumprestores.target
 | (
 |     `id` UInt64,
 |     `name` String
 | )
 | AS SELECT
 |     id,
-|     'z' AS name
-| FROM omni_testdumprestores.dict_table;
+|     name
+| FROM omni_testdumprestores.src
+| WHERE id IN (omni_testdumprestores.z_src_mv);
 < ok 0 -
 > exec
 |
@@ -2613,25 +2276,25 @@
 |
 |
 | --
-| -- Materialized view structure for `a_top`
+| -- Row policy structure for `everything` ON `omni_testdumprestores`.*
 | --
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.v_bridge;
+| CREATE ROW POLICY OR REPLACE `everything` ON `omni_testdumprestores`.* FOR SELECT USING 1 TO `omni_dump_reader`;
 < ok 0 -
 > exec
 |
 |
 | --
-| -- Row policy structure for `everything` ON `omni_testdumprestores`.*
+| -- Row policy structure for `absent` ON `omni_testdumprestores`.`not_there`
 | --
-| CREATE ROW POLICY OR REPLACE everything ON omni_testdumprestores.* FOR SELECT USING 1 TO omni_dump_reader;
+| CREATE ROW POLICY OR REPLACE `absent` ON `omni_testdumprestores`.`not_there` FOR SELECT USING id IN (SELECT id FROM src) TO ALL;
+< ok 0 -
+> exec
+|
+|
+| --
+| -- Row policy structure for `nobody` ON `omni_testdumprestores`.`src`
+| --
+| CREATE ROW POLICY OR REPLACE `nobody` ON `omni_testdumprestores`.`src`;
 < ok 0 -
 > exec
 |
@@ -2639,7 +2302,7 @@
 | --
 | -- Row policy structure for `odd policy` ON `omni_testdumprestores`.`src`
 | --
-| CREATE ROW POLICY OR REPLACE `odd policy` ON omni_testdumprestores.src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader;
+| CREATE ROW POLICY OR REPLACE `odd policy` ON `omni_testdumprestores`.`src` AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT `omni_dump_reader`;
 < ok 0 -
 > exec
 |
@@ -2647,7 +2310,7 @@
 | --
 | -- Row policy structure for `tenant` ON `omni_testdumprestores`.`src`
 | --
-| CREATE ROW POLICY OR REPLACE tenant ON omni_testdumprestores.src FOR SELECT USING name != '' TO omni_dump_reader;
+| CREATE ROW POLICY OR REPLACE `tenant` ON `omni_testdumprestores`.`src` FOR SELECT USING name != '' TO `omni_dump_reader`;
 < ok 0 -
 > commit
 < ok
@@ -2752,6 +2415,42 @@
 |
 < row
 : string
+| a_default
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_default
+: string
+| name
+: uint64 2
+: string
+| dictGet('omni_testdumprestores.dict', 'name', id)
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | a_dict
 : string
 | id
@@ -2798,6 +2497,42 @@
 | 0
 : string
 | UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
 : string
 |
 : string
@@ -3062,6 +2797,24 @@
 < row
 : string
 | query_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| remote
 : string
 | id
 : uint64 1
@@ -3331,7 +3084,7 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			create_table_query,
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -3345,7 +3098,7 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "create_table_query" "String" "string"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -3357,7 +3110,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`.events`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -3372,7 +3131,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`.innerXid.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`.innerXid.events`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -3387,7 +3152,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'y' AS name FROM omni_testdumprestores.`nl\nmv`
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'y' AS name
+| FROM omni_testdumprestores.`nl\nmv`
 : string
 |
 : string
@@ -3396,13 +3169,43 @@
 |
 < row
 : string
+| a_default
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdumprestores.a_default
+| (
+|     `id` UInt64,
+|     `name` String DEFAULT dictGet('omni_testdumprestores.dict', 'name', id)
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
+< row
+: string
 | a_dict
 : string
 | MaterializedView
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'z' AS name FROM omni_testdumprestores.dict_table
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'z' AS name
+| FROM omni_testdumprestores.dict_table
 : string
 |
 : string
@@ -3417,7 +3220,36 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.a_first (`id` UInt64) AS SELECT id FROM omni_testdumprestores.v_names
+| CREATE VIEW omni_testdumprestores.a_first
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.v_names
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_in TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.src
+| WHERE id IN (omni_testdumprestores.z_src_mv)
 : string
 |
 : string
@@ -3432,7 +3264,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.a_mv_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.mv_dict')
+| CREATE TABLE omni_testdumprestores.a_mv_dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.mv_dict')
 : string
 |
 : string
@@ -3447,7 +3283,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.a_query_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.query_dict')
+| CREATE TABLE omni_testdumprestores.a_query_dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.query_dict')
 : string
 |
 : string
@@ -3462,7 +3302,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdumprestores.v_bridge
+| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.v_bridge
 : string
 |
 : string
@@ -3477,7 +3325,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.dict
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'src'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
 : string
 |
 : string
@@ -3492,7 +3348,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.dict')
+| CREATE TABLE omni_testdumprestores.dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.dict')
 : string
 |
 : string
@@ -3508,7 +3368,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`line\nbreak` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`line\nbreak`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -3523,7 +3389,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'omni_testdumprestores.a_top' AS name FROM omni_testdumprestores.src
+| CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'omni_testdumprestores.a_top' AS name
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -3538,7 +3412,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.mv_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.mv_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
 : string
 |
 : string
@@ -3554,7 +3435,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT id, 'x' AS name FROM omni_testdumprestores.src
+| CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     'x' AS name
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -3569,7 +3458,13 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.`odd-name` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.`odd-name`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -3584,7 +3479,33 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.query_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.query_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| remote
+: string
+| MySQL
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdumprestores.remote
+| (
+|     `id` UInt64
+| )
+| ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', '[HIDDEN]')
 : string
 |
 : string
@@ -3599,7 +3520,17 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.src (`id` UInt64, `name` String, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 4096 COMMENT 'the source'
+| CREATE TABLE omni_testdumprestores.src
+| (
+|     `id` UInt64,
+|     `name` String,
+|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
+| )
+| ENGINE = MergeTree
+| PRIMARY KEY id
+| ORDER BY (id, name)
+| SETTINGS index_granularity = 4096
+| COMMENT 'the source'
 : string
 | the source
 : string
@@ -3614,7 +3545,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.target (`id` UInt64, `name` String) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
 : string
 |
 : string
@@ -3629,7 +3567,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.v_bridge (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdumprestores.mv_base
+| CREATE VIEW omni_testdumprestores.v_bridge
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.mv_base
 : string
 |
 : string
@@ -3644,7 +3590,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.v_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdumprestores.src
+| CREATE VIEW omni_testdumprestores.v_names
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -3659,7 +3613,12 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdumprestores.v_source (`id` UInt64) AS SELECT id FROM omni_testdumprestores.src
+| CREATE VIEW omni_testdumprestores.v_source
+| (
+|     `id` UInt64
+| )
+| AS SELECT id
+| FROM omni_testdumprestores.src
 : string
 |
 : string
@@ -3674,7 +3633,14 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdumprestores.view_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'v_source')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdumprestores.view_dict
+| (
+|     `id` UInt64
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'v_source'))
+| LIFETIME(MIN 0 MAX 300)
+| LAYOUT(FLAT())
 : string
 |
 : string
@@ -3689,7 +3655,11 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdumprestores.view_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdumprestores.view_dict')
+| CREATE TABLE omni_testdumprestores.view_dict_table
+| (
+|     `id` UInt64
+| )
+| ENGINE = Dictionary('omni_testdumprestores.view_dict')
 : string
 |
 : string
@@ -3704,7 +3674,15 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target (`id` UInt64, `name` String) AS SELECT ` omni_testdumprestores.a_mv_dict_table `.id, 'm' AS name FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
+| CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     ` omni_testdumprestores.a_mv_dict_table `.id,
+|     'm' AS name
+| FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
 : string
 |
 : string
@@ -3740,872 +3718,91 @@
 : string
 | name
 : uint64 4
-> exec
-| SET format_display_secrets_in_show_and_select = 1
-< ok 0 -
-> query
-|
-| 		SELECT
-| 			name,
-| 			formatQueryOrNull(create_table_query)
-| 		FROM system.tables
-| 		WHERE database = ? AND NOT match(name, ?)
-| 		ORDER BY name
-: string
-| omni_testdumprestores
-: string
-| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
-< result
-< column "name" "String" "string"
-< column "formatQueryOrNull(create_table_query)" "Nullable(String)" "*string"
-< row
-: string
-| .events
-: string
-| CREATE TABLE omni_testdumprestores.`.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| .innerXid.events
-: string
-| CREATE TABLE omni_testdumprestores.`.innerXid.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| a_after
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'y' AS name
-| FROM omni_testdumprestores.`nl\nmv`
-< row
-: string
-| a_dict
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'z' AS name
-| FROM omni_testdumprestores.dict_table
-< row
-: string
-| a_first
-: string
-| CREATE VIEW omni_testdumprestores.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.v_names
-< row
-: string
-| a_mv_dict_table
-: string
-| CREATE TABLE omni_testdumprestores.a_mv_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.mv_dict')
-< row
-: string
-| a_query_dict_table
-: string
-| CREATE TABLE omni_testdumprestores.a_query_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.query_dict')
-< row
-: string
-| a_top
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.v_bridge
-< row
-: string
-| dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.dict
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'src'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| dict_table
-: string
-| CREATE TABLE omni_testdumprestores.dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.dict')
-< row
-: string
-| line
-| break
-: string
-| CREATE TABLE omni_testdumprestores.`line\nbreak`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| mv_base
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'omni_testdumprestores.a_top' AS name
-| FROM omni_testdumprestores.src
-< row
-: string
-| mv_dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.mv_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| nl
-| mv
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.`nl\nmv` TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'x' AS name
-| FROM omni_testdumprestores.src
-< row
-: string
-| odd-name
-: string
-| CREATE TABLE omni_testdumprestores.`odd-name`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| query_dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.query_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdumprestores.z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| src
-: string
-| CREATE TABLE omni_testdumprestores.src
-| (
-|     `id` UInt64,
-|     `name` String,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| PRIMARY KEY id
-| ORDER BY (id, name)
-| SETTINGS index_granularity = 4096
-| COMMENT 'the source'
-< row
-: string
-| target
-: string
-| CREATE TABLE omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-< row
-: string
-| v_bridge
-: string
-| CREATE VIEW omni_testdumprestores.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base
-< row
-: string
-| v_names
-: string
-| CREATE VIEW omni_testdumprestores.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.src
-< row
-: string
-| v_source
-: string
-| CREATE VIEW omni_testdumprestores.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.src
-< row
-: string
-| view_dict
-: string
-| CREATE DICTIONARY omni_testdumprestores.view_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'v_source'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
-< row
-: string
-| view_dict_table
-: string
-| CREATE TABLE omni_testdumprestores.view_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdumprestores.view_dict')
-< row
-: string
-| z_src_mv
-: string
-| CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     ` omni_testdumprestores.a_mv_dict_table `.id,
-|     'm' AS name
-| FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.a_after TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'y' AS name
-| FROM omni_testdumprestores.`nl\nmv`
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_after (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_after
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'y' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.nl
-< row
-: string
-| mv
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.a_dict TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'z' AS name
-| FROM omni_testdumprestores.dict_table
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_dict (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_dict
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'z' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.dict_table
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST SELECT id FROM omni_testdumprestores.z_src_mv
-< result
-< column "explain" "String" "string"
-< row
-: string
-| SelectWithUnionQuery (children 1)
-< row
-: string
-|  ExpressionList (children 1)
-< row
-: string
-|   SelectQuery (children 2)
-< row
-: string
-|    ExpressionList (children 1)
-< row
-: string
-|     Identifier id
-< row
-: string
-|    TablesInSelectQuery (children 1)
-< row
-: string
-|     TablesInSelectQueryElement (children 1)
-< row
-: string
-|      TableExpression (children 1)
-< row
-: string
-|       TableIdentifier omni_testdumprestores.z_src_mv
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.a_top TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.v_bridge
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores a_top (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier a_top
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.v_bridge
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.mv_base TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'omni_testdumprestores.a_top' AS name
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores mv_base (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier mv_base
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'omni_testdumprestores.a_top' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdumprestores.z_src_mv TO omni_testdumprestores.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     ` omni_testdumprestores.a_mv_dict_table `.id,
-|     'm' AS name
-| FROM omni_testdumprestores.src AS ` omni_testdumprestores.a_mv_dict_table `
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores z_src_mv (children 5)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier z_src_mv
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier  omni_testdumprestores.a_mv_dict_table .id
-< row
-: string
-|      Literal 'm' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src (alias  omni_testdumprestores.a_mv_dict_table )
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdumprestores.mv_base
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_bridge (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_bridge
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.mv_base
-> query
-| EXPLAIN AST CREATE VIEW omni_testdumprestores.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdumprestores.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdumprestores v_source (children 4)
-< row
-: string
-|  Identifier omni_testdumprestores
-< row
-: string
-|  Identifier v_source
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdumprestores.src
 > query
 |
 | 		SELECT
 | 			short_name,
-| 			table
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
 | 		FROM system.row_policies
-| 		WHERE database = ?
+| 		WHERE database = $1
 | 		ORDER BY table, short_name
 : string
 | omni_testdumprestores
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 < row
 : string
 | everything
 : string
 |
+: uint8 0
+: string
+| 1
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
+< row
+: string
+| absent
+: string
+| not_there
+: uint8 0
+: string
+| id IN (SELECT id FROM src)
+: uint8 1
+: go []string
+| []
+: go []string
+| []
+< row
+: string
+| nobody
+: string
+| src
+: uint8 0
+: string
+|
+: uint8 0
+: go []string
+| []
+: go []string
+| []
 < row
 : string
 | odd policy
 : string
 | src
+: uint8 1
+: string
+| id > 0
+: uint8 1
+: go []string
+| []
+: go []string
+| ["omni_dump_reader"]
 < row
 : string
 | tenant
 : string
 | src
-> query
-| SHOW CREATE ROW POLICY `everything` ON `omni_testdumprestores`.*
-< result
-< column "CREATE ROW POLICY everything ON omni_testdumprestores.*" "String" "string"
-< row
+: uint8 0
 : string
-| CREATE ROW POLICY everything ON omni_testdumprestores.* FOR SELECT USING 1 TO omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `odd policy` ON `omni_testdumprestores`.`src`
-< result
-< column "CREATE ROW POLICY `odd policy` ON omni_testdumprestores.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY `odd policy` ON omni_testdumprestores.src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `tenant` ON `omni_testdumprestores`.`src`
-< result
-< column "CREATE ROW POLICY tenant ON omni_testdumprestores.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY tenant ON omni_testdumprestores.src FOR SELECT USING name != '' TO omni_dump_reader
+| name != ''
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
