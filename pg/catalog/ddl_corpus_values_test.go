@@ -20,8 +20,12 @@ import (
 // compares: the ones the catalog holds, or derives without doubt from what
 // it holds.
 var comparedColumns = map[string][]string{
-	"pg_namespace":   {"nspname", "nspowner", "nspacl"},
-	"pg_description": {"description"},
+	"pg_enum":              {"enumlabel", "enumsortorder", "enumtypid"},
+	"pg_range":             {"rngsubtype", "rngcollation", "rngcanonical", "rngsubdiff", "rngmultitypid"},
+	"pg_aggregate":         {"aggkind", "aggnumdirectargs"},
+	"pg_partitioned_table": {"partstrat", "partnatts", "partattrs", "partcollation", "partdefid"},
+	"pg_namespace":         {"nspname", "nspowner", "nspacl"},
+	"pg_description":       {"description"},
 	"pg_class": {"relname", "relnamespace", "relkind", "relpersistence", "reloptions", "reltoastoptions", "relnatts", "relchecks", "relispartition",
 		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident", "relowner", "relacl"},
 	"pg_attribute": {"attname", "atttypid", "atttypmod", "attnotnull", "atthasdef", "attidentity", "attgenerated",
@@ -1319,4 +1323,72 @@ func policyRoles(roles []string) string {
 		out[i] = "role " + quoteIdentifier(r)
 	}
 	return "[" + strings.Join(out, ", ") + "]"
+}
+
+// rangeCollation is a range type's rngcollation: the collation it names,
+// else its subtype's, none for a subtype without one.
+//
+// pg: src/backend/commands/typecmds.c — DefineRange
+func (n *namer) rangeCollation(rt *RangeType) string {
+	if rt.UserCollationOID != 0 {
+		return n.collationRef(rt.UserCollationOID)
+	}
+	switch rt.CollationName {
+	case "default":
+		return n.collationRef(DEFAULT_COLLATION_OID)
+	case "C":
+		return n.collationRef(C_COLLATION_OID)
+	case "POSIX":
+		return n.collationRef(951)
+	}
+	if bt := n.c.typeByOID[rt.SubTypeOID]; bt != nil {
+		return n.collationRef(bt.Collation)
+	}
+	return "-"
+}
+
+// partitionValues are a partitioned table's pg_partitioned_table row's
+// values: its strategy, its keys' columns (0 for an expression), each key's
+// collation, and its default partition.
+//
+// pg: src/backend/catalog/heap.c — StorePartitionKey
+func (n *namer) partitionValues(rel *Relation) map[string]string {
+	pi := rel.PartitionInfo
+	var colls []string
+	k := 0
+	for i, a := range pi.KeyAttNums {
+		var coll uint32
+		if i < len(pi.keyCollations) {
+			coll = pi.keyCollations[i]
+		}
+		if coll == 0 {
+			if a > 0 {
+				for _, col := range rel.Columns {
+					if col.AttNum == a {
+						coll = col.Collation
+					}
+				}
+			} else {
+				if k < len(pi.keyExprTypes) {
+					if bt := n.c.typeByOID[pi.keyExprTypes[k]]; bt != nil {
+						coll = bt.Collation
+					}
+				}
+				k++
+			}
+		} else if a == 0 {
+			k++
+		}
+		colls = append(colls, n.collationRef(coll))
+	}
+	def := "-"
+	for _, p := range n.c.relationByOID {
+		if p.PartitionOf == rel.OID && p.PartitionBound != nil && p.PartitionBound.IsDefault {
+			def = n.relRef(p.OID)
+		}
+	}
+	return map[string]string{
+		"partstrat": charText(pi.Strategy), "partnatts": intText(len(pi.KeyAttNums)),
+		"partattrs": intVector(pi.KeyAttNums), "partcollation": oidList(colls), "partdefid": def,
+	}
 }
