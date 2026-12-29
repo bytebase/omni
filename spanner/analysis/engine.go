@@ -91,8 +91,21 @@ var _ analysis.QuerySpanResolver = Engine
 // QuerySpans resolves each statement in the default database; the default
 // schema and IgnoreCaseSensitive are not read.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	options := newResolveOptions(ctx, request)
+	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	for _, statement := range statements {
+		span, err := newQuerySpanResolver(options).getQuerySpan(statement.Text)
+		if err != nil {
+			return nil, syntaxError(statement.Text, err, statement.Start)
+		}
+		spans = append(spans, span)
+	}
+	return spans, nil
+}
+
+func newResolveOptions(ctx context.Context, request analysis.QuerySpanRequest) resolveOptions {
 	load := request.Catalog.MetadataLoader()
-	options := resolveOptions{
+	return resolveOptions{
 		DefaultDatabase: request.DefaultDatabase,
 		// Named schemas under the one database (a written database is
 		// ignored), an empty span for a query reading only system tables, SET
@@ -108,13 +121,4 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 			return load(ctx, database)
 		},
 	}
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
-	for _, statement := range statements {
-		span, err := newQuerySpanResolver(options).getQuerySpan(statement.Text)
-		if err != nil {
-			return nil, syntaxError(statement.Text, err, statement.Start)
-		}
-		spans = append(spans, span)
-	}
-	return spans, nil
 }

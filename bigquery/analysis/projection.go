@@ -386,7 +386,7 @@ func implicitAlias(expr ast.Node) string {
 // expression has no derivable name. A scalar or ARRAY subquery adds the
 // sources of its output (subquerySources).
 func (w *spanWalker) resolveExprSources(expr ast.Node) (string, []columnRef) {
-	if expr == nil || w.tablesOnly {
+	if expr == nil {
 		return "", nil
 	}
 	paths, subqueries := w.collectColumnPaths(expr)
@@ -464,7 +464,7 @@ func (w *spanWalker) subquerySources(query ast.Node) []columnRef {
 // lineage. A column owned by (or assumed to be on) a base table resolves to a
 // written ref the consumer matches against catalog metadata.
 func (w *spanWalker) resolvePath(parts []string) (string, []columnRef) {
-	if len(parts) == 0 || w.tablesOnly {
+	if len(parts) == 0 {
 		return "", nil
 	}
 	if len(parts) == 1 {
@@ -476,7 +476,7 @@ func (w *spanWalker) resolvePath(parts []string) (string, []columnRef) {
 		if rel := w.leaves.find(col); rel != nil && !rel.valueTable {
 			return col, w.rangeVariableSources(rel)
 		}
-		if w.fromUnresolved && w.fromAliases[strings.ToLower(col)] {
+		if w.unknownRanges[strings.ToLower(col)] || w.fromUnresolved && w.leaves.find(col) != nil {
 			w.failClosed(fmt.Errorf("range variable %s over a FROM source whose columns are unknown (fail closed)", col))
 			return col, nil
 		}

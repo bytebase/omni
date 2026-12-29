@@ -109,8 +109,8 @@ func TestExportData_ConnectionDefault(t *testing.T) {
 }
 
 func TestExportData_EmbeddedSubqueryReparsed(t *testing.T) {
-	// The AS query is fillSubqueries-wrapped (parseStmtWithSubqueries), so a
-	// subquery inside the exported query is reachable for the query-span consumer.
+	// A subquery inside the exported query is reachable for the query-span
+	// consumer.
 	s := exportDataOf(t, "EXPORT DATA OPTIONS(uri='gs://b/*.csv', format='CSV') AS SELECT x FROM (SELECT 1 AS x)")
 	if s.Query == nil {
 		t.Fatal("Query = nil")
@@ -337,10 +337,9 @@ func TestCloneData_SpaceSystemTime(t *testing.T) {
 
 // Codex review finding (high): LOAD DATA / CLONE DATA / EXPORT MODEL parse full
 // expressions (OPTIONS / PARTITION BY / CLUSTER BY values; CLONE source WHERE +
-// FOR SYSTEM_TIME) that can embed subqueries. They must be wrapped by
-// parseStmtWithSubqueries so every embedded SubqueryExpr.Query is re-parsed (for
-// the query-span consumer) AND a malformed embedded subquery surfaces as a
-// diagnostic. These regressions assert both.
+// FOR SYSTEM_TIME) that can embed subqueries. Every embedded SubqueryExpr.Query
+// must be parsed (for the query-span consumer) AND a malformed embedded subquery
+// surface as a diagnostic. These regressions assert both.
 
 func TestCloneData_WhereSubqueryReparsed(t *testing.T) {
 	// CLONE source WHERE with an embedded subquery — must re-parse to a real Query,
@@ -354,7 +353,7 @@ func TestCloneData_WhereSubqueryReparsed(t *testing.T) {
 	ast.Inspect(s, func(n ast.Node) bool {
 		if sq, ok := n.(*ast.SubqueryExpr); ok {
 			if sq.Query == nil {
-				t.Error("embedded SubqueryExpr.Query is nil — not re-parsed (missing parseStmtWithSubqueries wrap)")
+				t.Error("embedded SubqueryExpr.Query is nil — not re-parsed")
 			} else {
 				foundFilled = true
 			}
@@ -369,7 +368,7 @@ func TestCloneData_WhereSubqueryReparsed(t *testing.T) {
 func TestCloneData_MalformedEmbeddedSubqueryRejected(t *testing.T) {
 	// A balanced-but-invalid embedded subquery (stray alias `b`) must be surfaced
 	// as a diagnostic by the fillSubqueries re-parse — the same contract the DML
-	// family upholds. Without the wrap this would be silently accepted.
+	// family upholds.
 	_, errs := parseForTest("CLONE DATA INTO ds.dest FROM ds.src WHERE id IN (SELECT id FROM ds.s a b)")
 	if len(errs) == 0 {
 		t.Error("want a diagnostic for the malformed embedded subquery (SELECT … a b)")

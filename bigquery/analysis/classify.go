@@ -299,22 +299,11 @@ func parseFile(sql string) (*ast.File, error) {
 
 // isAllSystemQuery reports whether a query node reads EXCLUSIVELY from system
 // (INFORMATION_SCHEMA / — Spanner — SPANNER_SYS) tables. It is the AST analogue
-// of the legacy isMixedQuery()'s allSystems result, evaluated over the access
-// tables the query references. A query with no table references at all (e.g.
-// `SELECT 1`) is NOT all-system (it has no user tables, but the legacy code only
-// returns allSystems when at least one system table is present:
-// `!hasUser && hasSystem`).
+// of the legacy isMixedQuery()'s allSystems result, evaluated over what the
+// query names. A query with no table references at all (e.g. `SELECT 1`) is NOT
+// all-system.
 func isAllSystemQuery(node ast.Node) bool {
-	tables := collectAccessTables(node)
-	hasSystem, hasUser := false, false
-	for _, ta := range tables {
-		if ta.IsSystem {
-			hasSystem = true
-		} else {
-			hasUser = true
-		}
-	}
-	return hasSystem && !hasUser
+	return collectTables(node).allSystem()
 }
 
 // systemSchemas returns the schema names that mark a system/information-schema

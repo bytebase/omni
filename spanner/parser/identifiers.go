@@ -105,10 +105,12 @@ func isFunctionNameFromKeyword(tokenType int) bool {
 }
 
 // isIdentifierInHints reports whether tokenType matches `identifier_in_hints`
-// (googlesql.tm: identifier | "HASH" | "PROTO" | "PARTITION").
+// (googlesql.tm: identifier | "HASH" | "PROTO" | "PARTITION"). The differential
+// privacy words are identifiers there, which this lexer reserves.
 func isIdentifierInHints(tokenType int) bool {
 	switch tokenType {
-	case kwHASH, kwPROTO, kwPARTITION:
+	case kwHASH, kwPROTO, kwPARTITION,
+		kwDELTA, kwDIFFERENTIAL_PRIVACY, kwEPSILON, kwPRIVACY_UNIT_COLUMN:
 		return true
 	}
 	return isIdentifierStart(tokenType)

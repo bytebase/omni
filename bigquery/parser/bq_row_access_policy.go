@@ -124,7 +124,6 @@ func (p *Parser) parseCreateRowAccessPolicy(create Token, orReplace bool) (ast.N
 	stmt.Filter = filter
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

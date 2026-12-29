@@ -10,11 +10,11 @@ import (
 
 // --- helpers --------------------------------------------------------------
 
-// tableNames renders AccessTables as sorted "schema.table" (or
+// tableNames renders the tables a span names as sorted "schema.table" (or
 // "catalog.schema.table") strings for stable comparison.
 func tableNames(span *querySpan) []string {
 	var out []string
-	for _, ta := range span.AccessTables {
+	for _, ta := range span.named.tables {
 		out = append(out, ta.qualifiedString())
 	}
 	sort.Strings(out)
@@ -65,9 +65,9 @@ func eqStrings(a, b []string) bool {
 	return true
 }
 
-// --- AccessTables ---------------------------------------------------------
+// --- Tables ---------------------------------------------------------------
 
-func TestSyntacticQuerySpan_AccessTables(t *testing.T) {
+func TestSyntacticQuerySpan_Tables(t *testing.T) {
 	tests := []struct {
 		name       string
 		sql        string
@@ -164,7 +164,7 @@ func TestSyntacticQuerySpan_CallTableArguments(t *testing.T) {
 }
 
 // TestSyntacticQuerySpan_CTEsExcluded confirms CTE names are recorded in span.CTEs and
-// excluded from AccessTables, while the CTE BODY's base tables are kept.
+// excluded from the tables, while the CTE BODY's base tables are kept.
 func TestSyntacticQuerySpan_CTEsExcluded(t *testing.T) {
 	sql := "WITH c AS (SELECT a FROM base) SELECT a FROM c"
 	span, err := syntacticQuerySpan(sql)
@@ -187,7 +187,7 @@ func TestSyntacticQuerySpan_CTEShadowsTable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
-	if len(span.AccessTables) != 0 {
+	if len(span.named.tables) != 0 {
 		t.Errorf("tables = %v, want [] (FROM t references the CTE, not a base table)", tableNames(span))
 	}
 }
@@ -217,10 +217,10 @@ func TestSyntacticQuerySpan_SystemTables(t *testing.T) {
 			if err != nil {
 				t.Fatalf("syntacticQuerySpan(%q) error: %v", tc.sql, err)
 			}
-			if len(span.AccessTables) != 1 {
-				t.Fatalf("expected exactly 1 table, got %d (%v)", len(span.AccessTables), tableNames(span))
+			if len(span.named.tables) != 1 {
+				t.Fatalf("expected exactly 1 table, got %d (%v)", len(span.named.tables), tableNames(span))
 			}
-			ta := span.AccessTables[0]
+			ta := span.named.tables[0]
 			if ta.IsSystem != tc.wantSystem {
 				t.Errorf("IsSystem = %v, want %v (sql %q)", ta.IsSystem, tc.wantSystem, tc.sql)
 			}
@@ -241,7 +241,7 @@ func TestSyntacticQuerySpan_SystemTables(t *testing.T) {
 func TestSyntacticQuerySpan_SchemaBucketing(t *testing.T) {
 	// BigQuery: ds.t => ds is Database, Schema empty.
 	span, _ := syntacticQuerySpan("SELECT a FROM ds.t")
-	ta := span.AccessTables[0]
+	ta := span.named.tables[0]
 	if ta.Database != "ds" || ta.Schema != "" {
 		t.Errorf("BigQuery ds.t: Database=%q Schema=%q, want Database=ds Schema=\"\"", ta.Database, ta.Schema)
 	}
@@ -377,7 +377,7 @@ func TestSyntacticQuerySpan_Empty(t *testing.T) {
 	if span.Type != analysis.QueryTypeUnknown {
 		t.Errorf("Type = %v, want Unknown", span.Type)
 	}
-	if len(span.AccessTables) != 0 || len(span.Results) != 0 {
+	if len(span.named.tables) != 0 || len(span.Results) != 0 {
 		t.Errorf("expected empty span, got %+v", span)
 	}
 }
@@ -614,11 +614,9 @@ func TestSyntacticQuerySpan_GraphVariablesAreNotColumns(t *testing.T) {
 
 // TestSyntacticQuerySpan_GraphSubqueryExpression pins what a graph subquery used as an
 // expression does to the span of an ordinary SELECT. The graph subquery is a leaf
-// for lineage: the legacy accessTableListener walks table_path_expression
-// positions only, and a graph element pattern references labels, not tables —
-// so a MATCH's patterns and the graph's own name contribute no AccessTables. Everything else about the
-// SELECT still resolves: its FROM table is an access and its select list is the
-// projection.
+// for lineage: a graph element pattern references labels, not tables, so a
+// MATCH's patterns contribute no table. Everything else about the SELECT still
+// resolves: its FROM table is an access and its select list is the projection.
 func TestSyntacticQuerySpan_GraphSubqueryExpression(t *testing.T) {
 	cases := []struct {
 		sql     string
@@ -661,7 +659,7 @@ func TestSyntacticQuerySpan_GraphSubqueryExpression(t *testing.T) {
 			t.Errorf("syntacticQuerySpan(%q) Type = %v, want Select", tc.sql, span.Type)
 		}
 		if got := tableNames(span); !eqStrings(got, tc.tables) {
-			t.Errorf("syntacticQuerySpan(%q) AccessTables = %v, want %v", tc.sql, got, tc.tables)
+			t.Errorf("syntacticQuerySpan(%q) tables = %v, want %v", tc.sql, got, tc.tables)
 		}
 		if len(span.Results) != tc.results {
 			t.Errorf("syntacticQuerySpan(%q) Results = %v, want %d columns", tc.sql, resultNames(span), tc.results)
@@ -970,16 +968,15 @@ func TestSyntacticQuerySpan_GraphTableFailClosed(t *testing.T) {
 	}
 	for _, sql := range cases {
 		if span, err := syntacticQuerySpan(sql); err == nil {
-			t.Errorf("syntacticQuerySpan(%q) succeeded with tables=%v results=%v, want fail-closed error", sql, span.AccessTables, span.Results)
+			t.Errorf("syntacticQuerySpan(%q) succeeded with tables=%v results=%v, want fail-closed error", sql, span.named.tables, span.Results)
 		}
 	}
-	// Classify is best-effort and still discovers tables inside embedded SQL
-	// subqueries in GRAPH_TABLE operators and COLUMNS expressions.
+	// A query reading one is no read of system tables alone.
 	if got := classifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) WHERE n.id IN (SELECT id FROM secret) COLUMNS(n.id))"); got != analysis.Select {
 		t.Errorf("ClassifySQL(GRAPH_TABLE with subquery) = %v, want Select", got)
 	}
-	if got := classifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) COLUMNS((SELECT id FROM INFORMATION_SCHEMA.TABLES) AS id))"); got != analysis.SelectInfoSchema {
-		t.Errorf("ClassifySQL(GRAPH_TABLE with info_schema subquery) = %v, want SelectInfoSchema", got)
+	if got := classifySQL("SELECT * FROM GRAPH_TABLE(g MATCH (n) COLUMNS((SELECT id FROM INFORMATION_SCHEMA.TABLES) AS id))"); got != analysis.Select {
+		t.Errorf("ClassifySQL(GRAPH_TABLE with info_schema subquery) = %v, want Select", got)
 	}
 }
 
@@ -1042,7 +1039,7 @@ func TestSyntacticQuerySpan_BigQueryDialectPropagation(t *testing.T) {
 	}
 
 	// Subqueries inside MATCH_RECOGNIZE on non-TableExpr sources are still
-	// discovered by classifySQL (tablesOnly pass).
+	// discovered by classifySQL.
 	if got := classifySQL("SELECT * FROM UNNEST([1,2]) MATCH_RECOGNIZE (ORDER BY 1 MEASURES COUNT(*) AS c PATTERN (A) DEFINE A AS (SELECT x FROM secret) > 0)"); got != analysis.Select {
 		t.Errorf("ClassifySQL(UNNEST MATCH_RECOGNIZE with user subquery) = %v, want Select", got)
 	}
@@ -1091,10 +1088,10 @@ func TestSyntacticQuerySpan_BigQueryDialectPropagation(t *testing.T) {
 	}
 }
 
-// TestSyntacticQuerySpan_ExplainAndExtendedDDL verifies that EXPLAIN traverses its
-// inner statement for AccessTables (keeping Results empty) and that extended
-// DDL statements (CREATE MODEL AS query, ALTER ROW ACCESS POLICY) record
-// referenced tables.
+// TestSyntacticQuerySpan_ExplainAndExtendedDDL verifies that EXPLAIN names what
+// its statement names, has no results, and is not refused for the lineage of a
+// query whose rows it does not return, and that extended DDL statements (CREATE
+// MODEL AS query, ALTER ROW ACCESS POLICY) record referenced tables.
 func TestSyntacticQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 	span, err := syntacticQuerySpan("EXPLAIN SELECT secret FROM sensitive")
 	if err != nil {
@@ -1104,7 +1101,7 @@ func TestSyntacticQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 		t.Errorf("EXPLAIN Type = %v, want Explain", span.Type)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"sensitive"}) {
-		t.Errorf("EXPLAIN AccessTables = %v, want [sensitive]", got)
+		t.Errorf("EXPLAIN tables = %v, want [sensitive]", got)
 	}
 	if len(span.Results) != 0 {
 		t.Errorf("EXPLAIN Results = %+v, want empty", span.Results)
@@ -1115,11 +1112,15 @@ func TestSyntacticQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 		t.Fatalf("syntacticQuerySpan(EXPLAIN INSERT): %v", err)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"dst", "src"}) {
-		t.Errorf("EXPLAIN INSERT AccessTables = %v, want [dst src]", got)
+		t.Errorf("EXPLAIN INSERT tables = %v, want [dst src]", got)
 	}
 
-	if _, err := syntacticQuerySpan("EXPLAIN SELECT * FROM GRAPH_TABLE(g MATCH (n) COLUMNS(n.secret))"); err == nil {
-		t.Errorf("syntacticQuerySpan(EXPLAIN GRAPH_TABLE) succeeded, want fail-closed error")
+	span, err = syntacticQuerySpan("EXPLAIN SELECT * FROM GRAPH_TABLE(g MATCH (n) COLUMNS(n.secret))")
+	if err != nil {
+		t.Fatalf("syntacticQuerySpan(EXPLAIN GRAPH_TABLE): %v", err)
+	}
+	if len(span.named.sources) != 1 || span.named.sources[0].Table != "g" || len(span.Results) != 0 {
+		t.Errorf("EXPLAIN GRAPH_TABLE sources = %+v, results = %+v; want g and none", span.named.sources, span.Results)
 	}
 
 	// Extended DDL statements referencing source/target tables.
@@ -1131,7 +1132,7 @@ func TestSyntacticQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 		t.Errorf("CREATE MODEL Type = %v, want DDL", span.Type)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"sensitive"}) {
-		t.Errorf("CREATE MODEL AccessTables = %v, want [sensitive]", got)
+		t.Errorf("CREATE MODEL tables = %v, want [sensitive]", got)
 	}
 
 	span, err = syntacticQuerySpan("ALTER ROW ACCESS POLICY p ON sensitive FILTER USING (id IN (SELECT id FROM acl))")
@@ -1139,7 +1140,7 @@ func TestSyntacticQuerySpan_ExplainAndExtendedDDL(t *testing.T) {
 		t.Fatalf("syntacticQuerySpan(ALTER ROW ACCESS POLICY): %v", err)
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"acl", "sensitive"}) {
-		t.Errorf("ALTER ROW ACCESS POLICY AccessTables = %v, want [acl sensitive]", got)
+		t.Errorf("ALTER ROW ACCESS POLICY tables = %v, want [acl sensitive]", got)
 	}
 }
 

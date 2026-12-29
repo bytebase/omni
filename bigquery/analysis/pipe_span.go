@@ -37,8 +37,7 @@ type pipeTable struct {
 }
 
 // pipeOperator applies one pipe operator to in and returns its output, or nil
-// when the operator fails closed. Either way the operator's tables are
-// recorded.
+// when the operator fails closed.
 func (w *spanWalker) pipeOperator(op ast.Node, in *pipeTable) *pipeTable {
 	switch n := op.(type) {
 	case *ast.PipeWhere, *ast.PipeOrderBy, *ast.PipeLimitOffset, *ast.PipeDistinct,
@@ -54,16 +53,15 @@ func (w *spanWalker) pipeOperator(op ast.Node, in *pipeTable) *pipeTable {
 		restore()
 		return in
 	case *ast.PipeLog:
-		w.visitPipeOp(op)
 		if !pipeKeepsProjection(n.Pipeline) {
 			return w.pipeFailClosed("a pipe LOG whose subpipeline changes the projection")
 		}
+		w.visitPipeOp(op)
 		return in
 	}
 
 	cols, ok := w.pipeConcrete(in.cols)
 	if !ok {
-		w.visitPipeOp(op)
 		return w.pipeFailClosed("a pipe operator over an input whose columns cannot be listed")
 	}
 	if n, ok := op.(*ast.PipeSetOperation); ok {
@@ -122,7 +120,6 @@ func (w *spanWalker) pipeOperator(op ast.Node, in *pipeTable) *pipeTable {
 		}
 		return pivotTable(w.unpivotColumns(cols, n.Unpivot), n.Unpivot.Alias)
 	}
-	w.visitPipeOp(op)
 	return w.pipeFailClosed(fmt.Sprintf("the pipe operator %T", op))
 }
 
@@ -175,10 +172,10 @@ func (w *spanWalker) pipeFailClosed(what string) *pipeTable {
 // (requirePipeColumn). It returns the function that restores the previous
 // scope.
 func (w *spanWalker) enterPipeScope(t *pipeTable) func() {
-	prevLeaves, prevFrom, prevUnresolved := w.leaves, w.fromAliases, w.fromUnresolved
+	prevLeaves, prevRanges, prevUnresolved := w.leaves, w.unknownRanges, w.fromUnresolved
 	prevCols := w.pipeColumns
 	w.leaves = &leafSet{}
-	w.fromAliases = map[string]bool{}
+	w.unknownRanges = map[string]bool{}
 	w.fromUnresolved = false
 	w.pipeColumns = nil
 	if allConcrete(t.cols) {
@@ -190,10 +187,9 @@ func (w *spanWalker) enterPipeScope(t *pipeTable) func() {
 	w.leaves.add(&relation{columns: t.cols})
 	for _, rel := range t.ranges {
 		w.leaves.add(rel)
-		w.registerFromAlias(rel.name)
 	}
 	return func() {
-		w.leaves, w.fromAliases, w.fromUnresolved = prevLeaves, prevFrom, prevUnresolved
+		w.leaves, w.unknownRanges, w.fromUnresolved = prevLeaves, prevRanges, prevUnresolved
 		w.pipeColumns = prevCols
 	}
 }
@@ -426,16 +422,11 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 	known := len(w.leaves.rels)
 	rel := w.buildFromItem(join.Right)
 	if te, ok := join.Right.(*ast.TableExpr); ok && te != nil && te.Subquery != nil && isValueTableQuery(te.Subquery) {
-		w.recordSourceTVFArgs(join.Right)
-		w.walkPredicate(join.On)
 		return w.pipeFailClosed("a pipe JOIN to a SELECT AS STRUCT or AS VALUE subquery")
 	}
 	if sourceReshapes(join.Right) {
-		w.recordSourceTVFArgs(join.Right)
-		w.walkPredicate(join.On)
 		return w.pipeFailClosed("a pipe JOIN to a PIVOT or UNPIVOT source")
 	}
-	w.recordSourceTVFArgs(join.Right)
 	w.walkFilter(join.On, nil)
 	for _, col := range join.Using {
 		if col != "" {
@@ -446,7 +437,6 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 		return w.pipeFailClosed("a pipe NATURAL JOIN")
 	}
 	if join.MatchRecognize != nil {
-		w.walkMatchRecognize(join.MatchRecognize)
 		return w.pipeFailClosed("MATCH_RECOGNIZE on a pipe JOIN")
 	}
 	if rel == nil || w.fromUnresolved {
@@ -483,24 +473,17 @@ func (w *spanWalker) pipeJoin(in *pipeTable, join *ast.JoinExpr) *pipeTable {
 func (w *spanWalker) pipeSetOperation(cols []projColumn, n *ast.PipeSetOperation) *pipeTable {
 	set := n.Set
 	if set == nil {
-		for _, rhs := range n.Right {
-			w.visitPipeOperand(rhs)
-		}
 		return w.pipeFailClosed("a pipe set operation")
 	}
 	// An outer or INNER mode, and a CORRESPONDING without STRICT, keep a
 	// subset or a union of the inputs' names that mergeByName does not
 	// compute (`|> INNER UNION ALL BY NAME` keeps only the shared columns).
 	if set.OuterMode != "" || (set.Corresponding && !set.Strict) {
-		for _, rhs := range n.Right {
-			w.visitPipeOperand(rhs)
-		}
 		return w.pipeFailClosed("a pipe set operation that matches a subset of the inputs' names")
 	}
 	m := setOpMerger{cols: cols}
 	for _, rhs := range n.Right {
 		if isValueTableQuery(rhs) {
-			w.visitPipeOperand(rhs)
 			return w.pipeFailClosed("a pipe set operation with a SELECT AS STRUCT or AS VALUE operand")
 		}
 		right := w.visitBody(rhs)

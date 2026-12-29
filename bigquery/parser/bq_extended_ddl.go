@@ -69,7 +69,6 @@ func (p *Parser) parseDefineStmt() (ast.Node, error) {
 		Options: opts,
 		Loc:     ast.Loc{Start: defineTok.Loc.Start, End: p.prev.Loc.End},
 	}
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -205,7 +204,6 @@ func (p *Parser) parseCreateModel(create Token, orReplace bool, scope string) (a
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -344,7 +342,6 @@ func (p *Parser) parseCreateExternalTable(create Token, orReplace bool, scope st
 	stmt.Options = opts
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -392,7 +389,6 @@ func (p *Parser) parseCreateExternalSchema(create Token, orReplace bool, scope s
 	stmt.Options = opts
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -430,7 +426,6 @@ func (p *Parser) parseCreateConnection(create Token, orReplace bool, scope strin
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -467,7 +462,6 @@ func (p *Parser) parseCreateConstant(create Token, orReplace bool, scope string)
 	stmt.Value = val
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -753,7 +747,6 @@ func (p *Parser) parseAlterRowAccessPolicy(alter Token) (ast.Node, error) {
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 
@@ -899,7 +892,6 @@ func (p *Parser) parseBQAlterSearchVectorIndex(alter Token) (ast.Node, error) {
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

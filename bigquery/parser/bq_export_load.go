@@ -49,16 +49,12 @@ import (
 func (p *Parser) parseExportStmt() (ast.Node, error) {
 	switch p.peekNext().Type {
 	case kwDATA:
-		return p.parseStmtWithSubqueries(p.parseExportData)
+		return p.parseExportData()
 	case kwMODEL:
-		// EXPORT MODEL's OPTIONS values are full expressions that may embed
-		// subqueries; wrap for fillSubqueries like the other statements here.
-		return p.parseStmtWithSubqueries(p.parseExportModel)
+		return p.parseExportModel()
 	default:
-		// EXPORT TABLE [FUNCTION] METADATA FROM … (export_metadata_statement). Its
-		// OPTIONS values may embed subqueries, so wrap for fillSubqueries like the
-		// DATA and MODEL branches.
-		return p.parseStmtWithSubqueries(p.parseExportMetadata)
+		// EXPORT TABLE [FUNCTION] METADATA FROM … (export_metadata_statement).
+		return p.parseExportMetadata()
 	}
 }
 

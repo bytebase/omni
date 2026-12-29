@@ -18,10 +18,10 @@ func TestRegression_ColumnRefDialectBucketing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
-	if len(span.AccessTables) != 1 {
-		t.Fatalf("want 1 table, got %d (%v)", len(span.AccessTables), tableNames(span))
+	if len(span.named.tables) != 1 {
+		t.Fatalf("want 1 table, got %d (%v)", len(span.named.tables), tableNames(span))
 	}
-	ta := span.AccessTables[0]
+	ta := span.named.tables[0]
 	if ta.Catalog != "proj" || ta.Database != "ds" || ta.Table != "t" {
 		t.Fatalf("table buckets = {Catalog:%q Database:%q Schema:%q Table:%q}, want {proj ds \"\" t}",
 			ta.Catalog, ta.Database, ta.Schema, ta.Table)
@@ -42,11 +42,11 @@ func TestRegression_ColumnRefDialectBucketing(t *testing.T) {
 }
 
 // Finding #3: DROP/ALTER of non-table objects (SCHEMA/DATABASE/INDEX) must NOT
-// produce fake AccessTables entries.
+// produce fake table entries.
 func TestRegression_DDLNonTableObjects(t *testing.T) {
 	tests := []struct {
 		sql  string
-		want int // expected AccessTables count
+		want int // expected number of tables
 	}{
 		{"DROP DATABASE d", 0},
 		{"ALTER SCHEMA s SET OPTIONS ()", 0},
@@ -57,15 +57,15 @@ func TestRegression_DDLNonTableObjects(t *testing.T) {
 			if err != nil {
 				t.Fatalf("syntacticQuerySpan(%q) error: %v", tc.sql, err)
 			}
-			if len(span.AccessTables) != tc.want {
-				t.Errorf("AccessTables = %v (%d), want %d", tableNames(span), len(span.AccessTables), tc.want)
+			if len(span.named.tables) != tc.want {
+				t.Errorf("tables = %v (%d), want %d", tableNames(span), len(span.named.tables), tc.want)
 			}
 		})
 	}
 }
 
 // Finding #4: CREATE TABLE source-table references (LIKE / CLONE / COPY /
-// INTERLEAVE parent / FOREIGN KEY references) must appear in AccessTables.
+// INTERLEAVE parent / FOREIGN KEY references) must appear in the tables.
 func TestRegression_CreateTableSourceRefs(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -97,8 +97,8 @@ func TestRegression_CreateTableSourceRefs(t *testing.T) {
 	}
 }
 
-// Finding #5: TRUNCATE TABLE ... WHERE must walk the WHERE clause (predicate
-// columns + any subquery source tables).
+// Finding #5: TRUNCATE TABLE ... WHERE must name the tables a subquery in the
+// WHERE clause reads.
 func TestRegression_TruncateWhere(t *testing.T) {
 	span, err := syntacticQuerySpan("TRUNCATE TABLE t WHERE id IN (SELECT id FROM s)")
 	if err != nil {
@@ -106,11 +106,6 @@ func TestRegression_TruncateWhere(t *testing.T) {
 	}
 	if got := tableNames(span); !eqStrings(got, []string{"s", "t"}) {
 		t.Errorf("tables = %v, want [s t]", got)
-	}
-	// Only the outer `id` is a predicate column; the subquery's SELECT-list `id`
-	// is a result item of the subquery, not a predicate.
-	if got := predicateColumnNames(span); !eqStrings(got, []string{"id"}) {
-		t.Errorf("predicate columns = %v, want [id]", got)
 	}
 }
 
@@ -199,7 +194,7 @@ func TestRegression_RecursiveCTESelfRef(t *testing.T) {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
 	// `c` references only itself; no base tables.
-	if len(span.AccessTables) != 0 {
+	if len(span.named.tables) != 0 {
 		t.Errorf("tables = %v, want [] (recursive self-ref c is not a base table)", tableNames(span))
 	}
 }
@@ -231,7 +226,7 @@ func TestRegression_CorrelatedPathDerivedAndChained(t *testing.T) {
 	if err != nil {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
-	if len(span.AccessTables) != 0 {
+	if len(span.named.tables) != 0 {
 		t.Errorf("derived-alias correlated path: tables = %v, want [] (subquery has no base table; s.arr is correlated)", tableNames(span))
 	}
 
@@ -252,10 +247,10 @@ func TestRegression_ProjectQualifiedInfoSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("syntacticQuerySpan error: %v", err)
 	}
-	if len(span.AccessTables) != 1 {
-		t.Fatalf("want 1 table, got %d", len(span.AccessTables))
+	if len(span.named.tables) != 1 {
+		t.Fatalf("want 1 table, got %d", len(span.named.tables))
 	}
-	ta := span.AccessTables[0]
+	ta := span.named.tables[0]
 	if ta.Catalog != "proj" || ta.Database != "ds" || ta.Schema != "INFORMATION_SCHEMA" || ta.Table != "COLUMNS" {
 		t.Errorf("buckets = {Catalog:%q Database:%q Schema:%q Table:%q}, want {proj ds INFORMATION_SCHEMA COLUMNS}",
 			ta.Catalog, ta.Database, ta.Schema, ta.Table)
@@ -268,8 +263,8 @@ func TestRegression_ProjectQualifiedInfoSchema(t *testing.T) {
 	span2, _ := syntacticQuerySpan(
 		"SELECT * FROM proj1.ds.INFORMATION_SCHEMA.COLUMNS, proj2.ds.INFORMATION_SCHEMA.COLUMNS")
 
-	if len(span2.AccessTables) != 2 {
+	if len(span2.named.tables) != 2 {
 		t.Errorf("two projects collapsed: got %d tables (%v), want 2",
-			len(span2.AccessTables), tableNames(span2))
+			len(span2.named.tables), tableNames(span2))
 	}
 }

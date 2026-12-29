@@ -338,7 +338,7 @@ func implicitAlias(expr ast.Node) string {
 // maximal dotted column path is resolved by resolvePath; a multi-reference
 // expression has no derivable name.
 func (w *spanWalker) resolveExprSources(expr ast.Node) (string, []columnRef) {
-	if expr == nil || w.tablesOnly {
+	if expr == nil {
 		return "", nil
 	}
 	paths, subqueries := w.collectColumnPaths(expr)
@@ -378,7 +378,7 @@ func (w *spanWalker) resolveExprSources(expr ast.Node) (string, []columnRef) {
 // lineage. A column owned by (or assumed to be on) a base table resolves to a
 // written ref the consumer matches against catalog metadata.
 func (w *spanWalker) resolvePath(parts []string) (string, []columnRef) {
-	if len(parts) == 0 || w.tablesOnly {
+	if len(parts) == 0 {
 		return "", nil
 	}
 	if len(parts) == 1 {

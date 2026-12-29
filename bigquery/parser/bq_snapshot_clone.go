@@ -101,7 +101,6 @@ func (p *Parser) parseCreateSnapshot(create Token, orReplace bool) (ast.Node, er
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	p.fillSubqueries(stmt)
 	return stmt, nil
 }
 

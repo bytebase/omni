@@ -55,19 +55,22 @@ func newQuerySpanResolver(opts resolveOptions) *querySpanResolver {
 // (expanded against catalog metadata), its statement classification, and the
 // first relation whose metadata was missing.
 func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
-	// Query-span analysis expects exactly one non-empty statement.
-	single, count := q.singleNonEmptyStatement(statement)
-	switch {
-	case count == 0:
+	single, err := singleStatement(statement)
+	if err != nil {
+		return nil, err
+	}
+	if single == "" {
 		return &analysis.ResolvedSpan{
 			SourceColumns: analysis.ColumnSet{},
 			Results:       []analysis.QuerySpanResult{},
 		}, nil
-	case count > 1:
-		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", count)
 	}
 
-	rawSpan, err := getQuerySpan(single, func(ref columnRef) ([]string, bool) {
+	file, err := parseFile(single)
+	if err != nil {
+		return nil, parser.FirstError(err)
+	}
+	rawSpan, err := fileSpan(file, func(ref columnRef) ([]string, bool) {
 		_, columns, err := q.tableColumns(ref.Database, ref.Schema, ref.Table)
 		return columns, err == nil && len(columns) > 0
 	})
@@ -79,77 +82,47 @@ func (q *querySpanResolver) getQuerySpan(statement string) (*analysis.ResolvedSp
 
 // resolveSpan resolves the walker's span against the metadata.
 func (q *querySpanResolver) resolveSpan(rawSpan *querySpan) (*analysis.ResolvedSpan, error) {
-	// Reject a statement that reads from both user and system
-	// (INFORMATION_SCHEMA / SPANNER_SYS) tables.
-	allSystems, mixed := classifyAccess(rawSpan)
-	if mixed {
-		return nil, errMixUserSystemTables
+	access, err := q.getAccess(rawSpan.Type, rawSpan.named)
+	if err != nil {
+		return nil, err
 	}
-	if allSystems && q.opts.SystemOnlyEmptySpan && rawSpan.Type != analysis.DML && rawSpan.Type != analysis.DDL {
-		// A read of system tables alone early-returns an EMPTY SelectInfoSchema
-		// span — no source columns, no results, no metadata access. System
-		// metadata is never masked, and resolving these pseudo-tables would
-		// only risk a spurious ResourceNotFoundError. A write keeps its type.
-		return &analysis.ResolvedSpan{
-			Type:          analysis.SelectInfoSchema,
-			SourceColumns: analysis.ColumnSet{},
-			Results:       []analysis.QuerySpanResult{},
-		}, nil
+	span := &analysis.ResolvedSpan{
+		Type:              access.Type,
+		SourceColumns:     access.Tables,
+		TablesBehindViews: access.TablesBehindViews,
+		Results:           []analysis.QuerySpanResult{},
 	}
-
-	queryType := rawSpan.Type
-	// A query reading exclusively from system tables is SelectInfoSchema. The
-	// walker's classifier already promotes this, but recompute from the access
-	// table system flags too so the result is robust if the two ever disagree
-	// (the legacy extractors derived allSystems from the access tables).
-	if queryType == analysis.Select && allSystems {
-		queryType = analysis.SelectInfoSchema
-	}
-
-	// Top-level SourceColumns is the set of accessed tables at the TABLE level
-	// (Column empty) — the legacy spans report accessed tables, not
-	// column-expanded source columns. Uses the table name AS WRITTEN in the
-	// query, with the dialect defaults filled in.
-	accessTables, behindViews := q.toTableResources(rawSpan)
-
 	// Only a read-only query produces per-column results; DML/DDL/Explain/
-	// Unknown keep the accessed tables and no per-column lineage.
-	// SelectInfoSchema is a read so it is treated like Select here.
-	if queryType != analysis.Select && queryType != analysis.SelectInfoSchema {
-		return &analysis.ResolvedSpan{
-			Type:              queryType,
-			SourceColumns:     accessTables,
-			TablesBehindViews: behindViews,
-			Results:           []analysis.QuerySpanResult{},
-		}, nil
+	// Unknown keep the accessed tables and no per-column lineage. A read of
+	// system tables alone has an empty span where it names none of them: system
+	// metadata is never masked, and resolving these pseudo-tables would only
+	// risk a spurious ResourceNotFoundError.
+	switch access.Type {
+	case analysis.Select:
+	case analysis.SelectInfoSchema:
+		if q.opts.SystemOnlyEmptySpan {
+			return span, nil
+		}
+	default:
+		return span, nil
 	}
 
 	// Resolve relation aliases (e.g. "g" in "FROM galleries g") back to physical
 	// table names so aliased column references match the expanded source columns.
-	aliasMap := q.buildAliasMap(rawSpan)
+	aliasMap := q.buildAliasMap(rawSpan.named.tables)
 
 	// Expand each accessed table to its columns via metadata: the membership set
-	// used for lineage matching. The per-column resources use the
-	// METADATA-canonical table name, which is why result lineage carries
-	// metadata casing while the table-level SourceColumns above carry the
-	// written casing.
-	fullSourceColumns, notFound, err := q.expandTablesToColumns(rawSpan)
+	// used for lineage matching.
+	fullSourceColumns, notFound, err := q.expandTablesToColumns(rawSpan.named.tables)
 	if err != nil {
 		return nil, err
 	}
 
-	results := q.expandColumnInfos(rawSpan.Results, fullSourceColumns, aliasMap)
-	q.addViewLineage(results)
-	predicates := q.predicateColumns(rawSpan, fullSourceColumns, aliasMap)
-
-	return &analysis.ResolvedSpan{
-		Type:              queryType,
-		SourceColumns:     accessTables,
-		TablesBehindViews: behindViews,
-		PredicateColumns:  predicates,
-		Results:           results,
-		NotFoundError:     notFound,
-	}, nil
+	span.Results = q.expandColumnInfos(rawSpan.Results, fullSourceColumns, aliasMap)
+	q.addViewLineage(span.Results)
+	span.PredicateColumns = q.predicateColumns(rawSpan, fullSourceColumns, aliasMap)
+	span.NotFoundError = notFound
+	return span, nil
 }
 
 // predicateColumns matches the walker's filter columns against the statement's
@@ -164,41 +137,21 @@ func (q *querySpanResolver) predicateColumns(rawSpan *querySpan, fullSourceColum
 	return predicates[0].SourceColumns
 }
 
-// singleNonEmptyStatement splits the input and returns its single non-empty
-// statement's text together with the non-empty count.
-func (q *querySpanResolver) singleNonEmptyStatement(statement string) (string, int) {
+// singleStatement returns the text of the one statement in script, or "" when
+// it holds none.
+func singleStatement(script string) (string, error) {
 	single, count := "", 0
-	for _, seg := range parser.Split(statement) {
+	for _, seg := range parser.Split(script) {
 		if seg.Empty() || strings.TrimSpace(seg.Text) == "" {
 			continue
 		}
 		single = seg.Text
 		count++
 	}
-	return single, count
-}
-
-// classifyAccess reports (allSystems, mixed) over the span's access tables,
-// using the walker's per-dialect IsSystem flag (BigQuery: INFORMATION_SCHEMA;
-// Spanner: INFORMATION_SCHEMA and SPANNER_SYS). It reproduces the legacy
-// isMixedQuery: mixed when both a system and a user table are present;
-// allSystems when at least one system table is present and no user table is.
-func classifyAccess(span *querySpan) (allSystems, mixed bool) {
-	if span == nil {
-		return false, false
+	if count > 1 {
+		return "", fmt.Errorf("expecting only one statement to get query span, but got %d", count)
 	}
-	hasSystem, hasUser := false, false
-	for _, t := range span.AccessTables {
-		if t.IsSystem {
-			hasSystem = true
-		} else {
-			hasUser = true
-		}
-	}
-	if hasSystem && hasUser {
-		return false, true
-	}
-	return hasSystem && !hasUser, false
+	return single, nil
 }
 
 // resourceDatabase resolves the Database field for a resource: the written
@@ -210,54 +163,6 @@ func (q *querySpanResolver) resourceDatabase(written string) string {
 		return q.opts.DefaultDatabase
 	}
 	return written
-}
-
-// toTableResources converts the walker's AccessTables into table-level
-// ColumnResource keys (Column empty), applying the dialect name model. The
-// project/catalog qualifier is dropped (the legacy listeners never recorded
-// it).
-//
-// BigQuery keeps the table and schema names AS WRITTEN, and lists CTE
-// references too, as the legacy access-table listeners recorded every FROM
-// table path. Spanner lists no CTE and names a table as its metadata does (its
-// names are case-insensitive). It also returns the tables and views every
-// view read reads, through nested views, as the emulator resolves them
-// (testdata/span.tsv), that the statement does not name.
-func (q *querySpanResolver) toTableResources(span *querySpan) (analysis.ColumnSet, analysis.ColumnSet) {
-	named, behindViews := analysis.ColumnSet{}, analysis.ColumnSet{}
-	q.addTableResources(named, behindViews, span, map[analysis.ColumnResource]bool{})
-	for r := range named {
-		delete(behindViews, r)
-	}
-	return named, behindViews
-}
-
-// addTableResources adds the tables and views span reads to out, and those
-// behind each view among them to behindViews.
-func (q *querySpanResolver) addTableResources(out, behindViews analysis.ColumnSet, span *querySpan, views map[analysis.ColumnResource]bool) {
-	if span == nil {
-		return
-	}
-	refs := span.AccessTables
-	for _, t := range refs {
-		r := analysis.ColumnResource{Database: q.resourceDatabase(t.Database), Schema: t.Schema, Table: t.Table}
-		if !t.IsSystem {
-			r.Schema = q.schemaName(t.Schema)
-			if canonical, view := q.spannerRelation(t.Schema, t.Table); canonical != "" {
-				r.Table = canonical
-				if view != nil && !views[r] {
-					views[r] = true
-					// The view's definition is one Spanner stored, so it
-					// parses; one that does not adds no tables, and the view
-					// itself stays listed.
-					if viewSpan, err := syntacticQuerySpan(view.GetDefinition()); err == nil {
-						q.addTableResources(behindViews, behindViews, viewSpan, views)
-					}
-				}
-			}
-		}
-		out[r] = true
-	}
 }
 
 // addViewLineage adds, to each result read from a view's column, the lineage of
@@ -388,13 +293,10 @@ func (q *querySpanResolver) spannerRelation(schema, name string) (string, *metad
 // data unmasked after a transient infrastructure failure.
 // Each per-column resource uses the METADATA-canonical table/column names, so
 // result lineage carries metadata casing.
-func (q *querySpanResolver) expandTablesToColumns(span *querySpan) (analysis.ColumnSet, *analysis.ResourceNotFoundError, error) {
+func (q *querySpanResolver) expandTablesToColumns(tables []tableAccess) (analysis.ColumnSet, *analysis.ResourceNotFoundError, error) {
 	set := make(analysis.ColumnSet)
 	var firstNotFound *analysis.ResourceNotFoundError
-	if span == nil {
-		return set, nil, nil
-	}
-	for _, t := range span.AccessTables {
+	for _, t := range tables {
 		db := q.resourceDatabase(t.Database)
 		if t.IsSystem {
 			// System pseudo-objects are not Bytebase-tracked tables; their
@@ -641,7 +543,7 @@ func (q *querySpanResolver) expandStarSegments(r columnInfo, fullSourceColumns a
 // metadata into per-column plain-field results, each lineage'd to that column.
 // A table whose metadata cannot be resolved yields no columns (the access is
 // still recorded at the table level by expandTablesToColumns /
-// toTableResources, and a ResourceNotFoundError is surfaced there). except
+// getAccess, and a ResourceNotFoundError is surfaced there). except
 // lists column names to SKIP (case-insensitive): a JOIN ... USING key is
 // projected once as a coalesced concrete segment ahead of the side stars, so
 // each side's star must not expand it again — re-expanding would shift every
@@ -819,7 +721,7 @@ func addMatchingColumns(dst, fullSourceColumns analysis.ColumnSet, refColumn, re
 // tableMatches reports whether the physical table scTable is named by refTable,
 // either directly (its own name) or as a relation alias for it. Alias resolution
 // is additive: the written refTable and every physical table the alias maps to
-// are all accepted. The walker's AccessTables is a flat, scope-less list, so an
+// are all accepted. The statement's tables are a flat, scope-less list, so an
 // alias reused or shadowed across subqueries yields several candidates;
 // accepting all of them over-includes (conservatively masks more) rather than
 // risk an under-match that would leave a sensitive column unmasked.
@@ -838,16 +740,13 @@ func tableMatches(scTable, refTable string, aliasMap map[string][]string) bool {
 // buildAliasMap maps each relation alias (lower-cased) to the metadata-canonical
 // physical table names it stands for, so aliased column references resolve back
 // to the expanded (metadata-cased) source columns during column matching.
-// Because the walker's AccessTables is flat (carries no SQL scope), an alias
+// Because the tables are a flat list (carrying no SQL scope), an alias
 // reused in different scopes maps to several tables; all are kept so matching
 // can over-include rather than under-match. An alias equal to its own table name
 // carries no information and is skipped.
-func (q *querySpanResolver) buildAliasMap(span *querySpan) map[string][]string {
-	if span == nil {
-		return nil
-	}
+func (q *querySpanResolver) buildAliasMap(tables []tableAccess) map[string][]string {
 	out := make(map[string][]string)
-	for _, t := range span.AccessTables {
+	for _, t := range tables {
 		if t.Alias == "" || strings.EqualFold(t.Alias, t.Table) {
 			continue
 		}
