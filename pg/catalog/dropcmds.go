@@ -537,10 +537,18 @@ func (c *Catalog) typeNormalDependents(bt *BuiltinType) []DepEntry {
 			out = append(out, dep)
 		}
 	}
+	// What calls a constructor of the type depends on the type through it.
+	// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+	for _, oid := range c.typeConstructors(bt) {
+		out = append(out, c.findNormalDependents('f', oid)...)
+	}
 	return out
 }
 
 func (c *Catalog) dropTypeDependents(bt *BuiltinType) {
+	for _, oid := range c.typeConstructors(bt) {
+		c.dropDependents('f', oid)
+	}
 	for _, oid := range c.typeFamilyOIDs(bt) {
 		c.dropDependents('t', oid)
 	}
@@ -565,6 +573,11 @@ func (c *Catalog) deleteUserType(bt *BuiltinType) {
 	if dt := c.domainTypes[bt.OID]; dt != nil {
 		for _, dc := range dt.allConstraints() {
 			c.removeDepsOf('c', dc.OID)
+		}
+	}
+	for _, oid := range c.typeConstructors(bt) {
+		if up := c.userProcs[oid]; up != nil {
+			c.removeFunction(oid, up.Name)
 		}
 	}
 	if bt.Type == 'r' {
@@ -680,6 +693,13 @@ func (c *Catalog) removeFunctionObjects(stmt *nodes.DropStmt) error {
 		}
 		if c.isExtensionMember(bp.OID) {
 			return errDependentObjects("extension", c.extensionMembers[bp.OID])
+		}
+		// A type's constructor goes only with the type.
+		// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+		if owner := c.userProcs[bp.OID].constructorOf; owner != 0 {
+			typeName := c.formatType(owner, -1)
+			return &Error{Code: CodeDependentObjects, Message: fmt.Sprintf(
+				"cannot drop function %s because type %s requires it\nHint: You can drop type %s instead.", c.funcnameSignatureString(bp.Name, bp.ArgTypes), typeName, typeName)}
 		}
 		if !dropProcOIDs[bp.OID] {
 			dropProcOIDs[bp.OID] = true

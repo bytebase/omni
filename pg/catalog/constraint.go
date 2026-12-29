@@ -2719,6 +2719,14 @@ func (c *Catalog) dropDependentObject(objType byte, objOID uint32) {
 		if up == nil {
 			return
 		}
+		// A type's constructor goes with its type, which a drop reaching
+		// the constructor drops instead.
+		// pg: src/backend/catalog/dependency.c — findDependentObjects
+		// (DEPENDENCY_INTERNAL: delete the owning object instead)
+		if c.typeByOID[up.constructorOf] != nil {
+			c.dropDependentObject('t', up.constructorOf)
+			return
+		}
 		c.dropDependents('f', up.OID)
 		if c.userProcs[up.OID] != nil {
 			c.removeFunction(up.OID, up.Name)

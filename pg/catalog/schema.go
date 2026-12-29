@@ -84,6 +84,12 @@ func (c *Catalog) removeFunctionsInSchema(s *Schema) {
 		if up == nil {
 			continue
 		}
+		// A constructor whose type another schema holds takes the type.
+		// pg: src/backend/catalog/dependency.c — findDependentObjects (DEPENDENCY_INTERNAL)
+		if c.typeByOID[up.constructorOf] != nil {
+			c.dropDependentObject('t', up.constructorOf)
+			continue
+		}
 		c.dropDependents('f', oid)
 		if c.userProcs[oid] != nil {
 			c.removeFunction(oid, up.Name)

@@ -1665,7 +1665,8 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		c.typeByName[typeKey{ns: schema.OID, name: name}] = rangeType
 	}
 
-	// Auto-create multirange type and its array type (PG14+).
+	// Auto-create multirange type and its array type (PG14+), aligned as
+	// the range is.
 	// pg: src/backend/commands/typecmds.c — DefineRange (multirange auto-creation)
 	multirangeOID := c.oidGen.Next()
 	multirangeArrayOID := c.oidGen.Next()
@@ -1681,7 +1682,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		IsDefined: true,
 		Delim:     ',',
 		Array:     multirangeArrayOID,
-		Align:     'i',
+		Align:     align,
 		Storage:   'x',
 		TypeMod:   -1,
 	}
@@ -1719,7 +1720,7 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 		IsDefined: true,
 		Delim:     ',',
 		Elem:      multirangeOID,
-		Align:     'i',
+		Align:     align,
 		Storage:   'x',
 		TypeMod:   -1,
 	}
@@ -1761,7 +1762,100 @@ func (c *Catalog) DefineRange(stmt *nodes.CreateRangeStmt) error {
 	// Multirange is an internal companion of its range type.
 	c.recordDependency('t', multirangeOID, 0, 't', typeOID, 0, DepInternal)
 
+	c.makeRangeConstructors(schema, name, typeOID, subtypeOID)
+	if c.release.multirangeConstructors {
+		c.makeMultirangeConstructors(schema, multirangeName, multirangeOID, typeOID, arrayOID)
+	}
 	return nil
+}
+
+// makeRangeConstructors makes the two functions that build a value of the
+// range rangeOID from its bounds, and the bounds' inclusivity: name(subtype,
+// subtype) and name(subtype, subtype, text), in the range's schema.
+//
+// pg: src/backend/commands/typecmds.c — makeRangeConstructors
+func (c *Catalog) makeRangeConstructors(schema *Schema, name string, rangeOID, subtypeOID uint32) {
+	c.makeTypeConstructor(schema, name, rangeOID, rangeOID, []uint32{subtypeOID, subtypeOID}, "range_constructor2", false, 0)
+	c.makeTypeConstructor(schema, name, rangeOID, rangeOID, []uint32{subtypeOID, subtypeOID, TEXTOID}, "range_constructor3", false, 0)
+}
+
+// makeMultirangeConstructors makes the three functions that build a value
+// of the multirange multirangeOID: name(), name(range) and name(VARIADIC
+// range[]), named for the multirange and put in the range's schema.
+//
+// pg: src/backend/commands/typecmds.c — makeMultirangeConstructors
+func (c *Catalog) makeMultirangeConstructors(schema *Schema, name string, multirangeOID, rangeOID, rangeArrayOID uint32) {
+	c.makeTypeConstructor(schema, name, multirangeOID, multirangeOID, nil, "multirange_constructor0", true, 0)
+	c.makeTypeConstructor(schema, name, multirangeOID, multirangeOID, []uint32{rangeOID}, "multirange_constructor1", true, 0)
+	c.makeTypeConstructor(schema, name, multirangeOID, multirangeOID, []uint32{rangeArrayOID}, "multirange_constructor2", true, rangeOID)
+}
+
+// makeTypeConstructor makes one constructor of the type typeOID: an
+// immutable, parallel safe function of the internal language that returns
+// ret, owned by the bootstrap superuser, with no ACL. It depends
+// internally on the type, so it goes when the type goes, a DROP FUNCTION
+// refuses it, and neither pg_dump nor Bytebase's sync lists it: the type's
+// CREATE makes it again. variadic, when not 0, makes its one argument a
+// VARIADIC array of that element type.
+//
+// pg: src/backend/commands/typecmds.c — makeRangeConstructors, makeMultirangeConstructors
+// pg: src/backend/catalog/pg_proc.c — ProcedureCreate
+func (c *Catalog) makeTypeConstructor(schema *Schema, name string, typeOID, ret uint32, args []uint32, prosrc string, strict bool, variadic uint32) {
+	if args == nil {
+		args = []uint32{}
+	}
+	procOID := c.oidGen.Next()
+	bp := &BuiltinProc{
+		OID:      procOID,
+		Name:     name,
+		Kind:     PROKIND_FUNCTION,
+		IsStrict: strict,
+		Volatile: 'i',
+		Parallel: 's',
+		Variadic: variadic,
+		NArgs:    int16(len(args)),
+		RetType:  ret,
+		ArgTypes: args,
+	}
+	up := &UserProc{
+		OID:           procOID,
+		Name:          name,
+		Schema:        schema,
+		Kind:          PROKIND_FUNCTION,
+		ArgTypes:      args,
+		RetType:       ret,
+		Volatile:      'i',
+		Parallel:      's',
+		IsStrict:      strict,
+		Language:      "internal",
+		Body:          prosrc,
+		constructorOf: typeOID,
+	}
+	if variadic != 0 {
+		bp.ArgModes, bp.AllArgTypes = []byte{'v'}, slices.Clone(args)
+		up.ArgModes, up.AllArgTypes = []byte{'v'}, slices.Clone(args)
+	}
+	c.procByOID[procOID] = bp
+	c.procByName[name] = append(c.procByName[name], bp)
+	c.userProcs[procOID] = up
+	c.recordDependency('f', procOID, 0, 't', typeOID, 0, DepInternal)
+}
+
+// typeConstructors returns the constructor functions of bt and of the
+// types made with it (its multirange), which go with it.
+func (c *Catalog) typeConstructors(bt *BuiltinType) []uint32 {
+	family := map[uint32]bool{}
+	for _, oid := range c.typeFamilyOIDs(bt) {
+		family[oid] = true
+	}
+	var out []uint32
+	for oid, up := range c.userProcs {
+		if up.constructorOf != 0 && family[up.constructorOf] {
+			out = append(out, oid)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // RangeInfo returns the range metadata for the given type OID, or nil.

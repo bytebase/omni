@@ -3140,13 +3140,19 @@ func TestSimulationCausesOracle(t *testing.T) {
 		if code := simulationCatalogCode(t, c85, "DROP SCHEMA mv_s1 RESTRICT"); code != CodeDependentObjects {
 			t.Fatalf("DROP SCHEMA mv_s1 while multirange remains answered %s, want %s", code, CodeDependentObjects)
 		}
-		for _, stmt := range []string{
-			"ALTER TYPE mv_s1.rng_multirange SET SCHEMA mv_s2",
-			"DROP SCHEMA mv_s1 RESTRICT",
-		} {
-			if code := simulationCatalogCode(t, c85, stmt); code != "0" {
-				t.Fatalf("multirange SET SCHEMA + DROP SCHEMA failed on %s with %s", stmt, code)
-			}
+		if code := simulationCatalogCode(t, c85, "ALTER TYPE mv_s1.rng_multirange SET SCHEMA mv_s2"); code != "0" {
+			t.Fatalf("multirange SET SCHEMA answered %s", code)
+		}
+		// The range's and the multirange's constructors stay where the
+		// range was made, and a drop of them takes the range along.
+		if code := simulationCatalogCode(t, c85, "DROP SCHEMA mv_s1 RESTRICT"); code != CodeDependentObjects {
+			t.Fatalf("DROP SCHEMA mv_s1 while the constructors remain answered %s, want %s", code, CodeDependentObjects)
+		}
+		if code := simulationCatalogCode(t, c85, "DROP SCHEMA mv_s1 CASCADE"); code != "0" {
+			t.Fatalf("DROP SCHEMA mv_s1 CASCADE answered %s", code)
+		}
+		if c85.GetSchema("mv_s2") == nil || c85.typeByName[typeKey{ns: c85.GetSchema("mv_s2").OID, name: "rng"}] != nil {
+			t.Fatalf("DROP SCHEMA mv_s1 CASCADE left the range mv_s2.rng")
 		}
 
 		// Access method handler signature/return-type validation.
