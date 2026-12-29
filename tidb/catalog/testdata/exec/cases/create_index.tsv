@@ -23,6 +23,7 @@ ci.create.expr.escape	CreateIndexStmt	error 1210			CREATE INDEX k_new ON rel.t_p
 ci.create.expr.autoinc	CreateIndexStmt	error 3754			CREATE INDEX k_new ON rel.t_ai ((a + 1))
 ci.create.expr.multivalued	CreateIndexStmt	6.5 error 1064 | success			CREATE INDEX k_new ON rel.t_types ((CAST(j AS UNSIGNED ARRAY)))
 ci.create.expr.multivalued.twoparts	CreateIndexStmt	error 1235	7.1+		CREATE INDEX k_new ON rel.t_types ((CAST(j->'$.a' AS UNSIGNED ARRAY)), (CAST(j->'$.b' AS UNSIGNED ARRAY)))
+ci.create.generated.overflow	CreateIndexStmt	-7.5 success | error 1441		CREATE TABLE rel.t_time (t TIME); INSERT INTO rel.t_time VALUES ('10:00:00'); ALTER TABLE rel.t_time ADD COLUMN g TIME AS (t + INTERVAL 1000 HOUR)	CREATE INDEX k_g ON rel.t_time (g)
 ci.create.virtual.divzero	CreateIndexStmt	-7.5 success | error 1365		ALTER TABLE rel.t_plain ADD COLUMN x INT AS (a / (b - 10)) VIRTUAL	CREATE INDEX k_new ON rel.t_plain (x)
 ci.create.partial	CreateIndexStmt	error 8200	8.5+		CREATE INDEX k_new ON rel.t_plain (a) WHERE b > 10
 ci.create.partial.partitioned	CreateIndexStmt	error 8200	8.5+		CREATE INDEX k_new ON rel.t_part (b) WHERE b > 10

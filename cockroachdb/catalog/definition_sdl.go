@@ -107,6 +107,10 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 		sep()
 		fmt.Fprintf(buf, "CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression)
 	}
+	for _, unique := range table.UniqueConstraints {
+		sep()
+		buf.WriteString(uniqueClause(unique))
+	}
 	for _, fk := range table.ForeignKeys {
 		sep()
 		fmt.Fprintf(buf, "CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s.%s (%s)",
@@ -127,6 +131,7 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 	}
 	buf.WriteString("\n)")
 	writeStorageParams(buf, table)
+	writeLocality(buf, table)
 	buf.WriteString(";\n\n")
 	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Comment != "" {
@@ -135,6 +140,12 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 	for _, column := range columns {
 		if column.Comment != "" {
 			writeColumnComment(buf, schema, table.Name, column)
+		}
+	}
+	writeHiddenKeyComment(buf, schema, table, columns)
+	for _, unique := range table.UniqueConstraints {
+		if unique.Comment != "" {
+			writeConstraintComment(buf, schema, table.Name, unique.Name, unique.Comment)
 		}
 	}
 	for _, check := range checks {
@@ -147,7 +158,13 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 			writeConstraintComment(buf, schema, table.Name, fk.Name, fk.Comment)
 		}
 	}
-	r.writeIndexes(buf, schema, table.Name, table.Indexes)
+	// SDL declares no partitions.
+	indexes := make([]*metadatapb.IndexMetadata, len(table.Indexes))
+	for i, index := range table.Indexes {
+		indexes[i] = unpartitioned(index)
+	}
+	r.writeIndexes(buf, schema, table.Name, indexes)
+	writeGuards(buf, schema, table)
 }
 
 func (r renderer) writeMaterializedViewSDL(buf *strings.Builder, schema string, view *metadatapb.MaterializedViewMetadata) {
@@ -175,6 +192,12 @@ func writeSequenceSDL(buf *strings.Builder, schema string, sequence *metadatapb.
 	}
 	if sequence.CacheSize != "" {
 		fmt.Fprintf(buf, " CACHE %s", sequence.CacheSize)
+	}
+	if sequence.NodeCacheSize != "" {
+		fmt.Fprintf(buf, " PER NODE CACHE %s", sequence.NodeCacheSize)
+	}
+	if sequence.Virtual {
+		buf.WriteString(" VIRTUAL")
 	}
 	buf.WriteString(";\n\n")
 }

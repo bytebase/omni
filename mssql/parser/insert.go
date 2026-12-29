@@ -39,7 +39,7 @@ func (p *Parser) parseInsertStmt() (*nodes.InsertStmt, error) {
 
 	// Optional TOP
 	if p.cur.Type == kwTOP {
-		top, err := p.parseTopClause()
+		top, err := p.parseTopClause(true)
 		if err != nil {
 			return nil, err
 		}

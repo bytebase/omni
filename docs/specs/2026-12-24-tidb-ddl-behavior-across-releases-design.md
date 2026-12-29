@@ -29,7 +29,7 @@ And seven more, which the sections below name by their labels:
 
 ## 1. Summary
 
-**For every statement that creates, changes or drops a database, an object inside one, or a placement policy, record on the last patch of each supported TiDB line what the statement does to the schema, or how the release refuses it and which line of the server's source raised the refusal.**
+**For every statement that creates, changes or drops a database, an object inside one, or a placement policy, record on the last patch of each supported TiDB line what the statement does to the schema, or how the release refuses it and which function of the server's source raised the refusal.**
 
 ```text
 Go source, per release ──────▶ error sites (file, function, errno) ─────┐
@@ -98,7 +98,7 @@ What the probe showed between neighbors, of 1,612 statements, integer display wi
 | 7.5.8 → 8.1.2 | 19 | 32 | `ROW_FORMAT` in `ALTER TABLE`; `COALESCE` and `ADD PARTITION` on KEY. A foreign key's parent in the same database is written without its database |
 | 8.1.2 → 8.5.8 | 21 | 1 | Global indexes (8264 where 1503 was), `VECTOR`, `AFFINITY`. Every table's `SHOW CREATE` writes `int` where 8.1.2 writes `int(11)` (`deprecate-integer-display-length`, on from 8.5.0) |
 
-**Patches change DDL too.** 6.5.0 and 6.5.12 differ on 15 statements, 7.5.0 and 7.5.8 on 8, 8.5.0 and 8.5.8 on 5. PingCAP adds features to 8.5 in patches (its support policy says so): non-unique global indexes in 8.5.4, `AFFINITY` in 8.5.5, partial indexes in 8.5.7. So once the cases are written, a sweep runs the written cases on every patch from 6.5.0 on, lists where answers change, and records nothing. That list goes into the README, so that a reader knows which patches a target speaks for. Development releases (6.6, 7.0, 7.2 to 7.4, 7.6, 8.0, 8.2 to 8.4) are neither recorded nor swept: they get no patches and no support.
+**Patches change DDL too.** 6.5.0 and 6.5.12 differ on 15 statements, 7.5.0 and 7.5.8 on 8, 8.5.0 and 8.5.8 on 5. PingCAP adds features to 8.5 in patches (its support policy says so): non-unique global indexes in 8.5.4, `AFFINITY` in 8.5.5, partial indexes in 8.5.7. So a sweep ran the written cases on every patch from 6.5.0 on, but for 8.5.0 and 8.5.1, and recorded nothing. The README lists from which patch a line does what its target does ("The patches before a target"), so that a reader knows which patches a target speaks for. Development releases (6.6, 7.0, 7.2 to 7.4, 7.6, 8.0, 8.2 to 8.4) are neither recorded nor swept: they get no patches and no support.
 
 ## 4. Settings and the server
 
@@ -236,7 +236,7 @@ With `enable-error-stack`, two kinds of log line hold a stack with function, fil
 
 From 7.5.8 the job's line carries the connection id. On 6.5.12 and 7.1.6 it does not, and the recorder takes the job lines written since the statement began, which is safe with one session a server.
 
-A site is the innermost frame outside `pingcap/errors`. The answer names it by function and file. The line moves with every release, so it stays out of the answer: the recorder writes it to `sites/<release>.tsv`, as the first case that reached each line (§8.2).
+A site is the innermost frame outside `pingcap/errors`. The answer names it by function and file. The line moves with every release, so it stays out of the answer. A report (`OMNI_DDL_REPORT`) gives it.
 
 **Not every error has a stack.** TiDB raises some with calls that record none. Of nine refusals a job can raise, run on each release:
 
@@ -287,7 +287,7 @@ As MySQL's, in `tidb/catalog/testdata/exec/` behind a `go.mod` fence. The record
 - `answers/` names a target by its release alone.
 - `itests.tsv` replaces `mtr.tsv`.
 - `aliases.tsv`, as PostgreSQL's, pairs the functions that raise one check on two releases. 8.5 moved the statements' side of DDL from `(*ddl)` to `(*executor)`, which renamed the site of 142 refusals.
-- `sites/` and `forms/` hold one file per release for all five, not for representative ones only. A site's row names the first case that reached it.
+- `sites/` and `forms/` hold one file per release for all five, not for representative ones only.
 - `omni_changes.tsv` stands beside `omni.tsv` (§9.2), as in PostgreSQL's corpus.
 - `differences.txt` compares each release with the next (6.5.12, 7.1.6, 7.5.8, 8.1.2, 8.5.8), through the shared classifier. Known rows for its tables: integer display widths, `/* FOREIGN KEY INVALID */`, a foreign key parent written with its database, and 1064 against 8108 for routines.
 - `tidb/testdata/sources.tsv` pins each release's source tarball.
@@ -320,27 +320,41 @@ The reduction names a rule and a number, and the reader maps the number to an al
 
 ### 8.2 Error sites (C2)
 
-The source is Go, so `go/parser` reads it exactly, where MySQL's reader searches text. A site is a call that makes an error (`GenWithStack`, `GenWithStackByArgs`, `FastGen`, `FastGenByArgs`, `errors.New`, `errors.Errorf`), or a bare `Err…` value returned or passed to `errors.Trace`. A trial reader found, in the DDL packages, the DDL executor, the statement checks before planning (`preprocess.go`), `infoschema`, `meta` and the partition code:
+The source is Go, so `go/parser` reads it exactly, where MySQL's reader searches text. A site is a call that makes an error (`GenWithStack`, `GenWithStackByArgs`, `FastGen`, `FastGenByArgs`, `errors.New`, `errors.Errorf`), an `Err…` value returned as it is, assigned or passed to `errors.Trace`, or an error an action of `parser.y` appends. The files list a function and an error number, with how many places raise it. They do not list lines: a patch moves them, and an answer names the function alone (§6.4).
 
-| Release | Sites | (Function, error) pairs |
+In scope are the functions `inventory.tsv` names, the actions of the grammar rules that §8.1 has in scope, and any function whose site an answer names, as in MySQL's corpus. `inventory.tsv` leaves out the files of statements out of scope, such as `cluster.go` and `resource_group.go`.
+
+| Release | Places | (Function, error) pairs | A case reaches | Waived |
+| --- | --- | --- | --- | --- |
+| 6.5.12 | 1,140 | 821 | 573 | 248 |
+| 7.1.6 | 1,221 | 867 | 598 | 269 |
+| 7.5.8 | 1,302 | 937 | 639 | 298 |
+| 8.1.2 | 1,326 | 947 | 642 | 305 |
+| 8.5.8 | 1,443 | 1,009 | 682 | 327 |
+
+An answer reaches a pair when it has the pair's error number and names a frame the pair can come up at:
+
+1. An error made with a stack comes up at its own function.
+2. One made with none comes up at the first function above it that calls `errors.Trace`. The reader finds those functions through the callers, by name and without types, and lists each one. If there are more than sixteen, any frame will do.
+3. On 6.5 and 7.1, `errors.Trace` adds no stack to an error `FastGenByArgs` made ([pingcap/errors#69](https://github.com/pingcap/errors/pull/69)), so such an error comes up with no frame.
+4. An answer that names no frame reaches every pair of its number that can come up with none.
+
+Rules 2 and 4 can count a pair that no case reached, and nothing shows it when they do. An answer whose site no pair explains fails the check.
+
+Every other pair has a waiver, which names its class and the lines that show why. The 482 rows, by class:
+
+| Class | Rows | Why no case reaches it |
 | --- | --- | --- |
-| 6.5.12 | 923 | 713 |
-| 8.5.5 | 1,234 | 938 |
-| 8.5.8 | 1,259 | 948 |
+| `internal` | 246 | An invariant the server's own callers keep: an earlier check refuses first, or a switch has no other case |
+| `scope` | 106 | Raised for an object or a statement outside the corpus |
+| `concurrency` | 73 | Needs another session: a lock, a wait, or a change between the check and the job |
+| `cluster` | 25 | Needs TiKV, PD or TiFlash, or a second TiDB server |
+| `fault` | 22 | Needs a failure: memory, a write, a damaged definition |
+| `privilege` | 4 | Refuses a user without a privilege. The corpus runs as root |
+| `unlogged` | 4 | A case does reach it, which the row names. The server logs no stack for this error (README, "Error sites") |
+| `setting` | 2 | Needs a server setting no recording starts with |
 
-An answer reaches a site when:
-
-1. its frame is the site's line; or
-2. its frame is above a call that returned an error with no stack of its own: then a site with the same error number in a function that frame calls; or
-3. it names no frame: then every site in scope with its error number that raises without a stack.
-
-The recording applies the rules, which need the line, and writes the case beside the site. A replay checks that the case still exists and that its answer names the site's function and error, and that every other site has a waiver.
-
-Rule 3 can count a site no case reached. The check lists the answers it was used for, so that a wrong one can be seen.
-
-On 8.5.5 the frames of 381 of the 572 named refusals were lines the trial reader listed. The other 191 are errors raised outside those files (`pkg/planner/core/planbuilder.go`, `pkg/parser/ast`, `pkg/parser/charset`) or traced above their source. So the scope list, `inventory.tsv`, takes any function whose site an answer names, as MySQL's does.
-
-Waivers have MySQL's classes, plus `cluster`: a site that needs TiKV, PD or TiFlash. `inventory.tsv` leaves out the files of statements out of scope, such as `cluster.go` and `resource_group.go`. How many sites the cases will reach is not known. MySQL's reached about two thirds.
+The waivers were written from the source. 34 of them were then checked against the lines they cite, and all hold.
 
 ### 8.3 Checks
 
@@ -441,6 +455,8 @@ Not needed: several errors in an answer, a range of several spans, an intent tha
 3. **Recording** of all five releases, then sites, waivers and forms.
 4. **The sweep** of every patch from 6.5.0 on, and **the table** of omni against the answers.
 
+All four are done.
+
 What they cost is in §11.2.
 
 ### 11.1 What the pilot showed
@@ -465,11 +481,11 @@ On 8.5.8, 83 of the 113 cases with another change are views that no longer resol
 
 ### 11.2 The five releases
 
-Every family, with its mutations, was recorded on 2026-12-25 in one guarded run a release, with 8 servers at once on the shared devbox at a load of 65 to 90.
+Every family, with its mutations, was recorded on 2026-12-25 in one guarded run a release, with 8 servers at once on the shared devbox at a load of 65 to 90. The times are that run's. 14 cases came later, for error sites that no case reached (§8.2), and their five families were recorded again.
 
 | | 6.5.12 | 7.1.6 | 7.5.8 | 8.1.2 | 8.5.8 |
 | --- | --- | --- | --- | --- | --- |
-| Cases | 4,624 | 4,717 | 5,001 | 5,011 | 5,234 |
+| Cases | 4,637 | 4,728 | 5,012 | 5,022 | 5,246 |
 | Machine time, both runs | 8 min | 11 min | 9 min | 12 min | 9 min |
 | Most memory of a server | 0.77 GB | 0.86 GB | 0.87 GB | 0.87 GB | 0.87 GB |
 | Cases on which the two runs disagree | 0 | 0 | 0 | 0 | 0 |
@@ -480,7 +496,7 @@ Omni against every family:
 
 | | 6.5.12 | 7.1.6 | 7.5.8 | 8.1.2 | 8.5.8 |
 | --- | --- | --- | --- | --- | --- |
-| Same result | 79.0% | 80.3% | 81.9% | 82.1% | 81.2% |
+| Same result | 78.8% | 80.1% | 81.8% | 82.0% | 81.1% |
 | Same change, where both take or both refuse | 90.3% | 92.0% | 91.6% | 91.8% | 92.3% |
 
 An older release refuses statements a later one takes (`REORGANIZE PARTITION` before 7.1, `ALTER TABLE ... PARTITION BY` before 7.5), which omni takes for every release.

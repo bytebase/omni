@@ -615,6 +615,19 @@
 < ok 0 0
 > exec ^
 : string
+| select schema()
+< ok 0 0
+> exec ^
+: string
+| select ScHeMa () = database()
+< ok 0 0
+> exec ^
+: string
+| select schema(1)
+< error
+| 1064 42000 …near '1)' at line 1
+> exec ^
+: string
 | select database from t
 < error
 | 1064 42000 …near 'from t' at line 1

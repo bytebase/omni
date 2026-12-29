@@ -86,6 +86,11 @@ func TestOutputOnOldestRelease(t *testing.T) {
 									}
 								}
 								db := testcontainer.OpenDatabase(t, testcontainer.V241, name)
+								if form.declarative {
+									if _, err := db.ExecContext(ctx, "SET experimental_enable_unique_without_index_constraints = true"); err != nil {
+										t.Fatal(err)
+									}
+								}
 								refused := applyOutput(t, db, text, form.unordered)
 								restored := syncCase(t, db, name)
 								check.judge(t, refused, native, restored, nil)
@@ -162,6 +167,9 @@ type definitionForm struct {
 	// unordered marks a form whose statements are a set, which the server
 	// runs in whatever order it takes them: SDL and per-object definitions.
 	unordered bool
+	// declarative marks SDL text, which Bytebase reads rather than runs, so it
+	// states none of the session settings its statements need.
+	declarative bool
 	// inPlace marks a form that keeps the database names a view stores.
 	inPlace bool
 	// sameAs names the form whose text, when this form writes the same, is
@@ -178,10 +186,10 @@ func definitionForms(version string) []definitionForm {
 		{name: "database", render: func(m *metadata.DatabaseSchemaMetadata) (string, error) {
 			return definitions.Database(m, omnianalysis.DefinitionOptions{})
 		}},
-		{name: "sdl", unordered: true, render: func(m *metadata.DatabaseSchemaMetadata) (string, error) {
+		{name: "sdl", unordered: true, declarative: true, render: func(m *metadata.DatabaseSchemaMetadata) (string, error) {
 			return definitions.Database(m, omnianalysis.DefinitionOptions{SDLFormat: true})
 		}},
-		{name: "multi_file", unordered: true, render: func(m *metadata.DatabaseSchemaMetadata) (string, error) {
+		{name: "multi_file", unordered: true, declarative: true, render: func(m *metadata.DatabaseSchemaMetadata) (string, error) {
 			files, err := definitions.MultiFile(m)
 			var b strings.Builder
 			for _, file := range files {
@@ -415,6 +423,18 @@ var v241Refuses = []corpusRefusal{
 	{"COMMENT ON TYPE ", "42601", "24.1's grammar has no COMMENT ON TYPE"},
 	{"CREATE FUNCTION fid_routines.touch() RETURNS INT8 LANGUAGE PLPGSQL", "XXC02", "PL/pgSQL needs an enterprise license on 24.1.0"},
 	{"CREATE FUNCTION fid_v.touch() RETURNS INT8 LANGUAGE PLPGSQL", "XXC02", "PL/pgSQL needs an enterprise license on 24.1.0"},
+	{`CREATE FUNCTION fid_guard."Log It"() RETURNS TRIGGER`, "XXC02", "PL/pgSQL needs an enterprise license on 24.1.0"},
+	{`CREATE FUNCTION fid_g.log_it() RETURNS TRIGGER`, "XXC02", "PL/pgSQL needs an enterprise license on 24.1.0"},
+	{`CREATE FUNCTION fid_g.replaced() RETURNS TRIGGER`, "XXC02", "PL/pgSQL needs an enterprise license on 24.1.0"},
+	{`CREATE FUNCTION fid_g.gone() RETURNS TRIGGER`, "XXC02", "PL/pgSQL needs an enterprise license on 24.1.0"},
+	{"CREATE TRIGGER ", "0A000", "24.1 has no trigger"},
+	{"CREATE POLICY ", "42601", "24.1 has no row-level security"},
+	{`ALTER TABLE fid_guard."Doc s" ENABLE ROW LEVEL SECURITY`, "42601", "24.1 has no row-level security"},
+	{`ALTER TABLE fid_guard.forced FORCE ROW LEVEL SECURITY`, "42601", "24.1 has no row-level security"},
+	{`ALTER TABLE fid_g.docs ENABLE ROW LEVEL SECURITY`, "42601", "24.1 has no row-level security"},
+	{`ALTER TABLE fid_g.notes ENABLE ROW LEVEL SECURITY`, "42601", "24.1 has no row-level security"},
+	{`ALTER TABLE fid_g.notes FORCE ROW LEVEL SECURITY`, "42601", "24.1 has no row-level security"},
+	{`ALTER TABLE fid_g.new_table ENABLE ROW LEVEL SECURITY`, "42601", "24.1 has no row-level security"},
 }
 
 func v241Refusal(stmt string) (corpusRefusal, bool) {
@@ -583,15 +603,18 @@ type v241Gap struct {
 // (lostWith). Every other refusal and difference must match an entry of
 // its subtest, and every entry must match one.
 var v241Gaps = gapsAt(
+	// SDL text, from either snapshot.
+	gaps("definitions/constraints-sequences/v24.1", sdlForms, notValidWas, notValidIs),
+	gaps("definitions/constraints-sequences/v25.2", sdlForms, notValidWas, notValidIs),
+
 	// Every form written from 24.1's own snapshot.
 	gaps("definitions/views-routines-sequences/v24.1", everyForm, quotedRoutineDefault),
-	gaps("definitions/columns-keys-indexes/v24.1", []string{"objects"}, foreignKeyComment),
 
 	// Every form written from 25.2's snapshot.
 	gaps("definitions/views-routines-sequences/v25.2", everyForm, securityInvoker),
 	gaps("definitions/cross-schema/v25.2", everyForm, securityInvoker),
 	gaps("definitions/columns-keys-indexes/v25.2", everyForm, commentOnType, collatedDefaultWas, collatedDefaultIs),
-	gaps("definitions/columns-keys-indexes/v25.2", []string{"objects"}, foreignKeyComment),
+	gaps("definitions/policies-triggers/v25.2", everyForm, append([]v241Gap{commentOnType, securityInvoker}, policiesTriggers...)...),
 
 	// The migrations between a case's source and target.
 	gaps("migrations/tables/to-v24.1", everyMigration, alterColumnType...),
@@ -600,11 +623,15 @@ var v241Gaps = gapsAt(
 	gaps("migrations/tables/to-sdl-text", []string{"sdl_migration_24.1"}, alterColumnType...),
 	gaps("migrations/views-routines/to-v25.2", everyMigration, securityInvoker),
 	gaps("migrations/views-routines/to-v25.2", everyMigration, nullWithoutRoutine...),
+	gaps("migrations/policies-triggers/to-v25.2", everyMigration, append([]v241Gap{securityInvoker}, policiesTriggers...)...),
 )
 
 // everyForm is every form a fidelity snapshot is written in, but the forms
 // for an unknown release, which write what the forms for 24.1 write.
 var everyForm = []string{"database", "sdl", "multi_file", "schemas", "objects", "metadata_migration_24.1", "sdl_migration_24.1"}
+
+// sdlForms is every form that writes SDL text or migrates to it.
+var sdlForms = []string{"sdl", "multi_file", "sdl_migration_24.1"}
 
 // everyMigration is every form a migration case's target is written in,
 // but the forms for an unknown release, which write what the forms for 24.1
@@ -622,8 +649,10 @@ const (
 		"fid_routines.\"Quoted\"() as fid_routines.Quoted(), unquoted, which names no routine"
 	causeCollatedDefault = "a catalog answer the release gives differently: 25.2 states a collated column's " +
 		"default 'anon' as 'anon' COLLATE en_US, which 24.1 then keeps as written; the meaning is the same"
-	causeForeignKeyComment = "not the release: a table's definition holds its foreign keys but not their comments, " +
+	causeNotValid = "not the release: SDL text states the constraints a table has, not that one was left NOT VALID, " +
 		"on every release"
+	causePolicies = "a fact the release cannot hold: 24.1 has no row-level security"
+	causeTriggers = "a fact the release cannot hold: 24.1 has no trigger"
 )
 
 var (
@@ -634,7 +663,7 @@ var (
 		cause:   causeSecurityInvoker,
 	}
 	commentOnType = v241Gap{
-		refused: `^COMMENT ON TYPE "fid_cols"\."mood" IS `,
+		refused: `^COMMENT ON TYPE "fid_\w+"\."\w+" IS `,
 		code:    "42601",
 		message: `^at or near "type": syntax error$`,
 		cause:   causeCommentOnType,
@@ -653,9 +682,33 @@ var (
 		difference: `^CREATE TABLE "fid_cols"\."customers" \( \| \+\s+"name" character varying\(50\) COLLATE "en_US" DEFAULT \('anon' COLLATE en_US\) NOT NULL,$`,
 		cause:      causeCollatedDefault,
 	}
-	foreignKeyComment = v241Gap{
-		difference: `^- COMMENT ON CONSTRAINT "order_lines_customer_id_fkey" ON "fid_cols"\."order_lines" IS 'its customer';$`,
-		cause:      causeForeignKeyComment,
+	notValidWas = v241Gap{
+		difference: `^- ALTER TABLE "fid_uniq"\."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX \("active"\) NOT VALID;$`,
+		cause:      causeNotValid,
+	}
+	notValidIs = v241Gap{
+		difference: `^CREATE TABLE "fid_uniq"\."members" \( \| \+\s+CONSTRAINT "one_active" UNIQUE WITHOUT INDEX \("active"\),$`,
+		cause:      causeNotValid,
+	}
+	policiesTriggers = []v241Gap{
+		{
+			refused: `^CREATE POLICY `,
+			code:    "42601",
+			message: `^at or near "policy": syntax error$`,
+			cause:   causePolicies,
+		},
+		{
+			refused: `^ALTER TABLE "fid_\w+"\."[\w ]+" (ENABLE|FORCE) ROW LEVEL SECURITY`,
+			code:    "42601",
+			message: `^at or near "(enable|force)": syntax error$`,
+			cause:   causePolicies,
+		},
+		{
+			refused: `^CREATE TRIGGER `,
+			code:    "0A000",
+			message: `^at or near "[^"]+": syntax error: unimplemented: this syntax$`,
+			cause:   causeTriggers,
+		},
 	}
 	alterColumnType = []v241Gap{
 		{

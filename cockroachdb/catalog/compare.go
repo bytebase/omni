@@ -486,8 +486,10 @@ func queryKey(query, database string) string {
 }
 
 // indexKey is an index's statement with its predicate as exprKey states it.
+// It leaves out the index's partitions, which SDL does not declare, so an index
+// that differs from its SDL only by them is kept.
 func indexKey(schema, table string, index *metadataIndex) string {
-	statement := indexStatement(schema, table, index)
+	statement := indexStatement(schema, table, unpartitioned(index))
 	parsed, ok := parseIndex(statement)
 	if !ok || parsed.Predicate == nil {
 		return statement

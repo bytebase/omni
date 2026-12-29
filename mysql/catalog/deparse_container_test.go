@@ -98,7 +98,7 @@ func resolveDeparseOracleSelect(t *testing.T, sel *nodes.SelectStmt) {
 	}
 	db := c.GetDatabase("test")
 	resolver := &deparse.Resolver{
-		Lookup:         tableLookupForDB(db),
+		Lookup:         c.tableLookupForDB(db),
 		DefaultCharset: c.defaultCharset,
 	}
 	resolver.Resolve(sel)

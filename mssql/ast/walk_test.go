@@ -247,7 +247,7 @@ func allKnownNodes() []Node {
 		&IndexColumn{}, &DataType{}, &TableOption{}, &DatabaseOption{},
 		&ComputedColumnDef{}, &EncryptedWithSpec{}, &GeneratedAlwaysSpec{},
 		&NullableSpec{}, &IdentitySpec{}, &EdgeConnectionDef{},
-		&ParamDef{}, &ReturnsTableDef{}, &TableTypeIndex{},
+		&ParamDef{}, &ReturnsTableDef{}, &LedgerViewDef{}, &PartitionRange{},
 		&TriggerEvent{}, &TriggerOption{},
 		&DatabaseFileSpec{}, &DatabaseFilegroup{}, &SizeValue{},
 		&CommonTableExpr{}, &WithClause{}, &XmlNamespaceDecl{},

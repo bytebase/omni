@@ -142,7 +142,7 @@ func TestDriverOnOldestRelease(t *testing.T) {
 		synced := map[string]*metadatapb.DatabaseSchemaMetadata{}
 		for _, role := range []string{testcontainer.Default, testcontainer.V241} {
 			d := &Driver{db: testcontainer.OpenDatabase(t, role, "dump"), databaseName: "dump", engineVersion: testcontainer.ServerVersion(t, role)}
-			mustExec(t, d.db, string(dumpCorpus))
+			execScript(t, d.db, string(dumpCorpus))
 			m, err := d.SyncDatabase(ctx)
 			if err != nil {
 				t.Fatal(err)
@@ -265,9 +265,12 @@ type driverGap struct {
 // output fails on 24.1.0. Every failure must match an entry of its subtest,
 // and every entry must match one.
 var driverGaps = map[string][]driverGap{
-	"dump/from_24.1": {{
-		difference: `^-[\s\x{a0}]*"comment":[\s\x{a0}]+string\("the application"\),$`,
-		cause:      causeSchemaCommentDump,
+	"dump/from_25.2": {{
+		err:   `at or near "invoker": syntax error`,
+		cause: causeSecurityClause,
+	}, {
+		err:   `unknown function: app\.next_value\(\)`,
+		cause: causeSecurityClause,
 	}},
 	"count_affected_rows/delete_range": {{
 		err:   `^the delete range node in the plan has no row count estimate$`,
@@ -277,9 +280,9 @@ var driverGaps = map[string][]driverGap{
 
 // The causes of driverGaps.
 const (
-	// The dump states schemas as SHOW CREATE ALL SCHEMAS does, and 24.1's
-	// states CREATE SCHEMA alone where 25.2's adds COMMENT ON SCHEMA.
-	causeSchemaCommentDump = "a catalog answer the release lacks: 24.1's SHOW CREATE ALL SCHEMAS states no COMMENT ON SCHEMA, so the dump loses schema comments"
+	// A synced routine definition is the server's own, and 25.2 writes
+	// SECURITY INVOKER in every one; what calls the routine fails after it.
+	causeSecurityClause = "a clause the release lacks: 24.1 refuses the SECURITY INVOKER that 25.2 states in every routine definition"
 	// A delete range plan states no estimate; CountAffectedRows plans the
 	// DELETE again with SET LOCAL optimizer_use_delete_range_fast_path =
 	// off, a setting 24.1 does not have (42704), and keeps the first error.

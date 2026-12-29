@@ -6957,7 +6957,7 @@ ct.select.castarray	5.7.16-8.0.16/lctn0	1064	ok
 ct.select.castarray	8.0.17-9.7.4/lctn0	1235	ok
 ct.select.castarray	5.7.16-5.7.44/lctn1,lctn2	1064	ok
 ct.select.castarray	8.0.46-9.7.4/lctn1,lctn2	1235	ok
-ct.select.collation.mix	5.7.16-9.7.4/lctn0,lctn1,lctn2	1267	ok
+ct.select.collation.mix	5.7.16-9.7.4/lctn0,lctn1,lctn2	1267	1267
 ct.select.columns	5.7.16-9.7.4/lctn0,lctn1,lctn2	ok	ok
 ct.select.columns/case-db:rel.t_plain	5.7.16-5.7.44/lctn0	1146	ok
 ct.select.columns/case-db:rel.t_plain	8.0.11-9.7.4/lctn0	1049	ok
@@ -6986,7 +6986,7 @@ ct.select.columns/missing:rel.t_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	1146	1146
 ct.select.date.invalid	5.7.16-9.7.4/lctn0,lctn1,lctn2	1292	ok
 ct.select.divzero	5.7.16-9.7.4/lctn0,lctn1,lctn2	1365	ok
 ct.select.dup	5.7.16-9.7.4/lctn0,lctn1,lctn2	1062	ok
-ct.select.dupcolumn	5.7.16-9.7.4/lctn0,lctn1,lctn2	1060	ok
+ct.select.dupcolumn	5.7.16-9.7.4/lctn0,lctn1,lctn2	1060	1060
 ct.select.existing.ifnotexists	5.7.16-9.7.4/lctn0,lctn1,lctn2	ok	ok
 ct.select.expr	5.7.16-9.7.4/lctn0,lctn1,lctn2	ok	ok
 ct.select.expr/case-db:rel.t_plain	5.7.16-5.7.44/lctn0	1146	ok
@@ -7086,7 +7086,7 @@ ct.select.keys/missing-db:rel.t_plain	8.0.11-9.7.4/lctn0	1049	ok
 ct.select.keys/missing-db:rel.t_plain	8.0.46-9.7.4/lctn1,lctn2	1049	ok
 ct.select.keys/missing:rel	5.7.16-9.7.4/lctn0,lctn1,lctn2	1049	1049
 ct.select.keys/missing:rel.t_plain	5.7.16-9.7.4/lctn0,lctn1,lctn2	1146	1146
-ct.select.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	1166	ok
+ct.select.longname	5.7.16-9.7.4/lctn0,lctn1,lctn2	1166	1166
 ct.select.merge	5.7.16-8.4.13/lctn0,lctn1,lctn2	1036	ok
 ct.select.merge	9.7.4/lctn0,lctn1,lctn2	1786	ok
 ct.select.nativefunction	5.7.16-5.7.44/lctn0,lctn1,lctn2	1046	ok

@@ -792,6 +792,10 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.JobID)
 	case *KillStmt:
 		Walk(v, n.SessionID)
+	case *LedgerViewDef:
+		if n.Name != nil {
+			Walk(v, n.Name)
+		}
 	case *LikeExpr:
 		Walk(v, n.Expr)
 		Walk(v, n.Pattern)
@@ -896,6 +900,9 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.DataType)
 		}
 		Walk(v, n.Culture)
+	case *PartitionRange:
+		Walk(v, n.From)
+		Walk(v, n.To)
 	case *PivotExpr:
 		Walk(v, n.Source)
 		Walk(v, n.AggFunc)
@@ -1123,6 +1130,14 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.ForceSeekColumns)
 		}
 		Walk(v, n.IntValue)
+	case *TableOption:
+		if n.Partitions != nil {
+			Walk(v, n.Partitions)
+		}
+		Walk(v, n.FilterPredicate)
+		if n.LedgerView != nil {
+			Walk(v, n.LedgerView)
+		}
 	case *TableRef:
 		if n.Hints != nil {
 			Walk(v, n.Hints)
@@ -1133,14 +1148,6 @@ func walkChildren(v Visitor, node Node) {
 	case *TableSampleClause:
 		Walk(v, n.Size)
 		Walk(v, n.Repeatable)
-	case *TableTypeIndex:
-		Walk(v, n.BucketCount)
-		if n.Columns != nil {
-			Walk(v, n.Columns)
-		}
-		if n.IncludeCols != nil {
-			Walk(v, n.IncludeCols)
-		}
 	case *TableVarMethodCallRef:
 		for _, item := range n.Args {
 			Walk(v, item)

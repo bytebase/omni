@@ -18,6 +18,7 @@ package catalog
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"strconv"
 
@@ -74,6 +75,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	if opts.PrintHeader {
 		buf.WriteString(header)
 	}
+	writeSessionSettings(&buf, metadata.Schemas)
 	for _, schema := range metadata.Schemas {
 		if schema.SkipDump {
 			continue
@@ -116,12 +118,17 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	for _, schema := range schemas {
 		writeSchemaForeignKeys(&buf, schema)
 	}
+	for _, schema := range schemas {
+		writeSchemaGuards(&buf, schema)
+	}
+	r.writeLocks(&buf)
 	return buf.String(), nil
 }
 
 // SchemaDefinition renders one schema and the objects in it.
 func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	var buf strings.Builder
+	writeSessionSettings(&buf, []*metadatapb.SchemaMetadata{schema})
 	writeSchema(&buf, schema)
 	writeSchemaOwnerAndComment(&buf, schema)
 	r := newRenderer("", []*metadatapb.SchemaMetadata{schema})
@@ -138,14 +145,18 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		}
 	}
 	writeSchemaForeignKeys(&buf, schema)
+	writeSchemaGuards(&buf, schema)
+	r.writeLocks(&buf)
 	return buf.String(), nil
 }
 
-// TableDefinition renders one table, its indexes and its foreign keys.
+// TableDefinition renders one table, its indexes, its foreign keys, its
+// row-level security and its triggers.
 func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences []*metadatapb.SequenceMetadata) (string, error) {
 	var buf strings.Builder
 	owner := &metadatapb.SchemaMetadata{Name: schema, Tables: []*metadatapb.TableMetadata{table}, Sequences: sequences}
 	r := newRenderer("", []*metadatapb.SchemaMetadata{owner})
+	writeSessionSettings(&buf, []*metadatapb.SchemaMetadata{owner})
 	r.writeTable(&buf, schema, table)
 	for _, d := range r.flushDefaults() {
 		buf.WriteString(d.sql + ";\n\n")
@@ -157,7 +168,12 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences [
 	}
 	for _, fk := range table.ForeignKeys {
 		writeForeignKey(&buf, schema, table.Name, fk)
+		if fk.Comment != "" {
+			writeConstraintComment(&buf, schema, table.Name, fk.Name, fk.Comment)
+		}
 	}
+	writeGuards(&buf, schema, table)
+	r.writeLocks(&buf)
 	return buf.String(), nil
 }
 
@@ -217,6 +233,14 @@ type renderer struct {
 	pendingRoutines map[string]bool
 	routinesByName  map[string][]string
 	deferred        *[]deferredDefault
+	// locks maps the tables written that were locked, by object ID, to the
+	// lock flushLocks sets again.
+	locks map[string]tableLock
+}
+
+// tableLock is the statement that locks a table's schema.
+type tableLock struct {
+	schema, table, sql string
 }
 
 // deferredDefault is a column default set after CREATE TABLE.
@@ -227,7 +251,7 @@ type deferredDefault struct {
 // newRenderer builds the renderer of schemas. Where two schemas hold the same
 // identity column, as a migration's target and source do, the first wins.
 func newRenderer(database string, schemas []*metadatapb.SchemaMetadata) renderer {
-	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool), identityNames: make(map[string][2]string), pendingRoutines: make(map[string]bool), routinesByName: make(map[string][]string), deferred: new([]deferredDefault)}
+	r := renderer{database: database, userTypes: make(map[string]string), identities: make(map[string]*metadatapb.SequenceMetadata), sequences: make(map[string]bool), identityNames: make(map[string][2]string), pendingRoutines: make(map[string]bool), routinesByName: make(map[string][]string), deferred: new([]deferredDefault), locks: make(map[string]tableLock)}
 	for _, schema := range schemas {
 		for _, t := range collectTypes([]*metadatapb.SchemaMetadata{schema}, false) {
 			r.userTypes[schema.Name+"."+t.name()] = quoteIdent(schema.Name) + "." + quoteIdent(t.name())
@@ -282,10 +306,14 @@ func identityOptions(column *metadatapb.ColumnMetadata, sequence *metadatapb.Seq
 		{"MINVALUE", sequence.MinValue, derived.MinValue},
 		{"MAXVALUE", sequence.MaxValue, derived.MaxValue},
 		{"CACHE", cacheSize(sequence.CacheSize), "1"},
+		{"PER NODE CACHE", cacheSize(sequence.NodeCacheSize), "1"},
 	} {
 		if option[1] != option[2] {
 			options = append(options, option[0]+" "+option[1])
 		}
+	}
+	if sequence.Virtual {
+		options = append(options, "VIRTUAL")
 	}
 	if sequence.Cycle {
 		options = append(options, "CYCLE")
@@ -577,10 +605,10 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			id := getObjectID(schema.Name, table.Name)
 			tables[id] = table
 			graph.AddNode(id)
-			// A column default, ON UPDATE or check that calls a function
-			// follows it. A default or ON UPDATE that would close a cycle
-			// drops its edge: writeCreateTable sets it once the function
-			// exists.
+			// A column default, ON UPDATE or check that calls a function or
+			// an identity's sequence follows it. A default or ON UPDATE that
+			// would close a cycle drops its edge: writeCreateTable sets it
+			// once what it calls exists.
 			var exprs []string
 			deferrable := make(map[int]bool)
 			for _, column := range table.Columns {
@@ -593,7 +621,11 @@ func orderObjects(schemas []*metadatapb.SchemaMetadata) []objectRef {
 			for i, expr := range exprs {
 				for _, sequence := range usedSequences(expr) {
 					if owner, ok := identityOwners[sequence]; ok && owner != id {
-						graph.AddEdge(owner, id)
+						if deferrable[i] {
+							graph.AddSoftEdge(owner, id)
+						} else {
+							graph.AddEdge(owner, id)
+						}
 					}
 				}
 				for _, call := range expressionCalls(expr) {
@@ -707,7 +739,10 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	r.created(schema, table.Name)
 	columns, primary, checks := tableShape(table)
 	r.writeCreateTable(buf, schema, table, columns, primary, checks)
-	writeStorageParams(buf, table)
+	buf.WriteString(tablePartitions(table))
+	unlocked, locked := withoutSchemaLock(table)
+	writeStorageParams(buf, unlocked)
+	writeLocality(buf, table)
 	buf.WriteString(";\n\n")
 	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Owner != "" {
@@ -721,16 +756,82 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 			writeColumnComment(buf, schema, table.Name, column)
 		}
 	}
+	writeHiddenKeyComment(buf, schema, table, columns)
+	for _, unique := range table.UniqueConstraints {
+		if unique.NotValidated {
+			fmt.Fprintf(buf, "ALTER TABLE %s.%s ADD %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), addUniqueClause(unique))
+		}
+		if unique.Comment != "" {
+			writeConstraintComment(buf, schema, table.Name, unique.Name, unique.Comment)
+		}
+	}
 	for _, check := range checks {
+		if check.NotValidated {
+			fmt.Fprintf(buf, "ALTER TABLE %s.%s ADD %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), checkClause(check))
+		}
 		if check.Comment != "" {
 			writeConstraintComment(buf, schema, table.Name, check.Name, check.Comment)
 		}
 	}
 	r.writeIndexes(buf, schema, table.Name, table.Indexes)
+	if locked {
+		r.locks[getObjectID(schema, table.Name)] = tableLock{schema, table.Name, fmt.Sprintf("ALTER TABLE %s.%s SET (%s = true)", quoteIdent(schema), quoteIdent(table.Name), schemaLocked)}
+	}
+}
+
+// schemaLocked is the storage parameter that locks a table's schema. CockroachDB
+// 24.1 refuses every index, foreign key and default a locked table is given.
+const schemaLocked = "schema_locked"
+
+// withoutSchemaLock returns a table without schema_locked, and whether it was
+// locked.
+func withoutSchemaLock(table *metadatapb.TableMetadata) (*metadatapb.TableMetadata, bool) {
+	if !strings.Contains(table.CreateOptions, schemaLocked) {
+		return table, false
+	}
+	params, err := storageParams(table.CreateOptions)
+	if err != nil {
+		return table, false
+	}
+	lock := params.GetVal(schemaLocked)
+	if lock == nil || storageParamKey(lock) != "true" {
+		return table, false
+	}
+	unlocked := &metadatapb.TableMetadata{CreateOptions: formatStorageParams(slices.DeleteFunc(params, func(param tree.StorageParam) bool {
+		return param.Key == schemaLocked
+	}))}
+	return unlocked, true
+}
+
+// flushLocks returns the locks of the tables written, to set once nothing else
+// changes the tables.
+func (r renderer) flushLocks() []tableLock {
+	var locks []tableLock
+	for _, id := range slices.Sorted(maps.Keys(r.locks)) {
+		locks = append(locks, r.locks[id])
+	}
+	clear(r.locks)
+	return locks
+}
+
+func (r renderer) writeLocks(buf *strings.Builder) {
+	for _, lock := range r.flushLocks() {
+		buf.WriteString(lock.sql + ";\n\n")
+	}
+}
+
+// checkClause renders a check as the constraint ALTER TABLE adds.
+func checkClause(check *metadatapb.CheckConstraintMetadata) string {
+	clause := fmt.Sprintf("CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression)
+	if check.NotValidated {
+		clause += " NOT VALID"
+	}
+	return clause
 }
 
 // writeIndexes writes the secondary indexes of a table or materialized view
-// and every index comment, the primary key's included.
+// and every comment on an index or on the constraint it backs, the primary
+// key's included.
 func (r renderer) writeIndexes(buf *strings.Builder, schema, table string, indexes []*metadatapb.IndexMetadata) {
 	for _, index := range indexes {
 		if !index.Primary {
@@ -740,6 +841,17 @@ func (r renderer) writeIndexes(buf *strings.Builder, schema, table string, index
 		if index.Comment != "" {
 			writeIndexComment(buf, schema, table, index)
 		}
+		if index.ConstraintComment != "" {
+			writeConstraintComment(buf, schema, table, index.Name, index.ConstraintComment)
+		}
+	}
+}
+
+// writeHiddenKeyComment writes the comment on the hidden rowid of a table
+// whose definition leaves the column out of columns.
+func writeHiddenKeyComment(buf *strings.Builder, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata) {
+	if column, _ := hiddenKey(table); column.GetComment() != "" && findColumnIn(columns, column.Name) == nil {
+		writeColumnComment(buf, schema, table.Name, column)
 	}
 }
 
@@ -874,8 +986,18 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *m
 		buf.WriteString(primaryKeyClause(primary))
 	}
 	for _, check := range checks {
+		if check.NotValidated {
+			// CREATE TABLE reads NOT VALID and validates the check anyway.
+			continue
+		}
 		sep()
-		fmt.Fprintf(buf, "CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression)
+		buf.WriteString(checkClause(check))
+	}
+	for _, unique := range table.UniqueConstraints {
+		if !unique.NotValidated {
+			sep()
+			buf.WriteString(uniqueClause(unique))
+		}
 	}
 	for _, family := range familyClauses(table, columns) {
 		sep()
@@ -948,6 +1070,9 @@ func writeForeignKey(buf *strings.Builder, schema, table string, fk *metadatapb.
 	}
 	if fk.OnUpdate != "" && fk.OnUpdate != "NO ACTION" {
 		buf.WriteString("\n    ON UPDATE " + fk.OnUpdate)
+	}
+	if fk.NotValidated {
+		buf.WriteString("\n    NOT VALID")
 	}
 	buf.WriteString(";\n\n")
 }
@@ -1057,6 +1182,12 @@ func writeCreateSequence(buf *strings.Builder, schema string, sequence *metadata
 		quoteIdent(schema), quoteIdent(sequence.Name), sequence.DataType, sequence.Start, sequence.Increment, sequence.MinValue, sequence.MaxValue)
 	if sequence.CacheSize != "" {
 		fmt.Fprintf(buf, "\n\tCACHE %s", sequence.CacheSize)
+	}
+	if sequence.NodeCacheSize != "" {
+		fmt.Fprintf(buf, "\n\tPER NODE CACHE %s", sequence.NodeCacheSize)
+	}
+	if sequence.Virtual {
+		buf.WriteString("\n\tVIRTUAL")
 	}
 	if sequence.Cycle {
 		buf.WriteString("\n\tCYCLE")

@@ -3,6 +3,7 @@ package catalog_test
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -20,11 +21,8 @@ func TestLoadSDLRefuses(t *testing.T) {
 		"missing column":     "CREATE TABLE t (a INT8); COMMENT ON COLUMN t.b IS 'x'",
 		"table as select":    "CREATE TABLE t AS SELECT 1",
 		"unknown sequence":   "ALTER SEQUENCE s INCREMENT BY 2",
-		"locality":           "CREATE TABLE t (id INT8 PRIMARY KEY) LOCALITY GLOBAL",
 		"temporary":          "CREATE TEMP TABLE t (id INT8 PRIMARY KEY)",
 		"temporary sequence": "CREATE TEMP SEQUENCE s",
-		"unique no index":    "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, UNIQUE WITHOUT INDEX (a))",
-		"column no index":    "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8 UNIQUE WITHOUT INDEX)",
 		"partition":          "CREATE TABLE t (id INT8 PRIMARY KEY) PARTITION BY LIST (id) (PARTITION p VALUES IN (1))",
 		"family twice":       "CREATE TABLE t (id INT8 PRIMARY KEY, a STRING, b STRING FAMILY f1, FAMILY f1 (id, a))",
 		"column in two":      "CREATE TABLE t (id INT8 PRIMARY KEY, a STRING, FAMILY f1 (id, a), FAMILY f2 (a))",
@@ -41,7 +39,12 @@ func TestLoadSDLRefuses(t *testing.T) {
 		"sequence twice":     "CREATE SEQUENCE s; CREATE SEQUENCE s",
 		"type twice":         "CREATE TYPE e AS ENUM ('a'); CREATE TYPE e AS ENUM ('b')",
 		"function twice":     "CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 1 $$; CREATE FUNCTION f() RETURNS INT8 LANGUAGE SQL AS $$ SELECT 2 $$",
-		"not valid":          "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8); ALTER TABLE t ADD CONSTRAINT positive CHECK (a > 0) NOT VALID",
+		"partition all":      "CREATE TABLE t (id INT8 PRIMARY KEY, r INT8 NOT NULL) PARTITION ALL BY LIST (r) (PARTITION p VALUES IN (1))",
+		"policy twice":       "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE POLICY p ON t; CREATE POLICY p ON t",
+		"policy no table":    "CREATE POLICY p ON t",
+		"policy to whoever":  "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE POLICY p ON t TO CURRENT_USER",
+		"trigger twice":      "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f(); CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f()",
+		"rowid of a key":     "CREATE TABLE t (id INT8 PRIMARY KEY); COMMENT ON COLUMN t.rowid IS 'x'",
 		"rowid reference":    "CREATE TABLE p (a INT8); CREATE TABLE c (id INT8 PRIMARY KEY, pid INT8 REFERENCES p)",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -79,12 +82,15 @@ CREATE TABLE public.teams (id INT8 PRIMARY KEY);`
 	require.Equal(t, []catalog.MigrationOpType{catalog.OpDropConstraint, catalog.OpDropColumn, catalog.OpAddColumn}, types)
 }
 
-// TestLoadSDLReadsDump reads the DDL cockroachdb/driver dumps (SHOW CREATE),
-// which Bytebase hands the SDL diff as a raw schema, and requires the SDL
-// rendered from it to hold the same schema.
+// TestLoadSDLReadsDump reads the DDL cockroachdb/driver dumps, which Bytebase
+// hands the SDL diff as a raw schema, and requires the SDL rendered from it to
+// hold the same schema. LoadSDL refuses a table with partitions.
 func TestLoadSDLReadsDump(t *testing.T) {
-	dump, err := os.ReadFile(filepath.Join("..", "driver", "testdata", "dump", "default.sql"))
+	text, err := os.ReadFile(filepath.Join("..", "driver", "testdata", "dump", "default.sql"))
 	require.NoError(t, err)
+	_, err = catalog.LoadSDL(string(text))
+	require.ErrorContains(t, err, "table app.parted_all: PARTITION BY is not supported")
+	dump := regexp.MustCompile(`(?m)^CREATE (?:TABLE "app"\."parted\w*" (?s:.*?);\n|(?:UNIQUE )?INDEX parted_.*\n)`).ReplaceAllString(string(text), "")
 	loaded, err := catalog.LoadSDL(string(dump))
 	require.NoError(t, err)
 	sdl, err := catalog.DatabaseDefinition(loaded, catalog.DefinitionOptions{SDLFormat: true})
@@ -93,6 +99,35 @@ func TestLoadSDLReadsDump(t *testing.T) {
 	plan, err := catalog.BuildSDLMigrationPlan(sdl, string(dump), catalog.SDLMigrationOptions{})
 	require.NoError(t, err)
 	require.Nil(t, plan, "SDL:\n%s\ndiffers from the dump by:\n%s", sdl, plan.SQL())
+}
+
+// TestLoadSDLReadsPolicyRoles reads role names as CockroachDB stores them, so a
+// migration quotes each once and compares it with a synced one.
+func TestLoadSDLReadsPolicyRoles(t *testing.T) {
+	const table = "CREATE TABLE t (id INT8 PRIMARY KEY);\n"
+	policy := table + `CREATE POLICY p ON t TO "App-User", "app-user", Reader`
+	loaded, err := catalog.LoadSDL(policy)
+	require.NoError(t, err)
+	require.Equal(t, []string{"app-user", "reader"}, loaded.Schemas[0].Tables[0].Policies[0].Roles)
+	plan, err := catalog.BuildSDLMigrationPlan(table, policy, catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.Equal(t, `CREATE POLICY "p" ON "public"."t" FOR ALL TO "app-user", reader`, plan.SQL())
+}
+
+// TestLoadSDLKeepsValidity reads NOT VALID and the VALIDATE CONSTRAINT after
+// it, so a constraint a migration adds is validated only where the SDL says.
+func TestLoadSDLKeepsValidity(t *testing.T) {
+	const table = "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8);"
+	plan, err := catalog.BuildSDLMigrationPlan(table, table+`
+ALTER TABLE t ADD CONSTRAINT positive CHECK (a > 0) NOT VALID;
+ALTER TABLE t ADD CONSTRAINT small CHECK (a < 9) NOT VALID;
+ALTER TABLE t VALIDATE CONSTRAINT small;
+ALTER TABLE t ADD CONSTRAINT self FOREIGN KEY (a) REFERENCES t (id) NOT VALID;`, catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	sql := plan.SQL()
+	require.Contains(t, sql, `ADD CONSTRAINT "positive" CHECK ((a > 0)) NOT VALID`)
+	require.NotContains(t, sql, "((a < 9)) NOT VALID")
+	require.Contains(t, sql, "REFERENCES \"public\".\"t\" (\"id\")\n    NOT VALID")
 }
 
 // TestLoadSDLNamesChecks names unnamed checks as v25.2.3 does: a table's own

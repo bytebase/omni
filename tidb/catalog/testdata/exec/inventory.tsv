@@ -1,0 +1,32 @@
+# The TiDB source whose error sites the corpus answers for (README.md, "Error sites"): each site in a
+# function a row names is one a case reaches, or waivers.tsv waives it. A function whose site an answer
+# names is in scope without a row, and so are the actions of the grammar rules in grammar.tsv's scope.
+# columns: file (as a stack names it, less pkg/), functions (a regular expression the whole name matches), why it is DDL's
+ddl/ddl_api.go	.*	every DDL statement's checks, to 8.1
+ddl/executor.go	.*	the same, from 8.5
+ddl/create_table.go	.*	CREATE TABLE, from 8.5
+ddl/add_column.go	.*	ADD COLUMN, from 8.5
+ddl/modify_column.go	.*	MODIFY and CHANGE COLUMN, from 8.5
+ddl/column.go	.*	the jobs that add, drop and change a column
+ddl/generated_column.go	.*	generated columns
+ddl/constraint.go	.*	CHECK constraints
+ddl/foreign_key.go	.*	foreign keys
+ddl/index.go	.*	indexes
+ddl/partition.go	.*	partitioning
+ddl/placement_policy.go	.*	placement policies
+ddl/schema.go	.*	databases
+ddl/sequence.go	.*	sequences
+ddl/table.go	.*	the jobs that make, drop, rename and truncate a table
+ddl/ttl.go	.*	TTL
+ddl/affinity.go	.*	AFFINITY, which 8.5.5 added
+ddl/multi_schema_change.go	.*	an ALTER TABLE of several changes
+ddl/ddl_algorithm.go	.*	ALGORITHM
+ddl/ddl.go	.*	what every DDL statement goes through
+executor/ddl.go	.*	the statements' executor, and temporary tables
+planner/core/preprocess.go	.*	what is checked of a statement before it runs
+table/column.go	.*	a column's value, as a default and as a changed column's rows
+table/constraint.go	.*	CHECK constraints
+table/tables/partition.go	.*	a table's partitioning, read and applied to its rows
+infoschema/infoschema.go	.*	the names DDL looks up
+infoschema/infoschema_v2.go	.*	the same, from 8.1
+parser/ast/ddl.go	.*	what the parser checks of a statement

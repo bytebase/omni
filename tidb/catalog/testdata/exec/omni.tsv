@@ -15,6 +15,8 @@ ci.create.expr.multivalued	6.5.12	1064	ok
 ci.create.expr.multivalued	7.1.6-8.5.8	ok	ok
 ci.create.expr.multivalued.twoparts	7.1.6-8.5.8	1235	ok
 ci.create.fulltext	6.5.12-8.5.8	8200	8200
+ci.create.generated.overflow	6.5.12-7.5.8	ok	ok
+ci.create.generated.overflow	8.1.2-8.5.8	1441	ok
 ci.create.global.notpartitioned	8.5.8	8200	ok
 ci.create.hypo	7.5.8-8.5.8	ok	ok
 ci.create.infoschema	6.5.12-8.5.8	1142	1049
@@ -2728,6 +2730,7 @@ ct.part.columns.missing	6.5.12-8.5.8	1488	1488
 ct.part.columns.null	6.5.12-7.5.8	1064	ok
 ct.part.columns.null	8.1.2-8.5.8	1566	ok
 ct.part.columns.order	6.5.12-8.5.8	1493	ok
+ct.part.columns.time.number	6.5.12-8.5.8	1690	ok
 ct.part.columns.valuetype	6.5.12-8.5.8	1654	ok
 ct.part.comment.toolong	6.5.12-8.5.8	1793	ok
 ct.part.definition.options	6.5.12-8.5.8	ok	ok
@@ -2736,7 +2739,10 @@ ct.part.expr.constant	6.5.12-8.5.8	1486	ok
 ct.part.expr.dayofweek	6.5.12-8.5.8	1486	ok
 ct.part.expr.decimal	6.5.12-8.5.8	1491	ok
 ct.part.expr.missingcolumn	6.5.12-8.5.8	1054	1054
+ct.part.expr.missingcolumn.bare	6.5.12-8.5.8	1054	1054
 ct.part.expr.timestamp	6.5.12-8.5.8	1486	ok
+ct.part.expr.timestamp.abs	6.5.12-8.5.8	1486	ok
+ct.part.expr.timestamp.plus	6.5.12-8.5.8	1486	ok
 ct.part.fk	6.5.12	ok	ok
 ct.part.fk	7.1.6-8.5.8	1506	ok
 ct.part.func.ascii	6.5.12-8.5.8	1564	1564
@@ -3264,6 +3270,7 @@ db.drop.missing	6.5.12-8.5.8	1008	1049
 db.drop.referenced	6.5.12	ok	ok
 db.drop.referenced	7.1.6-8.5.8	3730	ok
 db.drop.referenced.checksoff	6.5.12-8.5.8	ok	ok
+db.drop.referenced.enabled	6.5.12	3730	ok
 db.drop.referenced.within	6.5.12-8.5.8	ok	ok
 db.drop.schema	6.5.12-8.5.8	ok	ok
 db.drop.sequence	6.5.12-8.5.8	ok	ok
@@ -5402,8 +5409,10 @@ tt.truncate.parent	7.1.6-8.5.8	1701	1701
 tt.truncate.parent.checksoff	6.5.12-8.5.8	ok	ok
 tt.truncate.parent.empty	6.5.12	ok	1701
 tt.truncate.parent.empty	7.1.6-8.5.8	1701	1701
+tt.truncate.parent.enabled	6.5.12	1701	1701
 tt.truncate.partitioned	6.5.12-8.5.8	ok	ok
 tt.truncate.self	6.5.12-8.5.8	ok	ok
+tt.truncate.sequence	6.5.12-8.5.8	1146	1146
 tt.truncate.temporary	6.5.12-8.5.8	ok	ok
 tt.truncate.unqualified	6.5.12-8.5.8	1046	1046
 tt.truncate.view	6.5.12-8.5.8	1146	1146
@@ -5414,7 +5423,6 @@ tt.truncate/kind:rel.t_plain=mixed-case	6.5.12-8.5.8	ok	ok
 tt.truncate/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 tt.truncate/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 tt.truncate/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
-tt.truncate/kind:rel.t_plain=sequence	6.5.12-8.5.8	1146	1146
 tt.truncate/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
 tt.truncate/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 view.create	6.5.12-8.5.8	ok	ok
@@ -5424,6 +5432,7 @@ view.create.algorithm.undefined	6.5.12-8.5.8	ok	ok
 view.create.algorithm.unmergeable	6.5.12-8.5.8	ok	ok
 view.create.alias.unconvertible	6.5.12-8.5.8	ok	ok
 view.create.allclauses	6.5.12-8.5.8	ok	ok
+view.create.ambiguouscolumn	6.5.12-8.5.8	1052	ok
 view.create.ansiquotes	6.5.12-8.5.8	ok	ok
 view.create.asof	6.5.12-8.5.8	1356	ok
 view.create.cast.array	6.5.12	1064	1235
@@ -5449,6 +5458,9 @@ view.create.dupcolumn	6.5.12-8.5.8	1060	1060
 view.create.exists	6.5.12-8.5.8	1050	1050
 view.create.exists.sequence	6.5.12-8.5.8	1050	1050
 view.create.expr	6.5.12-8.5.8	ok	ok
+view.create.expr.collate.enum	6.5.12-8.5.8	1235	ok
+view.create.expr.collate.othercharset	6.5.12-8.5.8	1253	ok
+view.create.expr.match	6.5.12-8.5.8	1105	1105
 view.create.forshare.nowait	6.5.12-8.5.8	ok	ok
 view.create.forupdate.oflist	6.5.12-8.1.2	1046	ok
 view.create.forupdate.oflist	8.5.8	ok	ok
@@ -5532,6 +5544,7 @@ view.create.table	6.5.12-8.5.8	ok	ok
 view.create.temporary	6.5.12-8.5.8	1352	ok
 view.create.toomanycolumns	6.5.12-8.5.8	1117	ok
 view.create.union	6.5.12-8.5.8	ok	ok
+view.create.union.orderby.table	6.5.12-8.5.8	1250	ok
 view.create.unqualified	6.5.12-8.5.8	1046	1046
 view.create.unqualified.table	6.5.12-8.5.8	1046	ok
 view.create.unqualified.use	6.5.12-8.5.8	ok	ok
@@ -5545,6 +5558,7 @@ view.create.window	6.5.12-8.5.8	ok	ok
 view.create.with	6.5.12-8.5.8	ok	ok
 view.create.with.recursive	6.5.12-8.5.8	ok	ok
 view.create.with.recursive.aggregate	6.5.12-8.5.8	3575	ok
+view.create.with.recursive.distinct	6.5.12-8.5.8	1235	ok
 view.create/case-db:rel.t_plain	6.5.12-8.5.8	ok	ok
 view.create/case:rel	6.5.12-8.5.8	ok	ok
 view.create/case:rel.t_plain	6.5.12-8.5.8	ok	ok

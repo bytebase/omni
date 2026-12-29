@@ -665,6 +665,9 @@ func (b *builder) createFunction(v *ast.CreateFunctionStmt) bool {
 			b.fail(rangeOf(rt.Loc), review.DuplicateName, msgTwice("declares", "column", ident(n)))
 			return true
 		}
+		if d := newTableDef(rt.Columns); b.bareFails(d) || b.hashFails(d) {
+			return true
+		}
 	}
 	if hasOption(v.Options, "SCHEMABINDING") && b.schemaBound(newBinder(b, v.Body, false), v.Body, "function", false) {
 		return true

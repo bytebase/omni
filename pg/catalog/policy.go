@@ -45,15 +45,9 @@ func (c *Catalog) CreatePolicy(stmt *nodes.CreatePolicyStmt) error {
 
 	// Validate roles before opening the target relation, matching PostgreSQL's
 	// policy_role_list_to_array in CreatePolicy.
-	roles := c.extractPolicyRoles(stmt.Roles)
-	if !c.snapshot {
-		for _, r := range roles {
-			if r != "" && r != "public" {
-				if err := c.checkRole(r); err != nil {
-					return err
-				}
-			}
-		}
+	roles, err := c.policyRoleList(stmt.Roles)
+	if err != nil {
+		return err
 	}
 
 	// pg: src/backend/commands/policy.c — RangeVarCallbackForPolicy
@@ -162,15 +156,9 @@ func (c *Catalog) AlterPolicy(stmt *nodes.AlterPolicyStmt) error {
 	// policy_role_list_to_array in AlterPolicy.
 	var newRoles []string
 	if stmt.Roles != nil {
-		newRoles = c.extractPolicyRoles(stmt.Roles)
-		if !c.snapshot {
-			for _, r := range newRoles {
-				if r != "" && r != "public" {
-					if err := c.checkRole(r); err != nil {
-						return err
-					}
-				}
-			}
+		var err error
+		if newRoles, err = c.policyRoleList(stmt.Roles); err != nil {
+			return err
 		}
 	}
 
@@ -321,6 +309,44 @@ func (c *Catalog) extractPolicyRoles(roleList *nodes.List) []string {
 		return []string{"public"}
 	}
 	return roles
+}
+
+// policyRoleList returns the roles a policy's TO clause gives it, as
+// policy_role_list_to_array does: each role in turn must exist, until
+// PUBLIC, which covers every role and so stands alone: the roles named with
+// it are dropped, with a warning, and those after it are not looked up.
+// No clause is PUBLIC.
+//
+// pg: src/backend/commands/policy.c — policy_role_list_to_array
+func (c *Catalog) policyRoleList(roleList *nodes.List) ([]string, error) {
+	if roleList == nil || len(roleList.Items) == 0 {
+		return []string{"public"}, nil
+	}
+	var roles []string
+	for _, item := range roleList.Items {
+		rs, ok := item.(*nodes.RoleSpec)
+		if !ok {
+			continue
+		}
+		// gram.y's RoleSpec makes the name public PUBLIC.
+		if t := nodes.RoleSpecType(rs.Roletype); t == nodes.ROLESPEC_PUBLIC || t == nodes.ROLESPEC_CSTRING && rs.Rolename == "public" {
+			if len(roleList.Items) != 1 {
+				c.addWarning(CodeInvalidParameterValue, "ignoring specified roles other than PUBLIC")
+			}
+			return []string{"public"}, nil
+		}
+		r := c.ownerRoleName(rs)
+		if r != "" && !c.snapshot {
+			if err := c.checkRole(r); err != nil {
+				return nil, err
+			}
+		}
+		roles = append(roles, r)
+	}
+	if len(roles) == 0 {
+		return []string{"public"}, nil
+	}
+	return roles, nil
 }
 
 // removePolicy removes a single policy from all catalog maps and cleans its dependencies.

@@ -610,6 +610,53 @@ message: FULLTEXT and SPATIAL index is not supported
 sqlstate: HY000
 changes: none
 
+== ci.create.generated.overflow
+-- 6.5.12 7.1.6 7.5.8
+   setup: CREATE TABLE rel.t_time (t TIME); INSERT INTO rel.t_time VALUES ('10:00:00'); ALTER TABLE rel.t_time ADD COLUMN g TIME AS (t + INTERVAL 1000 HOUR)
+   CREATE INDEX k_g ON rel.t_time (g)
+result: ok
+rows affected: 0
+changes: 4 rows
+~ columns  rel.t_time.g
+      COLUMN_KEY:  → MUL
+~ show create table  rel.t_time
+      text: CREATE TABLE `t_time` (
+          `t` time DEFAULT NULL,
+          `g` time GENERATED ALWAYS AS (date_add(`t`, interval 1000 hour)) VIRTUAL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin → CREATE TABLE `t_time` (
+          `t` time DEFAULT NULL,
+          `g` time GENERATED ALWAYS AS (date_add(`t`, interval 1000 hour)) VIRTUAL,
+          KEY `k_g` (`g`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
++ statistics  rel.t_time.k_g.1
+      COLLATION = A
+      COLUMN_NAME = g
+      COMMENT = 
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
++ tidb_indexes  rel.t_time.k_g.1
+      CLUSTERED = NO
+      COLUMN_NAME = g
+      EXPRESSION = ∅
+      INDEX_COMMENT = 
+      IS_VISIBLE = YES
+      NON_UNIQUE = 1
+      SUB_PART = ∅
+-- 8.1.2 8.5.8
+   setup: CREATE TABLE rel.t_time (t TIME); INSERT INTO rel.t_time VALUES ('10:00:00'); ALTER TABLE rel.t_time ADD COLUMN g TIME AS (t + INTERVAL 1000 HOUR)
+   CREATE INDEX k_g ON rel.t_time (g)
+result: ERROR 1441
+site: types.parseSingleTimeValue (types/time.go)
+message: Datetime function: time field overflow
+sqlstate: 22008
+changes: none
+
 == ci.create.global.notpartitioned
 -- 8.5.8
    CREATE INDEX k_new ON rel.t_plain (b) GLOBAL

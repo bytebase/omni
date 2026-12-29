@@ -94,7 +94,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 		ColumnMetadata:  columnMetadata,
 		ExplicitColumns: hasExplicit,
 		AnalyzedQuery:   analyzedQuery,
-		IsUpdatable:     inferViewUpdatable(stmt.Select, algorithm),
+		IsUpdatable:     c.viewUpdatable(db, stmt.Select, algorithm),
 	}
 	return nil
 }
@@ -1004,7 +1004,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 		ColumnMetadata:  columnMetadata,
 		ExplicitColumns: hasExplicit,
 		AnalyzedQuery:   analyzedQuery,
-		IsUpdatable:     inferViewUpdatable(stmt.Select, algorithm),
+		IsUpdatable:     c.viewUpdatable(db, stmt.Select, algorithm),
 	}
 	return nil
 }
@@ -1115,7 +1115,7 @@ func collectViewRelations(te nodes.TableExpr, db *Database, optional bool, out v
 		if db == nil {
 			return
 		}
-		rel := viewRelationInfo{table: db.GetTable(n.Name), optional: optional}
+		rel := viewRelationInfo{table: out.catalog.queryTable(db, n.Name), optional: optional}
 		if rel.table == nil {
 			rel.view = db.Views[db.relationKey(n.Name)]
 			if rel.view == nil {
@@ -1794,32 +1794,6 @@ func isViewNullableAggregateFunc(name string) bool {
 	}
 }
 
-func inferViewUpdatable(sel *nodes.SelectStmt, algorithm string) bool {
-	if sel == nil || strings.EqualFold(algorithm, "TEMPTABLE") {
-		return false
-	}
-	if sel.DistinctKind != nodes.DistinctNone && sel.DistinctKind != nodes.DistinctAll {
-		return false
-	}
-	if sel.SetOp != nodes.SetOpNone || len(sel.GroupBy) > 0 || sel.Having != nil {
-		return false
-	}
-	hasAgg := false
-	nodes.Inspect(sel, func(n nodes.Node) bool {
-		if hasAgg {
-			return false
-		}
-		// A spaced gated keyword is a generic scalar call, not the aggregate, so
-		// it does not make the view non-updatable (see analyzeFuncCall).
-		if fn, ok := n.(*nodes.FuncCallExpr); ok && isAggregateFunc(fn.Name) && !fn.SpacedParen {
-			hasAgg = true
-			return false
-		}
-		return true
-	})
-	return !hasAgg
-}
-
 func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {
 	for _, ref := range stmt.Views {
 		db, err := c.resolveDatabase(ref.Schema)
@@ -1865,7 +1839,7 @@ func (c *Catalog) deparseViewSelect(sel *nodes.SelectStmt, rawText, source strin
 	// Build lookups for table/view metadata: Lookup resolves unqualified names
 	// from the database, while SchemaLookup resolves schema-qualified names
 	// against their named schema in the catalog.
-	lookup := tableLookupForDB(db)
+	lookup := c.tableLookupForDB(db)
 	schemaLookup := c.schemaTableLookup(db)
 
 	// Determine the database charset for CAST resolution.
@@ -1944,22 +1918,22 @@ func extractViewColumns(sel *nodes.SelectStmt, lookup deparse.TableLookup, schem
 }
 
 // tableLookupForDB returns a deparse.TableLookup function that resolves table
-// and view names from the given database's Tables and Views maps.
-func tableLookupForDB(db *Database) deparse.TableLookup {
+// and view names from the given database's tables (queryTable) and views.
+func (c *Catalog) tableLookupForDB(db *Database) deparse.TableLookup {
 	return func(tableName string) *deparse.ResolverTable {
 		key := db.relationKey(tableName)
 		// Try tables first (excluding system-hidden columns such as functional-index backing columns).
-		tbl := db.Tables[key]
+		tbl := c.queryTable(db, tableName)
 		if tbl != nil {
 			visible := tbl.VisibleColumns()
 			cols := make([]deparse.ResolverColumn, len(visible))
-			for i, c := range visible {
+			for i, col := range visible {
 				cols[i] = deparse.ResolverColumn{
-					Name:      c.Name,
-					Position:  c.Position,
-					DataType:  toLower(c.DataType),
-					Scale:     columnDeparseScale(c),
-					Invisible: c.Invisible,
+					Name:      col.Name,
+					Position:  col.Position,
+					DataType:  toLower(col.DataType),
+					Scale:     columnDeparseScale(col),
+					Invisible: col.Invisible,
 				}
 			}
 			return &deparse.ResolverTable{
@@ -1999,7 +1973,7 @@ func (c *Catalog) schemaTableLookup(defaultDB *Database) deparse.SchemaTableLook
 		if targetDB == nil {
 			return nil
 		}
-		return tableLookupForDB(targetDB)(tableName)
+		return c.tableLookupForDB(targetDB)(tableName)
 	}
 }
 

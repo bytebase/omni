@@ -530,7 +530,17 @@ func (c *Catalog) alterTypeOwner(stmt *nodes.AlterOwnerStmt) error {
 	if err := c.checkRole(owner); err != nil {
 		return err
 	}
-	for _, oid := range c.typeFamilyOIDs(bt) {
+	// The type's array goes with it, and from 17 a range's multirange and
+	// its array too; before, they keep their owner.
+	// pg: src/backend/commands/typecmds.c:4093 (REL_17_12) — AlterTypeOwnerInternal
+	oids := c.typeFamilyOIDs(bt)
+	if bt.Type == 'r' && !c.release.multirangeOwnerFollowsRange {
+		oids = []uint32{bt.OID}
+		if bt.Array != 0 {
+			oids = append(oids, bt.Array)
+		}
+	}
+	for _, oid := range oids {
 		oldOwner := c.typeOwners[oid]
 		c.typeOwners[oid] = owner
 		c.transferACLs('T', oid, oldOwner, owner)

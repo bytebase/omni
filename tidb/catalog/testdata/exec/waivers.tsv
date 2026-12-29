@@ -1,0 +1,484 @@
+# Sites of inventory.tsv's scope no case need reach (README.md, "Error sites").
+# columns: file, function (* any), errno (* any), releases (empty for all), class, why
+ddl/add_column.go	ddl.(*worker).onAddColumn	1105	8.5	internal	a failpoint of the tests
+ddl/add_column.go	ddl.(*worker).onAddColumn	8210	8.5	internal	the default of a switch on the column's state, which the job itself sets
+ddl/affinity.go	ddl.buildAffinityGroupDefinitions	1105	8.5	fault	validateTableAffinity refuses both first (8.5.8 ddl/executor.go:5540, again in the job, ddl/table.go:1746): a partitioned table with no partitions, or a level TiDB does not write
+ddl/column.go	ddl.(*updateColumnWorker).getRowRecord	1205		internal	a failpoint of the tests
+ddl/column.go	ddl.(*updateColumnWorker).getRowRecord	8202		fault	a row that does not decode
+ddl/column.go	ddl.(*worker).doModifyColumn	8245	-8.1	internal	the statement keeps the column's id, so old and new have one (GetModifiableColumnJob)
+ddl/column.go	ddl.(*worker).doModifyColumnTypeWithData	8210	-8.1	internal	the default of a switch on the changing column's state, which the job itself sets
+ddl/column.go	ddl.(*worker).modifyTableColumn	8214	8.5	internal	the statement refuses a change of data on a partitioned table (8.5.8 ddl/modify_column.go:1554)
+ddl/column.go	ddl.(*worker).onModifyColumn	1054	-8.1	concurrency	the neighbor of AFTER is looked up by the statement first
+ddl/column.go	ddl.(*worker).onModifyColumn	1060	-8.1	concurrency	the statement compares the new name first (8.1.2 ddl/ddl_api.go, GetModifiableColumnJob and RenameColumn)
+ddl/column.go	ddl.(*worker).onModifyColumn	1105	-8.1	internal	a failpoint of the tests
+ddl/column.go	ddl.(*worker).onModifyColumn	8200	-8.1	internal	GetModifiableColumnJob asks the same of a change of data first: a partitioned table, a vector index, the primary key (8.5.8 ddl/modify_column.go:1546-1565, checkModifyTypes 1968)
+ddl/column.go	ddl.(*worker).updateCurrentElement	8214	7.1-8.1	internal	a change of data in a partitioned table is refused before the job (8200, 8.1.2 ddl/ddl_api.go:5890, ddl/column.go:569)
+ddl/column.go	ddl.(*worker).updatePhysicalTableRow	8214	7.1+	internal	the statement refuses a change of data on a partitioned table, and the table is a table (8.5.8 ddl/modify_column.go:1554)
+ddl/column.go	ddl.LocateOffsetToMove	1054		concurrency	ADD COLUMN and MODIFY COLUMN look the column of AFTER up before they queue the job (CheckAfterPositionExists, 8.5.8 ddl/column.go; findPositionRelativeColumn, ddl/generated_column.go:97), and one statement that names a column another item drops gets 8200; so another session must change the schema in between
+ddl/column.go	ddl.LocateOffsetToMove	1105		internal	the default of a switch on the position's type, whose cases are all the parser makes (8.5.8 ddl/column.go:513-528)
+ddl/column.go	ddl.applyNewAutoRandomBits	8216		internal	the new AUTO_RANDOM's allocator is made from the bits set just before (8.5.8 ddl/column.go:1056-1065)
+ddl/column.go	ddl.checkAddColumn	1060		concurrency	the statement looks the name and the neighbor up first (8.5.8 ddl/add_column.go:159); only a change by another session between the two gets here
+ddl/column.go	ddl.checkDropColumn	1091		concurrency	checkIsDroppableColumn finds the column missing first (8.5.8 ddl/executor.go:3194); only another session's change between the two gets here
+ddl/column.go	ddl.doReorgWorkForModifyColumn	8214	-8.1	fault	a panic while the job copies rows
+ddl/column.go	ddl.generateOriginDefaultValue	1674	8.1	internal	of the functions getFuncCallDefaultValue takes (8.1.2 ddl/ddl_api.go:1297-1440), CreateNewColumn refuses RAND, UUID, UUID_TO_BIN, REPLACE and UPPER first (8.1.2 ddl/ddl_api.go:4351), and DATE_FORMAT of NOW and STR_TO_DATE pass here
+ddl/column.go	ddl.generateOriginDefaultValue	3770	8.1+	internal	the default of an expression is kept as text (8.5.8 ddl/add_column.go:653-662, ddl/column.go:1313-1316)
+ddl/column.go	ddl.getModifyColumnInfo	1054	-8.1	concurrency	GetModifiableColumnJob and RenameColumn find the column missing first (8.5.8 ddl/modify_column.go:1470, ddl/executor.go:3367)
+ddl/column.go	ddl.onAddColumn	1105	-8.1	internal	a failpoint of the tests
+ddl/column.go	ddl.onAddColumn	8210	-8.1	internal	the default of a switch on the column's state, which the job itself sets
+ddl/column.go	ddl.onDropColumn	8204		internal	the default of a switch on the column's state, which the job itself sets
+ddl/column.go	ddl.updateColumnDefaultValue	1054		concurrency	AlterColumn looks the column up first (8.5.8 ddl/executor.go:3473)
+ddl/column.go	ddl.updateColumnDefaultValue	1067	7.1+	internal	the statement checks the default itself first (SetDefaultValue, checkDefaultValue)
+ddl/constraint.go	ddl.(*worker).onAddCheckConstraint	1105	7.5+	internal	inside failpoint.Inject, which a release build does not turn into code (8.5.8 ddl/constraint.go:42)
+ddl/constraint.go	ddl.(*worker).onAddCheckConstraint	3820	7.5+	concurrency	CreateCheckConstraint refuses a column the table lacks with 1054 (8.5.8 ddl/executor.go:6651), and no other item may stand beside ADD CHECK (8200), so another session must drop the column in between
+ddl/constraint.go	ddl.(*worker).onAddCheckConstraint	8210	7.5+	internal	the default of a switch on the constraint's state, which the function itself sets to write only and write reorganization, both cases of it (8.5.8 ddl/constraint.go:94-119)
+ddl/constraint.go	ddl.checkAddCheckConstraint	1060	7.5+	concurrency	CreateCheckConstraint looks the name up in the same table first (3822, 8.5.8 ddl/executor.go:6625), so another session must add it in between
+ddl/constraint.go	ddl.checkAlterCheckConstraint	3940	7.5+	concurrency	AlterCheckConstraint looks the name up first (8.5.8 ddl/executor.go:6745), so another session must drop it in between
+ddl/constraint.go	ddl.checkDropCheckConstraint	3940	7.5+	concurrency	DropCheckConstraint looks the name up first (8.5.8 ddl/executor.go:6709), so another session must drop it in between
+ddl/constraint.go	ddl.onDropCheckConstraint	8204	7.5+	internal	the default of a switch on the constraint's state: a constraint is public between jobs, a refused ADD or ALTER being undone (8.5.8 ddl/rollingback.go:703, 743), and the function sets it to write only, a case of it (ddl/constraint.go:171-193)
+ddl/create_table.go	ddl.(*worker).createTableWithForeignKeys	8204	8.5	internal	the default of a switch on the new table's state, which the function itself sets to delete only, a case of it (8.5.8 ddl/create_table.go:255-296)
+ddl/create_table.go	ddl.(*worker).onCreateTable	1105	8.5	internal	a failpoint of the tests (8.5.8 ddl/create_table.go:210-212)
+ddl/create_table.go	ddl.BuildSessionTemporaryTableInfo	1146	8.5	internal	the preprocessor looks the table of LIKE up first and gives its own 1146 (checkCreateTableGrammar, 8.5.8 planner/core/preprocess.go:907-911)
+ddl/create_table.go	ddl.checkColumnAttributes	1427	8.5	internal	checkColumn makes the same comparison for FLOAT, DOUBLE and DECIMAL before planning (8.5.8 planner/core/preprocess.go:1301, 1492, 1515)
+ddl/create_table.go	ddl.checkVectorIndexIfNeedTiFlashReplica	1105	8.5	cluster	the TiFlash replica a vector index needs
+ddl/create_table.go	ddl.createTable	1105	8.5	internal	a failpoint of the tests (8.5.8 ddl/create_table.go:103-105)
+ddl/create_table.go	ddl.createTable	8210	8.5	internal	the function sets the table's state to none, the one case of the switch (8.5.8 ddl/create_table.go:63, 93)
+ddl/create_table.go	ddl.findTableIDFromInfoSchema	1049	8.5	concurrency	CREATE VIEW's job alone calls it (8.5.8 ddl/create_table.go:379), after the session found the database (ddl/executor.go:1062)
+ddl/create_table.go	ddl.findTableIDFromStore	1049	8.5	concurrency	CREATE VIEW looks the database up before it queues the job, so another session must drop it in between (8.5.8 ddl/create_table.go:379-392)
+ddl/create_table.go	ddl.findTableIDFromStore	1146	8.5	internal	CREATE VIEW takes it for a free name (8.5.8 ddl/create_table.go:383-385)
+ddl/create_table.go	ddl.onCreateView	1050	8.5	concurrency	the session's check of the same name comes first (8.5.8 ddl/executor.go:1072, createTableWithInfoJob) and has view.create.exists; the job's needs another session to make the object in between
+ddl/create_table.go	ddl.onCreateView	8210	8.5	internal	the default of a switch on a state the function sets to none itself (8.5.8 ddl/create_table.go:376, 404)
+ddl/ddl.go	ddl.(*ddl).DisableDDL	8246		scope	a change of a system variable, not a DDL statement
+ddl/ddl.go	ddl.(*ddl).Start	1105	8.5	setting	a server started to upgrade with tidb_enable_ddl off (8.5.8 ddl/ddl.go:866)
+ddl/ddl.go	ddl.(*ddl).SwitchConcurrentDDL	1105	6.5	scope	SET GLOBAL tidb_enable_concurrent_ddl (6.5.12 sessionctx/variable/sysvar.go:1138)
+ddl/ddl.go	ddl.(*ddl).SwitchFastCreateTable	1105	8.1	scope	SET GLOBAL tidb_enable_fast_create_table while a job runs
+ddl/ddl.go	ddl.(*ddl).SwitchMDL	1105		scope	a change of a system variable, not a DDL statement
+ddl/ddl.go	ddl.(*ddl).genGlobalIDs	1105	-8.1	internal	a failpoint of the tests (8.1.2 ddl/ddl.go:985-989)
+ddl/ddl.go	ddl.ScanHistoryDDLJobs	1105	-7.5	scope	the status port's list of old jobs (6.5.12 server/http_handler.go:1330)
+ddl/ddl.go	ddl.asyncNotifyEvent	1105	8.5	internal	a failpoint of the tests (8.5.8 ddl/ddl.go:703-705)
+ddl/ddl.go	ddl.cancelConcurrencyJobs	1105	6.5	internal	a failpoint of the tests (6.5.12 ddl/ddl.go:1606-1608)
+ddl/ddl.go	ddl.cancelConcurrencyJobs	8224	6.5	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelConcurrencyJobs	8225	6.5	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelConcurrencyJobs	8226	6.5	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelLegacyJobs	8224	6.5	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelLegacyJobs	8225	6.5	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelLegacyJobs	8226	6.5	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelRunningJob	8225	7.1+	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.cancelRunningJob	8226	7.1+	scope	ADMIN CANCEL DDL JOBS
+ddl/ddl.go	ddl.pauseRunningJob	8260	7.1+	scope	ADMIN PAUSE DDL JOBS
+ddl/ddl.go	ddl.pauseRunningJob	8262	7.1+	scope	ADMIN PAUSE DDL JOBS
+ddl/ddl.go	ddl.processJobs	1105	7.1+	scope	ADMIN CANCEL, PAUSE and RESUME DDL JOBS
+ddl/ddl.go	ddl.processJobs	8204	7.1+	scope	ADMIN CANCEL, PAUSE and RESUME DDL JOBS
+ddl/ddl.go	ddl.processJobs	8224	7.1+	scope	ADMIN CANCEL, PAUSE and RESUME DDL JOBS
+ddl/ddl.go	ddl.resumePausedJob	8261	7.1+	scope	ADMIN RESUME DDL JOBS
+ddl/ddl_api.go	ddl.(*ddl).AddColumn	8263	8.1	scope	the cluster's BDR role
+ddl/ddl_api.go	ddl.(*ddl).AddResourceGroup	8248	7.1-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.(*ddl).AddTablePartitions	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AddTablePartitions	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterCheckConstraint	1049	7.5-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).AlterCheckConstraint	1146	7.5-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).AlterColumn	1146	-8.1	internal	AlterTable looks the table up first (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterResourceGroup	8249	7.1-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.(*ddl).AlterSequence	1049	-8.1	internal	the preprocessor resolves the name as any table's and answers 1146 first, for a missing database too (8.5.8 planner/core/preprocess.go:1661): seq.alter.missingdb
+ddl/ddl_api.go	ddl.(*ddl).AlterTableCharsetAndCollate	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableCharsetAndCollate	1115	-8.1	internal	both names empty: GetCharsetAndCollateInTableOption names one for every charset or collation option (8.5.8 ddl/executor.go:1555-1585), and CHARACTER SET DEFAULT fails in it with 1105 (opt.convert.default)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableCharsetAndCollate	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableComment	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableComment	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTablePlacement	1049	-8.1	internal	ALTER TABLE looks the table up first and answers 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).AlterTablePlacement	1146	-8.1	internal	ALTER TABLE looks the table up first and answers 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableRemoveTTL	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableRemoveTTL	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableTTLInfoOrEnable	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).AlterTableTTLInfoOrEnable	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).BatchCreateTableWithInfo	1050	-8.1	scope	a call for BR and Lightning; no statement makes several tables
+ddl/ddl_api.go	ddl.(*ddl).BatchCreateTableWithJobs	1050	8.1	scope	a call for BR and Lightning; no statement makes several tables
+ddl/ddl_api.go	ddl.(*ddl).BatchCreateTableWithJobs	1105	8.1	scope	a call for BR and Lightning; no statement makes several tables
+ddl/ddl_api.go	ddl.(*ddl).CleanupTableLock	1066	-8.1	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/ddl_api.go	ddl.(*ddl).CleanupTableLock	8040	-8.1	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/ddl_api.go	ddl.(*ddl).CoalescePartitions	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).CoalescePartitions	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).CreateForeignKey	1049	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).CreateForeignKey	1146	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).CreateTable	1146	-8.1	internal	the preprocessor looks the table of LIKE up first and gives its own 1146 (checkCreateTableGrammar, 8.5.8 planner/core/preprocess.go:907-911)
+ddl/ddl_api.go	ddl.(*ddl).DropCheckConstraint	1049	7.5-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).DropCheckConstraint	1146	7.5-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).DropForeignKey	1049	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).DropForeignKey	1146	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).DropResourceGroup	8249	7.1-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.(*ddl).DropTablePartition	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).DropTablePartition	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).LockTables	1066	-8.1	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/ddl_api.go	ddl.(*ddl).LockTables	8040	-8.1	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/ddl_api.go	ddl.(*ddl).RecoverTable	1049	-8.1	scope	RECOVER and FLASHBACK bring back what the cluster's garbage collection keeps
+ddl/ddl_api.go	ddl.(*ddl).RecoverTable	1050	-8.1	scope	RECOVER and FLASHBACK bring back what the cluster's garbage collection keeps
+ddl/ddl_api.go	ddl.(*ddl).RenameIndex	1049	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).RenameIndex	1146	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/ddl_api.go	ddl.(*ddl).RenameIndex	8242	-8.1	internal	AlterTable refuses every change of a cached table first (8.5.8 ddl/executor.go:1690-1697)
+ddl/ddl_api.go	ddl.(*ddl).RepairTable	8215	-8.1	scope	ADMIN REPAIR TABLE mends a damaged table
+ddl/ddl_api.go	ddl.(*ddl).TruncateTable	1146	-8.1	unlogged	tt.truncate.view and tt.truncate.sequence
+ddl/ddl_api.go	ddl.(*ddl).TruncateTablePartition	1049	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).TruncateTablePartition	1146	-8.1	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).UpdateTableReplicaInfo	1049	-8.1	cluster	the server's poll of TiFlash tells it a replica is ready
+ddl/ddl_api.go	ddl.(*ddl).UpdateTableReplicaInfo	1146	-8.1	cluster	the server's poll of TiFlash tells it a replica is ready
+ddl/ddl_api.go	ddl.(*ddl).addHypoIndexIntoCtx	1105	7.5-8.1	scope	a hypothetical index is the session's alone and in no schema
+ddl/ddl_api.go	ddl.(*ddl).dropHypoIndexFromCtx	1091	7.5-8.1	scope	a hypothetical index is the session's alone and in no schema
+ddl/ddl_api.go	ddl.(*ddl).dropIndex	1049	-8.1	internal	the preprocessor looks the table up before the statement runs and refuses with 1146 for a missing table or database, IF EXISTS or not (8.5.8 planner/core/preprocess.go:1661); ci.drop.ifexists.missingtable shows it
+ddl/ddl_api.go	ddl.(*ddl).dropIndex	1146	-8.1	internal	the preprocessor looks the table up before the statement runs and refuses with 1146 for a missing table or database, IF EXISTS or not (8.5.8 planner/core/preprocess.go:1661); ci.drop.ifexists.missingtable shows it
+ddl/ddl_api.go	ddl.(*ddl).getModifiableColumnJob	1049	-8.1	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).getModifiableColumnJob	1146	-8.1	internal	AlterTable looks the table up first (8.5.8 ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).getSchemaAndTableByIdent	1049	-8.1	internal	the preprocessor looks the table up before the executor and answers 1146 for a missing table or database (8.5.8 planner/core/preprocess.go:1661); a statement it lets through unresolved (ALTER TABLE ... RENAME or ADD FOREIGN KEY, :1933) meets AlterTable's own lookup (ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).getSchemaAndTableByIdent	1146	-8.1	internal	the preprocessor looks the table up before the executor and answers 1146 for a missing table or database (8.5.8 planner/core/preprocess.go:1661); a statement it lets through unresolved (ALTER TABLE ... RENAME or ADD FOREIGN KEY, :1933) meets AlterTable's own lookup (ddl/executor.go:1683)
+ddl/ddl_api.go	ddl.(*ddl).hashPartitionManagement	8200	7.1-8.1	internal	the grammar makes the four clauses above it only (parser.y:4973)
+ddl/ddl_api.go	ddl.BuildAddedPartitionInfo	8200	7.1-8.1	internal	a table is partitioned by RANGE, LIST, HASH or KEY, and AddTablePartitions and ReorganizePartitions refuse what HASH and KEY cannot do first (8.1.2 ddl/ddl_api.go:4458, 8157)
+ddl/ddl_api.go	ddl.BuildSessionTemporaryTableInfo	1146	-8.1	internal	the preprocessor looks the table of LIKE up first and gives its own 1146 (checkCreateTableGrammar, 8.5.8 planner/core/preprocess.go:907-911)
+ddl/ddl_api.go	ddl.ExtractTblInfos	1146	-8.1	unlogged	rt.rename.chain.missing: the preprocessor looks no name of a RENAME up (6.5.12 planner/core/preprocess.go:270)
+ddl/ddl_api.go	ddl.GetModifiableColumnJob	8263	8.1	scope	the cluster's BDR role
+ddl/ddl_api.go	ddl.SetDirectPlacementOpt	1105	-8.1	internal	the default of a switch that has every option the grammar makes (8.5.8 ddl/placement_policy.go:650-676, parser/parser.y:2018-2081)
+ddl/ddl_api.go	ddl.SetDirectResourceGroupBackgroundOption	1105	7.5-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.SetDirectResourceGroupRunawayOption	1105	7.5-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.SetDirectResourceGroupSettings	1105	7.5-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.SetDirectResourceGroupUnit	1105	7.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.checkCharsetAndCollation	1115	-8.1	internal	CREATE TABLE and CREATE DATABASE pass the pair ResolveCharsetCollation gave them, a collation and its own character set; the parser refuses an unknown one with its own 1115 (8.5.8 ddl/executor.go:905-931, 1514)
+ddl/ddl_api.go	ddl.checkColumnAttributes	1427	-8.1	internal	checkColumn makes the same comparison for FLOAT, DOUBLE and DECIMAL before planning (8.5.8 planner/core/preprocess.go:1301, 1492, 1515)
+ddl/ddl_api.go	ddl.checkIndexInModifiableColumns	1072	-8.1	internal	the table passed is the one the index is on, and the index names its own columns (8.5.8 ddl/modify_column.go:246 and 1902)
+ddl/ddl_api.go	ddl.checkModifyCharsetAndCollation	1115	-8.1	internal	the parser takes only names it knows, and GetCharsetAndCollateInTableOption refuses a pair that does not match with 1253 (8.5.8 ddl/executor.go:1582); a pair that matches is always valid
+ddl/ddl_api.go	ddl.checkRangeColumnsPartitionValue	1492	-8.1	internal	no definitions: PartitionOptions.Validate wants one or an INTERVAL (8.5.8 parser/ast/ddl.go:4511), an INTERVAL makes them, and ADD and REORGANIZE add theirs to the table's
+ddl/ddl_api.go	ddl.checkRangeColumnsPartitionValue	1653	-8.1	internal	every definition went through PartitionDefinitionClauseLessThan.Validate, which counts the values first (8.5.8 ddl/partition.go:1585)
+ddl/ddl_api.go	ddl.checkReorgPartitionDefs	1846	7.5-8.1	internal	PARTITION BY and REMOVE PARTITIONING name every partition of the table (8.5.8 ddl/executor.go:2403, 2564)
+ddl/ddl_api.go	ddl.checkReorgPartitionDefs	8200	7.5-8.1	internal	the callers pass one of the three actions (8.5.8 ddl/executor.go:2495, ddl/partition.go:3233)
+ddl/ddl_api.go	ddl.checkTwoRangeColumns	1653	-8.1	internal	as checkRangeColumnsPartitionValue 1653: the values were counted when the definition was built (8.5.8 ddl/partition.go:1585)
+ddl/ddl_api.go	ddl.indexColumnsLen	1072	-8.1	internal	the table passed is the one the index is on, and the index names its own columns (8.5.8 ddl/modify_column.go:1906, ddl/executor.go:4071)
+ddl/ddl_api.go	ddl.parseBackgroundJobTypes	8255	7.5-8.1	scope	resource groups are no schema
+ddl/ddl_api.go	ddl.throwErrIfInMemOrSysDB	1045	-8.1	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK (8.5.8 ddl/executor.go:5673, 5832)
+ddl/executor.go	ddl.(*executor).AddColumn	8263	8.5	scope	the cluster's BDR role
+ddl/executor.go	ddl.(*executor).AddResourceGroup	8248	8.5	scope	resource groups are no schema
+ddl/executor.go	ddl.(*executor).AddTablePartitions	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AddTablePartitions	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterCheckConstraint	1049	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).AlterCheckConstraint	1146	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).AlterColumn	1146	8.5	internal	AlterTable looks the table up first (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterResourceGroup	8249	8.5	scope	resource groups are no schema
+ddl/executor.go	ddl.(*executor).AlterSequence	1049	8.5	internal	the preprocessor resolves the name as any table's and answers 1146 first, for a missing database too (8.5.8 planner/core/preprocess.go:1661): seq.alter.missingdb
+ddl/executor.go	ddl.(*executor).AlterTableAffinity	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableAffinity	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableCharsetAndCollate	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableCharsetAndCollate	1115	8.5	internal	both names empty: GetCharsetAndCollateInTableOption names one for every charset or collation option (8.5.8 ddl/executor.go:1555-1585), and CHARACTER SET DEFAULT fails in it with 1105 (opt.convert.default)
+ddl/executor.go	ddl.(*executor).AlterTableCharsetAndCollate	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableComment	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableComment	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableMode	1049	8.5	scope	ALTER TABLE ... MODE is a call for BR and import; no statement of the parser reaches it
+ddl/executor.go	ddl.(*executor).AlterTableMode	1146	8.5	scope	ALTER TABLE ... MODE is a call for BR and import; no statement of the parser reaches it
+ddl/executor.go	ddl.(*executor).AlterTableMode	8259	8.5	scope	ALTER TABLE ... MODE is a call for BR and import; no statement of the parser reaches it
+ddl/executor.go	ddl.(*executor).AlterTablePlacement	1049	8.5	internal	ALTER TABLE looks the table up first and answers 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).AlterTablePlacement	1146	8.5	internal	ALTER TABLE looks the table up first and answers 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).AlterTableRemoveTTL	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableRemoveTTL	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableTTLInfoOrEnable	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).AlterTableTTLInfoOrEnable	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).BatchCreateTableWithInfo	1050	8.5	scope	a call for BR and Lightning; no statement makes several tables
+ddl/executor.go	ddl.(*executor).CleanupTableLock	1066	8.5	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/executor.go	ddl.(*executor).CleanupTableLock	8040	8.5	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/executor.go	ddl.(*executor).CoalescePartitions	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).CoalescePartitions	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).CreateForeignKey	1049	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).CreateForeignKey	1146	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).CreateTable	1146	8.5	internal	the preprocessor looks the table of LIKE up first and gives its own 1146 (checkCreateTableGrammar, 8.5.8 planner/core/preprocess.go:907-911)
+ddl/executor.go	ddl.(*executor).DropCheckConstraint	1049	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).DropCheckConstraint	1146	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).DropForeignKey	1049	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).DropForeignKey	1146	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).DropResourceGroup	8249	8.5	scope	resource groups are no schema
+ddl/executor.go	ddl.(*executor).DropTablePartition	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).DropTablePartition	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).LockTables	1066	8.5	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/executor.go	ddl.(*executor).LockTables	8040	8.5	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK change no schema
+ddl/executor.go	ddl.(*executor).RecoverTable	1049	8.5	scope	RECOVER and FLASHBACK bring back what the cluster's garbage collection keeps
+ddl/executor.go	ddl.(*executor).RecoverTable	1050	8.5	scope	RECOVER and FLASHBACK bring back what the cluster's garbage collection keeps
+ddl/executor.go	ddl.(*executor).RenameIndex	1049	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).RenameIndex	1146	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683), and the preprocessor before it (planner/core/preprocess.go:1661)
+ddl/executor.go	ddl.(*executor).RenameIndex	8242	8.5	internal	AlterTable refuses every change of a cached table first (8.5.8 ddl/executor.go:1690-1697)
+ddl/executor.go	ddl.(*executor).RepairTable	8215	8.5	scope	ADMIN REPAIR TABLE mends a damaged table
+ddl/executor.go	ddl.(*executor).TruncateTable	1146	8.5	unlogged	tt.truncate.view and tt.truncate.sequence
+ddl/executor.go	ddl.(*executor).TruncateTablePartition	1049	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).TruncateTablePartition	1146	8.5	internal	AlterTable looks the table up first, and a missing table or database is its 1146 (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).UpdateTableReplicaInfo	1049	8.5	cluster	the server's poll of TiFlash tells it a replica is ready
+ddl/executor.go	ddl.(*executor).UpdateTableReplicaInfo	1146	8.5	cluster	the server's poll of TiFlash tells it a replica is ready
+ddl/executor.go	ddl.(*executor).addHypoIndexIntoCtx	1105	8.5	scope	a hypothetical index is the session's alone and in no schema
+ddl/executor.go	ddl.(*executor).createTableWithInfoJob	8259	8.5	scope	a restore's table mode (BR): no statement sets it (8.5.8 ddl/executor.go:1078)
+ddl/executor.go	ddl.(*executor).dropHypoIndexFromCtx	1091	8.5	scope	a hypothetical index is the session's alone and in no schema
+ddl/executor.go	ddl.(*executor).dropIndex	1049	8.5	internal	the preprocessor looks the table up before the statement runs and refuses with 1146 for a missing table or database, IF EXISTS or not (8.5.8 planner/core/preprocess.go:1661); ci.drop.ifexists.missingtable shows it
+ddl/executor.go	ddl.(*executor).dropIndex	1146	8.5	internal	the preprocessor looks the table up before the statement runs and refuses with 1146 for a missing table or database, IF EXISTS or not (8.5.8 planner/core/preprocess.go:1661); ci.drop.ifexists.missingtable shows it
+ddl/executor.go	ddl.(*executor).getModifiableColumnJob	1049	8.5	internal	AlterTable looks the table up first and refuses with 1146 for a missing table or database (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).getModifiableColumnJob	1146	8.5	internal	AlterTable looks the table up first (8.5.8 ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).getSchemaAndTableByIdent	1049	8.5	internal	the preprocessor looks the table up before the executor and answers 1146 for a missing table or database (8.5.8 planner/core/preprocess.go:1661); a statement it lets through unresolved (ALTER TABLE ... RENAME or ADD FOREIGN KEY, :1933) meets AlterTable's own lookup (ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).getSchemaAndTableByIdent	1146	8.5	internal	the preprocessor looks the table up before the executor and answers 1146 for a missing table or database (8.5.8 planner/core/preprocess.go:1661); a statement it lets through unresolved (ALTER TABLE ... RENAME or ADD FOREIGN KEY, :1933) meets AlterTable's own lookup (ddl/executor.go:1683)
+ddl/executor.go	ddl.(*executor).hashPartitionManagement	8200	8.5	internal	the grammar makes the four clauses above it only (parser.y:4973)
+ddl/executor.go	ddl.BuildAddedPartitionInfo	8200	8.5	internal	a table is partitioned by RANGE, LIST, HASH or KEY, and AddTablePartitions and ReorganizePartitions refuse what HASH and KEY cannot do first
+ddl/executor.go	ddl.ExtractTblInfos	1146	8.5	unlogged	rt.rename.chain.missing: the preprocessor looks no name of a RENAME up (8.5.8 planner/core/preprocess.go:306)
+ddl/executor.go	ddl.checkCharsetAndCollation	1115	8.5	internal	CREATE TABLE and CREATE DATABASE pass the pair ResolveCharsetCollation gave them, a collation and its own character set; the parser refuses an unknown one with its own 1115 (8.5.8 ddl/executor.go:905-931, 1514)
+ddl/executor.go	ddl.checkModifyCharsetAndCollation	1115	8.5	internal	the parser takes only names it knows, and GetCharsetAndCollateInTableOption refuses a pair that does not match with 1253 (8.5.8 ddl/executor.go:1582); a pair that matches is always valid
+ddl/executor.go	ddl.checkReorgPartitionDefs	1846	8.5	internal	PARTITION BY and REMOVE PARTITIONING name every partition of the table (8.5.8 ddl/executor.go:2403, 2564)
+ddl/executor.go	ddl.checkReorgPartitionDefs	8200	8.5	internal	the callers pass one of the three actions (8.5.8 ddl/executor.go:2495, ddl/partition.go:3233)
+ddl/executor.go	ddl.isTableTiFlashSupported	1347	8.5	cluster	an engine that needs TiFlash, asked for after a replica is
+ddl/executor.go	ddl.throwErrIfInMemOrSysDB	1045	8.5	scope	LOCK TABLES and ADMIN CLEANUP TABLE LOCK (8.5.8 ddl/executor.go:5673, 5832)
+ddl/executor.go	ddl.validateTableAffinity	1105	8.5	internal	NewTableAffinityInfoWithLevel lets only the two levels through (8.5.8 ddl/executor.go:3823, meta/model/table.go)
+ddl/foreign_key.go	ddl.(*foreignKeyHelper).getTableFromStorage	1049		internal	both callers skip a child whose table or database is missing rather than return the error (8.5.8 ddl/table.go:937, ddl/modify_column.go:742)
+ddl/foreign_key.go	ddl.(*worker).onCreateForeignKey	8210		internal	the default of a switch on the job's state, which the function itself sets to write only and write reorganization, both cases of it (8.5.8 ddl/foreign_key.go:54-94)
+ddl/foreign_key.go	ddl.checkAddForeignKeyValidInOwner	1105		concurrency	the session adds an index job before the key's unless the same lookup finds one (8.5.8 ddl/executor.go:5287), an item that drops the index is refused (ddl/multi_schema_change.go:430), and an earlier item of the statement ends after the key's, so another session must drop the index in between
+ddl/foreign_key.go	ddl.checkDropTableHasForeignKeyReferredInOwner	1701		concurrency	DROP TABLE asks the same function with the same arguments before it queues the job and refuses with 3730 (8.5.8 ddl/executor.go:4181, 6.5.12 ddl/ddl_api.go:5842), so another session must add the child in between
+ddl/foreign_key.go	ddl.checkTableForeignKey	1072		internal	buildFKInfo refuses a child column the table lacks first (8.5.8 ddl/executor.go:5234, and for CREATE TABLE as well), and a column a foreign key names cannot be dropped (ddl/executor.go:3209, ddl/column.go:260)
+ddl/foreign_key.go	ddl.checkTruncateTableHasForeignKeyReferredInOwner	1701		concurrency	TRUNCATE TABLE asks the same function with the same arguments first (8.5.8 ddl/executor.go:4350, 6.5.12 ddl/ddl_api.go:5981), so another session must add the child in between
+ddl/foreign_key.go	ddl.onDropForeignKey	8210	6.5	fault	6.5 only: a DROP of a foreign key that is not public, as an ADD the rows refuse leaves it (6.5.12 ddl/foreign_key.go:60-68); a setup must succeed, so none leaves one
+ddl/index.go	ddl.(*baseIndexWorker).fetchRowColVals	8200	8.5	internal	each job that adds or rebuilds an index asks initForReorgIndexes first, which refuses a condition for this kind of backfill (8.5.8 ddl/index.go:1054, ddl/modify_column.go:941 and 1183), and a partitioned table has no partial index (ddl/index.go:3786)
+ddl/index.go	ddl.(*baseIndexWorker).getIndexRecord	1105		internal	in a failpoint.Inject, which a release build leaves out (8.5.8 ddl/index.go:2262)
+ddl/index.go	ddl.(*baseIndexWorker).getIndexRecord	8201		internal	in a failpoint.Inject, which a release build leaves out (8.5.8 ddl/index.go:2262)
+ddl/index.go	ddl.(*baseIndexWorker).getIndexRecord	8202		internal	in a failpoint.Inject, which a release build leaves out (8.5.8 ddl/index.go:2262)
+ddl/index.go	ddl.(*worker).addTableIndex	1105	7.1, 8.5	cluster	only a distributed task that ingests, which needs TiKV (7.1.6 ddl/index.go:1851-1859)
+ddl/index.go	ddl.(*worker).addTableIndex	8214		internal	the partition comes from the table the job itself read, and jobs on one table run one at a time (8.5.8 ddl/job_scheduler.go:422)
+ddl/index.go	ddl.(*worker).analyzeTableInner	1105	8.5	internal	every session of the pool runs restricted SQL (8.5.8 ddl/index.go:1416)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcess	1205	8.5	cluster	runs once a vector index is being added, which needs a TiFlash replica (checkTableTypeForVectorIndex, 8.5.8 ddl/executor.go:4806)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcess	8201	8.5	cluster	runs once a vector index is being added, which needs a TiFlash replica (checkTableTypeForVectorIndex, 8.5.8 ddl/executor.go:4806)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcess	8203	8.5	cluster	runs once a vector index is being added, which needs a TiFlash replica (checkTableTypeForVectorIndex, 8.5.8 ddl/executor.go:4806)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcessOnce	9014	8.5	cluster	runs once a vector index is being added, which needs a TiFlash replica (checkTableTypeForVectorIndex, 8.5.8 ddl/executor.go:4806)
+ddl/index.go	ddl.(*worker).cleanupGlobalIndexes	8214		internal	the partition comes from the table the job itself read, and jobs on one table run one at a time (8.5.8 ddl/partition.go:2465, ddl/job_scheduler.go:422)
+ddl/index.go	ddl.(*worker).executeDistGlobalTask	1105	7.1-7.5	cluster	only a distributed task, which needs TiKV to ingest
+ddl/index.go	ddl.(*worker).executeDistGlobalTask	8262	7.5	cluster	only a distributed task, which needs TiKV to ingest
+ddl/index.go	ddl.(*worker).executeDistTask	1105	8.1+	cluster	only a distributed task, which needs TiKV to ingest
+ddl/index.go	ddl.(*worker).executeDistTask	8262	8.1+	cluster	only a distributed task, which needs TiKV to ingest
+ddl/index.go	ddl.(*worker).onCreateIndex	1060	-8.1	concurrency	BuildHiddenColumnInfo asks the same before it queues the job (8.1.2 ddl/ddl_api.go:7541), so another session must change the table in between; idx.add.expr.columntaken is refused there
+ddl/index.go	ddl.(*worker).onCreateIndex	1061	-8.1	concurrency	createIndex asks the same before it queues the job (8.1.2 ddl/ddl_api.go:7668), so another session must change the table in between; one statement that adds a name twice gets 8200 (idx.add.many.same)
+ddl/index.go	ddl.(*worker).onCreateIndex	1068	7.1-8.1	concurrency	CreatePrimaryKey asks the same before it queues the job (8.1.2 ddl/ddl_api.go:7426), so another session must change the table in between; one statement that adds two gets 8200 (idx.add.pk.two)
+ddl/index.go	ddl.(*worker).onCreateIndex	8210		internal	the default of a switch whose other cases are every state the function itself sets (8.5.8 ddl/index.go:1051-1186)
+ddl/index.go	ddl.(*worker).onCreateIndex	8242		concurrency	the statement asks the same before it queues the job (8.5.8 ddl/executor.go:4940), so another session must change the table in between
+ddl/index.go	ddl.(*worker).onCreateVectorIndex	8210	8.5	cluster	runs once a vector index is being added, which needs a TiFlash replica (checkTableTypeForVectorIndex, 8.5.8 ddl/executor.go:4806)
+ddl/index.go	ddl.checkAndBuildIndexInfo	1060	8.5	concurrency	BuildHiddenColumnInfo asks the same before it queues the job (8.5.8 ddl/create_table.go:1569), so another session must change the table in between; idx.add.expr.columntaken is refused there
+ddl/index.go	ddl.checkAndBuildIndexInfo	1061	8.5	concurrency	createIndex asks the same before it queues the job (8.5.8 ddl/executor.go:4768), so another session must change the table in between; one statement that adds a name twice gets 8200 (idx.add.many.same)
+ddl/index.go	ddl.checkAndBuildIndexInfo	1068	8.5	concurrency	CreatePrimaryKey asks the same before it queues the job (8.5.8 ddl/executor.go:4672), so another session must change the table in between; one statement that adds two gets 8200 (idx.add.pk.two)
+ddl/index.go	ddl.checkDropIndex	1091		concurrency	dropIndex asks the same before it queues the job (8.5.8 ddl/executor.go:5435), so another session must change the table in between. In one session idx.drop.column.before raises it in the second item, whose column went with the index, but countForError drops the error of a cancelled item (ddl/job_worker.go:759), so no answer names it
+ddl/index.go	ddl.checkDuplicateForUniqueIndex	1105	7.5+	cluster	only after a distributed task that ingests, which needs TiKV (8.5.8 ddl/index.go:2777-2783)
+ddl/index.go	ddl.doReorgWorkForCreateIndex	8210		internal	the default of a switch whose other cases are every state the function itself sets (8.5.8 ddl/index.go:1210, 1709, 1726, 1745)
+ddl/index.go	ddl.estimateRowSizeFromRegion	1105	8.1	cluster	only a distributed task, which needs TiKV; and it is logged, not returned (8.5.8 ddl/index.go:3188-3191)
+ddl/index.go	ddl.estimateTableRowSize	1105	8.1+	internal	logged, not returned (8.5.8 ddl/index.go:3169-3182)
+ddl/index.go	ddl.findNextPartitionID	1105		internal	the id is one of the table's own partitions that the job is walking (8.5.8 ddl/index.go:3271-3336), and findNextNonTouchedPartitionID drops the error (3416)
+ddl/index.go	ddl.getIndexColumnLength	8200		internal	a column is refused a character set the server does not know when it is defined (getCharsetAndCollateInColumnDef, 8.5.8 ddl/add_column.go:323), and checkIndexColumn looks the same set up just before (ddl/index.go:281)
+ddl/index.go	ddl.indexColumnsLen	1072	8.5	internal	the table passed is the one the index is on, and the index names its own columns (8.5.8 ddl/modify_column.go:1906, ddl/executor.go:4071)
+ddl/index.go	ddl.newAddIndexTxnWorker	1105	7.1+	internal	the element is made with the index key by every caller that adds an index (8.5.8 ddl/index.go:1822, ddl/backfilling_txn_executor.go:275)
+ddl/index.go	ddl.newAddIndexWorker	1105	6.5	internal	the element is made with the index key by the one caller that adds an index (6.5.12 ddl/index.go:936)
+ddl/index.go	ddl.onDropIndex	8210		internal	the default of a switch whose other cases are every state the function itself sets (8.5.8 ddl/index.go:1908-2013)
+ddl/index.go	ddl.onDropIndex	8242		concurrency	dropIndex asks the same before it queues the job (8.5.8 ddl/executor.go:5416), so another session must change the table in between
+ddl/index.go	ddl.onRenameIndex	8242		concurrency	AlterTable asks the same before it queues the job (8.5.8 ddl/executor.go:1690), so another session must change the table in between
+ddl/index.go	ddl.runReorgJobAndHandleErr	8214		fault	a panic of the backfill (8.5.8 ddl/index.go:1852-1855)
+ddl/index.go	ddl.validateAlterIndexVisibility	8200	8.5	cluster	the index must be a vector index, which a server without TiFlash refuses to add
+ddl/index.go	ddl.writeOneKV	1105	8.5	internal	a failpoint of the tests (8.5.8 ddl/index.go:2643-2645)
+ddl/index.go	ddl.writeOneKVToLocal	1105	7.5-8.1	internal	a failpoint of the tests (8.1.2 ddl/index.go:1835-1837)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnIndexReorg	1105	8.5	internal	the default of a switch on the old indexes, which the function itself sets to write only and delete only, both cases of it (8.5.8 ddl/modify_column.go:1294-1310)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnIndexReorg	8210	8.5	internal	the default of a switch whose other cases are every state the function itself sets (8.5.8 ddl/modify_column.go:1176-1313)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnNoCheck	8245	8.5	internal	the statement keeps the column's id, so old and new have one (GetModifiableColumnJob)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnTypeWithData	1105	8.5	internal	the default of a switch on the old column's state, which the job itself sets (8.5.8 ddl/modify_column.go:1111-1114)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnTypeWithData	8210	8.5	internal	the default of a switch on the changing column's state, which the job itself sets
+ddl/modify_column.go	ddl.(*worker).doModifyColumnWithCheck	8245	8.5	internal	the statement keeps the column's id, so old and new have one (GetModifiableColumnJob)
+ddl/modify_column.go	ddl.(*worker).onModifyColumn	8200	8.5	internal	GetModifiableColumnJob asks the same of a change of data first: a partitioned table, a vector index, the primary key (8.5.8 ddl/modify_column.go:1546-1565, checkModifyTypes 1968)
+ddl/modify_column.go	ddl.(*worker).precheckForVarcharToChar	8245	8.5	internal	the statement keeps the column's id, so old and new have one (GetModifiableColumnJob)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	8263	8.5	scope	the cluster's BDR role
+ddl/modify_column.go	ddl.checkColumnAlreadyExists	1060	8.5	concurrency	MODIFY and CHANGE COLUMN look the new name up before they queue the job (8.5.8 ddl/modify_column.go:1484), so another session must take it in between
+ddl/modify_column.go	ddl.checkIndexInModifiableColumns	1072	8.5	internal	the table passed is the one the index is on, and the index names its own columns (8.5.8 ddl/modify_column.go:246 and 1902)
+ddl/modify_column.go	ddl.checkModifyColumnData	1138	8.5	concurrency	the statement reads the NULLs first (8.5.8 ddl/modify_column.go:1671); only a row written between the two gets here
+ddl/modify_column.go	ddl.doReorgWorkForModifyColumn	8214	8.5	fault	a panic while the job copies rows
+ddl/modify_column.go	ddl.getChangingCol	1054	8.5	concurrency	the changing column is the job's own
+ddl/modify_column.go	ddl.getModifyColumnInfo	1054	8.5	concurrency	GetModifiableColumnJob and RenameColumn find the column missing first (8.5.8 ddl/modify_column.go:1470, ddl/executor.go:3367)
+ddl/multi_schema_change.go	ddl.rollingBackMultiSchemaChange	8214		concurrency	a job of several items cancelled by ADMIN CANCEL DDL JOBS while it runs
+ddl/partition.go	ddl.(*columnNameExtractor).Leave	1054		internal	the expression's columns exist: checkPartitionFuncValid looked them up (8.5.8 ddl/partition.go:563), and DROP and RENAME COLUMN refuse them
+ddl/partition.go	ddl.(*reorgPartitionWorker).fetchRowColVals	8200	7.1	internal	each job that adds or rebuilds an index asks initForReorgIndexes first, which refuses a condition for this kind of backfill (8.5.8 ddl/index.go:1054, ddl/modify_column.go:941 and 1183), and a partitioned table has no partial index (ddl/index.go:3786)
+ddl/partition.go	ddl.(*worker).cleanGlobalIndexEntriesFromDroppedPartitions	8210	8.5	internal	DROP and TRUNCATE PARTITION checked that the table has partitions (8.5.8 ddl/partition.go:2267, 2547)
+ddl/partition.go	ddl.(*worker).cleanGlobalIndexEntriesFromDroppedPartitions	8214	8.5	fault	a panic while the job cleans global indexes
+ddl/partition.go	ddl.(*worker).onAddTablePartition	1105		cluster	waits for a TiFlash replica
+ddl/partition.go	ddl.(*worker).onAddTablePartition	8200	8.5	concurrency	session code makes the same check first (AddTablePartitions, 8.5.8 ddl/executor.go:2213), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.(*worker).onAddTablePartition	8210		internal	the job's states are None and ReplicaOnly only (8.5.8 ddl/partition.go:115-246)
+ddl/partition.go	ddl.(*worker).onDropTablePartition	8210		internal	the job's own states are all handled (8.5.8 ddl/partition.go:2264-2371)
+ddl/partition.go	ddl.(*worker).onDropTablePartition	8214	-8.1	fault	a panic while the job cleans global indexes (8.1.2 ddl/partition.go:2130)
+ddl/partition.go	ddl.(*worker).onExchangeTablePartition	1105		internal	a failpoint of the tests
+ddl/partition.go	ddl.(*worker).onExchangeTablePartition	8210		concurrency	the partitioned table is not public: another session is dropping it
+ddl/partition.go	ddl.(*worker).onReorganizePartition	1105	7.1+	cluster	errors.Errorf: waits for a TiFlash replica
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8200	8.5	concurrency	session code makes the same check first (ReorganizePartitions, 8.5.8 ddl/executor.go:2470), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8210	7.1+	internal	the job's own states are all handled (8.5.8 ddl/partition.go:3198-3691)
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8214	7.1-7.5	setting	a table with a global index, which needs enable-global-index in the configuration (7.5.8 ddl/partition.go:2955)
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8264	8.5	internal	PARTITION BY: buildTablePartitionInfo refuses the same index first (8.5.8 ddl/partition.go:652: part.by.updateindexes.local); REORGANIZE and COALESCE leave an index global as it is
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	1105	7.5+	internal	line 2533: the submitter makes an id for each old one; the other four are failpoints of the tests
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	1505	7.5+	concurrency	session code makes the same check first (TruncateTablePartition, 8.5.8 ddl/executor.go:2756), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	1735	7.5-8.1	concurrency	session code makes the same check first (TruncateTablePartition, 8.1.2), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	8210	7.5+	internal	the job's own states are all handled (8.5.8 ddl/partition.go:2565-2686)
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	8214	7.5-8.1	fault	a panic while the job cleans global indexes (8.1.2 ddl/partition.go:2328)
+ddl/partition.go	ddl.buildListPartitionDefinitions	1567		internal	checkColumnsPartitionType refuses a missing column first, with 1488 (8.5.8 ddl/partition.go:590)
+ddl/partition.go	ddl.buildRangePartitionDefinitions	1567		internal	checkColumnsPartitionType refuses a missing column first, with 1488 (8.5.8 ddl/partition.go:590)
+ddl/partition.go	ddl.buildRangePartitionDefinitions	1654	-7.5	internal	checkColumnsPartitionType takes only integers, dates, times and strings, and each has a branch above the error (7.5.8 ddl/partition.go:1426-1436)
+ddl/partition.go	ddl.checkAddPartitionNameUnique	1517		concurrency	session code makes the same check first (checkPartitionNameUnique, 8.5.8 ddl/executor.go:2247), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.checkAddPartitionValue	1481		concurrency	session code makes the same check first (checkRangePartitionValue, 8.5.8 ddl/executor.go:2247), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.checkAddPartitionValue	1493		concurrency	session code makes the same check first (checkRangePartitionValue, 8.5.8 ddl/executor.go:2247), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.checkAddPartitionValue	8200	8.5	concurrency	session code makes the same check first (AddTablePartitions, 8.5.8 ddl/executor.go:2236), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.checkAndOverridePartitionID	8215		scope	REPAIR TABLE (8.5.8 ddl/executor.go:5913)
+ddl/partition.go	ddl.checkExchangePartitionRecordValidation	1105	7.5+	internal	both types of table have WritableConstraint: the assertion holds (8.5.8 table/tables/tables.go)
+ddl/partition.go	ddl.checkExchangePartitionRecordValidation	8200	6.5	internal	6.5 partitions by RANGE, LIST and HASH alone, and takes KEY for no partitioning (6.5.12 ddl/partition.go:461)
+ddl/partition.go	ddl.checkListPartitionValue	1492		internal	no definitions: PartitionOptions.Validate and BuildAddedPartitionInfo refuse that first, with the same number (8.5.8 parser/ast/ddl.go:4511, ddl/executor.go:5584)
+ddl/partition.go	ddl.checkNoHashPartitions	1504		internal	the grammar refuses PARTITIONS 0 (parser.y, PartitionNumOpt: part.by.hash.zero), Validate makes a missing count 1 (parser/ast/ddl.go:4507), and hashPartitionManagement keeps COALESCE from leaving none
+ddl/partition.go	ddl.checkPartitionKeysConstraint	1054		internal	the partitioning columns exist: checkColumnsPartitionType looked them up (8.5.8 ddl/partition.go:590), and DROP and RENAME COLUMN refuse them
+ddl/partition.go	ddl.checkPartitionReplica	1105		cluster	asks PD for the TiFlash stores
+ddl/partition.go	ddl.checkPartitionValuesIsInt	1654		internal	the value is NULL or an integer by then, and the only error of its conversion to BIGINT is an overflow, which the condition lets through (8.5.8 ddl/partition.go:1675-1688)
+ddl/partition.go	ddl.checkPartitioningKeysConstraints	1503	7.5, 8.5	internal	buildTablePartitionInfo holds the same keys to the same columns first (8.5.8 ddl/partition.go:641-675, 7.5.8 ddl/partition.go:609-636)
+ddl/partition.go	ddl.checkRangeColumnsPartitionValue	1492	8.5	internal	no definitions: PartitionOptions.Validate wants one or an INTERVAL (8.5.8 parser/ast/ddl.go:4511), an INTERVAL makes them, and ADD and REORGANIZE add theirs to the table's
+ddl/partition.go	ddl.checkRangeColumnsPartitionValue	1653	8.5	internal	every definition went through PartitionDefinitionClauseLessThan.Validate, which counts the values first (8.5.8 ddl/partition.go:1585)
+ddl/partition.go	ddl.checkReorgPartitionNames	1517	7.1	concurrency	ReorganizePartitions refuses a repeated name first (7.1.6 ddl/ddl_api.go:4155, 2145), so another session must change the partitions before the job runs
+ddl/partition.go	ddl.checkTwoRangeColumns	1653	8.5	internal	as checkRangeColumnsPartitionValue 1653: the values were counted when the definition was built (8.5.8 ddl/partition.go:1585)
+ddl/partition.go	ddl.clearTruncatePartitionTiflashStatus	1105	7.5+	cluster	needs a TiFlash replica
+ddl/partition.go	ddl.comparePartitionAstAndModel	8200		internal	raised, never answered: its one caller with definitions in the table is getPartitionIntervalFromTable, which returns nil for any error (8.5.8 ddl/partition.go:906); buildTablePartitionInfo starts from none (562). The user sees part.last.notinterval's error
+ddl/partition.go	ddl.doPartitionReorgWork	8200	7.1+	internal	the table has partitions by then: getReorgPartitionInfo gave it one (8.5.8 ddl/partition.go:3093)
+ddl/partition.go	ddl.doPartitionReorgWork	8214	7.1+	fault	a panic while the job copies rows
+ddl/partition.go	ddl.formatListPartitionValue	1488		internal	checkColumnsPartitionType refuses a missing column first (8.5.8 ddl/partition.go:590)
+ddl/partition.go	ddl.formatListPartitionValue	1656	7.5+	internal	VALUES IN takes no MAXVALUE from 7.5, where the check begins (parser.y:4973, DefaultOrExpressionList): 1064. A string 'MAXVALUE' keeps its quotes and does not match
+ddl/partition.go	ddl.generatePartValuesWithTp	1654	8.1+	internal	checkColumnsPartitionType takes only integers, dates, times and strings, and each has a branch above the error (8.5.8 ddl/partition.go:5206-5217)
+ddl/partition.go	ddl.generatePartitionDefinitionsFromInterval	1567		internal	checkColumnsPartitionType refuses a missing column first, with 1488 (8.5.8 ddl/partition.go:590)
+ddl/partition.go	ddl.getPartitionColSlices	1105	7.1-7.5	internal	KEY () makes no partitioning before 8.1 (7.5.8 ddl/partition.go:534), and any other names an expression or columns
+ddl/partition.go	ddl.getPartitionDef	1735		concurrency	the EXCHANGE job: FindPartitionByName finds the partition first (8.5.8 ddl/executor.go:3105)
+ddl/partition.go	ddl.newReorgPartitionWorker	8200	7.1+	internal	GetReorganizedPartitionedTable refuses a table with no partitions first, with the same error (8.5.8 ddl/partition.go:3811)
+ddl/partition.go	ddl.newStatsDDLEventForJob	1105	8.1+	internal	the default of a switch on the job, whose cases are all its callers' (8.5.8 ddl/partition.go:3677-3727)
+ddl/partition.go	ddl.onTruncateTablePartition	1105	-7.1	internal	line 2533: the submitter makes an id for each old one; the other four are failpoints of the tests
+ddl/partition.go	ddl.onTruncateTablePartition	1505	-7.1	concurrency	session code makes the same check first (TruncateTablePartition, 8.5.8 ddl/executor.go:2756), so the job sees it fail only when another session changed the table between
+ddl/partition.go	ddl.onTruncateTablePartition	1735	-7.1	concurrency	session code makes the same check first (TruncateTablePartition, 8.1.2), so the job sees it fail only when another session changed the table between
+ddl/placement_policy.go	ddl.CheckPlacementPolicyNotInUseFromMeta	8241		concurrency	the job reads the store only where its schema is not the last (8.5.8 ddl/placement_policy.go:357-363), after the session found the policy unused (ddl/executor.go:6436)
+ddl/placement_policy.go	ddl.SetDirectPlacementOpt	1105	8.5	internal	the default of a switch that has every option the grammar makes (8.5.8 ddl/placement_policy.go:650-676, parser/parser.y:2018-2081)
+ddl/placement_policy.go	ddl.getPolicyInfo	8239	6.5, 7.1, 8.1, 8.5	concurrency	the session finds the policy by name before each job that reads it by id (8.5.8 ddl/executor.go:6426, 6468; ddl/placement_policy.go:628); another session has to drop it in between
+ddl/placement_policy.go	ddl.onCreatePlacementPolicy	8210		internal	the default of a switch on a state the function sets to none itself (8.5.8 ddl/placement_policy.go:44, 81; "We can't enter here")
+ddl/placement_policy.go	ddl.onCreatePlacementPolicy	8238		concurrency	the session's check of the same thing comes first (8.5.8 ddl/executor.go:1318, CreatePlacementPolicyWithInfo); the job's needs another session to change it in between
+ddl/placement_policy.go	ddl.onDropPlacementPolicy	8210		fault	the default of a switch on the state the store holds of the policy, which has a case for every state a DROP gives it (8.5.8 ddl/placement_policy.go:206-245)
+ddl/reorg.go	ddl.(*worker).runReorgJob	1205	8.1	internal	ends a round of a job's work and not the job, whose worker goes on with it (8.1.2 ddl/index.go:1052)
+ddl/schema.go	ddl.(*worker).onDropSchema	1105	8.5	fault	the default of a switch on the state the store holds of the database, which has a case for every state a DROP gives it (8.5.8 ddl/schema.go:176-255)
+ddl/schema.go	ddl.(*worker).onRecoverSchema	1105		scope	FLASHBACK DATABASE brings back what the cluster's garbage collection keeps
+ddl/schema.go	ddl.checkSchemaExistAndCancelNotExistJob	1008		concurrency	ALTER and DROP DATABASE look the database up first (8.5.8 ddl/executor.go:359, 391, 757); another session has to drop it before the job runs
+ddl/schema.go	ddl.checkSchemaNotExists	1007	8.5	concurrency	the session's check of the same thing comes first (8.5.8 ddl/executor.go:290, CreateSchemaWithInfo); the job's needs another session to change it in between
+ddl/schema.go	ddl.checkSchemaNotExistsFromInfoSchema	1007	-8.1	concurrency	the session's check of the same thing comes first (8.5.8 ddl/executor.go:290, CreateSchemaWithInfo); the job's needs another session to change it in between
+ddl/schema.go	ddl.checkSchemaNotExistsFromStore	1007	-8.1	concurrency	the session's check of the same thing comes first (8.5.8 ddl/executor.go:290, CreateSchemaWithInfo); the job's needs another session to change it in between
+ddl/schema.go	ddl.onCreateSchema	1105		internal	the default of a switch on a state the function sets to none itself (8.5.8 ddl/schema.go:43, 59)
+ddl/schema.go	ddl.onDropSchema	1105	-8.1	fault	the default of a switch on the state the store holds of the database, which has a case for every state a DROP gives it (8.5.8 ddl/schema.go:176-255)
+ddl/sequence.go	ddl.createSequenceWithCheck	8210	8.5	internal	the default of a switch on a state its caller sets to none (8.5.8 ddl/sequence.go:40)
+ddl/sequence.go	ddl.onCreateSequence	8210	-8.1	internal	the default of a switch on a state the function sets to none itself (8.1.2 ddl/sequence.go:39, 53)
+ddl/table.go	ddl.(*worker).onDropTableOrView	8210	8.5	fault	the default of a switch on the state the store holds of the table, which has a case for every state a DROP gives it (8.5.8 ddl/table.go:73-146)
+ddl/table.go	ddl.(*worker).onRecoverTable	1105		scope	RECOVER TABLE and ADMIN REPAIR TABLE
+ddl/table.go	ddl.(*worker).onRecoverTable	8210		scope	RECOVER TABLE and ADMIN REPAIR TABLE
+ddl/table.go	ddl.(*worker).onSetTableFlashReplica	8200		internal	SET TIFLASH REPLICA asks the same before it queues the job (isTableTiFlashSupported, 8.5.8 ddl/executor.go:3679, 3850)
+ddl/table.go	ddl.(*worker).onTruncateTable	1105	7.5+	internal	a failpoint, which a release build leaves out (8.5.8 ddl/table.go:481, 578)
+ddl/table.go	ddl.(*worker).onTruncateTable	1146	7.5+	internal	TruncateTable refuses a view or a sequence first (8.5.8 ddl/executor.go:4343), and the job finds its table by id
+ddl/table.go	ddl.GetTableInfoAndCancelFaultJob	8210		concurrency	a table that another session is dropping or creating with a foreign key
+ddl/table.go	ddl.adjustForeignKeyChildTableInfoAfterRenameTable	1049		concurrency	a rename looks its new database up before it queues the job (ExtractTblInfos, 8.5.8 ddl/executor.go:4517), so another session must drop it in between
+ddl/table.go	ddl.checkAndRenameTables	1105		internal	a failpoint, which a release build leaves out (8.5.8 ddl/table.go:872)
+ddl/table.go	ddl.checkTableExistAndCancelNonExistJob	1146		concurrency	another session renames the table between the statement and its job (8.5.8 ddl/table.go:411)
+ddl/table.go	ddl.checkTableIDNotExists	1049		scope	RECOVER TABLE (8.5.8 ddl/table.go:185)
+ddl/table.go	ddl.checkTableIDNotExists	1050		scope	RECOVER TABLE (8.5.8 ddl/table.go:185)
+ddl/table.go	ddl.checkTableNotExistsFromInfoSchema	1049		concurrency	the session's check of the same thing comes first (8.5.8 ddl/executor.go:1062, createTableWithInfoJob); the job's needs another session to change it in between
+ddl/table.go	ddl.checkTableNotExistsFromInfoSchema	1050		concurrency	the session's check of the same thing comes first (8.5.8 ddl/executor.go:1072, createTableWithInfoJob; RENAME checks in ExtractTblInfos, :4517); the job's needs another session to change it in between
+ddl/table.go	ddl.checkTableNotExistsFromStore	1049	-8.1	concurrency	the statement looks the database up before it queues the job, so another session must drop it in between
+ddl/table.go	ddl.checkTableNotExistsFromStore	1050	-8.1	concurrency	the statement looks the name up before it queues the job, so another session must take it in between
+ddl/table.go	ddl.clearTablePlacementAndBundles	1105	7.5, 8.5	fault	a failpoint of the tests (8.5.8 ddl/table.go:317), in RECOVER and FLASHBACK
+ddl/table.go	ddl.createTable	1105	-8.1	internal	a failpoint of the tests (8.5.8 ddl/create_table.go:103-105)
+ddl/table.go	ddl.createTable	8210	-8.1	internal	the function sets the table's state to none, the one case of the switch (8.5.8 ddl/create_table.go:63, 93)
+ddl/table.go	ddl.createTableWithForeignKeys	8204	-8.1	internal	the default of a switch on the new table's state, which the function itself sets to delete only, a case of it (8.5.8 ddl/create_table.go:255-296)
+ddl/table.go	ddl.findTableIDFromInfoSchema	1049	-8.1	concurrency	CREATE VIEW's job alone calls it (8.5.8 ddl/create_table.go:379), after the session found the database (ddl/executor.go:1062)
+ddl/table.go	ddl.findTableIDFromStore	1049	-8.1	concurrency	CREATE VIEW looks the database up before it queues the job, so another session must drop it in between (8.5.8 ddl/create_table.go:379-392)
+ddl/table.go	ddl.getTableInfo	1049		concurrency	the statement looks the table up before it queues the job, so another session must drop the database in between
+ddl/table.go	ddl.getTableInfo	1146		concurrency	the statement looks the table up before it queues the job, so another session must drop the table in between
+ddl/table.go	ddl.onAlterCacheTable	8006		internal	AlterTableCache refuses first (8.5.8 ddl/executor.go:6517), and a table does not become temporary
+ddl/table.go	ddl.onAlterCacheTable	8210		fault	a cache status that is none of the three (8.5.8 meta/model/table.go:615)
+ddl/table.go	ddl.onAlterCacheTable	8242		concurrency	AlterTableCache refuses first (8.5.8 ddl/executor.go:6521): another session must partition the table in between
+ddl/table.go	ddl.onAlterNoCacheTable	8210		fault	a cache status that is none of the three (8.5.8 meta/model/table.go:615)
+ddl/table.go	ddl.onAlterTablePartitionAttributes	1735		concurrency	session code makes the same check first (FindPartitionByName, 8.5.8 ddl/executor.go:6142), so the job sees it fail only when another session changed the table between
+ddl/table.go	ddl.onAlterTablePartitionPlacement	1735		concurrency	the session finds the partition by name first (8.5.8 ddl/executor.go:6215)
+ddl/table.go	ddl.onCreateTable	1105	-8.1	internal	a failpoint of the tests (8.5.8 ddl/create_table.go:210-212)
+ddl/table.go	ddl.onCreateView	1050	7.5	concurrency	the session's check of the same name comes first (8.5.8 ddl/executor.go:1072, createTableWithInfoJob) and has view.create.exists; the job's needs another session to make the object in between
+ddl/table.go	ddl.onCreateView	8210	-8.1	internal	the default of a switch on a state the function sets to none itself (8.5.8 ddl/create_table.go:376, 404)
+ddl/table.go	ddl.onDropTableOrView	8210	-8.1	fault	the default of a switch on the state the store holds of the table, which has a case for every state a DROP gives it (8.5.8 ddl/table.go:73-146)
+ddl/table.go	ddl.onRepairTable	8210		scope	RECOVER TABLE and ADMIN REPAIR TABLE
+ddl/table.go	ddl.onTruncateTable	1105	-7.1	internal	a failpoint, which a release build leaves out (8.5.8 ddl/table.go:481, 578)
+ddl/table.go	ddl.onTruncateTable	1146	-7.1	internal	TruncateTable refuses a view or a sequence first (8.5.8 ddl/executor.go:4343), and the job finds its table by id
+ddl/table.go	ddl.onUpdateFlashReplicaStatus	1105	-8.1	cluster	the job by which a server marks a TiFlash replica ready
+ddl/table.go	ddl.onUpdateTiFlashReplicaStatus	1105	8.5	cluster	TiFlash reports its replica
+ddl/table.go	ddl.updateVersionAndTableInfo	1105		internal	a failpoint of the tests (8.5.8 ddl/table.go:1327-1335)
+ddl/ttl.go	ddl.onTTLInfoChange	8150	6.5, 7.5, 8.1, 8.5	concurrency	ErrSetTTLEnableForNonTTLTable: 6.5: AlterTableTTLInfoOrEnable refuses first (6.5.12 ddl/ddl_api.go:5472): another session must REMOVE TTL in between
+executor/ddl.go	executor.(*DDLExec).Next	8200		scope	FLASHBACK TABLE and DATABASE … TO TIMESTAMP (8.5.8 executor/ddl.go:184-187)
+executor/ddl.go	executor.(*DDLExec).executeAlterResourceGroup	8250	7.1+	scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeCleanupTableLock	8200		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeCreateResourceGroup	8250	7.1+	scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeDropResourceGroup	8250	7.1+	scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeFlashbackDatabase	1007		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeFlashbackTable	1050		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeLockTables	8200		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).executeRecoverTable	1050		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).getRecoverDBByName	1105		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByJobID	1105		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByJobID	1146		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByJobID	8224		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByTableName	1046		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByTableName	1105		scope	resource groups, LOCK TABLES, RECOVER and FLASHBACK
+expression/scalar_function.go	expression.newFunctionImpl	1105		internal	every caller gives the function a type
+expression/scalar_function.go	expression.newFunctionImpl	1235	-7.5	internal	no function is in the list of those that do nothing (8.5.8 expression/function_traits.go:255)
+infoschema/infoschema.go	infoschema.(*SessionTables).AddTable	1050		internal	createSessionTemporaryTable looks the name up first (8.5.8 executor/ddl.go:282), and the id is new (table/temptable/ddl.go:168)
+infoschema/infoschema.go	infoschema.GetSequenceByName	1347		scope	NEXTVAL, LASTVAL and SETVAL run in a query or an INSERT; no DDL evaluates one: a default is stored as text, and ADD COLUMN refuses one (8230). In CREATE VIEW the preprocessor refuses it (view.create.nextval.table)
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyModifySchemaCharsetAndCollateV2	1049	8.1+	fault	the schema a job changed has gone from the store when the server loads the change
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyModifySchemaDefaultPlacementV2	1049	8.1+	fault	the schema a job changed has gone from the store when the server loads the change
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyRecoverSchemaV2	1007	8.1+	fault	the schema a job changed has gone from the store when the server loads the change
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyTableUpdateV2	1049	8.1+	fault	the schema a job changed has gone from the store when the server loads the change
+infoschema/infoschema_v2.go	infoschema.(*infoschemaV2).loadTableInfo	1105	8.5	internal	a failpoint of the tests (8.5.8 infoschema/infoschema_v2.go:1457)
+parser/ast/ddl.go	parser/ast.(*ColumnOption).Restore	1105		internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*ColumnPosition).Restore	1105		internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*DatabaseOption).Restore	1105		internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*PlacementOption).Restore	1105		internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupBackgroundOption).Restore	1105	7.5+	internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupOption).Restore	1105	7.1+	internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupRunawayActionOption).Restore	1105	8.5	internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupRunawayOption).Restore	1105	7.5+	internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*SequenceOption).Restore	1105		internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+parser/ast/ddl.go	parser/ast.(*TableOption).Restore	1105		internal	the parser makes neither a FULLTEXT column option nor an empty COLLATE nor an unknown option (8.5.8 parser/ast/ddl.go:613, 637, 678)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).BuildDataSourceFromView	1345		scope	EXPLAIN of a view
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDataSource	1142	-7.1	privilege	a view's SELECT of a table the user may not read
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDataSource	8128		scope	TABLESAMPLE, a query's
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildSelect	1142	8.5	privilege	a locking read in a view, of a table the user may not lock
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).unfoldWildStar	8122		scope	a query's, not the view's: a view's * names tables that exist
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildDDL	1227	-7.1	privilege	a DEFINER other than the user, and what else needs SUPER
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1791		scope	EXPLAIN
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1815		internal	Enter pushes what Leave pops for the same node (8.5.8 planner/core/preprocess.go:416-419, 699-706)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAdminCheckTableGrammar	8006		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).checkBindGrammar	1105		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).checkBindGrammar	8006		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFlashbackDatabaseGrammar	1102		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFlashbackTableGrammar	1103		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).checkNotInRepair	1103		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).checkRepairTableGrammar	8215		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).handleRepairName	8215		scope	ADMIN, bindings, FLASHBACK and repair mode
+planner/core/preprocess.go	planner/core.(*preprocessor).tableByName	1046		scope	handleTableName has given the name a database by then (8.5.8 planner/core/preprocess.go:1624-1630); the other callers are ADMIN CHECK TABLE and CREATE BINDING
+planner/core/preprocess.go	planner/core.(*preprocessor).tableByName	1142		privilege	root has the right, so it gets 1146
+planner/core/preprocess.go	planner/core.tryLockMDLAndUpdateSchemaIfNecessary	1105		internal	every session's schema is a SessionExtendedInfoSchema (8.5.8 planner/core/preprocess.go:2178; sessiontxn/isolation/base.go:152 makes it one, and one set by tidb_snapshot returns before)
+planner/core/preprocess.go	planner/core.tryLockMDLAndUpdateSchemaIfNecessary	8028		concurrency	another session changes a column of the table inside this one's transaction (8.5.8 planner/core/preprocess.go:2163-2173)
+table/column.go	table.(*Column).CheckNotNull	1048		scope	INSERT and UPDATE of a NULL; a default gets 1067 (ct.default.notnull.null)
+table/column.go	table.(*Column).CheckNotNull	1105	8.5	scope	INSERT of a NULL vector
+table/column.go	table.(*Column).CheckNotNull	1263	7.1+	scope	LOAD DATA
+table/column.go	table.CheckNoDefaultValueForInsert	1364		scope	INSERT
+table/column.go	table.CheckOnce	1110		scope	the column list of INSERT and IMPORT INTO
+table/column.go	table.getColDefaultValue	8038		internal	CREATE TABLE and ADD COLUMN write their own 1067 over it (checkDefaultValue, 8.5.8 ddl/add_column.go:1099-1104); ADD COLUMN goes the same way first. A read of the stored default finds what that check took
+table/column.go	table.getColDefaultValueFromNil	1048		scope	INSERT without a value; the check of a new default runs only where there is one (8.5.8 ddl/add_column.go:1092)
+table/column.go	table.getColDefaultValueFromNil	1364		scope	INSERT without a value; the check of a new default runs only where there is one (8.5.8 ddl/add_column.go:1092)
+table/tables/partition.go	table/tables.(*ForListPruning).LocatePartitionByRange	1105	8.5	scope	the planner's, for a query
+table/tables/partition.go	table/tables.(*ForListPruning).buildListColumnsPruner	1054		internal	CREATE TABLE has refused a column the table lacks with 1488 (ct.part.columns.missing, 8.5.8 ddl/partition.go:737), and DROP COLUMN one a partition reads
+table/tables/partition.go	table/tables.(*ForListPruning).buildListPruner	1054		internal	the expression's columns are read from the expression itself (extractPartitionExprColumns, 8.5.8 table/tables/partition.go:882)
+table/tables/partition.go	table/tables.(*ForListPruning).locateListColumnsPartitionByRow	1526	6.5	internal	raised for a row that moves between partitions, and 6.5 refuses every statement that moves one (6.5.12 ddl/ddl_api.go:3347, 3431)
+table/tables/partition.go	table/tables.(*ForListPruning).locateListPartitionByRow	1526	6.5	internal	raised for a row that moves between partitions, and 6.5 refuses every statement that moves one (6.5.12 ddl/ddl_api.go:3347, 3431)
+table/tables/partition.go	table/tables.(*partitionedTable).locatePartitionCommon	1526	8.5	concurrency	a row written while another session drops its partition
+table/tables/partition.go	table/tables.(*partitionedTable).locateRangeColumnPartition	1526	6.5	internal	raised for a row that moves between partitions, and 6.5 refuses every statement that moves one (6.5.12 ddl/ddl_api.go:3347, 3431)
+table/tables/partition.go	table/tables.(*partitionedTable).locateRangePartition	1526	6.5	internal	raised for a row that moves between partitions, and 6.5 refuses every statement that moves one (6.5.12 ddl/ddl_api.go:3347, 3431)
+table/tables/partition.go	table/tables.GetReorganizedPartitionedTable	8200	7.1+	internal	its callers pass a partition of the table (8.5.8 ddl/partition.go:3811)
+table/tables/partition.go	table/tables.checkConstraintForExchangePartition	1105	7.5+	concurrency	an INSERT or UPDATE of another session while EXCHANGE runs
+table/tables/partition.go	table/tables.dataForRangeColumnsPruning	1563	7.1+	internal	the values were evaluated and written back as literals (generatePartValuesWithTp, 8.5.8 ddl/partition.go:1638, 5196)
+table/tables/partition.go	table/tables.partitionedTableAddRecord	8210	7.5-8.1	concurrency	an INSERT of another session while TRUNCATE PARTITION runs
+table/tables/partition.go	table/tables.partitionedTableUpdateRecord	8210	7.5-8.1	concurrency	an UPDATE of another session while TRUNCATE PARTITION runs
+types/convert.go	types.ConvertJSONToFloat	1105		internal	the cases above name every type a JSON value has
+types/convert.go	types.ConvertJSONToInt	1105		internal	the cases above name every type a JSON value has
+types/datum.go	types.ProduceDecWithSpecifiedTp	1427	-8.1	internal	a DECIMAL with more decimals than digits is refused when its column or CAST is read
+types/time.go	types.checkTimestampType	1105	-7.5	internal	every caller gives the statement's context
+types/time.go	types.parseSingleTimeValue	1105		internal	the parser knows no other unit
+types/time.go	types.parseSingleTimeValue	1441	-7.5	internal	handleInvalidTimeError makes it a warning for a DDL statement (6.5.12 expression/errors.go:67)
