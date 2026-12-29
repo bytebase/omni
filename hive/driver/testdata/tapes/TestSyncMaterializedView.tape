@@ -229,6 +229,55 @@
 : string
 | 1                   
 > query
+| SHOW CREATE TABLE `omni_sync_materialized_view`.`src`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_sync_materialized_view`.`src`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_sync_materialized_view.db/src'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
 | DESCRIBE FORMATTED `omni_sync_materialized_view`.`src_mv`
 < result
 < column "col_name" "STRING"
@@ -482,3 +531,49 @@
 : string
 | N/A
 : null
+> query
+| SHOW CREATE TABLE `omni_sync_materialized_view`.`src_mv`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_sync_materialized_view`.`src_mv`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| COMMENT 'a materialized view'
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_sync_materialized_view.db/src_mv'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')

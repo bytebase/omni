@@ -123,7 +123,12 @@
 | CREATE VIEW omni_dump.z_users COMMENT 'the users\' rows' AS SELECT id AS 1bad, name FROM omni_dump.ext_users
 < ok - -
 > exec
-| -- A materialized view over that view, named so that name order alone would place
+| -- A partitioned view: the statement states its partitions, and the column list
+| -- and the comment it omits go before them and the properties after.
+| CREATE VIEW omni_dump.v_partitioned (id COMMENT 'the id', dt) COMMENT 'by day' PARTITIONED ON (dt) TBLPROPERTIES ('team'='core') AS SELECT id, dt FROM omni_dump.events
+< ok - -
+> exec
+| -- A materialized view over z_users, named so that name order alone would place
 | -- it before the view it resolves.
 | CREATE MATERIALIZED VIEW omni_dump.a_users_mv DISABLE REWRITE COMMENT 'the users materialized' AS SELECT `1bad`
 | FROM omni_dump.z_users
@@ -134,7 +139,7 @@
 | CREATE MATERIALIZED VIEW omni_dump.p_events_mv DISABLE REWRITE COMMENT 'says PARTITIONED BY (old)' PARTITIONED ON (dt) AS SELECT id, dt FROM omni_dump.events
 < ok - -
 > query
-| SHOW TABLES IN `OMNI_DUMP`
+| SHOW TABLES FROM `OMNI_DUMP`
 < result
 < column "tab_name" "STRING"
 < row
@@ -167,6 +172,9 @@
 < row
 : string
 | v_docs
+< row
+: string
+| v_partitioned
 < row
 : string
 | z_base
@@ -657,6 +665,13 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`a_top` AS SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`a_top`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@a_top","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@middle","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@a_top]"},{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_other@middle]"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`a_users_mv`
 < result
@@ -3880,6 +3895,265 @@
 : string
 | CREATE VIEW `omni_dump`.`v_docs` AS SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
 > query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`v_docs`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@v_docs","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@v_docs]"}],"input_partitions":[]}
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`v_partitioned`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| id
+: string
+| int
+: string
+| the id
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| dt
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Table Type:         
+: string
+| VIRTUAL_VIEW        
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\"}
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| comment             
+: string
+| by day              
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numPartitions       
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| team                
+: string
+| core                
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| null                
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.mapred.TextInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # View Information
+: null
+: null
+< row
+: string
+| Original Query:     
+: string
+| SELECT id, dt FROM omni_dump.events
+: null
+< row
+: string
+| Expanded Query:     
+: string
+| SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+: null
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_partitioned`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_partitioned` PARTITIONED ON (`dt`) AS SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`v_partitioned`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@v_partitioned","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@events","tabletype":"MANAGED_TABLE","tableParents":"[omni_dump@v_partitioned]"}],"input_partitions":[{"partitionName":"omni_dump@events@dt=2024-01-01"},{"partitionName":"omni_dump@events@dt=2024-01-02"},{"partitionName":"omni_dump@events@dt=2024-01-03"}]}
+> query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`z_base`
 < result
 < column "col_name" "STRING"
@@ -4051,6 +4325,13 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`z_base` AS SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`z_base`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`z_parent`
 < result
@@ -4577,28 +4858,7 @@
 : string
 | CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 > query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`a_top`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@a_top","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@middle","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@a_top]"},{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_other@middle]"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`v_docs`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@v_docs","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@v_docs]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`z_base`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`z_users`
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`z_users`
 < result
 < column "Explain" "STRING"
 < row

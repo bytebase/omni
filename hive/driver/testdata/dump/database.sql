@@ -179,9 +179,12 @@ ALTER TABLE `omni_dump`.`a_child` ADD CONSTRAINT `fk_a_child_parent` FOREIGN KEY
 --
 -- View structure for `v_docs`
 --
-CREATE VIEW `omni_dump`.`v_docs` (`id` COMMENT 'the id', `label` COMMENT 'it\'s a \\label') AS SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`;
+CREATE VIEW `omni_dump`.`v_docs` (`id` COMMENT 'the id', `label` COMMENT 'it\'s a \\label') COMMENT 'documented view' TBLPROPERTIES ('team'='core') AS SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`;
 
-ALTER VIEW `omni_dump`.`v_docs` SET TBLPROPERTIES('comment'='documented view', 'team'='core');
+--
+-- View structure for `v_partitioned`
+--
+CREATE VIEW `omni_dump`.`v_partitioned` (`id` COMMENT 'the id', `dt`) COMMENT 'by day' PARTITIONED ON (`dt`) TBLPROPERTIES ('team'='core') AS SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`;
 
 --
 -- View structure for `z_base`
@@ -191,9 +194,7 @@ CREATE VIEW `omni_dump`.`z_base` AS SELECT `a_top`.`id`, '`omni_dump`.`a_top`' A
 --
 -- View structure for `z_users`
 --
-CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`;
-
-ALTER VIEW `omni_dump`.`z_users` SET TBLPROPERTIES('comment'='the users\' rows');
+CREATE VIEW `omni_dump`.`z_users` COMMENT 'the users\' rows' AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`;
 
 --
 -- View structure for `a_top`

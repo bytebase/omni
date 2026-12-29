@@ -123,7 +123,12 @@
 | CREATE VIEW omni_dump.z_users COMMENT 'the users\' rows' AS SELECT id AS 1bad, name FROM omni_dump.ext_users
 < ok - -
 > exec
-| -- A materialized view over that view, named so that name order alone would place
+| -- A partitioned view: the statement states its partitions, and the column list
+| -- and the comment it omits go before them and the properties after.
+| CREATE VIEW omni_dump.v_partitioned (id COMMENT 'the id', dt) COMMENT 'by day' PARTITIONED ON (dt) TBLPROPERTIES ('team'='core') AS SELECT id, dt FROM omni_dump.events
+< ok - -
+> exec
+| -- A materialized view over z_users, named so that name order alone would place
 | -- it before the view it resolves.
 | CREATE MATERIALIZED VIEW omni_dump.a_users_mv DISABLE REWRITE COMMENT 'the users materialized' AS SELECT `1bad`
 | FROM omni_dump.z_users
@@ -169,2743 +174,7 @@
 | v_docs
 < row
 : string
-| z_base
-< row
-: string
-| z_parent
-< row
-: string
-| z_users
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`a_child`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| parent_id
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/a_child
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"id\":\"true\",\"parent_id\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Constraints
-: null
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Foreign Keys
-: null
-: null
-< row
-: string
-| Table:              
-: string
-| omni_dump.a_child   
-: null
-< row
-: string
-| Constraint Name:    
-: string
-| fk_a_child_parent   
-: null
-< row
-: string
-| Parent Column Name:omni_dump.z_parent.id
-: string
-| Column Name:parent_id
-: string
-| Key Sequence:1      
-< row
-: string
-|
-: null
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`a_top`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| it's
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT id AS it's FROM omni_other.middle
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`a_users_mv`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| 1bad
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/a_users_mv
-: null
-< row
-: string
-| Table Type:         
-: string
-| MATERIALIZED_VIEW   
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"1bad\":\"true\"}}
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| the users materialized
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcSerde
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT 1bad         
-: null
-< row
-: string
-|
-: string
-|                     
-: string
-| FROM omni_dump.z_users
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `z_users`.`1bad`
-: null
-< row
-: string
-|
-: string
-|                     
-: string
-| FROM `omni_dump`.`z_users`
-< row
-: string
-| Rewrite Enabled:    
-: string
-| No                  
-: null
-< row
-: string
-| Outdated for Rewriting:
-: string
-| Unknown             
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Source table information
-: null
-: null
-< row
-: string
-| Table name
-: string
-| Snapshot
-: null
-< row
-: string
-| omni_dump.ext_users
-: string
-| N/A
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`events`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| body
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Partition Information
-: null
-: null
-< row
-: string
-| # col_name
-: string
-| data_type
-: string
-| comment
-< row
-: string
-| dt
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/events
-: null
-< row
-: string
-| Table Type:         
-: string
-| MANAGED_TABLE       
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| FALSE               
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 1                   
-< row
-: string
-|
-: string
-| numPartitions       
-: string
-| 3                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 2                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 76                  
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 557                 
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-> query
-| SHOW PARTITIONS `OMNI_DUMP`.`events`
-< result
-< column "partition" "STRING"
-< row
-: string
-| dt=2024-01-01
-< row
-: string
-| dt=2024-01-02
-< row
-: string
-| dt=2024-01-03
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`ext_events`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Partition Information
-: null
-: null
-< row
-: string
-| # col_name
-: string
-| data_type
-: string
-| comment
-< row
-: string
-| dt
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/tmp/omni/dump_ext_events
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numPartitions       
-: string
-| 2                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| field.delim         
-: string
-| |                   
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| |                   
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`ext_users`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-| the id
-< row
-: string
-| name
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/tmp/omni/dump_ext_users
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"id\":\"true\",\"name\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| field.delim         
-: string
-| ,                   
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| ,                   
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`orders`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| bigint
-: string
-|
-< row
-: string
-| amount
-: string
-| decimal(10,2)
-: string
-|
-< row
-: string
-| note
-: string
-| string
-: string
-| a note
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/orders
-: null
-< row
-: string
-| Table Type:         
-: string
-| MANAGED_TABLE       
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"amount\":\"true\",\"id\":\"true\",\"note\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| FALSE               
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 1                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 1                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 105                 
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 774                 
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-> query
-| SHOW PARTITIONS `OMNI_DUMP`.`orders`
-< error
-| 10241
-| Error while compiling statement: FAILED: Execution Error, return code 10241 from org.apache.hadoop.hive.ql.ddl.DDLTask. Table OMNI_DUMP.orders is not a partitioned table
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`p_events_mv`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Partition Information
-: null
-: null
-< row
-: string
-| # col_name
-: string
-| data_type
-: string
-| comment
-< row
-: string
-| dt
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/p_events_mv
-: null
-< row
-: string
-| Table Type:         
-: string
-| MATERIALIZED_VIEW   
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\"}
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| says PARTITIONED BY (old)
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 1                   
-< row
-: string
-|
-: string
-| numPartitions       
-: string
-| 1                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 2                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 8                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 197                 
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcSerde
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT id, dt FROM omni_dump.events
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `id`, `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `p_events_mv`
-: null
-< row
-: string
-| Rewrite Enabled:    
-: string
-| No                  
-: null
-< row
-: string
-| Outdated for Rewriting:
-: string
-| Unknown             
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Source table information
-: null
-: null
-< row
-: string
-| Table name
-: string
-| Snapshot
-: null
-< row
-: string
-| omni_dump.events
-: string
-| N/A
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`v_docs`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-| the id
-< row
-: string
-| label
-: string
-| string
-: string
-| it's a \\label
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| documented view     
-< row
-: string
-|
-: string
-| team                
-: string
-| core                
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT id, name FROM omni_dump.ext_users
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`z_base`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| tag
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT id, '`omni_dump`.`a_top`' AS tag FROM omni_other.a_top
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`z_parent`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| code
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/z_parent
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"code\":\"true\",\"id\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Constraints
-: null
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Primary Key
-: null
-: null
-< row
-: string
-| Table:              
-: string
-| omni_dump.z_parent  
-: null
-< row
-: string
-| Constraint Name:    
-: string
-| pk_z_parent         
-: null
-< row
-: string
-| Column Name:        
-: string
-| id                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Unique Constraints
-: null
-: null
-< row
-: string
-| Table:              
-: string
-| omni_dump.z_parent  
-: null
-< row
-: string
-| Constraint Name:    
-: string
-| uq_z_parent         
-: null
-< row
-: string
-| Column Name:code    
-: string
-| Key Sequence:1      
-: null
-< row
-: string
-|
-: null
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`z_users`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| 1bad
-: string
-| int
-: string
-|
-< row
-: string
-| name
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| the users' rows     
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT id AS 1bad, name FROM omni_dump.ext_users
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
-: null
-> query
-| SHOW TABLES IN `OMNI_DUMP`
-< result
-< column "tab_name" "STRING"
-< row
-: string
-| a_child
-< row
-: string
-| a_top
-< row
-: string
-| a_users_mv
-< row
-: string
-| events
-< row
-: string
-| events__
-< row
-: string
-| ext_events
-< row
-: string
-| ext_users
-< row
-: string
-| orders
-< row
-: string
-| p_events_mv
-< row
-: string
-| v_docs
+| v_partitioned
 < row
 : string
 | z_base
@@ -3396,6 +665,13 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`a_top` AS SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`a_top`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@a_top","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@middle","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@a_top]"},{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_other@middle]"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`a_users_mv`
 < result
@@ -6633,6 +3909,265 @@
 : string
 | CREATE VIEW `omni_dump`.`v_docs` AS SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
 > query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`v_docs`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@v_docs","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@v_docs]"}],"input_partitions":[]}
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`v_partitioned`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| id
+: string
+| int
+: string
+| the id
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| dt
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Table Type:         
+: string
+| VIRTUAL_VIEW        
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\"}
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| comment             
+: string
+| by day              
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numPartitions       
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| team                
+: string
+| core                
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| null                
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.mapred.TextInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # View Information
+: null
+: null
+< row
+: string
+| Original Query:     
+: string
+| SELECT id, dt FROM omni_dump.events
+: null
+< row
+: string
+| Expanded Query:     
+: string
+| SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+: null
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_partitioned`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_partitioned` PARTITIONED ON (`dt`) AS SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`v_partitioned`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@v_partitioned","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@events","tabletype":"MANAGED_TABLE","tableParents":"[omni_dump@v_partitioned]"}],"input_partitions":[{"partitionName":"omni_dump@events@dt=2024-01-01"},{"partitionName":"omni_dump@events@dt=2024-01-02"},{"partitionName":"omni_dump@events@dt=2024-01-03"}]}
+> query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`z_base`
 < result
 < column "col_name" "STRING"
@@ -6804,6 +4339,13 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`z_base` AS SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`z_base`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`z_parent`
 < result
@@ -7330,28 +4872,7 @@
 : string
 | CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 > query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`a_top`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@a_top","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@middle","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@a_top]"},{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_other@middle]"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`v_docs`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@v_docs","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@v_docs]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`z_base`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`z_users`
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`z_users`
 < result
 < column "Explain" "STRING"
 < row
@@ -7608,12 +5129,15 @@
 | --
 | -- View structure for `v_docs`
 | --
-| CREATE VIEW `omni_dump`.`v_docs` (`id` COMMENT 'the id', `label` COMMENT 'it\'s a \\label') AS SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
+| CREATE VIEW `omni_dump`.`v_docs` (`id` COMMENT 'the id', `label` COMMENT 'it\'s a \\label') COMMENT 'documented view' TBLPROPERTIES ('team'='core') AS SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 < ok - -
 > exec
 |
 |
-| ALTER VIEW `omni_dump`.`v_docs` SET TBLPROPERTIES('comment'='documented view', 'team'='core')
+| --
+| -- View structure for `v_partitioned`
+| --
+| CREATE VIEW `omni_dump`.`v_partitioned` (`id` COMMENT 'the id', `dt`) COMMENT 'by day' PARTITIONED ON (`dt`) TBLPROPERTIES ('team'='core') AS SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`
 < ok - -
 > exec
 |
@@ -7629,12 +5153,7 @@
 | --
 | -- View structure for `z_users`
 | --
-| CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
-< ok - -
-> exec
-|
-|
-| ALTER VIEW `omni_dump`.`z_users` SET TBLPROPERTIES('comment'='the users\' rows')
+| CREATE VIEW `omni_dump`.`z_users` COMMENT 'the users\' rows' AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 < ok - -
 > exec
 |
@@ -7724,2771 +5243,7 @@
 | v_docs
 < row
 : string
-| z_base
-< row
-: string
-| z_parent
-< row
-: string
-| z_users
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`a_child`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| parent_id
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/a_child
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"id\":\"true\",\"parent_id\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Constraints
-: null
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Foreign Keys
-: null
-: null
-< row
-: string
-| Table:              
-: string
-| omni_dump.a_child   
-: null
-< row
-: string
-| Constraint Name:    
-: string
-| fk_a_child_parent   
-: null
-< row
-: string
-| Parent Column Name:omni_dump.z_parent.id
-: string
-| Column Name:parent_id
-: string
-| Key Sequence:1      
-< row
-: string
-|
-: null
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`a_top`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| it's
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT middle.id AS it's FROM omni_other.middle
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`a_users_mv`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| 1bad
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/a_users_mv
-: null
-< row
-: string
-| Table Type:         
-: string
-| MATERIALIZED_VIEW   
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"1bad\":\"true\"}}
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| the users materialized
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcSerde
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT z_users.1bad 
-: null
-< row
-: string
-|
-: string
-|                     
-: string
-| FROM omni_dump.z_users
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `z_users`.`1bad`
-: null
-< row
-: string
-|
-: string
-|                     
-: string
-| FROM `omni_dump`.`z_users`
-< row
-: string
-| Rewrite Enabled:    
-: string
-| No                  
-: null
-< row
-: string
-| Outdated for Rewriting:
-: string
-| Unknown             
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Source table information
-: null
-: null
-< row
-: string
-| Table name
-: string
-| Snapshot
-: null
-< row
-: string
-| omni_dump.ext_users
-: string
-| N/A
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`events`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| body
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Partition Information
-: null
-: null
-< row
-: string
-| # col_name
-: string
-| data_type
-: string
-| comment
-< row
-: string
-| dt
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/events
-: null
-< row
-: string
-| Table Type:         
-: string
-| MANAGED_TABLE       
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| FALSE               
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numPartitions       
-: string
-| 3                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-> query
-| SHOW PARTITIONS `OMNI_DUMP`.`events`
-< result
-< column "partition" "STRING"
-< row
-: string
-| dt=2024-01-01
-< row
-: string
-| dt=2024-01-02
-< row
-: string
-| dt=2024-01-03
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`ext_events`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Partition Information
-: null
-: null
-< row
-: string
-| # col_name
-: string
-| data_type
-: string
-| comment
-< row
-: string
-| dt
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/tmp/omni/dump_ext_events
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numPartitions       
-: string
-| 2                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| field.delim         
-: string
-| |                   
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| |                   
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`ext_users`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-| the id
-< row
-: string
-| name
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/tmp/omni/dump_ext_users
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"id\":\"true\",\"name\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| field.delim         
-: string
-| ,                   
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| ,                   
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`orders`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| bigint
-: string
-|
-< row
-: string
-| amount
-: string
-| decimal(10,2)
-: string
-|
-< row
-: string
-| note
-: string
-| string
-: string
-| a note
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/orders
-: null
-< row
-: string
-| Table Type:         
-: string
-| MANAGED_TABLE       
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"amount\":\"true\",\"id\":\"true\",\"note\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| FALSE               
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-> query
-| SHOW PARTITIONS `OMNI_DUMP`.`orders`
-< error
-| 10241
-| Error while compiling statement: FAILED: Execution Error, return code 10241 from org.apache.hadoop.hive.ql.ddl.DDLTask. Table OMNI_DUMP.orders is not a partitioned table
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`p_events_mv`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Partition Information
-: null
-: null
-< row
-: string
-| # col_name
-: string
-| data_type
-: string
-| comment
-< row
-: string
-| dt
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/p_events_mv
-: null
-< row
-: string
-| Table Type:         
-: string
-| MATERIALIZED_VIEW   
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\"}
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| says PARTITIONED BY (old)
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numPartitions       
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcSerde
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT id, dt FROM omni_dump.events
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `id`, `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `p_events_mv`
-: null
-< row
-: string
-| Rewrite Enabled:    
-: string
-| No                  
-: null
-< row
-: string
-| Outdated for Rewriting:
-: string
-| Unknown             
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Materialized View Source table information
-: null
-: null
-< row
-: string
-| Table name
-: string
-| Snapshot
-: null
-< row
-: string
-| omni_dump.events
-: string
-| N/A
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`v_docs`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-| the id
-< row
-: string
-| label
-: string
-| string
-: string
-| it's a \\label
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| documented view     
-< row
-: string
-|
-: string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
-| team                
-: string
-| core                
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT ext_users.id, ext_users.name FROM omni_dump.ext_users
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`z_base`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| tag
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT a_top.id, '`omni_dump`.`a_top`' AS tag FROM omni_other.a_top
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`z_parent`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| id
-: string
-| int
-: string
-|
-< row
-: string
-| code
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Location:           
-: string
-| file:/opt/hive/data/warehouse/omni_dump.db/z_parent
-: null
-< row
-: string
-| Table Type:         
-: string
-| EXTERNAL_TABLE      
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| COLUMN_STATS_ACCURATE
-: string
-| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"code\":\"true\",\"id\":\"true\"}}
-< row
-: string
-|
-: string
-| EXTERNAL            
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| TRANSLATED_TO_EXTERNAL
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| external.table.purge
-: string
-| TRUE                
-< row
-: string
-|
-: string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| numRows             
-: string
-| 0                   
-< row
-: string
-|
-: string
-| rawDataSize         
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-| Storage Desc Params:
-: null
-: null
-< row
-: string
-|
-: string
-| serialization.format
-: string
-| 1                   
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Constraints
-: null
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Primary Key
-: null
-: null
-< row
-: string
-| Table:              
-: string
-| omni_dump.z_parent  
-: null
-< row
-: string
-| Constraint Name:    
-: string
-| pk_z_parent         
-: null
-< row
-: string
-| Column Name:        
-: string
-| id                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Unique Constraints
-: null
-: null
-< row
-: string
-| Table:              
-: string
-| omni_dump.z_parent  
-: null
-< row
-: string
-| Constraint Name:    
-: string
-| uq_z_parent         
-: null
-< row
-: string
-| Column Name:code    
-: string
-| Key Sequence:1      
-: null
-< row
-: string
-|
-: null
-: null
-> query
-| DESCRIBE FORMATTED `OMNI_DUMP`.`z_users`
-< result
-< column "col_name" "STRING"
-< column "data_type" "STRING"
-< column "comment" "STRING"
-< row
-: string
-| 1bad
-: string
-| int
-: string
-|
-< row
-: string
-| name
-: string
-| string
-: string
-|
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Detailed Table Information
-: null
-: null
-< row
-: string
-| Database:           
-: string
-| omni_dump           
-: null
-< row
-: string
-| OwnerType:          
-: string
-| USER                
-: null
-< row
-: string
-| Owner:              
-: string
-| hive                
-: null
-< row
-: string
-| CreateTime:         
-: string
-| Thu Jan  1 00:00:00 UTC 2026
-: null
-< row
-: string
-| LastAccessTime:     
-: string
-| UNKNOWN             
-: null
-< row
-: string
-| Retention:          
-: string
-| 0                   
-: null
-< row
-: string
-| Table Type:         
-: string
-| VIRTUAL_VIEW        
-: null
-< row
-: string
-| Table Parameters:
-: null
-: null
-< row
-: string
-|
-: string
-| bucketing_version   
-: string
-| 2                   
-< row
-: string
-|
-: string
-| comment             
-: string
-| the users' rows     
-< row
-: string
-|
-: string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
-| transient_lastDdlTime
-: string
-| 1000000000          
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # Storage Information
-: null
-: null
-< row
-: string
-| SerDe Library:      
-: string
-| null                
-: null
-< row
-: string
-| InputFormat:        
-: string
-| org.apache.hadoop.mapred.TextInputFormat
-: null
-< row
-: string
-| OutputFormat:       
-: string
-| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
-: null
-< row
-: string
-| Compressed:         
-: string
-| No                  
-: null
-< row
-: string
-| Num Buckets:        
-: string
-| -1                  
-: null
-< row
-: string
-| Bucket Columns:     
-: string
-| []                  
-: null
-< row
-: string
-| Sort Columns:       
-: string
-| []                  
-: null
-< row
-: string
-|
-: null
-: null
-< row
-: string
-| # View Information
-: null
-: null
-< row
-: string
-| Original Query:     
-: string
-| SELECT ext_users.id AS 1bad, ext_users.name FROM omni_dump.ext_users
-: null
-< row
-: string
-| Expanded Query:     
-: string
-| SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
-: null
-> query
-| SHOW TABLES IN `OMNI_DUMP`
-< result
-< column "tab_name" "STRING"
-< row
-: string
-| a_child
-< row
-: string
-| a_top
-< row
-: string
-| a_users_mv
-< row
-: string
-| events
-< row
-: string
-| events__
-< row
-: string
-| ext_events
-< row
-: string
-| ext_users
-< row
-: string
-| orders
-< row
-: string
-| p_events_mv
-< row
-: string
-| v_docs
+| v_partitioned
 < row
 : string
 | z_base
@@ -10979,6 +5734,13 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`a_top` AS SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`a_top`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@a_top","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@middle","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@a_top]"},{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_other@middle]"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`a_users_mv`
 < result
@@ -14033,20 +8795,6 @@
 : string
 |
 : string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
 | team                
 : string
 | core                
@@ -14138,6 +8886,265 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`v_docs` AS SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`v_docs`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@v_docs","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@v_docs]"}],"input_partitions":[]}
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`v_partitioned`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| id
+: string
+| int
+: string
+| the id
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| dt
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Table Type:         
+: string
+| VIRTUAL_VIEW        
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\"}
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| comment             
+: string
+| by day              
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numPartitions       
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| team                
+: string
+| core                
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| null                
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.mapred.TextInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # View Information
+: null
+: null
+< row
+: string
+| Original Query:     
+: string
+| SELECT events.id, events.dt FROM omni_dump.events
+: null
+< row
+: string
+| Expanded Query:     
+: string
+| SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+: null
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_partitioned`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_partitioned` PARTITIONED ON (`dt`) AS SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`v_partitioned`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@v_partitioned","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@events","tabletype":"MANAGED_TABLE","tableParents":"[omni_dump@v_partitioned]"}],"input_partitions":[{"partitionName":"omni_dump@events@dt=2024-01-01"},{"partitionName":"omni_dump@events@dt=2024-01-02"},{"partitionName":"omni_dump@events@dt=2024-01-03"}]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`z_base`
 < result
@@ -14310,6 +9317,13 @@
 < row
 : string
 | CREATE VIEW `omni_dump`.`z_base` AS SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
+> query
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`z_base`
+< result
+< column "Explain" "STRING"
+< row
+: string
+| {"input_tables":[{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`z_parent`
 < result
@@ -14751,20 +9765,6 @@
 : string
 |
 : string
-| last_modified_by    
-: string
-| hive                
-< row
-: string
-|
-: string
-| last_modified_time  
-: string
-| 1000000000          
-< row
-: string
-|
-: string
 | transient_lastDdlTime
 : string
 | 1000000000          
@@ -14850,28 +9850,7 @@
 : string
 | CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 > query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`a_top`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@a_top","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@middle","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@a_top]"},{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_other@middle]"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`v_docs`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@v_docs","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@v_docs]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`z_base`
-< result
-< column "Explain" "STRING"
-< row
-: string
-| {"input_tables":[{"tablename":"omni_dump@z_base","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_other@a_top","tabletype":"VIRTUAL_VIEW","tableParents":"[omni_dump@z_base]"},{"tablename":"omni_other@t","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_other@a_top]"}],"input_partitions":[]}
-> query
-| EXPLAIN DEPENDENCY SELECT * FROM `OMNI_DUMP`.`z_users`
+| EXPLAIN DEPENDENCY SELECT * FROM `omni_dump`.`z_users`
 < result
 < column "Explain" "STRING"
 < row

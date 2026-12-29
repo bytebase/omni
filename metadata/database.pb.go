@@ -3901,7 +3901,14 @@ type ExternalTableMetadata struct {
 	// engine states none.
 	AutoRefresh string `protobuf:"bytes,12,opt,name=auto_refresh,json=autoRefresh,proto3" json:"auto_refresh,omitempty"`
 	// The comment on the table, PostgreSQL's COMMENT ON FOREIGN TABLE.
-	Comment       string `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
+	Comment string `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
+	// The statement the engine states for the table (Hive's SHOW CREATE TABLE,
+	// with the constraints it states after it), as TableMetadata.create_options
+	// holds a managed table's. Empty for an engine whose other fields state the
+	// table.
+	CreateOptions string `protobuf:"bytes,14,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
+	// The partitions of the table (Hive).
+	Partitions    []*TablePartitionMetadata `protobuf:"bytes,15,rep,name=partitions,proto3" json:"partitions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4027,6 +4034,20 @@ func (x *ExternalTableMetadata) GetComment() string {
 	return ""
 }
 
+func (x *ExternalTableMetadata) GetCreateOptions() string {
+	if x != nil {
+		return x.CreateOptions
+	}
+	return ""
+}
+
+func (x *ExternalTableMetadata) GetPartitions() []*TablePartitionMetadata {
+	if x != nil {
+		return x.Partitions
+	}
+	return nil
+}
+
 // TablePartitionMetadata is the metadata for table partitions.
 type TablePartitionMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -4106,8 +4127,15 @@ type TablePartitionMetadata struct {
 	// from an earlier release, and a write-back leaves out a copy whose name
 	// it does not know.
 	NotNullConstraints []*NotNullConstraintMetadata `protobuf:"bytes,20,rep,name=not_null_constraints,json=notNullConstraints,proto3" json:"not_null_constraints,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The statements that give the table this partition, for an engine whose
+	// table statement does not state its partitions (Hive): the ALTER TABLE that
+	// adds it at its location, and those that set the file format and SerDe
+	// properties it does not share with its table. A semicolon and a blank line
+	// separate them. Empty for a partition Hive has no statement for, the one a
+	// null value lives in.
+	Definition    string `protobuf:"bytes,21,opt,name=definition,proto3" json:"definition,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TablePartitionMetadata) Reset() {
@@ -4278,6 +4306,13 @@ func (x *TablePartitionMetadata) GetNotNullConstraints() []*NotNullConstraintMet
 		return x.NotNullConstraints
 	}
 	return nil
+}
+
+func (x *TablePartitionMetadata) GetDefinition() string {
+	if x != nil {
+		return x.Definition
+	}
+	return ""
 }
 
 // ColumnMetadata is the metadata for columns.
@@ -4968,7 +5003,8 @@ type DependencyColumn struct {
 	Schema string `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
 	// The table is the table of a reference column.
 	Table string `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
-	// The column is the name of a reference column.
+	// The column is the name of a reference column. Empty for Hive, which states
+	// the tables and views a view reaches and not their columns.
 	Column        string `protobuf:"bytes,3,opt,name=column,proto3" json:"column,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -7297,7 +7333,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"expression\x18\x02 \x01(\tR\n" +
 	"expression\x12\x18\n" +
-	"\acomment\x18\x03 \x01(\tR\acomment\"\x9f\x04\n" +
+	"\acomment\x18\x03 \x01(\tR\acomment\"\x8d\x05\n" +
 	"\x15ExternalTableMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x120\n" +
 	"\x14external_server_name\x18\x02 \x01(\tR\x12externalServerName\x124\n" +
@@ -7312,7 +7348,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	" \x01(\tR\apattern\x12:\n" +
 	"\btriggers\x18\v \x03(\v2\x1e.omni.metadata.TriggerMetadataR\btriggers\x12!\n" +
 	"\fauto_refresh\x18\f \x01(\tR\vautoRefresh\x12\x18\n" +
-	"\acomment\x18\r \x01(\tR\acomment\"\x91\t\n" +
+	"\acomment\x18\r \x01(\tR\acomment\x12%\n" +
+	"\x0ecreate_options\x18\x0e \x01(\tR\rcreateOptions\x12E\n" +
+	"\n" +
+	"partitions\x18\x0f \x03(\v2%.omni.metadata.TablePartitionMetadataR\n" +
+	"partitions\"\xb1\t\n" +
 	"\x16TablePartitionMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12>\n" +
 	"\x04type\x18\x02 \x01(\x0e2*.omni.metadata.TablePartitionMetadata.TypeR\x04type\x12\x1e\n" +
@@ -7340,7 +7380,10 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"tablespace\x88\x01\x01\x12-\n" +
 	"\x12storage_parameters\x18\x12 \x03(\tR\x11storageParameters\x12)\n" +
 	"\x10placement_policy\x18\x13 \x01(\tR\x0fplacementPolicy\x12Z\n" +
-	"\x14not_null_constraints\x18\x14 \x03(\v2(.omni.metadata.NotNullConstraintMetadataR\x12notNullConstraints\"\x9b\x01\n" +
+	"\x14not_null_constraints\x18\x14 \x03(\v2(.omni.metadata.NotNullConstraintMetadataR\x12notNullConstraints\x12\x1e\n" +
+	"\n" +
+	"definition\x18\x15 \x01(\tR\n" +
+	"definition\"\x9b\x01\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\t\n" +
 	"\x05RANGE\x10\x01\x12\x11\n" +
@@ -7771,42 +7814,43 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	37, // 50: omni.metadata.ExternalTableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
 	33, // 51: omni.metadata.ExternalTableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
 	23, // 52: omni.metadata.ExternalTableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	3,  // 53: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
-	36, // 54: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
-	48, // 55: omni.metadata.TablePartitionMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	33, // 56: omni.metadata.TablePartitionMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	34, // 57: omni.metadata.TablePartitionMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
-	36, // 58: omni.metadata.TablePartitionMetadata.subpartition_template:type_name -> omni.metadata.TablePartitionMetadata
-	38, // 59: omni.metadata.TablePartitionMetadata.not_null_constraints:type_name -> omni.metadata.NotNullConstraintMetadata
-	39, // 60: omni.metadata.ColumnMetadata.generation:type_name -> omni.metadata.GenerationMetadata
-	4,  // 61: omni.metadata.ColumnMetadata.identity_generation:type_name -> omni.metadata.ColumnMetadata.IdentityGeneration
-	5,  // 62: omni.metadata.GenerationMetadata.type:type_name -> omni.metadata.GenerationMetadata.Type
-	41, // 63: omni.metadata.ViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
-	37, // 64: omni.metadata.ViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	23, // 65: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	24, // 66: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
-	48, // 67: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	41, // 68: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
-	23, // 69: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	48, // 70: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	37, // 71: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	36, // 72: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	43, // 73: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
-	47, // 74: omni.metadata.PackageMetadata.body:type_name -> omni.metadata.PackageBodyMetadata
-	49, // 75: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
-	50, // 76: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
-	59, // 77: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
-	51, // 78: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
-	54, // 79: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
-	55, // 80: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
-	60, // 81: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
-	52, // 82: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
-	53, // 83: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
-	84, // [84:84] is the sub-list for method output_type
-	84, // [84:84] is the sub-list for method input_type
-	84, // [84:84] is the sub-list for extension type_name
-	84, // [84:84] is the sub-list for extension extendee
-	0,  // [0:84] is the sub-list for field type_name
+	36, // 53: omni.metadata.ExternalTableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	3,  // 54: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
+	36, // 55: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
+	48, // 56: omni.metadata.TablePartitionMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	33, // 57: omni.metadata.TablePartitionMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	34, // 58: omni.metadata.TablePartitionMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
+	36, // 59: omni.metadata.TablePartitionMetadata.subpartition_template:type_name -> omni.metadata.TablePartitionMetadata
+	38, // 60: omni.metadata.TablePartitionMetadata.not_null_constraints:type_name -> omni.metadata.NotNullConstraintMetadata
+	39, // 61: omni.metadata.ColumnMetadata.generation:type_name -> omni.metadata.GenerationMetadata
+	4,  // 62: omni.metadata.ColumnMetadata.identity_generation:type_name -> omni.metadata.ColumnMetadata.IdentityGeneration
+	5,  // 63: omni.metadata.GenerationMetadata.type:type_name -> omni.metadata.GenerationMetadata.Type
+	41, // 64: omni.metadata.ViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
+	37, // 65: omni.metadata.ViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	23, // 66: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	24, // 67: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
+	48, // 68: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	41, // 69: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
+	23, // 70: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	48, // 71: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	37, // 72: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	36, // 73: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	43, // 74: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
+	47, // 75: omni.metadata.PackageMetadata.body:type_name -> omni.metadata.PackageBodyMetadata
+	49, // 76: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
+	50, // 77: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
+	59, // 78: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
+	51, // 79: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
+	54, // 80: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
+	55, // 81: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
+	60, // 82: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	52, // 83: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
+	53, // 84: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
+	85, // [85:85] is the sub-list for method output_type
+	85, // [85:85] is the sub-list for method input_type
+	85, // [85:85] is the sub-list for extension type_name
+	85, // [85:85] is the sub-list for extension extendee
+	0,  // [0:85] is the sub-list for field type_name
 }
 
 func init() { file_omni_metadata_database_proto_init() }

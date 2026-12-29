@@ -91,7 +91,11 @@ CREATE VIEW omni_dump.v_docs (id COMMENT 'the id', label COMMENT 'it\'s a \\labe
 -- replay takes, whatever the query could not be restated from.
 CREATE VIEW omni_dump.z_users COMMENT 'the users\' rows' AS SELECT id AS 1bad, name FROM omni_dump.ext_users
 
--- A materialized view over that view, named so that name order alone would place
+-- A partitioned view: the statement states its partitions, and the column list
+-- and the comment it omits go before them and the properties after.
+CREATE VIEW omni_dump.v_partitioned (id COMMENT 'the id', dt) COMMENT 'by day' PARTITIONED ON (dt) TBLPROPERTIES ('team'='core') AS SELECT id, dt FROM omni_dump.events
+
+-- A materialized view over z_users, named so that name order alone would place
 -- it before the view it resolves.
 CREATE MATERIALIZED VIEW omni_dump.a_users_mv DISABLE REWRITE COMMENT 'the users materialized' AS SELECT `1bad`
 FROM omni_dump.z_users
