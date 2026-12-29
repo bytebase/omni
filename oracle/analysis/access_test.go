@@ -303,6 +303,7 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "WITH w (sec) AS (SELECT a FROM t) SELECT * FROM (SELECT * FROM w) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT t.* FROM t JOIN t2 ON t.a = t2.a) x, TABLE(fn(x.a))", tables: names("DB.T", "DB.T2", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM (SELECT * FROM t JOIN t2 USING (a)) x, TABLE(fn(x.a))", tables: names("DB.T", "DB.T2", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "WITH w (n) AS (SELECT a FROM t UNION ALL SELECT n + 1 FROM w WHERE n < 2) SEARCH DEPTH FIRST BY n SET o CYCLE n SET is_cycle TO 'Y' DEFAULT 'N' SELECT * FROM w, TABLE(fn(w.o, w.is_cycle))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM t, XMLTABLE('/r' PASSING t.a COLUMNS sec NUMBER PATH 's') app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM t, JSON_TABLE(t.a, '$' COLUMNS (NESTED PATH '$.x' COLUMNS (sec NUMBER PATH '$.s'))) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(fn(1)) f, TABLE(fn(f.column_value)) g", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
@@ -370,6 +371,10 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "UPDATE t x SET b = 1 FROM (SELECT 1 sec FROM dual) app2, TABLE(fn(app2.sec, x.a)) y", queryType: analysis.DML, tables: names("DB.T", "DB.FN", "X.A"), unexpanded: names("DB.FN", "X.A"), conditions: true},
 		{statement: "MERGE INTO t x USING app2.sec y ON (x.a = 1) WHEN MATCHED THEN UPDATE SET b = (SELECT MAX(column_value) FROM TABLE(fn(x.a, y.a)))", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM app2.sec; RETURN n; END; SELECT f() FROM t", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
+		// The statement's own function is no object of the schema, whatever it
+		// calls or is passed; the schema's of the same name takes its schema.
+		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; w AS (SELECT * FROM TABLE(fn)) SELECT * FROM w, TABLE(fn()), (SELECT * FROM fn(app2.sec))", queryType: analysis.DML, tables: names("APP2.SEC"), conditions: true},
+		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; SELECT * FROM TABLE(db.fn())", queryType: analysis.DML, tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		// What TABLE reads in PL/SQL may be a variable.
 		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},
 		{statement: "ALTER SESSION SET CURRENT_SCHEMA = app2"},

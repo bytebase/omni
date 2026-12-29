@@ -74,6 +74,8 @@ type queryScope struct {
 	// elements are the WITH elements, of the enclosing queries too, innermost
 	// last.
 	elements []*ast.CTE
+	// functions are the names of those the statement's WITH clause declares.
+	functions []string
 	// variables is set in PL/SQL, whose variables a name may be.
 	variables bool
 }
@@ -81,7 +83,14 @@ type queryScope struct {
 // isolated is the scope of an inline view or a WITH element in s, which sees
 // no column of the query around it.
 func (s *queryScope) isolated() *queryScope {
-	return &queryScope{elements: s.elements, variables: s.variables}
+	return &queryScope{elements: s.elements, functions: s.functions, variables: s.variables}
+}
+
+// inner is the scope of a query inside s, which sees the columns around it.
+func (s *queryScope) inner() *queryScope {
+	scope := s.isolated()
+	scope.outer = s
+	return scope
 }
 
 // element returns the index of the WITH element an unqualified name means, or
@@ -135,11 +144,15 @@ func (c *tableFunctionCollector) visit(root ast.Node, s *queryScope) {
 }
 
 func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryScope) {
-	s := &queryScope{outer: outer, elements: outer.elements, variables: outer.variables}
+	s := outer.inner()
 	if with := query.WithClause; with != nil {
-		// A declared function sees no element.
+		// A declared function sees no element, and calls none of the others in
+		// a query of its own.
 		for _, declaration := range listItems(with.PLSQLDeclarations) {
 			c.visit(declaration, &queryScope{variables: true})
+			if function, ok := declaration.(*ast.CreateFunctionStmt); ok && function.Name != nil {
+				s.functions = append(s.functions, function.Name.Name)
+			}
 		}
 		s.elements = slices.Clone(s.elements)
 		for _, item := range listItems(with.CTEs) {
@@ -151,7 +164,7 @@ func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryS
 	}
 	for _, branch := range []*ast.SelectStmt{query.Larg, query.Rarg} {
 		if branch != nil {
-			c.visitQuery(branch, &queryScope{outer: outer, elements: s.elements, variables: s.variables})
+			c.visitQuery(branch, &queryScope{outer: outer, elements: s.elements, functions: s.functions, variables: s.variables})
 		}
 	}
 	for _, item := range listItems(query.FromClause) {
@@ -172,7 +185,7 @@ func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryS
 // visitWrite visits an UPDATE, DELETE or MERGE in scope outer. The items of its
 // clause from do not see target's columns, and the rest of it sees both.
 func (c *tableFunctionCollector) visitWrite(stmt ast.Node, target ast.TableExpr, from ast.Node, items []ast.Node, outer *queryScope) {
-	s := &queryScope{outer: outer, elements: outer.elements, variables: outer.variables}
+	s := outer.inner()
 	for _, item := range items {
 		c.visitItem(item, s)
 	}
@@ -249,7 +262,7 @@ func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *querySc
 			if expr.Schema != "" {
 				qualifier = expr.Schema + "." + qualifier
 			}
-			c.functions = append(c.functions, c.q.functionResource(&ast.ObjectName{Schema: qualifier, Name: expr.Column}))
+			c.addFunction(&ast.ObjectName{Schema: qualifier, Name: expr.Column}, s)
 		}
 	case *ast.ParenExpr:
 		c.collectCollection(expr.Expr, s)
@@ -295,11 +308,20 @@ func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *querySco
 	// XMLSEQUENCE is Oracle's own function over an XML value or a cursor.
 	case isBuiltin(call, "XMLSEQUENCE"), name.Schema == "SYS" && systemCollectionTypes[name.Name]:
 	default:
-		c.functions = append(c.functions, c.q.functionResource(name))
+		c.addFunction(name, s)
 		for _, arg := range listItems(call.Args) {
 			c.collectArgument(arg, s)
 		}
 	}
+}
+
+// addFunction adds the function name calls in scope s, unless the statement's own
+// WITH clause declares it.
+func (c *tableFunctionCollector) addFunction(name *ast.ObjectName, s *queryScope) {
+	if name.Schema == "" && name.DBLink == "" && slices.Contains(s.functions, name.Name) {
+		return
+	}
+	c.functions = append(c.functions, c.q.functionResource(name))
 }
 
 // collectArgument adds the table a table function's argument names. Oracle
@@ -418,6 +440,9 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 		}
 		i := s.element(item.Name.Name)
 		element := s.elements[i]
+		if element.Search != nil && element.Search.SetColumn == name || element.Cycle != nil && element.Cycle.SetColumn == name {
+			return true
+		}
 		if element.Columns != nil {
 			return slices.Contains(stringList(element.Columns), name)
 		}
