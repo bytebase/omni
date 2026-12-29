@@ -31,7 +31,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 		Pins:    testcontainer.Pins,
 		PinRole: testcontainer.Driver,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(stored testcontainer.SpanFixture, session, statement string) span.Answer {
+			return omniSpan(t, stored, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[testcontainer.SpanFixture] {
 			o := testcontainer.OpenSpans(t)
 			return span.Engine[testcontainer.SpanFixture]{
@@ -59,8 +61,8 @@ func TestQuerySpanFidelity(t *testing.T) {
 // omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it: in
 // the session keyspace, against the metadata cassandra/driver's sync stores
 // for each keyspace.
-func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
-	resolved, err := resolveQuerySpan(statement, resolveOptions{
+func omniSpan(t testing.TB, fx testcontainer.SpanFixture, session, statement string) span.Answer {
+	resolved, err := checkedSpan(t, statement, resolveOptions{
 		DefaultKeyspace: session,
 		GetDatabaseMetadata: func(keyspace string) (*metadata.DatabaseSchemaMetadata, error) {
 			return spanMetadata(fx, keyspace), nil
