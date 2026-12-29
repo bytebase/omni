@@ -683,8 +683,11 @@ func (c *Catalog) checkAttachClones(parent, part *Relation) error {
 			break
 		}
 	}
+	// The partition takes a clone of each row trigger, constraint triggers
+	// too, which a trigger of the name it has refuses.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (duplicate name)
 	for _, trig := range c.triggersByRel[parent.OID] {
-		if !trig.ForEachRow || trig.IsConstraint {
+		if !trig.ForEachRow {
 			continue
 		}
 		for _, existing := range c.triggersByRel[part.OID] {

@@ -84,6 +84,17 @@ CREATE TABLE pt3 PARTITION OF pt FOR VALUES FROM (20) TO (30);`)
 			t.Errorf("on %d: pt1's own trigger ct became %+v", v, trig)
 		}
 		execSQL(t, c, `DROP TRIGGER ct ON pt1`)
+		// So does the trigger of a table ATTACH PARTITION makes one.
+		execSQL(t, c, `CREATE CONSTRAINT TRIGGER ct AFTER DELETE ON pt DEFERRABLE FOR EACH ROW EXECUTE FUNCTION tf();
+CREATE TABLE pt4 (a int, b int);
+CREATE TRIGGER ct AFTER INSERT ON pt4 FOR EACH ROW EXECUTE FUNCTION tf();`)
+		if got := errorVerdict(execSQLErr(c, `ALTER TABLE pt ATTACH PARTITION pt4 FOR VALUES FROM (30) TO (40)`)); got != "42710" {
+			t.Errorf("on %d: ATTACH of a table with a trigger of the constraint trigger's name answered %s, want 42710", v, got)
+		}
+		if n := len(c.triggersByRel[c.GetRelation("public", "pt4").OID]); n != 1 {
+			t.Errorf("on %d: pt4 has %d triggers after the refused ATTACH, want 1", v, n)
+		}
+		execSQL(t, c, `DROP TABLE pt4; DROP TRIGGER ct ON pt`)
 		for _, rel := range []string{"pt", "pt1", "pt2", "pt3"} {
 			if clone(c, rel, "ct") != nil || c.constraintNamed(c.GetRelation("public", rel), "ct") != nil {
 				t.Errorf("on %d: DROP TRIGGER left ct on %s", v, rel)
