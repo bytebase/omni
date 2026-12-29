@@ -46,23 +46,42 @@ var systemCollectionTypes = map[string]bool{
 // tableFunctions returns the table functions root reads rows from, as
 // resources named like its tables, a package's function FN as PKG.FN, and the
 // tables it passes them, which a SQL macro and a polymorphic table function
-// read. What a function itself reads is not known here.
-func (q *querySpanExtractor) tableFunctions(root ast.Node) (functions []analysis.ColumnResource, arguments []accessResource) {
-	c := &tableFunctionCollector{q: q, lookups: maxColumnLookups}
+// read. What a function itself reads is not known here. conditional is set when
+// the rows depend on more than constants: on the arguments of a call, or on
+// what CASE and DECODE choose by.
+func (q *querySpanExtractor) tableFunctions(root ast.Node) (functions []analysis.ColumnResource, arguments []accessResource, conditional bool) {
+	c := &tableFunctionCollector{q: q, lookups: maxColumnLookups, names: map[*ast.ResTarget]string{}, followed: map[itemColumn]bool{}}
 	c.visit(root, &queryScope{})
-	return c.functions, c.arguments
+	return c.functions, c.arguments, c.conditional
 }
 
 type tableFunctionCollector struct {
-	q         *querySpanExtractor
-	functions []analysis.ColumnResource
-	arguments []accessResource
+	q           *querySpanExtractor
+	functions   []analysis.ColumnResource
+	arguments   []accessResource
+	conditional bool
 	// lookups bounds the FROM items the column lookups go through, which WITH
 	// elements over each other multiply.
 	lookups int
+	// names caches outputName, and followed the columns collectColumn has seen.
+	names    map[*ast.ResTarget]string
+	followed map[itemColumn]bool
 }
 
 const maxColumnLookups = 10000
+
+// itemColumn is a column of a FROM item.
+type itemColumn struct {
+	item   ast.TableExpr
+	column outputColumn
+}
+
+// outputColumn is a column a query returns: the one called name or, without a
+// name, the one at position, where -1 is any of them.
+type outputColumn struct {
+	name     string
+	position int
+}
 
 // queryScope is what a name in a query may mean before it is an object of a
 // schema.
@@ -78,12 +97,40 @@ type queryScope struct {
 	functions []string
 	// variables is set in PL/SQL, whose variables a name may be.
 	variables bool
+	// expressions is set in a select list, where no name is a table.
+	expressions bool
 }
 
 // isolated is the scope of an inline view or a WITH element in s, which sees
 // no column of the query around it.
 func (s *queryScope) isolated() *queryScope {
 	return &queryScope{elements: s.elements, functions: s.functions, variables: s.variables}
+}
+
+// declare adds the functions and elements of a WITH clause to s.
+func (s *queryScope) declare(with *ast.WithClause) {
+	if with == nil {
+		return
+	}
+	s.functions, s.elements = slices.Clone(s.functions), slices.Clone(s.elements)
+	for _, declaration := range listItems(with.PLSQLDeclarations) {
+		if function, ok := declaration.(*ast.CreateFunctionStmt); ok && function.Name != nil {
+			s.functions = append(s.functions, function.Name.Name)
+		}
+	}
+	for _, item := range listItems(with.CTEs) {
+		if element, ok := item.(*ast.CTE); ok {
+			s.elements = append(s.elements, element)
+		}
+	}
+}
+
+// elementOf returns the index of the WITH element table reads, or -1.
+func (s *queryScope) elementOf(table *ast.TableRef) int {
+	if table.Name == nil || table.Name.Schema != "" || tableLink(table) != "" {
+		return -1
+	}
+	return s.element(table.Name.Name)
 }
 
 // inner is the scope of a query inside s, which sees the columns around it.
@@ -150,16 +197,12 @@ func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryS
 		// a query of its own.
 		for _, declaration := range listItems(with.PLSQLDeclarations) {
 			c.visit(declaration, &queryScope{variables: true})
-			if function, ok := declaration.(*ast.CreateFunctionStmt); ok && function.Name != nil {
-				s.functions = append(s.functions, function.Name.Name)
-			}
 		}
-		s.elements = slices.Clone(s.elements)
-		for _, item := range listItems(with.CTEs) {
-			if element, ok := item.(*ast.CTE); ok {
-				s.elements = append(s.elements, element)
-				c.visit(element, s.isolated())
-			}
+		s.declare(with)
+		for i := len(outer.elements); i < len(s.elements); i++ {
+			scope := s.isolated()
+			scope.elements = s.elements[:i+1]
+			c.visit(s.elements[i], scope)
 		}
 	}
 	for _, branch := range []*ast.SelectStmt{query.Larg, query.Rarg} {
@@ -207,7 +250,7 @@ func (c *tableFunctionCollector) visitItem(item ast.Node, s *queryScope) {
 		if ok && (join.Type == ast.JOIN_CROSS_APPLY || join.Type == ast.JOIN_OUTER_APPLY) {
 			// APPLY's right operand sees the left one.
 			c.visit(right.Subquery, s)
-			s.items = append(s.items, right)
+			s.items = append(s.items, &ast.LateralRef{Subquery: right.Subquery, Alias: right.Alias, Loc: right.Loc})
 		} else {
 			c.visitItem(join.Right, s)
 		}
@@ -257,15 +300,24 @@ func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *querySc
 	case *ast.ColumnRef:
 		// TABLE(fn) calls fn as TABLE(fn()) does, and TABLE(t.c) reads the
 		// nested table in a column.
-		if !s.variables && !c.isColumn(expr, s) {
+		if item, name, scope := c.columnItem(expr, s); item != nil {
+			c.collectColumn(item, outputColumn{name: name}, scope)
+		} else if !s.variables {
 			qualifier := expr.Table
 			if expr.Schema != "" {
 				qualifier = expr.Schema + "." + qualifier
 			}
 			c.addFunction(&ast.ObjectName{Schema: qualifier, Name: expr.Column}, s)
 		}
+	case *ast.SubqueryExpr:
+		// Its one column holds the collection, which a call in its select list
+		// may make.
+		c.collectOutput(expr.Subquery, outputColumn{position: -1}, s.inner())
 	case *ast.ParenExpr:
 		c.collectCollection(expr.Expr, s)
+	case *ast.UnaryExpr:
+		// PRIOR and CONNECT_BY_ROOT.
+		c.collectCollection(expr.Operand, s)
 	case *ast.CastExpr:
 		c.collectCollection(expr.Arg, s)
 	case *ast.TreatExpr:
@@ -276,29 +328,177 @@ func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *querySc
 		c.collectCollection(expr.Left, s)
 		c.collectCollection(expr.Right, s)
 	case *ast.CaseExpr:
+		c.dependOn(expr.Arg)
 		for _, when := range listItems(expr.Whens) {
 			if when, ok := when.(*ast.CaseWhen); ok {
+				c.dependOn(when.Condition)
 				c.collectCollection(when.Result, s)
 			}
 		}
 		c.collectCollection(expr.Default, s)
 	case *ast.DecodeExpr:
+		c.dependOn(expr.Arg)
 		for _, pair := range listItems(expr.Pairs) {
 			if pair, ok := pair.(*ast.DecodePair); ok {
+				c.dependOn(pair.Search)
 				c.collectCollection(pair.Result, s)
 			}
 		}
 		c.collectCollection(expr.Default, s)
 	default:
-		// A subquery's tables are the statement's, and a bind variable holds
-		// what its caller read.
+		// A bind variable holds what its caller read.
 	}
+}
+
+// collectColumn adds the functions that make the collections in a column of
+// item, which is in scope s. It follows the column into the queries of the
+// statement, and not into a view, which reads what it reads on its own.
+func (c *tableFunctionCollector) collectColumn(item ast.TableExpr, column outputColumn, s *queryScope) {
+	key := itemColumn{item, column}
+	if c.followed[key] {
+		return
+	}
+	c.followed[key] = true
+	switch item := item.(type) {
+	case *ast.TableRef:
+		i := s.elementOf(item)
+		if i < 0 {
+			return
+		}
+		element := s.elements[i]
+		if element.Columns != nil && column.name != "" {
+			column = outputColumn{position: slices.Index(stringList(element.Columns), column.name)}
+		}
+		// A recursive element reads itself.
+		c.collectOutput(element.Query, column, &queryScope{elements: s.elements[:i+1], functions: s.functions, variables: s.variables})
+	case *ast.SubqueryRef:
+		c.collectOutput(item.Subquery, column, s.isolated())
+	case *ast.LateralRef:
+		c.collectOutput(item.Subquery, column, s.inner())
+	case *ast.JoinClause:
+		c.collectColumn(item.Left, column, s)
+		c.collectColumn(item.Right, column, s)
+	case *ast.UnpivotClause:
+		c.collectColumn(item.Source, column, s)
+		if column.name == "" || namesColumn(column.name, item.ValueColumns) {
+			c.collectColumns(item.InputMappings, item.Source, s)
+		}
+	case *ast.MatchRecognizeClause:
+		c.collectColumn(item.Source, column, s)
+		for _, measure := range listItems(item.Measures) {
+			if measure, ok := measure.(*ast.ResTarget); ok && (column.name == "" || measure.Name == column.name) {
+				c.collectColumns(measure.Expr, item.Source, s)
+			}
+		}
+	default:
+		// The rest hold tables' own columns, or no collection.
+	}
+}
+
+// collectColumns follows each column of source that node names.
+func (c *tableFunctionCollector) collectColumns(node ast.Node, source ast.TableExpr, s *queryScope) {
+	ast.Inspect(node, func(n ast.Node) bool {
+		if name, ok := n.(*ast.ColumnRef); ok {
+			c.collectColumn(source, outputColumn{name: name.Column}, s)
+		}
+		return true
+	})
+}
+
+// collectOutput adds the functions that make the collections in a column query
+// returns, where s is the scope of the query's own names. It returns the
+// column by its position, its place in every operand of a set operator.
+func (c *tableFunctionCollector) collectOutput(query ast.StmtNode, column outputColumn, s *queryScope) outputColumn {
+	sel, _ := query.(*ast.SelectStmt)
+	// The operands of a set operator chain through Rarg, and Larg is a
+	// parenthesized one.
+	for ; sel != nil; sel = sel.Rarg {
+		s.declare(sel.WithClause)
+		operand := &queryScope{outer: s.outer, elements: s.elements, functions: s.functions, variables: s.variables}
+		if sel.Larg != nil {
+			column = c.collectOutput(sel.Larg, column, operand)
+			continue
+		}
+		operand.items, operand.expressions = fromItems(listItems(sel.FromClause)), true
+		column = c.collectTarget(listItems(sel.TargetList), column, operand)
+	}
+	return column
+}
+
+// collectTarget does what collectOutput does for one select list.
+func (c *tableFunctionCollector) collectTarget(targets []ast.Node, column outputColumn, s *queryScope) outputColumn {
+	place := outputColumn{position: -1}
+	starred := false
+	for i, target := range targets {
+		target, ok := target.(*ast.ResTarget)
+		if !ok {
+			continue
+		}
+		star, qualifier := starTarget(target)
+		switch {
+		case column.name != "":
+			if !star && c.outputName(target) != column.name {
+				continue
+			}
+			if !star && !starred {
+				place.position = i
+			}
+		// A star stands for one column or more, so it moves the next ones.
+		case column.position >= 0 && (column.position < i || !starred && !star && column.position > i):
+			continue
+		default:
+		}
+		if !star {
+			c.collectCollection(target.Expr, s)
+			continue
+		}
+		starred = true
+		for _, item := range s.items {
+			if _, name := itemName(item); qualifier == "" || qualifier == name {
+				c.collectColumn(item, outputColumn{name: column.name, position: -1}, s)
+			}
+		}
+	}
+	if column.name == "" {
+		return column
+	}
+	return place
+}
+
+// starTarget reports whether target is a star, and the name of the item whose
+// columns it stands for, empty for those of all.
+func starTarget(target *ast.ResTarget) (star bool, qualifier string) {
+	if column, ok := target.Expr.(*ast.ColumnRef); ok && column.Column == "*" {
+		return true, column.Table
+	}
+	return isStar(target.Expr), ""
+}
+
+// outputName is the name of the column target gives its query: its alias, the
+// column it is, or its text.
+func (c *tableFunctionCollector) outputName(target *ast.ResTarget) string {
+	if target.Name != "" {
+		return target.Name
+	}
+	if column, ok := target.Expr.(*ast.ColumnRef); ok {
+		return column.Column
+	}
+	name, ok := c.names[target]
+	if !ok {
+		name = c.q.exprName(getExprFullLoc(target.Expr), "")
+		c.names[target] = name
+	}
+	return name
 }
 
 func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *queryScope) {
 	name := call.FuncName
+	// COLLECT gathers what the query around it reads.
+	if name == nil || isBuiltin(call, "COLLECT") {
+		return
+	}
+	c.dependOn(listItems(call.Args)...)
 	switch {
-	case name == nil:
 	case name.Schema == "" && collectionFunctions[name.Name]:
 		for _, arg := range listItems(call.Args) {
 			if arg, ok := arg.(ast.ExprNode); ok {
@@ -313,6 +513,11 @@ func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *querySco
 			c.collectArgument(arg, s)
 		}
 	}
+}
+
+// dependOn notes that the rows depend on nodes.
+func (c *tableFunctionCollector) dependOn(nodes ...ast.Node) {
+	c.conditional = c.conditional || !constant(nodes...)
 }
 
 // addFunction adds the function name calls in scope s, unless the statement's own
@@ -335,10 +540,12 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 	case *ast.ParenExpr:
 		c.collectArgument(arg.Expr, s)
 	case *ast.ColumnRef:
-		if s.variables || arg.Schema != "" || arg.Column == "*" || c.isColumn(arg, s) || arg.Table == "" && s.element(arg.Column) >= 0 {
+		if s.variables || s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 {
 			return
 		}
-		c.addArgument(arg)
+		if item, _, _ := c.columnItem(arg, s); item == nil {
+			c.addArgument(arg)
+		}
 	default:
 	}
 }
@@ -357,31 +564,32 @@ func (c *tableFunctionCollector) addArgument(name *ast.ColumnRef) {
 	c.arguments = append(c.arguments, table)
 }
 
-// isColumn reports whether name is known to be a column, or an attribute of
-// one, of a FROM item in scope s.
-func (c *tableFunctionCollector) isColumn(name *ast.ColumnRef, s *queryScope) bool {
+// columnItem returns the FROM item that name, in scope s, is known to be a
+// column of, or an attribute of one, with that column's name and the item's
+// scope. It is nil for a name that is not known to be one.
+func (c *tableFunctionCollector) columnItem(name *ast.ColumnRef, s *queryScope) (item ast.TableExpr, column string, scope *queryScope) {
 	for ; s != nil; s = s.outer {
 		for _, item := range s.items {
 			schema, itemName := itemName(item)
 			switch {
 			case name.Table == "":
 				if c.hasColumn(item, name.Column, s) {
-					return true
+					return item, name.Column, s
 				}
 			case name.Schema == "" || name.Schema == schema:
 				if name.Table == itemName && c.hasColumn(item, name.Column, s) {
-					return true
+					return item, name.Column, s
 				}
 			// alias.column.attribute
 			case name.Schema == itemName:
 				if c.hasColumn(item, name.Table, s) {
-					return true
+					return item, name.Table, s
 				}
 			default:
 			}
 		}
 	}
-	return false
+	return nil, "", nil
 }
 
 // itemName is the name a FROM item's columns are qualified with, and the
@@ -435,10 +643,10 @@ func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *q
 		if item.Name == nil {
 			return false
 		}
-		if link := tableLink(item); item.Name.Schema != "" || link != "" || s.element(item.Name.Name) < 0 {
-			return c.tableHasColumn(accessResource{Database: item.Name.Schema, Table: item.Name.Name, LinkedServer: link}, name)
+		i := s.elementOf(item)
+		if i < 0 {
+			return c.tableHasColumn(accessResource{Database: item.Name.Schema, Table: item.Name.Name, LinkedServer: tableLink(item)}, name)
 		}
-		i := s.element(item.Name.Name)
 		element := s.elements[i]
 		if element.Search != nil && element.Search.SetColumn == name || element.Cycle != nil && element.Cycle.SetColumn == name {
 			return true
@@ -567,14 +775,8 @@ func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string,
 	if !ok {
 		return false
 	}
-	inner := &queryScope{elements: slices.Clone(s.elements)}
-	if sel.WithClause != nil {
-		for _, item := range listItems(sel.WithClause.CTEs) {
-			if element, ok := item.(*ast.CTE); ok {
-				inner.elements = append(inner.elements, element)
-			}
-		}
-	}
+	inner := &queryScope{elements: s.elements}
+	inner.declare(sel.WithClause)
 	if sel.Larg != nil {
 		return c.queryHasColumn(sel.Larg, name, inner)
 	}
@@ -583,24 +785,20 @@ func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string,
 		if !ok {
 			continue
 		}
-		column, _ := target.Expr.(*ast.ColumnRef)
-		switch {
-		case target.Name != "":
-			if target.Name == name {
+		star, qualifier := starTarget(target)
+		if !star {
+			if c.outputName(target) == name {
 				return true
 			}
-		case isStar(target.Expr) || column != nil && column.Column == "*":
-			for _, item := range fromItems(listItems(sel.FromClause)) {
-				if _, itemName := itemName(item); column != nil && column.Table != itemName {
-					continue
-				}
-				if c.hasColumn(item, name, inner) {
-					return true
-				}
+			continue
+		}
+		for _, item := range fromItems(listItems(sel.FromClause)) {
+			if _, itemName := itemName(item); qualifier != "" && qualifier != itemName {
+				continue
 			}
-		case column != nil && column.Column == name:
-			return true
-		default:
+			if c.hasColumn(item, name, inner) {
+				return true
+			}
 		}
 	}
 	return false

@@ -38,7 +38,7 @@ func resolveAccess(statement string, opts ResolveOptions) (*analysis.StatementAc
 	access := &analysis.StatementAccess{
 		Type:          named.queryType,
 		Tables:        analysis.ColumnSet{},
-		HasConditions: hasConditions(named.stmt),
+		HasConditions: named.conditional || hasConditions(named.stmt),
 	}
 	names := slices.Concat(named.written, named.arguments)
 	tables := make([]accessTable, 0, len(names))
@@ -72,6 +72,8 @@ type statementNames struct {
 	// tables it passes them. A span names neither.
 	functions []analysis.ColumnResource
 	arguments []accessResource
+	// conditional is set when the rows of those depend on more than constants.
+	conditional bool
 }
 
 // getAccess parses one statement and returns the part of its span that needs
@@ -92,12 +94,13 @@ func (q *querySpanExtractor) getAccess(statement string) (*statementNames, error
 		return nil, errMixUserSystemTables
 	}
 	// A table function that is not the system's may read a user table.
-	named.functions, named.arguments = q.tableFunctions(stmt)
-	allSystem = allSystem &&
+	named.functions, named.arguments, named.conditional = q.tableFunctions(stmt)
+	local, linked = q.resolveSynonyms(named.arguments, nil)
+	allSystem = allSystem && len(linked) == 0 &&
 		!slices.ContainsFunc(named.functions, func(function analysis.ColumnResource) bool {
 			return function.Server != "" || !systemSchemaMap[function.Database]
 		}) &&
-		!slices.ContainsFunc(named.arguments, func(argument accessResource) bool { return !systemSchemaMap[argument.Database] })
+		!slices.ContainsFunc(local, func(argument accessResource) bool { return !systemSchemaMap[argument.Database] })
 	named.queryType = queryType(stmt, allSystem)
 	return named, nil
 }
@@ -249,7 +252,7 @@ func (q *querySpanExtractor) expandViews(named []accessTable) (behind, unexpande
 			}
 			return read
 		}
-		functions, reads := reader.tableFunctions(stmt)
+		functions, reads, _ := reader.tableFunctions(stmt)
 		for _, function := range functions {
 			unexpanded[through(function)] = true
 		}
@@ -307,45 +310,11 @@ func hasConditions(root ast.Node) bool {
 				option, ok := option.(*ast.DDLOption)
 				found = found || ok && option.Key == "FILTER FACT"
 			}
-		// A table function's arguments, and the document of XMLTABLE and
-		// JSON_TABLE, decide which rows it returns.
+		// The document of XMLTABLE and JSON_TABLE decides which rows it returns.
 		case *ast.XmlTableRef:
 			found = found || !constant(n.Passing)
 		case *ast.JsonTableRef:
 			found = found || !constant(n.Expr)
-		case *ast.TableCollectionExpr:
-			found = found || !isOnly(n) && collectionHasConditions(n.Expr)
-		default:
-		}
-		return !found
-	})
-	return found
-}
-
-// collectionHasConditions reports whether the collection expr depends on more
-// than constants for the rows it holds: a function's arguments, or what CASE
-// and DECODE choose by. A column holding a nested table is what the query
-// reads, no condition, and a subquery inside expr is judged on its own.
-func collectionHasConditions(expr ast.ExprNode) bool {
-	found := false
-	ast.Inspect(expr, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.SelectStmt:
-			return false
-		case *ast.FuncCallExpr:
-			found = found || n.Args != nil && !constant(n.Args)
-		case *ast.CaseExpr:
-			found = found || !constant(n.Arg)
-			for _, when := range listItems(n.Whens) {
-				when, ok := when.(*ast.CaseWhen)
-				found = found || ok && !constant(when.Condition)
-			}
-		case *ast.DecodeExpr:
-			found = found || !constant(n.Arg)
-			for _, pair := range listItems(n.Pairs) {
-				pair, ok := pair.(*ast.DecodePair)
-				found = found || ok && !constant(pair.Search)
-			}
 		default:
 		}
 		return !found
