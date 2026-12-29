@@ -51,6 +51,12 @@ var comparedChanges = &enginecorpus.Comparison{
 		if c.Relation == "pg_description" && c.Mark == "~" {
 			c.Mark, c.Old = "+", nil
 		}
+		// A rule's own text is left out: the catalog does not deparse a
+		// rule's actions. A view's _RETURN rule is its query's.
+		if c.Relation == "pg_rewrite" && !strings.HasPrefix(c.Name, `rule "_RETURN" on `) {
+			delete(c.New, "ruledef_text")
+			delete(c.Old, "ruledef_text")
+		}
 		// A row whose stored values did not move, only how its references
 		// read, is a rename's echo, which the answers mark ≈ and the
 		// comparison leaves out; a row that did move lists every column that
@@ -85,7 +91,8 @@ var comparedChanges = &enginecorpus.Comparison{
 // which an ATTACH PARTITION that adopts one leaves as it was.
 var notComparedInPlace = map[string]bool{
 	"relnatts": true, "conbin_text": true, "adbin_text": true, "polqual_text": true, "polwithcheck_text": true,
-	"connoinherit": true,
+	"connoinherit": true, "indexdef_text": true, "ruledef_text": true, "relpartbound_text": true,
+	"proargdefaults_text": true, "typdefault": true,
 }
 
 // An rkey identifies a row of the readout whatever its name: the catalog,
@@ -171,7 +178,7 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 			}
 		}
 		if rel.RelKind == 'v' || rel.RelKind == 'm' {
-			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn).Cols = n.ruleValues("_RETURN", rel.OID, '1', true, 'O')
+			put('W', 'r', rel.OID, 0, "pg_rewrite", `rule "_RETURN" on `+qn).Cols = n.ruleValues("_RETURN", n.viewRuleText(rel), rel.OID, '1', true, 'O')
 		}
 	}
 	for _, idx := range c.indexes {
@@ -244,7 +251,7 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	for _, rule := range c.rules {
 		if c.relationByOID[rule.OwnerRelOID] != nil {
 			put('w', 'R', rule.OID, 0, "pg_rewrite", "rule "+quoteIdentifier(rule.Name)+" on "+n.rel(rule.OwnerRelOID)).Cols =
-				n.ruleValues(rule.Name, rule.OwnerRelOID, '0'+byte(rule.Event), rule.Instead, rule.Mode)
+				n.ruleValues(rule.Name, "∅", rule.OwnerRelOID, '0'+byte(rule.Event), rule.Instead, rule.Mode)
 		}
 	}
 	for _, pol := range c.policies {
