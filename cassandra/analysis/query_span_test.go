@@ -133,7 +133,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 
 	for i, tc := range cases {
 		t.Run(tc.Statement, func(t *testing.T) {
-			span, err := resolveQuerySpan(tc.Statement, corpusOptions(tc.WithMetadata))
+			span, err := checkedSpan(t, tc.Statement, corpusOptions(tc.WithMetadata))
 			if tc.Error {
 				require.Errorf(t, err, "case %d", i+1)
 				// The adapter turns the raw parse error into Bytebase's
@@ -189,7 +189,7 @@ func TestQuerySpanMetadataError(t *testing.T) {
 // TestQuerySpanStarOverView expands a star over a view the way a table's is
 // expanded: from the relation's own ordered column list.
 func TestQuerySpanStarOverView(t *testing.T) {
-	span, err := resolveQuerySpan("SELECT * FROM user_summary", corpusOptions(true))
+	span, err := checkedSpan(t, "SELECT * FROM user_summary", corpusOptions(true))
 	require.NoError(t, err)
 	require.Equal(t, []analysis.QuerySpanResult{
 		{Name: "id", SourceColumns: analysis.ColumnSet{{Database: "test_keyspace", Table: "user_summary", Column: "id"}: true}, IsPlainField: true},
@@ -200,7 +200,7 @@ func TestQuerySpanStarOverView(t *testing.T) {
 // TestQuerySpanStarTableNotFound: a star over a table the keyspace metadata
 // does not describe stays unexpanded rather than dropping the read.
 func TestQuerySpanStarTableNotFound(t *testing.T) {
-	span, err := resolveQuerySpan("SELECT * FROM missing", corpusOptions(true))
+	span, err := checkedSpan(t, "SELECT * FROM missing", corpusOptions(true))
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	require.True(t, span.Results[0].SelectAsterisk)
@@ -240,7 +240,7 @@ func TestQuerySpanTypesEachStatementKind(t *testing.T) {
 		{"DROP IDENTITY a", analysis.DDL},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := resolveQuerySpan(tc.statement, resolveOptions{DefaultKeyspace: "ks"})
+			span, err := checkedSpan(t, tc.statement, resolveOptions{DefaultKeyspace: "ks"})
 			if err != nil {
 				t.Fatalf("resolveQuerySpan(%q): %v", tc.statement, err)
 			}

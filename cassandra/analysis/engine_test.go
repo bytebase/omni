@@ -121,7 +121,8 @@ func TestEngineQuerySpansPositionASyntaxErrorInItsStatement(t *testing.T) {
 // TestEngineQuerySpansTypeEveryAcceptedStatement runs every compat.tsv
 // statement that both Cassandra and omni's parser accept through QuerySpans,
 // the path Bytebase reads a statement's type from, and fails on one left
-// Unknown or typed as a write when the read-only check admits it.
+// Unknown, typed as a write when the read-only check admits it, or at odds
+// with what Accesses says of the statement.
 func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 	file, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
 	if err != nil {
@@ -151,6 +152,9 @@ func TestEngineQuerySpansTypeEveryAcceptedStatement(t *testing.T) {
 			t.Errorf("ValidateQuery(%q): %v", row.Statement, err)
 		}
 		for i, span := range spans {
+			if _, err := checkedSpan(t, statements[i].Text, resolveOptions{DefaultKeyspace: "ks"}); err != nil {
+				t.Errorf("resolveQuerySpan(%q): %v", statements[i].Text, err)
+			}
 			counts[span.Type]++
 			if readOnly && !isRead(span.Type) {
 				t.Errorf("QuerySpans(%q).Type = %s, but ValidateQuery admits it as read-only", statements[i].Text, span.Type)

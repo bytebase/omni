@@ -21,7 +21,6 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/cassandra/ast"
-	"github.com/bytebase/omni/cassandra/parser"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -41,30 +40,30 @@ type resolveOptions struct {
 // A statement text with no statement yields an empty span; more than one is an
 // error, matching the one-statement contract every engine's query span keeps.
 func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, error) {
-	list, err := parser.Parse(statement)
+	stmt, access, err := getAccess(statement, opts)
 	if err != nil {
 		return nil, err
 	}
-	if len(list.Items) == 0 {
+	if stmt == nil {
 		return &analysis.ResolvedSpan{
 			SourceColumns: analysis.ColumnSet{},
 			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
-	if len(list.Items) != 1 {
-		return nil, fmt.Errorf("expecting only one statement to get query span, but got %d", len(list.Items))
-	}
 
-	stmt := list.Items[0].(*ast.RawStmt).Stmt
 	e := &querySpanExtractor{
 		opts: opts,
 		querySpan: &analysis.ResolvedSpan{
-			Type:              queryType(stmt),
+			Type:              access.Type,
 			Results:           []analysis.QuerySpanResult{},
 			SourceColumns:     analysis.ColumnSet{},
 			TablesBehindViews: analysis.ColumnSet{},
 			PredicateColumns:  analysis.ColumnSet{},
 		},
+	}
+	switch stmt.(type) {
+	case *ast.SelectStmt, *ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.BatchStmt:
+		e.querySpan.SourceColumns = access.Tables
 	}
 	return e.extract(stmt)
 }
@@ -80,12 +79,12 @@ func (e *querySpanExtractor) extract(node ast.Node) (*analysis.ResolvedSpan, err
 		if err := e.extractSelect(stmt); err != nil {
 			return nil, err
 		}
-	case *ast.InsertStmt:
-		e.extractInsert(stmt)
 	case *ast.UpdateStmt:
-		e.extractUpdate(stmt)
+		keyspace, table := e.opts.qualifiedNameParts(stmt.Table)
+		e.extractWhereColumns(stmt.Where, keyspace, table)
 	case *ast.DeleteStmt:
-		e.extractDelete(stmt)
+		keyspace, table := e.opts.qualifiedNameParts(stmt.From)
+		e.extractWhereColumns(stmt.Where, keyspace, table)
 	case *ast.BatchStmt:
 		for _, child := range stmt.Statements {
 			e.extract(child)
@@ -130,14 +129,7 @@ func queryType(node ast.Node) analysis.QueryType {
 }
 
 func (e *querySpanExtractor) extractSelect(stmt *ast.SelectStmt) error {
-	keyspace, table := e.qualifiedNameParts(stmt.From)
-
-	if table != "" {
-		e.querySpan.SourceColumns[analysis.ColumnResource{
-			Database: keyspace,
-			Table:    table,
-		}] = true
-	}
+	keyspace, table := e.opts.qualifiedNameParts(stmt.From)
 
 	results, err := e.selectElements(stmt.Elements, keyspace, table)
 	if err != nil {
@@ -167,49 +159,19 @@ func jsonResult(results []analysis.QuerySpanResult) []analysis.QuerySpanResult {
 	return []analysis.QuerySpanResult{out}
 }
 
-func (e *querySpanExtractor) extractInsert(stmt *ast.InsertStmt) {
-	keyspace, table := e.qualifiedNameParts(stmt.Table)
-	if table != "" {
-		e.querySpan.SourceColumns[analysis.ColumnResource{
-			Database: keyspace,
-			Table:    table,
-		}] = true
-	}
-}
-
-func (e *querySpanExtractor) extractUpdate(stmt *ast.UpdateStmt) {
-	keyspace, table := e.qualifiedNameParts(stmt.Table)
-	if table != "" {
-		e.querySpan.SourceColumns[analysis.ColumnResource{
-			Database: keyspace,
-			Table:    table,
-		}] = true
-	}
-	e.extractWhereColumns(stmt.Where, keyspace, table)
-}
-
-func (e *querySpanExtractor) extractDelete(stmt *ast.DeleteStmt) {
-	keyspace, table := e.qualifiedNameParts(stmt.From)
-	if table != "" {
-		e.querySpan.SourceColumns[analysis.ColumnResource{
-			Database: keyspace,
-			Table:    table,
-		}] = true
-	}
-	e.extractWhereColumns(stmt.Where, keyspace, table)
-}
-
-func (e *querySpanExtractor) qualifiedNameParts(qn *ast.QualifiedName) (keyspace, table string) {
+// qualifiedNameParts is the keyspace and the table a name stands for in the
+// session, the table empty for a name of no table.
+func (o resolveOptions) qualifiedNameParts(qn *ast.QualifiedName) (keyspace, table string) {
 	if qn == nil {
-		return e.opts.DefaultKeyspace, ""
+		return o.DefaultKeyspace, ""
 	}
 	switch len(qn.Parts) {
 	case 2:
 		return identName(qn.Parts[0]), identName(qn.Parts[1])
 	case 1:
-		return e.opts.DefaultKeyspace, identName(qn.Parts[0])
+		return o.DefaultKeyspace, identName(qn.Parts[0])
 	default:
-		return e.opts.DefaultKeyspace, ""
+		return o.DefaultKeyspace, ""
 	}
 }
 
@@ -235,7 +197,14 @@ func (e *querySpanExtractor) selectElements(elems []*ast.SelectElement, keyspace
 		}
 	}
 
-	rel := e.relation(keyspace, table)
+	// The relation says what a materialized view copies from its base table.
+	// Its columns are not needed, so a keyspace the caller holds no metadata
+	// for, or cannot read, resolves each column to the relation it names.
+	rel, _, err := e.opts.relation(keyspace, table)
+	if err != nil {
+		rel = relationInfo{}
+	}
+	rel.addBaseTables(e.querySpan.TablesBehindViews, keyspace)
 	var results []analysis.QuerySpanResult
 	for _, elem := range elems {
 		name := selectorName(elem.Expr)
@@ -392,19 +361,14 @@ func (e *querySpanExtractor) expandSelectAsterisk(keyspace, table string) ([]ana
 		SourceColumns:  analysis.ColumnSet{},
 		SelectAsterisk: true,
 	}}
-	if e.opts.GetDatabaseMetadata == nil || table == "" {
-		return unexpanded, nil
-	}
-
-	dbMetadata, err := e.opts.GetDatabaseMetadata(keyspace)
+	rel, found, err := e.opts.relation(keyspace, table)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get database metadata for keyspace %q: %w", keyspace, err)
+		return nil, err
 	}
-	rel, found := findRelation(dbMetadata, table)
 	if !found {
 		return unexpanded, nil
 	}
-	e.addBaseTables(rel, keyspace)
+	rel.addBaseTables(e.querySpan.TablesBehindViews, keyspace)
 	var results []analysis.QuerySpanResult
 	for _, col := range rel.columns {
 		sc := analysis.ColumnSet{}
@@ -418,36 +382,33 @@ func (e *querySpanExtractor) expandSelectAsterisk(keyspace, table string) ([]ana
 	return results, nil
 }
 
-// relation looks up the relation a selection other than a star reads, for
-// what a materialized view copies from its base table. Its columns are not
-// needed, so a keyspace the caller holds no metadata for — or cannot read —
-// resolves each column to the relation it names, as it does without metadata.
-func (e *querySpanExtractor) relation(keyspace, table string) relationInfo {
-	if e.opts.GetDatabaseMetadata == nil || table == "" {
-		return relationInfo{}
+// relation looks up a relation in the synced metadata; found is false for one
+// the metadata does not hold.
+func (o resolveOptions) relation(keyspace, table string) (rel relationInfo, found bool, err error) {
+	if o.GetDatabaseMetadata == nil || table == "" {
+		return relationInfo{}, false, nil
 	}
-	dbMetadata, err := e.opts.GetDatabaseMetadata(keyspace)
+	dbMetadata, err := o.GetDatabaseMetadata(keyspace)
 	if err != nil {
-		return relationInfo{}
+		return relationInfo{}, false, fmt.Errorf("failed to get database metadata for keyspace %q: %w", keyspace, err)
 	}
-	rel, _ := findRelation(dbMetadata, table)
-	e.addBaseTables(rel, keyspace)
-	return rel
+	rel, found = findRelation(dbMetadata, table)
+	return rel, found, nil
 }
 
-// addBaseTables adds the base tables a materialized view copies to the tables
-// behind the views the statement reads.
-func (e *querySpanExtractor) addBaseTables(rel relationInfo, keyspace string) {
-	for _, dep := range rel.dependencies {
-		e.querySpan.TablesBehindViews[analysis.ColumnResource{Database: keyspace, Table: dep.GetTable()}] = true
-	}
-}
-
-// relationInfo is a synced relation: its ordered columns and, for a
-// materialized view, the base-table columns it copies.
+// relationInfo is a synced relation: its ordered columns, whether it is a view
+// and, for a materialized view, the base-table columns it copies.
 type relationInfo struct {
 	columns      []*metadata.ColumnMetadata
+	view         bool
 	dependencies []*metadata.DependencyColumn
+}
+
+// addBaseTables adds the base table a materialized view copies to tables.
+func (r relationInfo) addBaseTables(tables analysis.ColumnSet, keyspace string) {
+	for _, dep := range r.dependencies {
+		tables[analysis.ColumnResource{Database: keyspace, Table: dep.GetTable()}] = true
+	}
 }
 
 // addSources adds column of the relation, and the base-table column a
@@ -551,12 +512,12 @@ func findRelation(dbMetadata *metadata.DatabaseSchemaMetadata, name string) (rel
 		}
 		for _, view := range schema.GetMaterializedViews() {
 			if view.GetName() == name {
-				return relationInfo{columns: view.GetColumns(), dependencies: view.GetDependencyColumns()}, true
+				return relationInfo{columns: view.GetColumns(), view: true, dependencies: view.GetDependencyColumns()}, true
 			}
 		}
 		for _, view := range schema.GetViews() {
 			if view.GetName() == name {
-				return relationInfo{columns: view.GetColumns()}, true
+				return relationInfo{columns: view.GetColumns(), view: true}, true
 			}
 		}
 	}

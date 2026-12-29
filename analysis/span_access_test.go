@@ -68,7 +68,9 @@ func (e accessEngine) in(database string, tables ...string) []string {
 	return names
 }
 
-// accessResolvers is every engine that states a statement's access.
+// accessResolvers is every engine that states a statement's access, but
+// Cassandra: a CQL query reads one table, and a view there has no query, so
+// cassandra/analysis has tests of its own.
 var accessResolvers = map[string]accessEngine{
 	"mysql":     {resolver: mysql.Engine},
 	"mariadb":   {resolver: mariadb.Engine},
