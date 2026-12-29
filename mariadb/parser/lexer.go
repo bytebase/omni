@@ -1908,8 +1908,8 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 
 		case ch == '/' && pos+1 < len(l.input) && l.input[pos+1] == '*':
 			if skippedComment(l.input, pos) {
-				// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with its
-				// nesting counted, inside an executable comment too:
+				// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with the
+				// comments in it, inside an executable comment too:
 				// "SELECT 1 /*! + 1 /*!80023 + 2 */ */" is 2 on MariaDB 11.8.8.
 				end := skippedCommentEnd(l.input, pos)
 				if end < 0 {
@@ -2187,7 +2187,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		if ch == '/' && l.pos+1 < len(l.input) && l.input[l.pos+1] == '*' {
 			commentStart := l.pos
 			// A comment versioned for MySQL 5.7 or 8.0 is one MariaDB skips
-			// unread, counting nesting as it goes (skippedComment).
+			// unread, with the comments in it (skippedCommentEnd).
 			if skippedComment(l.input, l.pos) {
 				end := skippedCommentEnd(l.input, l.pos)
 				if end < 0 {
