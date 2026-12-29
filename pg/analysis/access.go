@@ -347,6 +347,8 @@ func (e *querySpanExtractor) hasConditions(root ast.Node) (bool, error) {
 				!constant(n.WhereClause, n.HavingClause, n.LimitCount, n.LimitOffset)
 		case *ast.JoinExpr:
 			found = found || n.IsNatural || n.UsingClause != nil || !constant(n.Quals)
+		case *ast.JsonAggConstructor:
+			found = found || !constant(n.Agg_filter)
 		case *ast.FuncCall:
 			// The body of a function that is not built in may have conditions.
 			found = found || !isBuiltinFunction(n) || len(functionSchemas(database, n, e.searchPath)) > 0 || !constant(n.AggFilter)

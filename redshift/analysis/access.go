@@ -131,13 +131,9 @@ func (q *querySpanResolver) addNames(tables, unexpanded analysis.ColumnSet, node
 func tableFunctionCalls(node ast.Node) []*ast.FuncCall {
 	var calls []*ast.FuncCall
 	ast.Inspect(node, func(n ast.Node) bool {
-		if from, ok := n.(*ast.RangeFunction); ok && from.Functions != nil {
-			for _, item := range from.Functions.Items {
-				// The call, and the column definitions ROWS FROM gives it.
-				if list, ok := item.(*ast.List); ok && len(list.Items) > 0 {
-					item = list.Items[0]
-				}
-				if call, ok := item.(*ast.FuncCall); ok {
+		if from, ok := n.(*ast.RangeFunction); ok {
+			for _, function := range functionsInFrom(from) {
+				if call, ok := function.(*ast.FuncCall); ok {
 					calls = append(calls, call)
 				}
 			}
@@ -145,6 +141,22 @@ func tableFunctionCalls(node ast.Node) []*ast.FuncCall {
 		return true
 	})
 	return calls
+}
+
+// functionsInFrom returns the expressions a function in FROM reads rows from:
+// one, or each of a ROWS FROM.
+func functionsInFrom(from *ast.RangeFunction) []ast.Node {
+	var functions []ast.Node
+	if from.Functions != nil {
+		for _, item := range from.Functions.Items {
+			// The expression, and the column definitions ROWS FROM gives it.
+			if list, ok := item.(*ast.List); ok && len(list.Items) > 0 {
+				item = list.Items[0]
+			}
+			functions = append(functions, item)
+		}
+	}
+	return functions
 }
 
 // builtinFunctions holds the names of the functions a call that names no schema
@@ -267,16 +279,25 @@ func hasConditions(root ast.Node) bool {
 				!constant(n.WhereClause, n.StartWith, n.ConnectBy, n.HavingClause, n.QualifyClause, n.LimitCount, n.LimitOffset)
 		case *ast.JoinExpr:
 			found = found || n.IsNatural || n.UsingClause != nil || !constant(n.Quals)
+		case *ast.JsonAggConstructor:
+			found = found || !constant(n.Agg_filter)
 		case *ast.FuncCall:
 			found = found || !constant(n.AggFilter)
+		case *ast.RangeFunction:
+			// What a function in FROM is called with decides its rows.
+			for _, function := range functionsInFrom(n) {
+				if call, ok := function.(*ast.FuncCall); ok {
+					function = call.Args
+				}
+				found = found || !constant(function)
+			}
+		case *ast.RangeTableFunc, *ast.JsonTable:
+			// Its rows are the matches in the document.
+			found = true
 		default:
 		}
 		return !found
 	})
-	// What a function in FROM is called with decides its rows.
-	for _, call := range tableFunctionCalls(root) {
-		found = found || !constant(call.Args)
-	}
 	return found
 }
 
