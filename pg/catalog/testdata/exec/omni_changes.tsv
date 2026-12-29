@@ -1233,9 +1233,6 @@ own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_mu
 own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	+ pg_shdepend  type integer → role owner_a (o)
 own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typowner = role owner_a
 own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typowner = role owner_a
-pol.create.public_and_role	12-18	omni	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [role owner_a, -]
-pol.create.public_and_role	12-18	omni	+ pg_shdepend  policy p_tr_new on rel.t_plain → role owner_a (r)
-pol.create.public_and_role	12-18	pg	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [-]
 pol.create.subquery	12-18	omni	+ pg_depend  policy p_tr_new on rel.t_plain → table rel.t_tr_log (n)
 pol.create.subquery	12-18	pg	+ pg_depend  policy p_tr_new on rel.t_plain → table column rel.t_tr_log.a (n)
 range.create	12-13	omni	+ pg_depend  type ty.r_tb_new_multirange → schema ty (n)
