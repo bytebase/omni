@@ -591,7 +591,7 @@ func (b *builder) readFunctions(ctx context.Context) error {
 			function.Options = options[name]
 		}
 		schema := b.schema(row[0])
-		schema.Functions = append(schema.Functions, &metadatapb.FunctionMetadata{Name: row[2], Definition: deparse.FunctionDefinition(function)})
+		schema.Functions = append(schema.Functions, &metadatapb.FunctionMetadata{Name: row[2], Definition: function.Statement()})
 	}
 	return nil
 }

@@ -13,8 +13,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	spanneranalysis "github.com/bytebase/omni/spanner/analysis"
 	"github.com/bytebase/omni/spanner/internal/testcontainer"
 )
 
@@ -75,6 +77,47 @@ func TestDumpRestores(t *testing.T) {
 	a.NotContains(narrowed, "CREATE SCHEMA sales")
 	a.NotContains(narrowed, "CREATE SEQUENCE sales.")
 	a.Contains(narrowed, "CREATE SEQUENCE")
+}
+
+// TestDefinitions writes each object of the corpus's sync by itself. The dump
+// TestDumpRestores restores holds the same statements.
+func TestDefinitions(t *testing.T) {
+	restored, err := os.ReadFile(filepath.Join("testdata", "dump", "restored.sql"))
+	require.NoError(t, err)
+	var got strings.Builder
+	write := func(text string, err error) {
+		require.NoError(t, err)
+		got.WriteString(text)
+	}
+	corpus := readGolden(t, filepath.Join("testdata", "sync", "corpus.json"))
+	definitions := spanneranalysis.Engine.Definitions()
+	for _, schema := range corpus.Schemas {
+		for _, sequence := range schema.Sequences {
+			write(definitions.Sequence(schema.Name, sequence))
+		}
+		for _, table := range schema.Tables {
+			write(definitions.Table(schema.Name, table, nil))
+		}
+		for _, view := range schema.Views {
+			write(definitions.View(schema.Name, view))
+		}
+	}
+	var want []string
+	for _, statement := range strings.SplitAfter(string(restored), ";\n") {
+		for _, kind := range []string{"CREATE SEQUENCE", "CREATE TABLE", "CREATE INDEX", "CREATE UNIQUE", "CREATE SEARCH", "CREATE VECTOR", "CREATE VIEW", "ALTER TABLE"} {
+			if strings.HasPrefix(statement, kind) {
+				want = append(want, statement)
+			}
+		}
+	}
+	require.ElementsMatch(t, append(want, ""), strings.SplitAfter(got.String(), ";\n"))
+
+	dumped, err := definitions.Database(corpus, analysis.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Equal(t, string(restored), dumped)
+	sales, err := definitions.Schema(corpus.Schemas[1])
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(sales, "CREATE SCHEMA sales;\nCREATE SEQUENCE sales.Ids "), sales)
 }
 
 // dump syncs d and returns its dump.

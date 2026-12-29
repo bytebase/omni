@@ -60,19 +60,8 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	}
 	w.writeInOrder(objects)
 
-	for _, schema := range schemas {
-		for _, table := range schema.GetTables() {
-			if table.GetSkipDump() {
-				continue
-			}
-			for _, key := range table.GetForeignKeys() {
-				name := path(schema.GetName(), table.GetName())
-				if len(key.GetColumns()) == 0 || len(key.GetReferencedColumns()) == 0 {
-					return "", fmt.Errorf("foreign key %s of table %s: its columns are not in the metadata", key.GetName(), name)
-				}
-				w.write("ALTER TABLE " + name + " ADD " + foreignKey(key))
-			}
-		}
+	if err := w.writeForeignKeys(schemas); err != nil {
+		return "", err
 	}
 	for _, role := range metadata.GetRoles() {
 		w.write("CREATE ROLE " + QuoteIdentifier(role.GetName()))
@@ -94,12 +83,65 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return w.b.String(), nil
 }
 
+// SchemaDefinition renders a schema with everything in it.
+func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
+	return DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{schema}})
+}
+
+// TableDefinition renders a table with its indexes and foreign keys.
+func TableDefinition(schema string, table *metadatapb.TableMetadata) (string, error) {
+	schemas := []*metadatapb.SchemaMetadata{{Name: schema, Tables: []*metadatapb.TableMetadata{table}}}
+	objects, err := schemaObjects(schemas)
+	if err != nil {
+		return "", err
+	}
+	var w writer
+	w.writeInOrder(objects)
+	if err := w.writeForeignKeys(schemas); err != nil {
+		return "", err
+	}
+	return w.b.String(), nil
+}
+
+// ViewDefinition renders a view.
+func ViewDefinition(schema string, view *metadatapb.ViewMetadata) (string, error) {
+	return viewStatement(schema, view) + ";\n", nil
+}
+
+// FunctionDefinition renders a function.
+func FunctionDefinition(_ string, function *metadatapb.FunctionMetadata) (string, error) {
+	return function.GetDefinition() + ";\n", nil
+}
+
+// SequenceDefinition renders a sequence.
+func SequenceDefinition(schema string, sequence *metadatapb.SequenceMetadata) (string, error) {
+	return sequenceStatement(schema, sequence) + ";\n", nil
+}
+
 // writer writes statements.
 type writer struct {
 	b strings.Builder
 }
 
 func (w *writer) write(statement string) { w.b.WriteString(statement + ";\n") }
+
+func (w *writer) writeForeignKeys(schemas []*metadatapb.SchemaMetadata) error {
+	for _, schema := range schemas {
+		for _, table := range schema.GetTables() {
+			if table.GetSkipDump() {
+				continue
+			}
+			for _, key := range table.GetForeignKeys() {
+				name := path(schema.GetName(), table.GetName())
+				if len(key.GetColumns()) == 0 || len(key.GetReferencedColumns()) == 0 {
+					return fmt.Errorf("foreign key %s of table %s: its columns are not in the metadata", key.GetName(), name)
+				}
+				w.write("ALTER TABLE " + name + " ADD " + foreignKey(key))
+			}
+		}
+	}
+	return nil
+}
 
 // writeInOrder writes objects in their order, but each after the ones it needs.
 func (w *writer) writeInOrder(objects []*object) {
@@ -168,7 +210,7 @@ func schemaObjects(schemas []*metadatapb.SchemaMetadata) ([]*object, error) {
 		}
 		for _, sequence := range schema.GetSequences() {
 			if !sequence.GetSkipDump() {
-				add(kindSequence, sequence.GetName(), "CREATE SEQUENCE "+path(in, sequence.GetName())+optionList(sequence.GetOptions()), nil)
+				add(kindSequence, sequence.GetName(), sequenceStatement(in, sequence), nil)
 			}
 		}
 		for _, function := range schema.GetFunctions() {

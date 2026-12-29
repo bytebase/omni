@@ -193,11 +193,11 @@ func TestQuoteIdentifier(t *testing.T) {
 	}
 }
 
-func TestFunctionDefinition(t *testing.T) {
-	require.Equal(t, "CREATE FUNCTION s.F(x INT64, y STRING DEFAULT 'a') RETURNS INT64 SQL SECURITY INVOKER AS (x)", FunctionDefinition(Function{
+func TestFunctionStatement(t *testing.T) {
+	require.Equal(t, "CREATE FUNCTION s.F(x INT64, y STRING DEFAULT 'a') RETURNS INT64 SQL SECURITY INVOKER AS (x)", Function{
 		Schema: "s", Name: "F", Parameters: []Parameter{{Name: "x", Type: "INT64"}, {Name: "y", Type: "STRING", Default: "'a'"}}, ReturnType: "INT64", Body: "x",
-	}))
-	require.Equal(t, "CREATE FUNCTION F() RETURNS INT64 NOT DETERMINISTIC LANGUAGE REMOTE OPTIONS (endpoint='e')", FunctionDefinition(Function{
+	}.Statement())
+	require.Equal(t, "CREATE FUNCTION F() RETURNS INT64 NOT DETERMINISTIC LANGUAGE REMOTE OPTIONS (endpoint='e')", Function{
 		Name: "F", ReturnType: "INT64", Options: []string{"endpoint='e'"},
-	}))
+	}.Statement())
 }

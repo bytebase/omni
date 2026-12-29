@@ -8,6 +8,10 @@ import (
 	"github.com/bytebase/omni/spanner/parser"
 )
 
+func sequenceStatement(schema string, sequence *metadatapb.SequenceMetadata) string {
+	return "CREATE SEQUENCE " + path(schema, sequence.GetName()) + optionList(sequence.GetOptions())
+}
+
 func tableStatement(schema string, table *metadatapb.TableMetadata) string {
 	var b strings.Builder
 	b.WriteString("CREATE TABLE " + path(schema, table.GetName()) + " (\n")
@@ -240,8 +244,9 @@ type Parameter struct {
 	Name, Type, Default string
 }
 
-// FunctionDefinition renders the statement that creates a function.
-func FunctionDefinition(function Function) string {
+// Statement renders the statement that creates the function, which is what
+// FunctionMetadata.definition holds.
+func (function Function) Statement() string {
 	s := "CREATE FUNCTION " + path(function.Schema, function.Name) + "(" + join(function.Parameters, func(parameter Parameter) string {
 		p := QuoteIdentifier(parameter.Name) + " " + parameter.Type
 		if parameter.Default != "" {
