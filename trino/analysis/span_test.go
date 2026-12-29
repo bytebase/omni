@@ -19,7 +19,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 	span.Check(t, span.Suite[testcontainer.SpanFixture]{
 		Pins:    testcontainer.Pins,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(stored testcontainer.SpanFixture, session, statement string) span.Answer {
+			return omniSpan(t, stored, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[testcontainer.SpanFixture] {
 			o := testcontainer.OpenSpans(t)
 			return span.Engine[testcontainer.SpanFixture]{
@@ -36,24 +38,22 @@ func TestQuerySpanFidelity(t *testing.T) {
 	})
 }
 
-// omniSpan is resolveQuerySpan's answer, resolved as Bytebase resolves it
+// omniSpan is getQuerySpan's answer, resolved as Bytebase resolves it
 // for Trino: the session's catalog is the database and its schema the
 // default schema, against the metadata a sync stores, case-sensitively
 // (Bytebase's store.IsObjectCaseSensitive holds for Trino).
-func omniSpan(fx testcontainer.SpanFixture, session, statement string) span.Answer {
+func omniSpan(t testing.TB, fx testcontainer.SpanFixture, session, statement string) span.Answer {
 	catalog, schema, _ := strings.Cut(session, ".")
 	meta := spanMetadata(fx)
-	resolved, _, err := resolveQuerySpan(statement, resolveOptions{
-		DefaultDatabase: catalog,
-		DefaultSchema:   schema,
-		ListDatabases:   func() ([]string, error) { return []string{meta.Name}, nil },
+	resolved, err := newResolver(catalog, schema, resolveOptions{
+		ListDatabases: func() ([]string, error) { return []string{meta.Name}, nil },
 		GetDatabaseMetadata: func(database string) (*metadatapb.DatabaseSchemaMetadata, error) {
 			if database == meta.Name {
 				return meta, nil
 			}
 			return nil, nil
 		},
-	})
+	}).checkedSpan(t, statement)
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

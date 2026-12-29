@@ -611,53 +611,45 @@ func (w *spanWalker) visitTableFunctionCall(call *parser.TableFunctionCall) {
 }
 
 // recordTable adds a base-table reference to AccessTables unless it names an
-// in-scope CTE or is a duplicate. The qualified name's components map to
-// (catalog, schema, table): a 1-part name is the table; 2-part is schema.table;
-// 3-part (or longer) is catalog.schema.table on the rightmost three parts.
+// in-scope CTE or is a duplicate.
 func (w *spanWalker) recordTable(name *ast.QualifiedName, alias string) {
-	parts := normalizedParts(name)
-	if len(parts) == 0 {
+	t, ok := tableAccessOf(name)
+	// A bare (single-part) name that matches an in-scope CTE is a CTE
+	// reference, not a base table — exclude it regardless of any alias
+	// (`FROM c` and `FROM c AS x` both reference the CTE c).
+	if !ok || len(name.Parts) == 1 && w.isCTE(t.Table) {
 		return
 	}
 
-	var catalog, schema, table string
-	switch len(parts) {
-	case 1:
-		table = parts[0]
-		// A bare (single-part) name that matches an in-scope CTE is a CTE
-		// reference, not a base table — exclude it regardless of any alias
-		// (`FROM c` and `FROM c AS x` both reference the CTE c).
-		if w.isCTE(table) {
-			return
-		}
-	case 2:
-		schema = parts[0]
-		table = parts[1]
-	default:
-		catalog = parts[len(parts)-3]
-		schema = parts[len(parts)-2]
-		table = parts[len(parts)-1]
-	}
-
-	key := tableKey{Catalog: catalog, Schema: schema, Table: table, Alias: alias}
+	key := tableKey{Catalog: t.Catalog, Schema: t.Schema, Table: t.Table, Alias: alias}
 	if w.accessed[key] {
 		return
 	}
 	w.accessed[key] = true
 
-	loc := ast.Loc{}
-	if name != nil {
-		// Rebased into the original statement's coordinates: inside a body
-		// parsed again from its raw text, name.Loc is relative to that text.
-		loc = ast.Loc{Start: name.Loc.Start + w.textBase, End: name.Loc.End + w.textBase}
+	t.Alias = alias
+	// Rebased into the original statement's coordinates: inside a body
+	// parsed again from its raw text, name.Loc is relative to that text.
+	t.Loc = ast.Loc{Start: name.Loc.Start + w.textBase, End: name.Loc.End + w.textBase}
+	w.span.AccessTables = append(w.span.AccessTables, t)
+}
+
+// tableAccessOf splits a relation's name into its catalog, schema and table,
+// the rightmost three of its parts; ok is false for no name.
+func tableAccessOf(name *ast.QualifiedName) (t TableAccess, ok bool) {
+	parts := normalizedParts(name)
+	n := len(parts)
+	if n == 0 {
+		return TableAccess{}, false
 	}
-	w.span.AccessTables = append(w.span.AccessTables, TableAccess{
-		Catalog: catalog,
-		Schema:  schema,
-		Table:   table,
-		Alias:   alias,
-		Loc:     loc,
-	})
+	t.Table = parts[n-1]
+	if n > 1 {
+		t.Schema = parts[n-2]
+	}
+	if n > 2 {
+		t.Catalog = parts[n-3]
+	}
+	return t, true
 }
 
 // ---------------------------------------------------------------------------

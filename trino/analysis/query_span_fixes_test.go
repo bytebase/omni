@@ -39,7 +39,7 @@ func fixSpanResolver(t *testing.T) *resolver {
 // over a USING join lists each join column once at the front, not the flat
 // concatenation of both relations' columns.
 func TestQuerySpan_UsingJoinStarUsesCoalescedProjection(t *testing.T) {
-	span, err := fixSpanResolver(t).getQuerySpan("SELECT * FROM a JOIN b USING (k)")
+	span, err := fixSpanResolver(t).checkedSpan(t, "SELECT * FROM a JOIN b USING (k)")
 	require.NoError(t, err)
 	require.Len(t, span.Results, 3)
 	require.Equal(t, []string{"k", "p", "q"}, []string{span.Results[0].Name, span.Results[1].Name, span.Results[2].Name})
@@ -52,7 +52,7 @@ func TestQuerySpan_UsingJoinStarUsesCoalescedProjection(t *testing.T) {
 // TestQuerySpan_ColumnAliasedStarIsNotWildcard covers defect 2: a column
 // aliased to "*" is one ordinary output column, not a star to expand.
 func TestQuerySpan_ColumnAliasedStarIsNotWildcard(t *testing.T) {
-	span, err := fixSpanResolver(t).getQuerySpan(`SELECT email AS "*" FROM users`)
+	span, err := fixSpanResolver(t).checkedSpan(t, `SELECT email AS "*" FROM users`)
 	require.NoError(t, err)
 	require.Len(t, span.Results, 1)
 	require.Equal(t, "*", span.Results[0].Name)
@@ -64,7 +64,7 @@ func TestQuerySpan_ColumnAliasedStarIsNotWildcard(t *testing.T) {
 // TestQuerySpan_ParseErrorSurfaces covers defect 3: a malformed statement
 // reports the parser's ParseError instead of only its text.
 func TestQuerySpan_ParseErrorSurfaces(t *testing.T) {
-	_, err := fixSpanResolver(t).getQuerySpan("SELECT id FROM users )))")
+	_, err := fixSpanResolver(t).checkedSpan(t, "SELECT id FROM users )))")
 	require.Error(t, err)
 	var parseErr *parser.ParseError
 	require.ErrorAs(t, err, &parseErr)
@@ -83,7 +83,7 @@ func TestQuerySpan_MetadataFailureSurfaces(t *testing.T) {
 		GetDatabaseMetadata: getter,
 		ListDatabases:       lister,
 	})
-	_, err := extractor.getQuerySpan("SELECT id FROM users")
+	_, err := extractor.checkedSpan(t, "SELECT id FROM users")
 	require.ErrorContains(t, err, "metadata backend unavailable")
 }
 
@@ -96,7 +96,7 @@ func TestQuerySpan_CreateAsSelectReadsDefiningQuery(t *testing.T) {
 		"CREATE MATERIALIZED VIEW mv AS SELECT id FROM users",
 	} {
 		t.Run(statement, func(t *testing.T) {
-			span, err := fixSpanResolver(t).getQuerySpan(statement)
+			span, err := fixSpanResolver(t).checkedSpan(t, statement)
 			require.NoError(t, err)
 			require.Equal(t, analysis.DDL, span.Type)
 			require.Empty(t, span.Results)

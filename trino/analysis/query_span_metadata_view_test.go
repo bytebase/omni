@@ -72,7 +72,7 @@ func viewLineageSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan(sql)
+	span, err := extractor.checkedSpan(t, sql)
 	require.NoError(t, err)
 	return span
 }
@@ -201,7 +201,7 @@ func TestQuerySpan_CrossCatalogViewResolvesToBase(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan("SELECT phone FROM xcat_v")
+	span, err := extractor.checkedSpan(t, "SELECT phone FROM xcat_v")
 	require.NoError(t, err)
 	srcs := resultSources(t, span, "phone")
 	want := analysis.ColumnResource{Database: "catalog2", Schema: "public", Table: "customer", Column: "phone"}

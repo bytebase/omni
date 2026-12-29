@@ -58,54 +58,26 @@ func newResolver(defaultDatabase, defaultSchema string, opts resolveOptions) *re
 
 // getQuerySpan extracts the query span for a single Trino statement.
 func (q *resolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
-	// Split into top-level statements; query-span analysis expects exactly one
-	// non-empty statement (matching the legacy behaviour).
-	stmts, err := splitSpanStatements(statement)
+	node, access, _, err := q.getAccess(statement)
 	if err != nil {
 		return nil, err
 	}
-	nonEmpty := 0
-	var single string
-	for _, s := range stmts {
-		if s.Empty || strings.TrimSpace(s.Text) == "" {
-			continue
-		}
-		nonEmpty++
-		single = s.Text
-	}
-	if nonEmpty == 0 {
+	if node == nil {
 		return &analysis.ResolvedSpan{
 			SourceColumns: analysis.ColumnSet{},
 			Results:       []analysis.QuerySpanResult{},
 		}, nil
 	}
-	if nonEmpty > 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", nonEmpty)
-	}
-
-	// Resolve the statement type up front so non-SELECT statements short-circuit
-	// the way the legacy plugin did. EXPLAIN ANALYZE classifies as Select.
-	file, err := parseTrinoSpan(single)
-	if err != nil {
-		return nil, parser.FirstError(err)
-	}
-	if file == nil || len(file.Stmts) == 0 {
-		return nil, fmt.Errorf("failed to parse Trino statement: %s", single)
-	}
-	node := file.Stmts[0]
-	if use, ok := node.(*parser.UseStmt); ok {
-		q.use = use
-	}
-	queryType, explainAnalyze := queryTypeOf(node)
+	queryType, explainAnalyze := access.Type, access.ExplainAnalyze
 
 	// Analyze the query the already-parsed statement defines. EXPLAIN and
 	// CREATE VIEW/TABLE … AS SELECT carry their query in the AST, so unwrapping
-	// it costs no second parse. The catalog scan still reads the whole
-	// statement text: it only looks for catalog names the metadata must load.
+	// it costs no second parse. The catalog scan reads the text: it only looks
+	// for catalog names the metadata must load.
 	query := spanQueryNode(node)
 	var rawSpan *QuerySpan
 	if query != nil {
-		vs := newViewState(q.buildSpanCatalog(single))
+		vs := newViewState(q.buildSpanCatalog(statement))
 		if vs != nil {
 			vs.qualified = true
 		}
@@ -118,13 +90,6 @@ func (q *resolver) getQuerySpan(statement string) (*analysis.ResolvedSpan, error
 	}
 
 	tables := q.toTableResources(rawSpan)
-
-	// A query or EXPLAIN that reads only system tables reads metadata. The
-	// tables decide it, not the text: a literal or a catalog named
-	// "hive_catalog" must not lower a user-table read to bb.sql.info.
-	if (queryType == analysis.Select || queryType == analysis.Explain) && readsOnlySystemTables(tables) {
-		queryType = analysis.SelectInfoSchema
-	}
 
 	// For statements that don't read columns into a result set (DML, DDL), the
 	// legacy plugin returned a basic span: the accessed tables as source
@@ -696,13 +661,48 @@ func containsFold(list []string, s string) bool {
 }
 
 // tableColumns returns the schema and the table or view as the metadata names
-// them, and its column names. An exact name wins; otherwise names match
-// case-insensitively whatever IgnoreCaseSensitive says, since Trino resolves
-// every name that way.
+// them, and its column names.
 func (q *resolver) tableColumns(db, schema, table string) (string, string, []string, error) {
-	dbMeta, err := q.getDatabaseMetadata(db)
+	schemaMeta, tableMeta, viewMeta, err := q.findRelation(db, schema, table)
 	if err != nil {
 		return schema, table, nil, err
+	}
+	if schemaMeta == nil {
+		return schema, table, nil, &analysis.ResourceNotFoundError{
+			Database: &db,
+			Schema:   &schema,
+		}
+	}
+	schema = schemaMeta.GetName()
+	var columns []*metadata.ColumnMetadata
+	switch {
+	case tableMeta != nil:
+		table, columns = tableMeta.GetName(), tableMeta.GetColumns()
+	case viewMeta != nil:
+		table, columns = viewMeta.GetName(), viewMeta.GetColumns()
+	default:
+		return schema, table, nil, &analysis.ResourceNotFoundError{
+			Database: &db,
+			Schema:   &schema,
+			Table:    &table,
+		}
+	}
+	var names []string
+	for _, column := range columns {
+		names = append(names, column.Name)
+	}
+	return schema, table, names, nil
+}
+
+// findRelation looks up a table or view: the schema is nil when the metadata
+// lacks it, and both relations are when the schema lacks the name. An exact
+// name wins; otherwise names match case-insensitively whatever
+// IgnoreCaseSensitive says, since Trino resolves every name that way. A table
+// wins over a view.
+func (q *resolver) findRelation(db, schema, table string) (*metadata.SchemaMetadata, *metadata.TableMetadata, *metadata.ViewMetadata, error) {
+	dbMeta, err := q.getDatabaseMetadata(db)
+	if err != nil {
+		return nil, nil, nil, err
 	}
 
 	schemaMeta := findSpanSchema(dbMeta, schema)
@@ -715,14 +715,9 @@ func (q *resolver) tableColumns(db, schema, table string) (string, string, []str
 		}
 	}
 	if schemaMeta == nil {
-		return schema, table, nil, &analysis.ResourceNotFoundError{
-			Database: &db,
-			Schema:   &schema,
-		}
+		return nil, nil, nil, nil
 	}
-	schema = schemaMeta.GetName()
 
-	// Table first.
 	tableMeta := findSpanTable(schemaMeta, table)
 	if tableMeta == nil {
 		for _, name := range listSpanTableNames(schemaMeta) {
@@ -733,14 +728,9 @@ func (q *resolver) tableColumns(db, schema, table string) (string, string, []str
 		}
 	}
 	if tableMeta != nil {
-		var cols []string
-		for _, col := range tableMeta.GetColumns() {
-			cols = append(cols, col.Name)
-		}
-		return schema, tableMeta.GetName(), cols, nil
+		return schemaMeta, tableMeta, nil, nil
 	}
 
-	// Then view.
 	viewMeta := findSpanView(schemaMeta, table)
 	if viewMeta == nil {
 		for _, name := range listSpanViewNames(schemaMeta) {
@@ -750,19 +740,7 @@ func (q *resolver) tableColumns(db, schema, table string) (string, string, []str
 			}
 		}
 	}
-	if viewMeta != nil {
-		var cols []string
-		for _, col := range viewMeta.GetColumns() {
-			cols = append(cols, col.Name)
-		}
-		return schema, viewMeta.GetName(), cols, nil
-	}
-
-	return schema, table, nil, &analysis.ResourceNotFoundError{
-		Database: &db,
-		Schema:   &schema,
-		Table:    &table,
-	}
+	return schemaMeta, nil, viewMeta, nil
 }
 
 // getDatabaseMetadata fetches (and caches) metadata for the given database.
