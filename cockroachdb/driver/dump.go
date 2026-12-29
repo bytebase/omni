@@ -272,8 +272,8 @@ func listCreateStatements(ctx context.Context, txn *sql.Tx) ([]string, error) {
 	var ids []int64
 	rows, err := txn.QueryContext(ctx, `
 SELECT descriptor_id, create_nofks, array_to_json(alter_statements)::STRING, array_to_json(validate_statements)::STRING
-FROM crdb_internal.create_statements
-WHERE database_name = current_database() AND NOT is_virtual AND NOT is_temporary
+FROM `+ownCreateStatements+`
+WHERE NOT is_temporary
 ORDER BY descriptor_id;`)
 	if err != nil {
 		return nil, err
