@@ -561,15 +561,27 @@ func unquote(name string) string {
 // what SHOW states of the routine: F(NUMBER, DEFAULT VARCHAR) RETURN NUMBER.
 func argumentTypes(name, arguments string) string {
 	arguments = strings.TrimPrefix(arguments, name)
-	depth := 0
-	for i, c := range arguments {
+	var types strings.Builder
+	depth, quoted := 0, false
+	for i := 0; i < len(arguments); i++ {
+		c := arguments[i]
+		types.WriteByte(c)
+		if c == '"' {
+			quoted = !quoted
+		}
+		if quoted {
+			continue
+		}
 		switch c {
 		case '(':
 			depth++
 		case ')':
 			if depth--; depth == 0 {
-				return strings.NewReplacer("(DEFAULT ", "(", ", DEFAULT ", ", ").Replace(arguments[:i+1])
+				return types.String()
 			}
+		}
+		if (c == '(' || c == ' ') && strings.HasPrefix(arguments[i+1:], "DEFAULT ") {
+			i += len("DEFAULT ")
 		}
 	}
 	return "()"

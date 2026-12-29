@@ -28,6 +28,13 @@ func TestUnqualify(t *testing.T) {
 		{"a table's stage", "D", "create pipe D.S.P as copy into D.S.T from (select $1 from @D.S.%T/D.S.T)", "create pipe S.P as copy into S.T from (select $1 from @S.%T/D.S.T)"},
 		{"a stage in a literal", "D", "create streamlit D.S.A from '@D.S.STG/D.S.T' main_file = '@D.S.STG'", "create streamlit S.A from '@S.STG/D.S.T' main_file = '@D.S.STG'"},
 		{"a routine's files", "D", "create function D.S.F() returns int language python imports = ('@D.S.STG/a.py', '@D.S.STG/b.py') handler = 'a.f' as '@D.S.STG'", "create function S.F() returns int language python imports = ('@S.STG/a.py', '@S.STG/b.py') handler = 'a.f' as '@D.S.STG'"},
+		{"options that take a name", "D", "create pipe D.S.P as copy into D.S.T from @D.S.STG file_format = (format_name = 'D.S.CSV')", "create pipe S.P as copy into S.T from @S.STG file_format = (format_name = 'S.CSV')"},
+		{"an argument that takes a name", "D", "create view D.S.V as select * from table(infer_schema(location => '@D.S.STG', file_format => 'D.S.CSV'))", "create view S.V as select * from table(infer_schema(location => '@S.STG', file_format => 'S.CSV'))"},
+		{"columns named as the options", "D", "create view D.S.V as select FILE_FORMAT = 'D.S.A' from D.S.T where FORMAT_NAME = 'D.S.CSV' and (T.ROOT_LOCATION = 'D.S.B')", "create view S.V as select FILE_FORMAT = 'D.S.A' from S.T where FORMAT_NAME = 'D.S.CSV' and (T.ROOT_LOCATION = 'D.S.B')"},
+		{"columns named as the options in a block", "D", "create task D.S.T as begin let N := (select 1 from D.S.U where FORMAT_NAME = 'D.S.CSV'); if (N = 1) then delete from D.S.U where FILE_FORMAT = 'D.S.A'; end if; end", "create task S.T as begin let N := (select 1 from S.U where FORMAT_NAME = 'D.S.CSV'); if (N = 1) then delete from S.U where FILE_FORMAT = 'D.S.A'; end if; end"},
+		{"options without parentheses", "D", "create streamlit D.S.A root_location = '@D.S.STG/D.S.T' main_file = 'a.py'", "create streamlit S.A root_location = '@S.STG/D.S.T' main_file = 'a.py'"},
+		{"a format without parentheses", "D", "create pipe D.S.P as copy into D.S.T from @D.S.STG file_format = 'D.S.CSV'", "create pipe S.P as copy into S.T from @S.STG file_format = 'S.CSV'"},
+		{"columns an update sets", "D", "create task D.S.T as update D.S.U set FILE_FORMAT = 'D.S.CSV', FORMAT_NAME = 'D.S.CSV'", "create task S.T as update S.U set FILE_FORMAT = 'D.S.CSV', FORMAT_NAME = 'D.S.CSV'"},
 		{"a block a task runs", "D", "create task D.S.T as execute immediate 'begin insert into D.S.U values (''D.S.U''); end'", "create task S.T as execute immediate 'begin insert into S.U values (''D.S.U''); end'"},
 		{"a statement the parser does not know", "D", "create gizmo D.S.G over D.S.T with 'D.S.T'", "create gizmo S.G over S.T with 'D.S.T'"},
 	} {

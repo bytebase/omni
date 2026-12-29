@@ -167,23 +167,58 @@ func collect(r *rewritten, edits *[]edit, database, text string, sqlBody bool, n
 	}
 }
 
-// nameArguments are the functions and options whose literal is a name.
-var nameArguments = []string{"IDENTIFIER", "TABLE", "SYSTEM$STREAM_HAS_DATA", "FORMAT_NAME", "FILE_FORMAT", "ROOT_LOCATION"}
+// nameFunctions and nameOptions are the functions and the options whose literal
+// is a name.
+var (
+	nameFunctions = []string{"IDENTIFIER", "TABLE", "SYSTEM$STREAM_HAS_DATA"}
+	nameOptions   = []string{"FORMAT_NAME", "FILE_FORMAT", "ROOT_LOCATION"}
+)
 
 // holdsName reports whether the literal tokens[i] is a name, or a path in a
-// stage: '@D.S.STAGE/file' after FROM, or in the IMPORTS list of a routine.
+// stage: '@D.S.STAGE/file' after FROM or LOCATION =>, or in the IMPORTS list of a
+// routine.
 func holdsName(tokens []token, i int) bool {
 	if inner, _ := decode(tokens[i].text); strings.HasPrefix(inner, "@") {
 		list := i - 1
 		for list > 0 && (tokens[list].text == "," || tokens[list].literal()) {
 			list--
 		}
-		if word(tokens, i-1, "FROM") || word(tokens, list, "(") && word(tokens, list-2, "IMPORTS") {
+		if word(tokens, i-1, "FROM") || word(tokens, i-1, "=>") && word(tokens, i-2, "LOCATION") || word(tokens, list, "(") && word(tokens, list-2, "IMPORTS") {
 			return true
 		}
 	}
-	return i > 1 && slices.Contains([]string{"(", "=", "=>"}, tokens[i-1].text) &&
-		slices.ContainsFunc(nameArguments, tokens[i-2].is)
+	switch {
+	case i < 2:
+		return false
+	case word(tokens, i-1, "("):
+		return slices.ContainsFunc(nameFunctions, tokens[i-2].is)
+	case word(tokens, i-1, "=>"):
+		return slices.ContainsFunc(nameOptions, tokens[i-2].is)
+	case !word(tokens, i-1, "="):
+		return false
+	case word(tokens, i-2, "FORMAT_NAME"):
+		return word(tokens, i-3, "(") && word(tokens, i-4, "=") && word(tokens, i-5, "FILE_FORMAT")
+	}
+	return slices.ContainsFunc(nameOptions, tokens[i-2].is) && !inExpression(tokens, i-2)
+}
+
+// inExpression reports whether the word tokens[i] is a column, as in WHERE
+// FILE_FORMAT = 'a', and not an option, which follows a name or a value.
+func inExpression(tokens []token, i int) bool {
+	if i == 0 {
+		return true
+	}
+	before := tokens[i-1]
+	if _, ok := before.identifier(); ok {
+		return slices.ContainsFunc(expressionKeywords, before.is)
+	}
+	return before.text != ")" && !before.literal() && (before.text[0] < '0' || before.text[0] > '9')
+}
+
+// expressionKeywords are the keywords an expression can follow.
+var expressionKeywords = []string{
+	"AND", "BETWEEN", "BY", "CASE", "DISTINCT", "ELSE", "ELSEIF", "HAVING", "IF", "ILIKE", "LIKE", "NOT", "ON", "OR",
+	"QUALIFY", "RETURN", "RLIKE", "SELECT", "SET", "THEN", "UNTIL", "WHEN", "WHERE", "WHILE",
 }
 
 // parsedNames are the offsets at which a statement names an object and a column.

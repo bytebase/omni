@@ -26,6 +26,8 @@ func TestArgumentTypes(t *testing.T) {
 		{"F", "F() RETURN NUMBER", "()"},
 		{"F", "F(NUMBER, DEFAULT VARCHAR) RETURN TABLE (NUMBER)", "(NUMBER, VARCHAR)"},
 		{"f (n", `f (n(DEFAULT VECTOR(FLOAT, 3), D."mixed Case"."my type") RETURN NUMBER`, `(VECTOR(FLOAT, 3), D."mixed Case"."my type")`},
+		{"F", `F(D.S."t)", DEFAULT NUMBER) RETURN NUMBER`, `(D.S."t)", NUMBER)`},
+		{"F", `F(DEFAULT D.S."t(, DEFAULT ""q", NUMBER) RETURN NUMBER`, `(D.S."t(, DEFAULT ""q", NUMBER)`},
 	} {
 		require.Equal(t, tc.want, argumentTypes(tc.name, tc.arguments))
 	}
@@ -76,6 +78,23 @@ func TestSetPolicy(t *testing.T) {
 		_, err = parser.Parse(alter + got)
 		require.NoError(t, err)
 	}
+}
+
+// TestAttachPolicy sets policies on a table and on a tag of the same name.
+func TestAttachPolicy(t *testing.T) {
+	var table, tag []string
+	key := tableKey{schema: "S", table: "PII"}
+	relations := map[tableKey]target{key: {attachments: &table}}
+	tags := map[tableKey]target{key: {attachments: &tag}}
+	s := &databaseSync{Driver: &Driver{databaseName: "D"}}
+	for domain, policy := range map[string]string{"TABLE": "ROWS", "TAG": "MASK"} {
+		require.NoError(t, s.attachPolicy(relations, tags, "SET", "", row{
+			"ref_database_name": "D", "ref_schema_name": "S", "ref_entity_name": "PII", "ref_entity_domain": domain,
+			"policy_db": "D", "policy_schema": "S", "policy_name": policy,
+		}))
+	}
+	require.Equal(t, []string{`SET D.S."ROWS"`}, table)
+	require.Equal(t, []string{"SET D.S.MASK"}, tag)
 }
 
 func TestCheckConstraints(t *testing.T) {

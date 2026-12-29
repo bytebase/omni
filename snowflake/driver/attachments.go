@@ -182,11 +182,13 @@ var setPolicies = []struct{ list, set, columns string }{
 // and tags. A policy can be another database's, and an account has fewer policies
 // than tables, so the sync asks what each policy is set on.
 func (s *databaseSync) readPolicies(ctx context.Context) error {
-	_, named := s.relations()
+	_, relations := s.relations()
+	// A tag can have the name of a table.
+	tags := map[tableKey]target{}
 	for _, schema := range s.db.Schemas {
 		for _, o := range schema.OtherObjects {
 			if o.Type == "TAG" {
-				named[tableKey{schema: schema.Name, table: o.Name}] = target{attachments: &o.Attachments}
+				tags[tableKey{schema: schema.Name, table: o.Name}] = target{attachments: &o.Attachments}
 			}
 		}
 	}
@@ -209,24 +211,37 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 				return err
 			}
 			for _, r := range rows {
-				t, ok := named[tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}]
-				if !ok || r["ref_database_name"] != s.databaseName || strings.Contains(t.stated, "."+deparse.QuoteIdentifier(r["policy_name"])) {
-					continue
-				}
-				set, err := setPolicy(kind.set, kind.columns, r)
-				if err != nil {
+				if err := s.attachPolicy(relations, tags, kind.set, kind.columns, r); err != nil {
 					return err
-				}
-				if r["ref_column_name"] != "" {
-					t.attachToColumn(r["ref_column_name"], set)
-				} else {
-					attach(t.attachments, set)
 				}
 			}
 			return nil
 		}); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// attachPolicy attaches the policy a row of POLICY_REFERENCES states to the
+// relation or the tag it is set on, unless the object's own statement sets it.
+func (s *databaseSync) attachPolicy(relations, tags map[tableKey]target, set, columns string, r row) error {
+	named := relations
+	if r["ref_entity_domain"] == "TAG" {
+		named = tags
+	}
+	t, ok := named[tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}]
+	if !ok || r["ref_database_name"] != s.databaseName || strings.Contains(t.stated, "."+deparse.QuoteIdentifier(r["policy_name"])) {
+		return nil
+	}
+	set, err := setPolicy(set, columns, r)
+	if err != nil {
+		return err
+	}
+	if r["ref_column_name"] != "" {
+		t.attachToColumn(r["ref_column_name"], set)
+	} else {
+		attach(t.attachments, set)
 	}
 	return nil
 }
