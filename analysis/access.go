@@ -45,12 +45,17 @@ type AccessResolver interface {
 	// following the session between them as QuerySpans does. A statement whose
 	// lineage cannot be resolved is no error. A statement is refused with
 	//   - a *SyntaxError positioned from its Start, for one the engine rejects;
-	//   - ErrMixUserSystemTables, for one naming user and system tables, which
-	//     one naming a view over both does not do;
-	//   - another error, for a query that reads another server, whose tables
-	//     no grant here covers, or whose SELECT ... INTO sends its rows to a
-	//     file or, unless it reads system tables alone, to a variable, as
-	//     QuerySpans has no lineage for those rows.
+	//   - ErrMixUserSystemTables, for one naming user and system tables, on an
+	//     engine whose QuerySpans returns it, which one naming a view over both
+	//     does not do;
+	//   - another error, for a query that reads another server, where
+	//     QuerySpans refuses it too, as over a linked server of SQL Server, or
+	//     whose SELECT ... INTO sends its rows to a file or, unless it reads
+	//     system tables alone, to a variable, as QuerySpans has no lineage for
+	//     those rows.
+	// A query that QuerySpans answers is not refused for reading another
+	// server, as one that calls PostgreSQL's dblink: Tables holds the names in
+	// its text alone.
 	// What an expression or a SET leaves in a variable is not followed, as in
 	// QuerySpans.
 	// The error ends the script.

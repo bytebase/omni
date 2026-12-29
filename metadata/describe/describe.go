@@ -142,7 +142,7 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 	}
 	for _, table := range s.GetExternalTables() {
 		add("external table", table, func() string {
-			return join(plainExternalTable(d.engine, schemaName, table), columnComments(table.GetColumns()))
+			return join(plainExternalTable(d.engine, schemaName, table), plainPartitions(table.GetPartitions()), columnComments(table.GetColumns()))
 		})
 	}
 	for _, view := range s.GetViews() {

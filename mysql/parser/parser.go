@@ -112,7 +112,7 @@ type ParseOptions struct {
 func ParseWithOptions(sql string, opts ParseOptions) (*nodes.List, error) {
 	session := opts.Session
 	if session != nil {
-		opts.Lex = sessionMode(session)
+		opts.Lex = opts.Lex.sessionMode(session)
 	}
 	var allStmts []nodes.Node
 	for seg := range opts.Lex.Segments(sql) {
@@ -132,7 +132,7 @@ func ParseWithOptions(sql string, opts ParseOptions) (*nodes.List, error) {
 			for _, stmt := range list.Items {
 				session.Exec(stmt, sql)
 			}
-			opts.Lex = sessionMode(session)
+			opts.Lex = opts.Lex.sessionMode(session)
 		}
 		allStmts = append(allStmts, list.Items...)
 	}

@@ -2,13 +2,15 @@ package parser
 
 // Segment represents a portion of SQL text delimited by top-level semicolons.
 type Segment struct {
-	Text      string // the raw text of this segment (without trailing semicolon)
-	ByteStart int    // byte offset of start in original sql
-	ByteEnd   int    // byte offset of end (exclusive) in original sql
+	serverVersion int    // Empty needs the same version that Split used
+	Text          string // the raw text of this segment (without trailing semicolon)
+	ByteStart     int    // byte offset of start in original sql
+	ByteEnd       int    // byte offset of end (exclusive) in original sql
 }
 
 // Empty returns true if the segment contains only whitespace and comments.
 func (s Segment) Empty() bool {
+	mode := LexOptions{ServerVersion: s.serverVersion}
 	t := s.Text
 	i := 0
 	for i < len(t) {
@@ -31,7 +33,15 @@ func (s Segment) Empty() bool {
 		// Skip block comments, but NOT conditional comments /*!...*/.
 		// Conditional comments contain executable SQL — segment is not empty.
 		if b == '/' && i+1 < len(t) && t[i+1] == '*' {
-			if i+2 < len(t) && t[i+2] == '!' {
+			if mode.skippedComment(t, i) {
+				end := skippedCommentEnd(t, i)
+				if end < 0 {
+					return false
+				}
+				i = end
+				continue
+			}
+			if _, ok := mode.execOpener(t, i); ok {
 				return false
 			}
 			// An unterminated block comment (no closing */ before EOF) is malformed
@@ -489,9 +499,10 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 			// Delimiter match — segment split at top level.
 			if depth == 0 && matchDelimiter(sql, i, delim) {
 				seg := Segment{
-					Text:      sql[stmtStart:i],
-					ByteStart: stmtStart,
-					ByteEnd:   i,
+					serverVersion: mode.ServerVersion,
+					Text:          sql[stmtStart:i],
+					ByteStart:     stmtStart,
+					ByteEnd:       i,
 				}
 				if !yield(seg) {
 					return
@@ -547,9 +558,10 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 	// Trailing content after the last delimiter.
 	if stmtStart < len(sql) {
 		seg := Segment{
-			Text:      sql[stmtStart:],
-			ByteStart: stmtStart,
-			ByteEnd:   len(sql),
+			serverVersion: mode.ServerVersion,
+			Text:          sql[stmtStart:],
+			ByteStart:     stmtStart,
+			ByteEnd:       len(sql),
 		}
 		yield(seg)
 	}
@@ -721,8 +733,8 @@ func skipHashComment(sql string, i int) int {
 // comment (/*!...*/). The lexer searches for THAT comment's own close at the
 // first */ outside every token (lexer.go), so Split must agree on where it
 // ends; an ordinary comment closes at the first */ whatever surrounds it.
-func isExecutableCommentStart(sql string, i int) bool {
-	_, ok := execOpener(sql, i)
+func (mode LexOptions) isExecutableCommentStart(sql string, i int) bool {
+	_, ok := mode.execOpener(sql, i)
 	return ok
 }
 
@@ -732,7 +744,13 @@ func isExecutableCommentStart(sql string, i int) bool {
 // (/*!...*/) ends at the first */ outside every token, as the lexer reads
 // it. Returns position after the closing */ (or end of input).
 func (mode LexOptions) skipBlockCommentMySQL(sql string, i int) int {
-	if isExecutableCommentStart(sql, i) {
+	if mode.skippedComment(sql, i) {
+		if end := skippedCommentEnd(sql, i); end >= 0 {
+			return end
+		}
+		return len(sql)
+	}
+	if mode.isExecutableCommentStart(sql, i) {
 		// MySQL and MariaDB reject an executable comment that never closes, so
 		// the remainder stays in one segment and the lexer reports the error.
 		end, _ := mode.skipExecutableComment(sql, i)
@@ -776,7 +794,7 @@ func (mode LexOptions) skipExecutableComment(sql string, i int) (int, bool) {
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)
 		case sql[i] == '/' && i+1 < len(sql) && sql[i+1] == '*':
-			if body, ok := execOpener(sql, i); ok {
+			if body, ok := mode.execOpener(sql, i); ok {
 				// Executable comments do not nest: an opener inside one is
 				// dropped, as the lexer drops it.
 				i = body

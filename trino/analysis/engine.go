@@ -88,10 +88,23 @@ func syntaxError(text string, err error, base analysis.Position) error {
 var _ analysis.QuerySpanResolver = Engine
 
 // QuerySpans resolves each statement in the default catalog and schema, or in
-// those an earlier USE switched to. The driver sets the default schema, when
-// there is one, before each statement, so a USE then carries only its catalog
-// to the next.
+// those an earlier USE switched to.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	return resolveStatements(ctx, request, statements, resolveQuerySpan, func(span *analysis.ResolvedSpan, database string) { span.Database = database })
+}
+
+// resolveStatements resolves the statements of one session in order, following
+// USE from one to the next. The driver sets the default schema, when there is
+// one, before each statement, so a USE then carries only its catalog to the
+// next. setDatabase records the catalog an earlier USE switched to on the
+// result of a statement that runs in it.
+func resolveStatements[T any](
+	ctx context.Context,
+	request analysis.QuerySpanRequest,
+	statements []analysis.QuerySpanStatement,
+	resolve func(statement string, opts resolveOptions) (result T, use *parser.UseStmt, err error),
+	setDatabase func(result T, database string),
+) ([]T, error) {
 	options := resolveOptions{
 		DefaultDatabase:     request.DefaultDatabase,
 		DefaultSchema:       request.DefaultSchema,
@@ -103,14 +116,14 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 	if load := request.Catalog.MetadataLoader(); load != nil {
 		options.GetDatabaseMetadata = func(name string) (*metadata.DatabaseSchemaMetadata, error) { return load(ctx, name) }
 	}
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	results := make([]T, 0, len(statements))
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, options)
+		result, use, err := resolve(statement.Text, options)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
 		if options.DefaultDatabase != request.DefaultDatabase {
-			span.Database = options.DefaultDatabase
+			setDatabase(result, options.DefaultDatabase)
 		}
 		if use != nil {
 			// Trino folds the names of USE as it folds a relation's.
@@ -121,7 +134,7 @@ func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest,
 				options.DefaultSchema = strings.ToLower(use.Schema.Value)
 			}
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
+	return results, nil
 }

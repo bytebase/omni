@@ -492,13 +492,15 @@ func TestClaimsNothingAHiveSyncDoesNotRead(t *testing.T) {
 			Partitions: []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
 		}},
 		ExternalTables: []*metadata.ExternalTableMetadata{{
-			Name:    "raw_events",
-			Columns: []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
+			Name:          "raw_events",
+			Columns:       []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
+			CreateOptions: "CREATE EXTERNAL TABLE `raw_events`(`payload` string)",
+			Partitions:    []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
 		}},
 	}}})
 
 	require.Equal(t, "TABLE events (\n  id bigint\n)\n\nPARTITION \"day=2026-10-15\"", text[".events"])
-	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)", text[".raw_events"])
+	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n) CREATE EXTERNAL TABLE `raw_events`(`payload` string)\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
 }
 
 func TestReadsHowEachSyncStoresAFact(t *testing.T) {

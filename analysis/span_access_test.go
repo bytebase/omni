@@ -22,6 +22,7 @@ import (
 	snowflake "github.com/bytebase/omni/snowflake/analysis"
 	spanner "github.com/bytebase/omni/spanner/analysis"
 	tidb "github.com/bytebase/omni/tidb/analysis"
+	trino "github.com/bytebase/omni/trino/analysis"
 )
 
 // accessEngine is an engine that states a statement's access.
@@ -43,8 +44,12 @@ type accessEngine struct {
 	guesses bool
 	// oneDatabase is set where a statement names no other database's table.
 	oneDatabase bool
-	// noUse is set where no statement changes the session's database.
+	// noUse is set where no statement changes the session's database alone.
+	// Trino's USE names a schema too, and trino/analysis tests it.
 	noUse bool
+	// queryViews is set where a sync stores a view's query alone as its
+	// definition, though the engine has schemas.
+	queryViews bool
 }
 
 // name returns the catalog's spelling of an unquoted name.
@@ -80,6 +85,7 @@ var accessResolvers = map[string]accessEngine{
 	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},
 	"spanner":   {resolver: spanner.Engine, guesses: true, oneDatabase: true, noUse: true},
 	"bigquery":  {resolver: bigquery.Engine, guesses: true, noUse: true},
+	"trino":     {resolver: trino.Engine, schema: "public", guesses: true, noUse: true, queryViews: true},
 }
 
 // accessCatalog has table t in databases db and db2, and in db: view v over
@@ -90,7 +96,7 @@ var accessResolvers = map[string]accessEngine{
 func accessCatalog(e accessEngine) analysis.Catalog {
 	columns := []*metadata.ColumnMetadata{{Name: e.name("id"), Type: "int"}, {Name: e.name("name"), Type: "text"}}
 	view := func(name, query string) *metadata.ViewMetadata {
-		if e.schema != "" {
+		if e.schema != "" && !e.queryViews {
 			query = fmt.Sprintf("CREATE VIEW %s.%s AS %s", e.schema, name, query)
 		}
 		return &metadata.ViewMetadata{Name: e.name(name), Definition: query, Columns: columns}

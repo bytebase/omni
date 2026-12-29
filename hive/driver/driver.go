@@ -1,21 +1,18 @@
 // Package driver is Hive's implementation of the driver contract in
 // github.com/bytebase/omni/driver: it connects to a HiveServer2 through gohive
-// v2, syncs a server's metadata into omni/metadata, dumps a database's DDL as
-// the server states it, and runs interactive queries and change scripts.
+// v2, syncs a server's metadata into omni/metadata, dumps synced metadata as the
+// DDL that creates it, and runs interactive queries and change scripts.
 //
-// It implements Driver and Executor. Dump asks the
-// server to state each object with SHOW CREATE TABLE, because omni's hive tree
-// has no catalog, so nothing renders a synced schema as HiveQL. The metadata it
-// is given is not read: a caller that edits a synced schema changes nothing in
-// the dump, and a caller that leaves part of the schema out narrows nothing
-// either. The statements are the server's own, so each names its object in the
-// database it was read from and a dump restores into a database of that name;
-// the database itself is the caller's to create, since only SHOW CREATE
-// DATABASE states its comment, owner and location. DESCRIBE FORMATTED supplies
-// what SHOW CREATE TABLE leaves out — managed-table status, partition locations
-// and storage overrides, view column comments and table properties, and
-// materialized view queries — so the dump completes each statement before
-// writing it.
+// It implements Driver and Executor. Dump renders the metadata it is given
+// through hive/deparse and asks the server for nothing. The metadata has no
+// field for a table's row format, storage handler, skew, buckets or properties,
+// so the sync stores each object's statement: the one SHOW CREATE TABLE states,
+// completed with what that leaves out and DESCRIBE FORMATTED states (partition
+// locations and storage overrides, view comments and properties, and
+// materialized view queries). Each statement names its object in the database it
+// was read from, so a dump restores into a database of that name; the database
+// itself is the caller's to create, since only SHOW CREATE DATABASE states its
+// comment, owner and location.
 //
 // Hive has no transaction the client controls. Only ACID tables are
 // transactional, and HiveServer2 4.0 refuses BEGIN, COMMIT and ROLLBACK, so
@@ -80,7 +77,7 @@ var (
 type Driver struct {
 	db           *sql.DB
 	databaseName string
-	// parallel is how many objects a sync or dump asks the server about at a
+	// parallel is how many objects a sync asks the server about at a
 	// time; zero is one, which a recording's order of requests needs.
 	parallel int
 }

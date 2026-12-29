@@ -24,7 +24,7 @@ import (
 func tablesFromSpan(t *testing.T, sql, defaultDatabase string) analysis.ColumnSet {
 	t.Helper()
 	extractor := newResolver(defaultDatabase, "public", resolveOptions{})
-	span, err := extractor.getQuerySpan(sql)
+	span, err := extractor.checkedSpan(t, sql)
 	require.NoError(t, err)
 	return span.SourceColumns
 }
@@ -55,7 +55,7 @@ func TestQuerySpan_PredicateExtraction(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan("SELECT id, name FROM users WHERE id > 10 AND name LIKE 'A%'")
+	span, err := extractor.checkedSpan(t, "SELECT id, name FROM users WHERE id > 10 AND name LIKE 'A%'")
 	require.NoError(t, err)
 
 	var foundID, foundName bool
@@ -133,7 +133,7 @@ func TestQuerySpan_SelectStarColumnOrder(t *testing.T) {
 	// luck, so assert a stable order across many runs.
 	for i := 0; i < 50; i++ {
 		extractor := newResolver("catalog1", "public", gCtx)
-		span, err := extractor.getQuerySpan("SELECT * FROM accounts")
+		span, err := extractor.checkedSpan(t, "SELECT * FROM accounts")
 		require.NoError(t, err)
 		var got []string
 		for _, r := range span.Results {
@@ -171,7 +171,7 @@ func TestQuerySpan_AliasedColumnSourceColumns(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan("SELECT u.email FROM users u")
+	span, err := extractor.checkedSpan(t, "SELECT u.email FROM users u")
 	require.NoError(t, err)
 
 	require.Len(t, span.Results, 1)
@@ -202,7 +202,7 @@ func TestQuerySpan_SystemSchemaNoNotFoundError(t *testing.T) {
 		"SELECT * FROM system.runtime.nodes",
 		"SELECT table_name FROM information_schema.tables",
 	} {
-		span, err := extractor.getQuerySpan(stmt)
+		span, err := extractor.checkedSpan(t, stmt)
 		require.NoError(t, err, "stmt: %s", stmt)
 		assert.Equal(t, analysis.SelectInfoSchema, span.Type, "stmt %q should classify as SelectInfoSchema", stmt)
 		assert.Nil(t, span.NotFoundError, "system query %q must not set NotFoundError", stmt)
@@ -237,7 +237,7 @@ func TestQuerySpan_SystemSubstringDoesNotBypassMasking(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan("SELECT email FROM users WHERE 'system.' = 'system.'")
+	span, err := extractor.checkedSpan(t, "SELECT email FROM users WHERE 'system.' = 'system.'")
 	require.NoError(t, err)
 
 	require.Equal(t, analysis.Select, span.Type)
@@ -265,7 +265,7 @@ func TestQuerySpan_SystemTypeFollowsTheTables(t *testing.T) {
 		{"SELECT u.email FROM users u JOIN system.runtime.nodes n ON true", analysis.Select},
 		{"EXPLAIN SELECT email FROM users WHERE 'metadata.' <> ''", analysis.Explain},
 	} {
-		span, err := extractor.getQuerySpan(tc.statement)
+		span, err := extractor.checkedSpan(t, tc.statement)
 		require.NoError(t, err, tc.statement)
 		assert.Equal(t, tc.want, span.Type, tc.statement)
 	}
@@ -299,7 +299,7 @@ func TestQuerySpan_SelfJoinStarColumnCount(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan("SELECT * FROM users u1 JOIN users u2 ON u1.id = u2.id")
+	span, err := extractor.checkedSpan(t, "SELECT * FROM users u1 JOIN users u2 ON u1.id = u2.id")
 	require.NoError(t, err)
 
 	require.Len(t, span.Results, 4, "self-join SELECT * must yield 2N=4 result columns")
@@ -350,7 +350,7 @@ func TestQuerySpan_ShadowedAliasStillMasked(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan("SELECT u.email FROM users u WHERE EXISTS (SELECT 1 FROM orders u)")
+	span, err := extractor.checkedSpan(t, "SELECT u.email FROM users u WHERE EXISTS (SELECT 1 FROM orders u)")
 	require.NoError(t, err)
 
 	require.Equal(t, analysis.Select, span.Type)
@@ -402,7 +402,7 @@ func TestQuerySpan_QualifiedStarSourceColumns(t *testing.T) {
 		"SELECT public.users.* FROM users JOIN orders o ON users.id = o.id",
 	} {
 		extractor := newResolver("catalog1", "public", gCtx)
-		span, err := extractor.getQuerySpan(stmt)
+		span, err := extractor.checkedSpan(t, stmt)
 		require.NoError(t, err, "stmt: %s", stmt)
 
 		require.Lenf(t, span.Results, 2, "qualified star must yield exactly 2 result columns; stmt: %s", stmt)
@@ -448,7 +448,7 @@ func TestQuerySpan_QualifiedStarDistinguishesSameNamedTables(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "s1", gCtx)
-	span, err := extractor.getQuerySpan("SELECT s1.users.* FROM s1.users JOIN s2.users ON s1.users.id = s2.users.id")
+	span, err := extractor.checkedSpan(t, "SELECT s1.users.* FROM s1.users JOIN s2.users ON s1.users.id = s2.users.id")
 	require.NoError(t, err)
 
 	require.Len(t, span.Results, 2, "s1.users.* must expand to exactly s1.users' two columns")
@@ -491,7 +491,7 @@ func TestQuerySpan_AliasEndingInStarIsNotExpanded(t *testing.T) {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan(`SELECT email AS "u.*" FROM users u`)
+	span, err := extractor.checkedSpan(t, `SELECT email AS "u.*" FROM users u`)
 	require.NoError(t, err)
 
 	require.Len(t, span.Results, 1, `SELECT email AS "u.*" is one column, not a star expansion`)
@@ -543,7 +543,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 
 	t.Run("direct select", func(t *testing.T) {
 		sql := "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users"
-		span, err := newResolver("cat1", "public", gCtx).getQuerySpan(sql)
+		span, err := newResolver("cat1", "public", gCtx).checkedSpan(t, sql)
 		require.NoError(t, err)
 		assert.Equal(t, analysis.Select, span.Type)
 		require.Len(t, span.Results, 2)
@@ -553,7 +553,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 
 	t.Run("with CTE", func(t *testing.T) {
 		sql := "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 WITH c AS (SELECT id, email FROM cat2.public.users) SELECT f(id) AS fid, email FROM c"
-		span, err := newResolver("cat1", "public", gCtx).getQuerySpan(sql)
+		span, err := newResolver("cat1", "public", gCtx).checkedSpan(t, sql)
 		require.NoError(t, err)
 		assert.Equal(t, analysis.Select, span.Type)
 		require.Len(t, span.Results, 2)
@@ -570,7 +570,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 			{"EXPLAIN WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", analysis.Explain, false},
 			{"EXPLAIN ANALYZE WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT f(id) AS fid, email FROM cat2.public.users", analysis.Select, true},
 		} {
-			span, err := newResolver("cat1", "public", gCtx).getQuerySpan(tc.sql)
+			span, err := newResolver("cat1", "public", gCtx).checkedSpan(t, tc.sql)
 			require.NoError(t, err)
 			assert.Equal(t, tc.wantType, span.Type)
 			assert.Equal(t, tc.wantAnalyze, span.ExplainAnalyze)
@@ -582,7 +582,7 @@ func TestQuerySpan_WithFunctionStmt(t *testing.T) {
 
 	t.Run("system schema", func(t *testing.T) {
 		sql := "WITH FUNCTION f(x bigint) RETURNS bigint RETURN x + 1 SELECT * FROM system.runtime.nodes"
-		span, err := newResolver("cat1", "public", gCtx).getQuerySpan(sql)
+		span, err := newResolver("cat1", "public", gCtx).checkedSpan(t, sql)
 		require.NoError(t, err)
 		assert.Equal(t, analysis.SelectInfoSchema, span.Type)
 		assert.Nil(t, span.NotFoundError)
@@ -633,7 +633,7 @@ func TestQuerySpan_PredicateResolution(t *testing.T) {
 		{`SELECT ssn FROM users WHERE id = '1' ORDER BY ssn LIMIT 1`, []string{users("id")}},
 	} {
 		extractor := newResolver("catalog1", "public", resolveOptions{GetDatabaseMetadata: getter, ListDatabases: lister})
-		span, err := extractor.getQuerySpan(tc.sql)
+		span, err := extractor.checkedSpan(t, tc.sql)
 		require.NoError(t, err, tc.sql)
 		var got []string
 		for col := range span.PredicateColumns {
