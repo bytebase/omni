@@ -137,3 +137,31 @@ func TestCreateTableSelectWindowColumns(t *testing.T) {
 		t.Errorf("columns\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// TestViewStoredFunctionWindowNames holds the type of a view's column that
+// calls a stored function named as a window function, qualified, to what
+// mysql:8.0.46 stored for the same bodies: the function's return type. The
+// server stores every one of them nullable, which omni does not yet, so their
+// nullability is not held here.
+func TestViewStoredFunctionWindowNames(t *testing.T) {
+	c := New()
+	mustExec(t, c, "CREATE DATABASE rel; USE rel; CREATE TABLE t (a INT, b INT NOT NULL); "+
+		"CREATE FUNCTION `lag` (x INT) RETURNS DOUBLE DETERMINISTIC RETURN x / 2; "+
+		"CREATE FUNCTION `first_value` (x INT) RETURNS DOUBLE DETERMINISTIC RETURN x / 2; "+
+		"CREATE FUNCTION `nth_value` (x INT, y INT) RETURNS DOUBLE DETERMINISTIC RETURN x / 2; "+
+		"CREATE FUNCTION `row_number` () RETURNS DOUBLE DETERMINISTIC RETURN 1.5;")
+	for _, body := range []string{
+		"SELECT rel.lag(1) AS x",
+		"SELECT rel.first_value(b) AS x FROM t",
+		"SELECT rel.lag(b) AS x FROM t",
+		"SELECT rel.nth_value(b, 1) AS x FROM t",
+		"SELECT rel.row_number() AS x FROM t",
+	} {
+		mustExec(t, c, "CREATE OR REPLACE VIEW v AS "+body)
+		db := c.GetDatabase("rel")
+		got := c.viewColumnsToProto(db, db.Views[db.relationKey("v")])
+		if len(got) != 1 || got[0].Type != "double" {
+			t.Errorf("%s: columns %v, want x double", body, got)
+		}
+	}
+}

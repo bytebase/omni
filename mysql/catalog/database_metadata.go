@@ -596,18 +596,21 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 		if strings.EqualFold(e.Name, "count") {
 			return false
 		}
-		switch strings.ToLower(e.Name) {
-		case "first_value", "last_value", "nth_value":
+		if isWindowValueCall(e) {
+			switch strings.ToLower(e.Name) {
+			case "lag", "lead":
+				// A row with no row at the offset takes the default, NULL
+				// when none is given.
+				if len(e.Args) < 3 {
+					return true
+				}
+				return isAnalyzedExprNullable(c, db, q, opt, e.Args[0], widenOptionalJoin) ||
+					isAnalyzedExprNullable(c, db, q, opt, e.Args[2], widenOptionalJoin)
+			}
 			// A frame may hold no row, or fewer than N.
 			return true
-		case "lag", "lead":
-			// A row with no row at the offset takes the default, NULL
-			// when none is given.
-			if len(e.Args) < 3 {
-				return true
-			}
-			return isAnalyzedExprNullable(c, db, q, opt, e.Args[0], widenOptionalJoin) ||
-				isAnalyzedExprNullable(c, db, q, opt, e.Args[2], widenOptionalJoin)
+		}
+		switch strings.ToLower(e.Name) {
 		case "nullif", "mod",
 			"date_add", "date_sub", "adddate", "subdate",
 			"timestampadd", "timestampdiff", "datediff", "timediff", "addtime", "subtime":
@@ -1386,6 +1389,9 @@ func resolveAnalyzedExprColumnType(c *Catalog, db *Database, q *Query, expr Anal
 			return ct
 		}
 	case *FuncCallExprQ:
+		if isWindowValueCall(e) {
+			return windowValueColumnType(c, db, q, e)
+		}
 		switch strings.ToLower(e.Name) {
 		case "min", "max":
 			if len(e.Args) == 1 {
@@ -1399,8 +1405,6 @@ func resolveAnalyzedExprColumnType(c *Catalog, db *Database, q *Query, expr Anal
 			if len(e.Args) >= 1 {
 				return combineControlFlowColumnTypes(c, db, q, []AnalyzedExpr{e.Args[0]}, false)
 			}
-		case "lag", "lead", "first_value", "last_value", "nth_value":
-			return windowValueColumnType(c, db, q, e)
 		default:
 			if ct := resolveScalarFuncColumnType(c, db, q, e, false); ct != "" {
 				return ct
@@ -1426,6 +1430,21 @@ func resolveAnalyzedExprColumnType(c *Catalog, db *Database, q *Query, expr Anal
 		return resolvedTypeToColumnType(rt)
 	}
 	return ""
+}
+
+// isWindowValueCall reports whether a call is the builtin LAG, LEAD,
+// FIRST_VALUE, LAST_VALUE or NTH_VALUE. A qualified call of one of the names
+// is a stored function's (analyzeFuncCall): mysql:8.0.46 types rel.lag(1),
+// of a stored function rel.lag RETURNS DOUBLE, double.
+func isWindowValueCall(e *FuncCallExprQ) bool {
+	if e.Schema != "" || e.SpacedParen {
+		return false
+	}
+	switch strings.ToLower(e.Name) {
+	case "lag", "lead", "first_value", "last_value", "nth_value":
+		return true
+	}
+	return false
 }
 
 // windowValueColumnType is the column type of LAG, LEAD, FIRST_VALUE,
@@ -1696,8 +1715,13 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 		}
 		return nil
 	case *FuncCallExprQ:
+		if isWindowValueCall(e) {
+			if ct := windowValueColumnType(c, db, q, e); ct != "" {
+				return parseColumnResolvedType(ct)
+			}
+		}
 		switch strings.ToLower(e.Name) {
-		case "if", "nullif", "lag", "lead", "first_value", "last_value", "nth_value":
+		case "if", "nullif":
 			if ct := resolveAnalyzedExprColumnType(c, db, q, expr); ct != "" {
 				return parseColumnResolvedType(ct)
 			}
