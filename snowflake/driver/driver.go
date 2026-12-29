@@ -6,13 +6,12 @@
 //
 // # Recorded from an account
 //
-// The sync, query, execute and dump paths replay tapes recorded on 2026-12-17
-// from a scratch account running Snowflake 10.44.101, from the corpus in
-// testdata/corpus.sql. Snowflake has no image omni can start, so a replay reaches
-// no account and a recording (OMNI_RECORD=1) reads SNOWFLAKE_DSN. The instance
-// sync passed against that account and has no tape, because its answer names the
-// account's users. VERIFY.md records what the account showed and how to record
-// again.
+// The sync, query, execute and dump paths replay tapes recorded on 2026-12-29
+// from a scratch Standard Edition account running Snowflake 10.44.109. Snowflake
+// has no image omni can start, so a replay reaches no account and a recording
+// (OMNI_RECORD=1) reads SNOWFLAKE_DSN. The instance sync has no tape, because its
+// answer names the account's users. VERIFY.md records what the account showed and
+// how to record again.
 //
 // # What it implements
 //
@@ -21,12 +20,33 @@
 // cardinality for any of them, so CountAffectedRows has nothing to read and
 // Bytebase's driver never answered one either.
 //
-// Dump is a server-DDL dump: it writes what GET_DDL('DATABASE', ...) states,
-// with the statements that would recreate the database or its default PUBLIC
-// schema and the database qualifier taken out, and ignores the metadata it is
-// given. It needs no snowflake/catalog, and omni has none: a metadata-rendered
-// dump would need a DDL renderer for a synced snapshot. testdata/dump holds what
-// the corpus dumps as.
+// SyncDatabase stores with each object the statement GET_DDL states for it, and
+// Dump writes the metadata it is given through snowflake/deparse, without a
+// connection: each statement without the database's name, ordered so that the
+// script restores into an empty database of any name. An object the caller takes
+// out of the metadata is left out of the dump.
+//
+// # What a restore loses
+//
+// GET_DDL states no stage, secret, network rule, image repository, dataset or
+// git repository, so a dump holds none. A pipe, an external table or a stream that
+// reads a stage restores only once the stage is there, and a streamlit only once
+// its files are in the stage.
+//
+// GET_DDL states an object without its DATA_RETENTION_TIME_IN_DAYS,
+// CHANGE_TRACKING and ENABLE_SCHEMA_EVOLUTION, a schema without its
+// DEFAULT_DDL_COLLATION (the columns that took it state it), and a sequence
+// without its comment.
+//
+// Snowflake states a secure view only to the role that owns it. A view of another
+// role is a comment in the dump that says so. A secure function or procedure of
+// another role is not in the dump at all, as GET_DDL does not say it is there.
+//
+// A task and an alert are restored suspended, as Snowflake creates them. A stream
+// starts at the restore. A stream whose source was dropped does not restore. A
+// tag or a policy the role may not apply reads #UNKNOWN_TAG or #UNKNOWN_POLICY. A
+// dump holds no grant, no owner, no row, and no option of the database itself but
+// its tags.
 //
 // # The connection
 //
@@ -162,9 +182,6 @@ type Options struct {
 type Driver struct {
 	db           *sql.DB
 	databaseName string
-	// parallel is how many objects a sync or dump asks the server about at a
-	// time; zero is one, which a recording's order of requests needs.
-	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -183,11 +200,8 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	const parallel = 5
 	db := sql.OpenDB(gosnowflake.NewConnector(gosnowflake.SnowflakeDriver{}, *config))
-	// Each connection is a login, so those of a parallel read are kept.
-	db.SetMaxIdleConns(parallel)
-	return &Driver{db: db, databaseName: cfg.Database, parallel: parallel}, nil
+	return &Driver{db: db, databaseName: cfg.Database}, nil
 }
 
 // snowConfig is the gosnowflake configuration Open connects with.

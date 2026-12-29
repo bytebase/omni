@@ -77,6 +77,10 @@ message DatabaseSchemaMetadata {
   // case-sensitively, for an engine where each database decides that: SQL
   // Server, by its catalog collation. Other engines leave it false.
   bool case_sensitive_names = 19;
+
+  // The statements the engine states for the database that are of none of its
+  // schemas (Snowflake), such as the ALTER DATABASE that sets its tags.
+  repeated ObjectMetadata other_objects = 25;
 }
 
 // ForeignDataWrapperMetadata is a foreign data wrapper the database declares
@@ -216,6 +220,30 @@ message SchemaMetadata {
   // POLICY). A policy can name a table the database does not have, or every
   // table, so the list is the schema's and not a table's.
   repeated RowPolicyMetadata row_policies = 24;
+
+  // The statement the engine states for the schema (Snowflake's GET_DDL).
+  // Empty for an engine whose dump writes a schema from its other fields.
+  string definition = 28;
+
+  // The objects of the schema that no other list holds (Snowflake), such as a
+  // file format, a tag or a masking policy.
+  repeated ObjectMetadata other_objects = 29;
+}
+
+// ObjectMetadata is an object of a kind that has no message of its own, held as
+// the statement that creates it.
+message ObjectMetadata {
+  // The kind of the object as its statement states it, such as FILE FORMAT.
+  // Empty for a statement whose object is not known.
+  string type = 1;
+
+  // The name of the object. Empty for a statement whose object is not known.
+  string name = 2;
+
+  // The statement the engine states for the object.
+  string definition = 3;
+
+  bool skip_dump = 4;
 }
 
 // RowPolicyMetadata is a ClickHouse row policy: the rows of a table its users
@@ -560,6 +588,10 @@ message SequenceMetadata {
   // Whether the sequence is VIRTUAL (CockroachDB): it draws its values from
   // unique_rowid() rather than counting.
   bool virtual = 22;
+
+  // The statement the engine states for the sequence (Snowflake's GET_DDL).
+  // Empty for an engine whose other fields state the sequence.
+  string definition = 24;
 }
 
 message TriggerMetadata {

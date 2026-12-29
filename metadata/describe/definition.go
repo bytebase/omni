@@ -720,6 +720,9 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 }
 
 func plainSequence(schemaName string, sequence *metadata.SequenceMetadata) string {
+	if definition := sequence.GetDefinition(); definition != "" {
+		return definition
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "SEQUENCE %s", qualify(schemaName, sequence.GetName()))
 	var missing []string

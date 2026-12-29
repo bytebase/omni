@@ -1,7 +1,6 @@
 package driver
 
 import (
-	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -58,7 +57,8 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 }
 
 // SyncDatabase reads the schema of the database the driver is open on: its
-// schemas and the tables, views, streams and tasks in them.
+// schemas, the tables, views, streams and tasks in them, and the statement that
+// creates each of these and of every other object GET_DDL states.
 //
 // The database is looked up in the account's database list first, so a database
 // that is not there is driver.ErrNotFound. A client that validates the
@@ -78,7 +78,11 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, err
 	}
-	tableMap, viewMap, err := d.getTableSchema(ctx, d.databaseName)
+	columnMap, err := d.getColumnMap(ctx, d.databaseName)
+	if err != nil {
+		return nil, err
+	}
+	tableMap, viewMap, err := d.getTableSchema(ctx, d.databaseName, columnMap)
 	if err != nil {
 		return nil, err
 	}
@@ -100,6 +104,9 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			Streams: streamMap[schemaName],
 			Tasks:   taskMap[schemaName],
 		})
+	}
+	if err := d.setDefinitions(ctx, databaseMetadata, columnMap); err != nil {
+		return nil, err
 	}
 	return databaseMetadata, nil
 }
@@ -146,13 +153,8 @@ func excludedSchemaPredicate(columnName string) string {
 
 // getTableSchema reads a database's tables with their columns, and its views
 // with the columns they read.
-func (d *Driver) getTableSchema(ctx context.Context, database string) (map[string][]*metadatapb.TableMetadata, map[string][]*metadatapb.ViewMetadata, error) {
+func (d *Driver) getTableSchema(ctx context.Context, database string, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[string][]*metadatapb.TableMetadata, map[string][]*metadatapb.ViewMetadata, error) {
 	tableMap, viewMap := make(map[string][]*metadatapb.TableMetadata), make(map[string][]*metadatapb.ViewMetadata)
-
-	columnMap, err := d.getColumnMap(ctx, database)
-	if err != nil {
-		return nil, nil, err
-	}
 
 	tableQuery := fmt.Sprintf(`
 		SELECT
@@ -196,7 +198,6 @@ func (d *Driver) getTableSchema(ctx context.Context, database string) (map[strin
 		SELECT
 			TABLE_SCHEMA,
 			TABLE_NAME,
-			IFNULL(VIEW_DEFINITION, ''),
 			IFNULL(COMMENT, '')
 		FROM %s.VIEWS
 		WHERE %s
@@ -212,7 +213,6 @@ func (d *Driver) getTableSchema(ctx context.Context, database string) (map[strin
 		if err := viewRows.Scan(
 			&schemaName,
 			&view.Name,
-			&view.Definition,
 			&view.Comment,
 		); err != nil {
 			return nil, nil, err
@@ -303,8 +303,7 @@ func (d *Driver) getColumnMap(ctx context.Context, database string) (map[tableKe
 	return columnMap, nil
 }
 
-// getStreamSchema reads a database's streams, with the definition the server
-// states for each.
+// getStreamSchema reads a database's streams.
 func (d *Driver) getStreamSchema(ctx context.Context, database string) (map[string][]*metadatapb.StreamMetadata, error) {
 	streamMap := make(map[string][]*metadatapb.StreamMetadata)
 
@@ -363,15 +362,6 @@ func (d *Driver) getStreamSchema(ctx context.Context, database string) (map[stri
 		return nil, fmt.Errorf("failed to execute query %q: %w", streamQuery, err)
 	}
 
-	var objects []definedObject
-	for schemaName, streams := range streamMap {
-		for _, stream := range streams {
-			objects = append(objects, definedObject{schema: schemaName, name: stream.Name, definition: &stream.Definition})
-		}
-	}
-	if err := d.getObjectDefinitions(ctx, "STREAM", database, objects); err != nil {
-		return nil, err
-	}
 	for _, streams := range streamMap {
 		slices.SortFunc(streams, func(a, b *metadatapb.StreamMetadata) int {
 			return strings.Compare(a.Name, b.Name)
@@ -411,8 +401,7 @@ func streamModeOf(mode string) metadatapb.StreamMetadata_Mode {
 	}
 }
 
-// getTaskSchema reads a database's tasks, with the definition the server states
-// for each.
+// getTaskSchema reads a database's tasks.
 func (d *Driver) getTaskSchema(ctx context.Context, database string) (map[string][]*metadatapb.TaskMetadata, error) {
 	taskMap := make(map[string][]*metadatapb.TaskMetadata)
 
@@ -479,15 +468,6 @@ func (d *Driver) getTaskSchema(ctx context.Context, database string) (map[string
 		return nil, fmt.Errorf("failed to execute query %q: %w", taskQuery, err)
 	}
 
-	var objects []definedObject
-	for schemaName, tasks := range taskMap {
-		for _, task := range tasks {
-			objects = append(objects, definedObject{schema: schemaName, name: task.Name, definition: &task.Definition})
-		}
-	}
-	if err := d.getObjectDefinitions(ctx, "TASK", database, objects); err != nil {
-		return nil, err
-	}
 	for _, tasks := range taskMap {
 		slices.SortFunc(tasks, func(a, b *metadatapb.TaskMetadata) int {
 			return strings.Compare(a.Name, b.Name)
@@ -506,49 +486,6 @@ func taskStateOf(state string) metadatapb.TaskMetadata_State {
 	default:
 		return metadatapb.TaskMetadata_STATE_UNSPECIFIED
 	}
-}
-
-// definedObject is an object whose DDL getObjectDefinitions reads into definition.
-type definedObject struct {
-	schema, name string
-	definition   *string
-}
-
-// definitionsPerRead is how many objects' DDL one query asks for.
-const definitionsPerRead = 100
-
-// getObjectDefinitions reads the DDL the server states for each object, many in
-// one query. A query one object fails is asked again an object at a time.
-func (d *Driver) getObjectDefinitions(ctx context.Context, objectType, database string, objects []definedObject) error {
-	slices.SortFunc(objects, func(a, b definedObject) int {
-		return cmp.Or(strings.Compare(a.schema, b.schema), strings.Compare(a.name, b.name))
-	})
-	batches := slices.Collect(slices.Chunk(objects, definitionsPerRead))
-	return driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
-		if d.readObjectDefinitions(ctx, objectType, database, batches[i]) == nil {
-			return nil
-		}
-		for _, object := range batches[i] {
-			if err := d.readObjectDefinitions(ctx, objectType, database, []definedObject{object}); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-func (d *Driver) readObjectDefinitions(ctx context.Context, objectType, database string, objects []definedObject) error {
-	calls, definitions := make([]string, len(objects)), make([]any, len(objects))
-	for i, object := range objects {
-		qualified := fmt.Sprintf("%s.%s.%s", quoteIdent(database), quoteIdent(object.schema), quoteIdent(object.name))
-		calls[i] = fmt.Sprintf("GET_DDL(%s, %s, TRUE)", sqlLiteral(objectType), sqlLiteral(qualified))
-		definitions[i] = object.definition
-	}
-	query := "SELECT " + strings.Join(calls, ", ")
-	if err := d.db.QueryRowContext(ctx, query).Scan(definitions...); err != nil {
-		return fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	return nil
 }
 
 // ArrayString scans the JSON array of strings a SHOW TASKS answer writes a

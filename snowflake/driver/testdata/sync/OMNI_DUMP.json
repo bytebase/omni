@@ -1,0 +1,591 @@
+{
+  "name": "OMNI_DUMP",
+  "schemas": [
+    {
+      "name": "A_APP",
+      "tables": [
+        {
+          "name": "A_CHILD",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "default": "OMNI_DUMP.Z_BASE.Z_IDS.NEXTVAL",
+              "type": "NUMBER(38,0)",
+              "comment": "a column comment"
+            },
+            {
+              "name": "PARENT_ID",
+              "position": 2,
+              "nullable": true,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "SELF_ID",
+              "position": 3,
+              "nullable": true,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "REGION",
+              "position": 4,
+              "nullable": true,
+              "type": "TEXT(20)"
+            },
+            {
+              "name": "AMOUNT",
+              "position": 5,
+              "default": "1.5",
+              "nullable": true,
+              "type": "NUMBER(12,2)"
+            },
+            {
+              "name": "AGE",
+              "position": 6,
+              "nullable": true,
+              "type": "OMNI_DUMP.Z_BASE.Z_AGE"
+            },
+            {
+              "name": "FLAG",
+              "position": 7,
+              "nullable": true,
+              "type": "BOOLEAN"
+            },
+            {
+              "name": "SEEN",
+              "position": 8,
+              "default": "CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ(3))",
+              "nullable": true,
+              "type": "TIMESTAMP_NTZ"
+            },
+            {
+              "name": "DATA",
+              "position": 9,
+              "nullable": true,
+              "type": "VARIANT"
+            }
+          ],
+          "createOptions": "create or replace TABLE OMNI_DUMP.A_APP.A_CHILD cluster by (REGION)(\n\tID NUMBER(38,0) NOT NULL DEFAULT OMNI_DUMP.Z_BASE.Z_IDS.NEXTVAL COMMENT 'a column comment',\n\tPARENT_ID NUMBER(38,0),\n\tSELF_ID NUMBER(38,0),\n\tREGION VARCHAR(20) WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a'),\n\tAMOUNT NUMBER(12,2) DEFAULT 1.5,\n\tAGE OMNI_DUMP.Z_BASE.Z_AGE,\n\tFLAG BOOLEAN,\n\tSEEN TIMESTAMP_NTZ(3) DEFAULT CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ(3)),\n\tDATA VARIANT,\n\tconstraint A_CHILD_UK unique (PARENT_ID, REGION),\n\tconstraint A_CHILD_PK primary key (ID),\n\tconstraint A_CHILD_FK foreign key (PARENT_ID) references OMNI_DUMP.Z_BASE.\"Parent\"(ID),\n\tconstraint A_CHILD_SELF foreign key (SELF_ID) references OMNI_DUMP.A_APP.A_CHILD(ID)\n) WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='b')\nCOMMENT='reads the parent'",
+          "comment": "reads the parent"
+        },
+        {
+          "name": "A_COUNTED",
+          "columns": [
+            {
+              "name": "FLAG",
+              "position": 1,
+              "nullable": true,
+              "type": "BOOLEAN"
+            }
+          ],
+          "createOptions": "create or replace TABLE OMNI_DUMP.A_APP.A_COUNTED (\n\tFLAG BOOLEAN\n)"
+        },
+        {
+          "name": "A_DYNAMIC",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            }
+          ],
+          "createOptions": "create or replace dynamic table OMNI_DUMP.A_APP.A_DYNAMIC(\n\tID\n) target_lag = '7 days' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH\n as SELECT ID FROM Z_BASE.\"Parent\""
+        },
+        {
+          "name": "A_HYBRID",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "Z_ID",
+              "position": 2,
+              "nullable": true,
+              "type": "NUMBER(38,0)"
+            }
+          ],
+          "createOptions": "create or replace HYBRID TABLE OMNI_DUMP.A_APP.A_HYBRID (\n\tID NUMBER(38,0) NOT NULL,\n\tZ_ID NUMBER(38,0),\n\tprimary key (ID),\n\tforeign key (Z_ID) references OMNI_DUMP.A_APP.Z_HYBRID(ID)\n)"
+        },
+        {
+          "name": "A_ICEBERG",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "nullable": true,
+              "type": "NUMBER(10,0)"
+            }
+          ],
+          "createOptions": "create or replace ICEBERG TABLE OMNI_DUMP.A_APP.A_ICEBERG (\n\tID INT\n)\n EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'\n ICEBERG_VERSION = 2\n CATALOG = 'SNOWFLAKE'"
+        },
+        {
+          "name": "A_TRANSIENT",
+          "columns": [
+            {
+              "name": "WORD",
+              "position": 1,
+              "nullable": true,
+              "type": "TEXT(16777216)"
+            }
+          ],
+          "createOptions": "create or replace TRANSIENT TABLE OMNI_DUMP.A_APP.A_TRANSIENT (\n\tWORD VARCHAR(16777216)\n)"
+        },
+        {
+          "name": "Z_HYBRID",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "NOTE",
+              "position": 2,
+              "nullable": true,
+              "type": "TEXT(10)"
+            }
+          ],
+          "createOptions": "create or replace HYBRID TABLE OMNI_DUMP.A_APP.Z_HYBRID (\n\tID NUMBER(38,0) NOT NULL,\n\tNOTE VARCHAR(10),\n\tprimary key (ID),\n\tindex NOTE_IDX(NOTE)\n)"
+        }
+      ],
+      "externalTables": [
+        {
+          "name": "A_EXTERNAL",
+          "columns": [
+            {
+              "name": "VALUE",
+              "position": 1,
+              "nullable": true,
+              "type": "VARIANT",
+              "comment": "The value of this row"
+            },
+            {
+              "name": "C",
+              "position": 2,
+              "nullable": true,
+              "type": "TEXT(16777216)"
+            }
+          ],
+          "createOptions": "create or replace external table OMNI_DUMP.A_APP.A_EXTERNAL(\n\tC VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))\nlocation=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/\nrefresh_on_create=false\nauto_refresh=false\nfile_format=Z_BASE.Z_CSV"
+        }
+      ],
+      "views": [
+        {
+          "name": "A_SECURE",
+          "definition": "create or replace secure view OMNI_DUMP.A_APP.A_SECURE(\n\tONE COMMENT 'first'\n) as SELECT 'OMNI_DUMP.A_APP.A_VIEW; ' FROM A_APP.A_VIEW /* OMNI_DUMP.A_APP.A_VIEW; */",
+          "dependencyColumns": [
+            {
+              "schema": "A_APP",
+              "table": "A_SECURE",
+              "column": "ONE"
+            }
+          ],
+          "columns": [
+            {
+              "name": "ONE",
+              "position": 1,
+              "nullable": true,
+              "type": "TEXT(24)",
+              "comment": "first"
+            }
+          ]
+        },
+        {
+          "name": "A_STREAMED",
+          "definition": "create or replace view OMNI_DUMP.A_APP.A_STREAMED(\n\tFLAG\n) as SELECT FLAG FROM A_APP.A_COUNTED",
+          "dependencyColumns": [
+            {
+              "schema": "A_APP",
+              "table": "A_STREAMED",
+              "column": "FLAG"
+            }
+          ],
+          "columns": [
+            {
+              "name": "FLAG",
+              "position": 1,
+              "nullable": true,
+              "type": "BOOLEAN"
+            }
+          ]
+        },
+        {
+          "name": "A_VIEW",
+          "definition": "create or replace view OMNI_DUMP.A_APP.A_VIEW(\n\tID,\n\tREGION\n) as SELECT V.ID, OMNI_DUMP.A_APP.Z_VIEW.REGION FROM Z_VIEW V JOIN OMNI_DUMP.A_APP.Z_VIEW ON V.ID = Z_VIEW.ID",
+          "dependencyColumns": [
+            {
+              "schema": "A_APP",
+              "table": "A_VIEW",
+              "column": "ID"
+            },
+            {
+              "schema": "A_APP",
+              "table": "A_VIEW",
+              "column": "REGION"
+            }
+          ],
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "REGION",
+              "position": 2,
+              "nullable": true,
+              "type": "TEXT(20)"
+            }
+          ]
+        },
+        {
+          "name": "Z_VIEW",
+          "definition": "create or replace view OMNI_DUMP.A_APP.Z_VIEW(\n\tID,\n\tREGION,\n\tAMOUNT\n) COMMENT='the first view'\n as SELECT ID, REGION, AMOUNT FROM OMNI_DUMP.A_APP.A_CHILD WHERE SEEN > '2026-01-01' -- OMNI_DUMP.A_APP.A_CHILD;",
+          "comment": "the first view",
+          "dependencyColumns": [
+            {
+              "schema": "A_APP",
+              "table": "Z_VIEW",
+              "column": "ID"
+            },
+            {
+              "schema": "A_APP",
+              "table": "Z_VIEW",
+              "column": "REGION"
+            },
+            {
+              "schema": "A_APP",
+              "table": "Z_VIEW",
+              "column": "AMOUNT"
+            }
+          ],
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "REGION",
+              "position": 2,
+              "nullable": true,
+              "type": "TEXT(20)"
+            },
+            {
+              "name": "AMOUNT",
+              "position": 3,
+              "nullable": true,
+              "type": "NUMBER(12,2)"
+            }
+          ]
+        }
+      ],
+      "functions": [
+        {
+          "name": "A_ROWS",
+          "definition": "CREATE OR REPLACE SECURE FUNCTION OMNI_DUMP.A_APP.A_ROWS()\nRETURNS TABLE (\"ID\" NUMBER(38,0))\nLANGUAGE SQL\nAS 'SELECT ID FROM OMNI_DUMP.A_APP.A_VIEW'",
+          "signature": "A_ROWS()"
+        },
+        {
+          "name": "A_SUM",
+          "definition": "CREATE OR REPLACE AGGREGATE FUNCTION OMNI_DUMP.A_APP.A_SUM(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE PYTHON\nRUNTIME_VERSION = '3.11'\nHANDLER = 'Sum'\nAS '\nclass Sum:\n    \"\"\"OMNI_DUMP.A_APP.A_CHILD\"\"\"\n    def __init__(self): self.sum = 0\n    @property\n    def aggregate_state(self): return self.sum\n    def accumulate(self, x): self.sum += x\n    def merge(self, other): self.sum += other\n    def finish(self): return self.sum\n'",
+          "signature": "A_SUM(\"X\" NUMBER(38,0))"
+        },
+        {
+          "name": "A_TWICE",
+          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.Z_ONCE(X) * 2'",
+          "signature": "A_TWICE(\"X\" NUMBER(38,0))"
+        },
+        {
+          "name": "A_TWICE",
+          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" VARCHAR, \"Y\" VARCHAR DEFAULT 'y')\nRETURNS VARCHAR\nLANGUAGE JAVASCRIPT\nAS 'return X + Y + \"OMNI_DUMP.A_APP\";'",
+          "signature": "A_TWICE(\"X\" VARCHAR, \"Y\" VARCHAR DEFAULT 'y')"
+        },
+        {
+          "name": "Z_ONCE",
+          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.Z_ONCE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'X'",
+          "signature": "Z_ONCE(\"X\" NUMBER(38,0))"
+        }
+      ],
+      "procedures": [
+        {
+          "name": "A_CLEAN",
+          "definition": "CREATE OR REPLACE PROCEDURE OMNI_DUMP.A_APP.A_CLEAN(\"DAYS\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nEXECUTE AS CALLER\nAS '\nBEGIN\n  -- from OMNI_DUMP.A_APP.A_CHILD;\n  DELETE FROM OMNI_DUMP.A_APP.A_CHILD WHERE AMOUNT < :DAYS AND REGION <> ''OMNI_DUMP.A_APP.A_CHILD'';\n  RETURN ''done'';\nEND;\n'",
+          "signature": "A_CLEAN(\"DAYS\" NUMBER(38,0))"
+        }
+      ],
+      "streams": [
+        {
+          "name": "A_DYNAMIC_STREAM",
+          "tableName": "OMNI_DUMP.A_APP.A_DYNAMIC",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_DEFAULT",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_DYNAMIC_STREAM on dynamic table A_DYNAMIC"
+        },
+        {
+          "name": "A_EVENT_STREAM",
+          "tableName": "OMNI_DUMP.A_APP.A_EVENTS",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_APPEND_ONLY",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_EVENT_STREAM on table A_EVENTS append_only = true"
+        },
+        {
+          "name": "A_EXTERNAL_STREAM",
+          "tableName": "OMNI_DUMP.A_APP.A_EXTERNAL",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_INSERT_ONLY",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_EXTERNAL_STREAM on external table A_EXTERNAL insert_only = true"
+        },
+        {
+          "name": "A_FAR_STREAM",
+          "tableName": "OMNI_DUMP.Z_BASE.Z_MAPPING",
+          "owner": "OMNI_ROLE",
+          "comment": "of another schema",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_APPEND_ONLY",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_FAR_STREAM on table Z_MAPPING append_only = true"
+        },
+        {
+          "name": "A_QUOTED_STREAM",
+          "tableName": "OMNI_DUMP.\"mixed Case\".\"t.1\"",
+          "owner": "OMNI_ROLE",
+          "comment": "it's \\ \"quoted\"",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_DEFAULT",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_QUOTED_STREAM on table \"t.1\""
+        },
+        {
+          "name": "A_STAGE_STREAM",
+          "tableName": "OMNI_DUMP.PUBLIC.Z_FILES",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_DEFAULT",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_STAGE_STREAM on directory(@Z_FILES)"
+        },
+        {
+          "name": "A_STREAM",
+          "tableName": "OMNI_DUMP.A_APP.A_TRANSIENT",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_DEFAULT",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_STREAM on table A_TRANSIENT"
+        },
+        {
+          "name": "A_VIEW_STREAM",
+          "tableName": "OMNI_DUMP.A_APP.A_STREAMED",
+          "owner": "OMNI_ROLE",
+          "type": "TYPE_DELTA",
+          "mode": "MODE_DEFAULT",
+          "definition": "create or replace stream OMNI_DUMP.A_APP.A_VIEW_STREAM on view A_STREAMED"
+        }
+      ],
+      "tasks": [
+        {
+          "name": "A_LAST",
+          "id": "01c9650d-ecf4-4412-0000-000000002687",
+          "owner": "OMNI_ROLE",
+          "warehouse": "OMNI_WH",
+          "state": "STATE_SUSPENDED",
+          "definition": "create or replace task OMNI_DUMP.A_APP.A_LAST\n\twarehouse=OMNI_WH\n\tfinalize=OMNI_DUMP.A_APP.Z_ROOT\n\tas SELECT 1"
+        },
+        {
+          "name": "A_LEAF",
+          "id": "01c9650d-649e-d091-0000-0000000026c7",
+          "owner": "OMNI_ROLE",
+          "comment": "after the root",
+          "warehouse": "OMNI_WH",
+          "predecessors": [
+            "OMNI_DUMP.A_APP.Z_ROOT"
+          ],
+          "state": "STATE_SUSPENDED",
+          "definition": "create or replace task OMNI_DUMP.A_APP.A_LEAF\n\twarehouse=OMNI_WH\n\tCOMMENT='after the root'\n\tafter OMNI_DUMP.A_APP.Z_ROOT\n\tas BEGIN\n  CALL OMNI_DUMP.A_APP.A_CLEAN(1);\n  INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');\nEND"
+        },
+        {
+          "name": "Z_ROOT",
+          "id": "01c9650d-0704-5cda-0000-000000002749",
+          "owner": "OMNI_ROLE",
+          "warehouse": "OMNI_WH",
+          "schedule": "60 MINUTE",
+          "state": "STATE_SUSPENDED",
+          "condition": "SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')",
+          "definition": "create or replace task OMNI_DUMP.A_APP.Z_ROOT\n\twarehouse=OMNI_WH\n\tschedule='60 MINUTE'\n\twhen SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')\n\tas INSERT INTO OMNI_DUMP.Z_BASE.Z_MAPPING SELECT 'x', WORD FROM OMNI_DUMP.A_APP.A_STREAM"
+        }
+      ],
+      "definition": "create or replace schema OMNI_DUMP.A_APP COMMENT='reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT'",
+      "otherObjects": [
+        {
+          "type": "EVENT TABLE",
+          "name": "A_EVENTS",
+          "definition": "create or replace event table OMNI_DUMP.A_APP.A_EVENTS"
+        },
+        {
+          "type": "INTERACTIVE TABLE",
+          "name": "A_INTERACTIVE",
+          "definition": "create or replace INTERACTIVE TABLE OMNI_DUMP.A_APP.A_INTERACTIVE cluster by (ID)(\n\tID NUMBER(38,0)\n)"
+        },
+        {
+          "type": "PIPE",
+          "name": "A_PIPE",
+          "definition": "create or replace pipe OMNI_DUMP.A_APP.A_PIPE auto_ingest=false as COPY INTO OMNI_DUMP.Z_BASE.Z_MAPPING FROM @OMNI_DUMP.PUBLIC.Z_STAGE/in FILE_FORMAT = (FORMAT_NAME = 'OMNI_DUMP.Z_BASE.Z_CSV')"
+        },
+        {
+          "type": "ALERT",
+          "name": "A_ALERT",
+          "definition": "create or replace alert OMNI_DUMP.A_APP.A_ALERT\n\twarehouse=OMNI_WH\n\tschedule='60 MINUTE'\n\tif (exists(\n\t\tSELECT 1 FROM A_APP.A_VIEW\n\t))\n\tthen\n\tCALL A_APP.A_CLEAN(2)"
+        },
+        {
+          "type": "ALTER SCHEMA",
+          "definition": "alter schema OMNI_DUMP.A_APP set tag OMNI_DUMP.Z_BASE.Z_TAG='a'"
+        },
+        {
+          "type": "SEMANTIC VIEW",
+          "name": "A_SEMANTIC",
+          "definition": "create or replace semantic view OMNI_DUMP.A_APP.A_SEMANTIC\n\ttables (\n\t\tCHILD as OMNI_DUMP.A_APP.A_CHILD primary key (ID)\n\t)\n\tfacts (\n\t\tCHILD.AMT as AMOUNT\n\t)\n\tdimensions (\n\t\tCHILD.REG as REGION\n\t)\n\tmetrics (\n\t\tCHILD.TOTAL as SUM(CHILD.AMT)\n\t)"
+        },
+        {
+          "type": "AGENT",
+          "name": "A_AGENT",
+          "definition": "create or replace agent OMNI_DUMP.A_APP.A_AGENT\ncomment='answers'\nfrom specification\n$$\ninstructions:\n  response: \"Read OMNI_DUMP.A_APP.A_CHILD\"\n$$"
+        }
+      ]
+    },
+    {
+      "name": "PUBLIC",
+      "definition": "create or replace schema OMNI_DUMP.PUBLIC COMMENT='the default schema'"
+    },
+    {
+      "name": "Z_BASE",
+      "tables": [
+        {
+          "name": "Parent",
+          "columns": [
+            {
+              "name": "ID",
+              "position": 1,
+              "type": "NUMBER(38,0)"
+            },
+            {
+              "name": "BORN",
+              "position": 2,
+              "nullable": true,
+              "type": "DATE"
+            },
+            {
+              "name": "say \"hi\"",
+              "position": 3,
+              "nullable": true,
+              "type": "TEXT(20)",
+              "collation": "en-ci"
+            },
+            {
+              "name": "LAST_CHILD",
+              "position": 4,
+              "nullable": true,
+              "type": "NUMBER(38,0)"
+            }
+          ],
+          "createOptions": "create or replace TRANSIENT TABLE OMNI_DUMP.Z_BASE.\"Parent\" (\n\tID NUMBER(38,0) NOT NULL autoincrement start 1 increment 1 order,\n\tBORN DATE,\n\t\"say \"\"hi\"\"\" VARCHAR(20) COLLATE 'en-ci',\n\tLAST_CHILD NUMBER(38,0),\n\tconstraint \"Parent_PK\" primary key (ID),\n\tconstraint \"Parent_FK\" foreign key (LAST_CHILD) references OMNI_DUMP.A_APP.A_CHILD(ID)\n)COMMENT='it''s OMNI_DUMP.Z_BASE.\\\"Parent\\\"; -- not a comment'",
+          "comment": "it's OMNI_DUMP.Z_BASE.\"Parent\"; -- not a comment"
+        },
+        {
+          "name": "Z_MAPPING",
+          "columns": [
+            {
+              "name": "ROLE_NAME",
+              "position": 1,
+              "nullable": true,
+              "type": "TEXT(80)"
+            },
+            {
+              "name": "REGION",
+              "position": 2,
+              "nullable": true,
+              "type": "TEXT(20)"
+            }
+          ],
+          "createOptions": "create or replace TRANSIENT TABLE OMNI_DUMP.Z_BASE.Z_MAPPING (\n\tROLE_NAME VARCHAR(80),\n\tREGION VARCHAR(20)\n)"
+        }
+      ],
+      "functions": [
+        {
+          "name": "Z_ALLOWED",
+          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.Z_BASE.Z_ALLOWED(\"R\" VARCHAR)\nRETURNS BOOLEAN\nLANGUAGE SQL\nCOMMENT='reads a table'\nAS ' EXISTS (SELECT 1 FROM OMNI_DUMP.Z_BASE.Z_MAPPING M WHERE M.REGION = R AND ''OMNI_DUMP.Z_BASE.Z_MAPPING'' <> '''') '",
+          "signature": "Z_ALLOWED(\"R\" VARCHAR)"
+        }
+      ],
+      "sequences": [
+        {
+          "name": "Z_IDS",
+          "definition": "create or replace sequence OMNI_DUMP.Z_BASE.Z_IDS start with 10 increment by 5 order"
+        }
+      ],
+      "definition": "create or replace transient schema OMNI_DUMP.Z_BASE",
+      "otherObjects": [
+        {
+          "type": "TAG",
+          "name": "Z_TAG",
+          "definition": "create or replace tag OMNI_DUMP.Z_BASE.Z_TAG  allowed_values  'a' , 'b' COMMENT='a tag'"
+        },
+        {
+          "type": "FILE FORMAT",
+          "name": "Z_CSV",
+          "definition": "CREATE OR REPLACE FILE FORMAT OMNI_DUMP.Z_BASE.Z_CSV\n\tFIELD_DELIMITER = '|'\n\tSKIP_HEADER = 1\nCOMMENT='pipes'"
+        },
+        {
+          "type": "AUTHENTICATION POLICY",
+          "name": "Z_AUTHENTICATION",
+          "definition": "create or replace authentication policy OMNI_DUMP.Z_BASE.Z_AUTHENTICATION AUTHENTICATION_METHODS=('ALL') CLIENT_TYPES=('ALL') CLIENT_POLICY=() SECURITY_INTEGRATIONS=('ALL') MFA_ENROLLMENT=REQUIRED_PASSWORD_ONLY MFA_POLICY=(ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION='NONE',ALLOWED_METHODS=('ALL')) PAT_POLICY=(DEFAULT_EXPIRY_IN_DAYS=15,REQUIRE_ROLE_RESTRICTION_FOR_PERSON_USERS=false,NETWORK_POLICY_EVALUATION=ENFORCED_REQUIRED,REQUIRE_ROLE_RESTRICTION_FOR_SERVICE_USERS=true,MAX_EXPIRY_IN_DAYS=365,BLOCKED_ROLES_LIST=()) WORKLOAD_IDENTITY_POLICY=(ALLOWED_AWS_PARTITIONS=('ALL'),ALLOWED_OIDC_ISSUERS=('ALL'),ALLOWED_PROVIDERS=('ALL'),ALLOWED_AZURE_ISSUERS=('ALL'),ALLOWED_AWS_ACCOUNTS=('ALL')) COMMENT='any'"
+        },
+        {
+          "type": "PASSWORD POLICY",
+          "name": "Z_PASSWORD",
+          "definition": "create or replace password policy OMNI_DUMP.Z_BASE.Z_PASSWORD PASSWORD_MIN_LENGTH=12 PASSWORD_MAX_LENGTH=256 PASSWORD_MIN_UPPER_CASE_CHARS=1 PASSWORD_MIN_LOWER_CASE_CHARS=1 PASSWORD_MIN_NUMERIC_CHARS=1 PASSWORD_MIN_SPECIAL_CHARS=0 PASSWORD_MIN_AGE_DAYS=0 PASSWORD_MAX_AGE_DAYS=90 PASSWORD_MAX_RETRIES=5 PASSWORD_LOCKOUT_TIME_MINS=15 PASSWORD_HISTORY=5 COMMENT='long'"
+        },
+        {
+          "type": "SESSION POLICY",
+          "name": "Z_SESSION",
+          "definition": "create or replace session policy OMNI_DUMP.Z_BASE.Z_SESSION SESSION_IDLE_TIMEOUT_MINS=30 SESSION_UI_IDLE_TIMEOUT_MINS=1080 SESSION_MAX_LIFESPAN_MINS=0 SESSION_UI_MAX_LIFESPAN_MINS=0 ALLOWED_SECONDARY_ROLES=('ALL') BLOCKED_SECONDARY_ROLES=() AGENT_RESTRICTED_SESSION_SCOPE=NULL"
+        },
+        {
+          "type": "CONTACT",
+          "name": "Z_CONTACT",
+          "definition": "create or replace contact OMNI_DUMP.Z_BASE.Z_CONTACT COMMENT='a contact'"
+        },
+        {
+          "type": "TYPE",
+          "name": "Z_AGE",
+          "definition": "create or replace TYPE OMNI_DUMP.Z_BASE.Z_AGE as NUMBER(3,0)"
+        }
+      ]
+    },
+    {
+      "name": "mixed Case",
+      "tables": [
+        {
+          "name": "t.1",
+          "columns": [
+            {
+              "name": "a b",
+              "position": 1,
+              "nullable": true,
+              "type": "NUMBER(38,0)"
+            }
+          ],
+          "createOptions": "create or replace TABLE OMNI_DUMP.\"mixed Case\".\"t.1\" (\n\t\"a b\" NUMBER(38,0)\n)"
+        }
+      ],
+      "definition": "create or replace schema OMNI_DUMP.\"mixed Case\" with managed access COMMENT='managed'"
+    }
+  ],
+  "otherObjects": [
+    {
+      "type": "ALTER DATABASE",
+      "definition": "alter database OMNI_DUMP set tag OMNI_DUMP.Z_BASE.Z_TAG='b'"
+    }
+  ]
+}

@@ -337,6 +337,19 @@ func TestWritesOnlyTheSequenceAttributesSynced(t *testing.T) {
 	}
 }
 
+func TestWritesTheStatementsSynced(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, map[string]string{
+		"APP.IDS": "create or replace sequence D.APP.IDS start with 1",
+		"APP.CSV": "create or replace file format D.APP.CSV",
+	}, definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:         "APP",
+		Sequences:    []*metadata.SequenceMetadata{{Name: "IDS", Definition: "create or replace sequence D.APP.IDS start with 1"}},
+		OtherObjects: []*metadata.ObjectMetadata{{Type: "FILE FORMAT", Name: "CSV", Definition: "create or replace file format D.APP.CSV"}},
+	}}}))
+}
+
 func TestWritesTheTableFactsSyncedWithoutARenderer(t *testing.T) {
 	t.Parallel()
 
