@@ -997,10 +997,14 @@ func (n *namer) triggerRefName(oid uint32) string {
 // deferrableTriggerValues are the pg_trigger row's values of the internal
 // trigger that checks a deferrable constraint.
 func (n *namer) deferrableTriggerValues(con *Constraint) map[string]string {
+	enabled := con.TriggerEnabled
+	if enabled == 0 {
+		enabled = 'O'
+	}
 	v := map[string]string{
 		"tgname":  "Unique_ConstraintTrigger_#",
 		"tgrelid": n.relRef(con.RelOID), "tgfoid": "function pg_catalog.unique_key_recheck()", "tgtype": "21",
-		"tgenabled": "O", "tgisinternal": "true", "tgconstrrelid": "-", "tgconstrindid": n.relRef(con.IndexOID),
+		"tgenabled": charText(enabled), "tgisinternal": "true", "tgconstrrelid": "-", "tgconstrindid": n.relRef(con.IndexOID),
 		"tgconstraint": n.conRef(con.OID), "tgdeferrable": "true", "tginitdeferred": boolText(con.Deferred),
 		"tgnargs": "0", "tgattr": "", "tgargs": `\x`, "tgoldtable": "∅", "tgnewtable": "∅",
 	}

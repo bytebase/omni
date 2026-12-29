@@ -237,7 +237,7 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	//
 	// pg: src/backend/catalog/index.c — index_constraint_create (CreateTrigger of unique_key_recheck)
 	for _, con := range c.constraints {
-		if con.Deferrable && (con.Type == ConstraintPK || con.Type == ConstraintUnique || con.Type == ConstraintExclude) && c.relationByOID[con.RelOID] != nil {
+		if deferrableKeyTrigger(con) && c.relationByOID[con.RelOID] != nil {
 			put('G', 'c', con.OID, 0, "pg_trigger", "internal trigger of "+n.con(con.OID)+" 21").Cols = n.deferrableTriggerValues(con)
 		}
 	}
