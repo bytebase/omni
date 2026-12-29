@@ -962,8 +962,11 @@ func skipBacktick(sql string, i int) int {
 	return i // unterminated
 }
 
-// isDashComment returns true if position i starts a MySQL -- comment.
-// After --, the server accepts whitespace, an ASCII control byte or EOF.
+// isDashComment follows the server's my_isspace || my_iscntrl test after --.
+// https://github.com/MariaDB/server/blob/mariadb-10.11.20/sql/sql_lex.cc#L2061-L2066
+// EOF qualifies, but an embedded NUL stops MY_LEX_COMMENT immediately.
+// Do not swallow the rest of that line as a comment.
+// https://github.com/MariaDB/server/blob/mariadb-10.11.20/sql/sql_lex.cc#L2369-L2374
 func isDashComment(sql string, i int) bool {
 	if sql[i] != '-' || i+1 >= len(sql) || sql[i+1] != '-' {
 		return false

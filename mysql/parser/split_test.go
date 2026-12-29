@@ -347,7 +347,7 @@ func TestDashCommentControlBytes(t *testing.T) {
 			t.Errorf("executable comment after %#x: %v", c, err)
 		}
 	}
-	for _, sql := range []string{"SELECT 2--1; SELECT 3", "SELECT '--\x7f'; SELECT 3"} {
+	for _, sql := range []string{"SELECT 2--1; SELECT 3", "SELECT 1 --\x00; SELECT 3", "SELECT '--\x7f'; SELECT 3"} {
 		if len(Split(sql)) != 2 {
 			t.Errorf("unexpected comment in %q", sql)
 		}
