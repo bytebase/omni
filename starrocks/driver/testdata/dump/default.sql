@@ -45,9 +45,9 @@ CREATE TABLE `dynamic_partitions` (
 ) ENGINE=OLAP 
 UNIQUE KEY(`d`)
 PARTITION BY RANGE(`d`)
-(PARTITION p20261228 VALUES [("2026-12-28"), ("2026-12-29")),
-PARTITION p20261229 VALUES [("2026-12-29"), ("2026-12-30")),
-PARTITION p20261230 VALUES [("2026-12-30"), ("2026-12-31")))
+(PARTITION p20261229 VALUES [("2026-12-29"), ("2026-12-30")),
+PARTITION p20261230 VALUES [("2026-12-30"), ("2026-12-31")),
+PARTITION p20261231 VALUES [("2026-12-31"), ("2027-01-01")))
 DISTRIBUTED BY HASH(`d`)
 PROPERTIES (
 "compression" = "LZ4",
@@ -141,6 +141,29 @@ PROPERTIES (
 --
 CREATE VIEW `cyc_parent` (`k`) SECURITY NONE AS WITH `cyc_child` (`k`) AS (SELECT 1 AS `k`) SELECT `cyc_child`.`k`
 FROM `cyc_child`;
+
+--
+-- View structure for `invoker_view`
+--
+CREATE VIEW `invoker_view` (`a` COMMENT "it's \"a\" \\ key", `b`)
+COMMENT "reads as its \"reader\"" SECURITY INVOKER AS SELECT `omni_dump_corpus`.`duplicate_keys`.`k`, concat(`omni_dump_corpus`.`duplicate_keys`.`v`, 'q\'x\\y') AS `concat(v, 'q\'x\\y')`
+FROM `omni_dump_corpus`.`duplicate_keys`;
+
+--
+-- Materialized view structure for `scheduled_mv`
+--
+CREATE MATERIALIZED VIEW `scheduled_mv` (`k`, `m`)
+COMMENT "refreshed daily"
+DISTRIBUTED BY HASH(`k`) BUCKETS 1 
+REFRESH ASYNC START("2030-01-01 00:00:00") EVERY(INTERVAL 1 DAY)
+PROPERTIES (
+"replicated_storage" = "true",
+"replication_num" = "1",
+"storage_medium" = "HDD"
+)
+AS SELECT `materialized_view_base`.`k`, max(`materialized_view_base`.`v`) AS `m`
+FROM `omni_dump_corpus`.`materialized_view_base`
+GROUP BY `materialized_view_base`.`k`;
 
 --
 -- Materialized view structure for `z_parent_mv`

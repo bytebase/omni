@@ -3,10 +3,11 @@
 // syncs a server's metadata into omni/metadata, runs interactive queries and
 // change scripts, and dumps a database's DDL.
 //
-// There is no doris/catalog: a table's key model, distribution, properties and
-// partitions are not in information_schema, so Dump writes the statements the
-// server states (SHOW CREATE) instead of rendering a synced schema. Doris has no
-// read-only session parameter, so driver.Config.ReadOnly is ignored.
+// A table's key model, distribution, properties and partitions are not in
+// information_schema, so SyncDatabase stores the statement the server states for
+// each object (SHOW CREATE), and Dump writes a synced schema through
+// doris/deparse without asking the server again. Doris has no read-only session
+// parameter, so driver.Config.ReadOnly is ignored.
 package driver
 
 import (

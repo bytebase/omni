@@ -55,6 +55,15 @@
 | AS SELECT id, status FROM accounts
 < ok 0 0
 > query
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
+: string
+| omni_sync_corpus
+< result
+< column "SCHEMA_NAME" "CHAR"
+< row
+: bytes
+| omni_sync_corpus
+> query
 |
 | 		SELECT
 | 			TABLE_NAME,
@@ -487,30 +496,12 @@
 : bytes
 |
 > query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = 'omni_sync_corpus'
-< result
-< column "TABLE_NAME" "CHAR"
-< column "VIEW_DEFINITION" "CHAR"
-< row
-: bytes
-| v_open_accounts
-: bytes
-| SELECT `internal`.`omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `internal`.`omni_sync_corpus`.`accounts`.`email` AS `acct_email` FROM `internal`.`omni_sync_corpus`.`accounts` WHERE `internal`.`omni_sync_corpus`.`accounts`.`status` = 'open'
-> query
-| SELECT Name, QuerySql FROM mv_infos("database"="omni_sync_corpus")
+| SELECT Name FROM mv_infos("database"="omni_sync_corpus") ORDER BY Name
 < result
 < column "Name" "TEXT"
-< column "QuerySql" "TEXT"
 < row
 : bytes
 | mv_account_status
-: bytes
-| SELECT `internal`.`omni_sync_corpus`.`accounts`.`id`, `internal`.`omni_sync_corpus`.`accounts`.`status` FROM `internal`.`omni_sync_corpus`.`accounts`
 > query
 |
 | 		SELECT
@@ -522,7 +513,6 @@
 | 			IFNULL(DATA_LENGTH, 0),
 | 			IFNULL(INDEX_LENGTH, 0),
 | 			IFNULL(DATA_FREE, 0),
-| 			IFNULL(CREATE_OPTIONS, ''),
 | 			IFNULL(TABLE_COMMENT, '')
 | 		FROM information_schema.TABLES
 | 		WHERE TABLE_SCHEMA = 'omni_sync_corpus'
@@ -536,7 +526,6 @@
 < column "IFNULL(DATA_LENGTH, 0)" "BIGINT"
 < column "IFNULL(INDEX_LENGTH, 0)" "BIGINT"
 < column "IFNULL(DATA_FREE, 0)" "BIGINT"
-< column "IFNULL(CREATE_OPTIONS, '')" "CHAR"
 < column "IFNULL(TABLE_COMMENT, '')" "CHAR"
 < row
 : bytes
@@ -551,8 +540,6 @@
 : int64 0
 : int64 0
 : int64 0
-: bytes
-|
 : bytes
 | customer accounts
 < row
@@ -570,8 +557,6 @@
 : int64 0
 : bytes
 |
-: bytes
-|
 < row
 : bytes
 | mv_account_status
@@ -585,8 +570,6 @@
 : int64 0
 : int64 0
 : int64 0
-: bytes
-|
 : bytes
 |
 < row
@@ -604,8 +587,6 @@
 : int64 0
 : bytes
 |
-: bytes
-|
 < row
 : bytes
 | v_open_accounts
@@ -621,20 +602,615 @@
 : int64 0
 : bytes
 |
-: bytes
-|
 > query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = 'omni_sync_corpus'
+| SELECT SPECIFIC_NAME FROM information_schema.routines WHERE ROUTINE_SCHEMA = ? AND ROUTINE_TYPE = 'PROCEDURE' ORDER BY SPECIFIC_NAME
+: string
+| omni_sync_corpus
 < result
-< column "DEFAULT_CHARACTER_SET_NAME" "CHAR"
-< column "DEFAULT_COLLATION_NAME" "CHAR"
+< column "SPECIFIC_NAME" "CHAR"
+> query
+| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`orders`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`;
+| SHOW CREATE MATERIALIZED VIEW `omni_sync_corpus`.`mv_account_status`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
 < row
+: bytes
+| accounts
+: bytes
+| CREATE TABLE `accounts` (
+|   `id` bigint NOT NULL,
+|   `email` varchar(190) NOT NULL COMMENT "login email",
+|   `bio` text NULL,
+|   `status` varchar(16) NOT NULL DEFAULT "open",
+|   `balance` decimal(12,4) NOT NULL DEFAULT "0.0000",
+|   `flag` tinyint NOT NULL DEFAULT "1",
+|   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+|   `updated_at` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6),
+|   `note` varchar(100) NULL COMMENT "owner''s note",
+|   `dt` date NULL,
+|   `payload` json NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`id`, `email`)
+| COMMENT 'customer accounts'
+| DISTRIBUTED BY HASH(`id`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| metrics
+: bytes
+| CREATE TABLE `metrics` (
+|   `ts` datetime NOT NULL,
+|   `val` bigint NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`ts`)
+| PARTITION BY RANGE(`ts`)
+| (PARTITION p2025 VALUES [('2025-01-01 00:00:00'), ('2026-01-01 00:00:00')),
+| PARTITION p2026 VALUES [('2026-01-01 00:00:00'), ('2027-01-01 00:00:00')))
+| DISTRIBUTED BY HASH(`ts`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| orders
+: bytes
+| CREATE TABLE `orders` (
+|   `id` bigint NOT NULL,
+|   `account_id` bigint NOT NULL,
+|   `total` int NULL DEFAULT "0",
+|   `created_on` date NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`id`)
+| DISTRIBUTED BY HASH(`id`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
+| v_open_accounts
+: bytes
+| CREATE VIEW `v_open_accounts`
+| (acct_id,acct_email)
+|  AS SELECT `internal`.`omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `internal`.`omni_sync_corpus`.`accounts`.`email` AS `acct_email` FROM `internal`.`omni_sync_corpus`.`accounts` WHERE `internal`.`omni_sync_corpus`.`accounts`.`status` = 'open';
 : bytes
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+< result
+< column "Materialized View" "CHAR"
+< column "Create Materialized View" "CHAR"
+< row
+: bytes
+| mv_account_status
+: bytes
+| CREATE MATERIALIZED VIEW mv_account_status
+| (id,status)
+| BUILD IMMEDIATE REFRESH AUTO ON MANUAL
+| DUPLICATE KEY(`id`, `status`)
+| DISTRIBUTED BY HASH(`id`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| )
+| AS SELECT `internal`.`omni_sync_corpus`.`accounts`.`id`, `internal`.`omni_sync_corpus`.`accounts`.`status` FROM `internal`.`omni_sync_corpus`.`accounts`
+> query
+| DESC `omni_sync_corpus`.`accounts` ALL;
+| DESC `omni_sync_corpus`.`metrics` ALL;
+| DESC `omni_sync_corpus`.`orders` ALL
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| accounts
+: bytes
+| DUP_KEYS
+: bytes
+| id
+: bytes
+| bigint
+: bytes
+| bigint
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| email
+: bytes
+| varchar(190)
+: bytes
+| varchar(190)
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| bio
+: bytes
+| text
+: bytes
+| text
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| status
+: bytes
+| varchar(16)
+: bytes
+| varchar(16)
+: bytes
+| No
+: bytes
+| false
+: bytes
+| open
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| balance
+: bytes
+| DECIMAL(12, 4)
+: bytes
+| decimalv3(12,4)
+: bytes
+| No
+: bytes
+| false
+: bytes
+| 0.0000
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| flag
+: bytes
+| tinyint
+: bytes
+| tinyint
+: bytes
+| No
+: bytes
+| false
+: bytes
+| 1
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| created_at
+: bytes
+| DATETIME
+: bytes
+| datetimev2(0)
+: bytes
+| No
+: bytes
+| false
+: bytes
+| CURRENT_TIMESTAMP
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| updated_at
+: bytes
+| DATETIME(6)
+: bytes
+| datetimev2(6)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| CURRENT_TIMESTAMP(6)
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| note
+: bytes
+| varchar(100)
+: bytes
+| varchar(100)
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| dt
+: bytes
+| DATE
+: bytes
+| datev2
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| payload
+: bytes
+| json
+: bytes
+| json
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| metrics
+: bytes
+| DUP_KEYS
+: bytes
+| ts
+: bytes
+| DATETIME
+: bytes
+| datetimev2(0)
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| val
+: bytes
+| bigint
+: bytes
+| bigint
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| orders
+: bytes
+| DUP_KEYS
+: bytes
+| id
+: bytes
+| bigint
+: bytes
+| bigint
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| account_id
+: bytes
+| bigint
+: bytes
+| bigint
+: bytes
+| No
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| total
+: bytes
+| int
+: bytes
+| int
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| 0
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| created_on
+: bytes
+| DATE
+: bytes
+| datev2
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+> query
+| SHOW FULL FUNCTIONS FROM `omni_sync_corpus`
+< result
+< column "Signature" "CHAR"
+< column "Return Type" "CHAR"
+< column "Function Type" "CHAR"
+< column "Intermediate Type" "CHAR"
+< column "Properties" "CHAR"
