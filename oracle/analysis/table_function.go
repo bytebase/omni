@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -101,8 +102,10 @@ type queryScope struct {
 	// functions are the names of those the statement's WITH clause declares.
 	functions []string
 	// variables is set in PL/SQL, where a name the catalog does not know is a
-	// variable.
+	// variable, and declared are the names of those declared so far, which hide
+	// what the catalog knows.
 	variables bool
+	declared  []string
 	// expressions is set in a select list, where no name is a table.
 	expressions bool
 }
@@ -110,13 +113,25 @@ type queryScope struct {
 // isolated is the scope of an inline view in s, which sees the queries around
 // the one of s and no column of that one.
 func (s *queryScope) isolated() *queryScope {
-	return &queryScope{outer: s.outer, elements: s.elements, functions: s.functions, variables: s.variables}
+	return &queryScope{outer: s.outer, elements: s.elements, functions: s.functions, variables: s.variables, declared: s.declared}
 }
 
 // inElement is the scope inside the WITH element at i, which sees no column of
 // any query around it. A recursive element reads itself.
 func (s *queryScope) inElement(i int) *queryScope {
-	return &queryScope{elements: s.elements[:i+1], functions: s.functions, variables: s.variables}
+	return &queryScope{elements: s.elements[:i+1], functions: s.functions, variables: s.variables, declared: s.declared}
+}
+
+// unit is the scope of a PL/SQL unit in s, whose declarations end with it.
+func (s *queryScope) unit() *queryScope {
+	return &queryScope{variables: true, declared: slices.Clip(s.declared)}
+}
+
+// isVariable reports whether the first part of a name, a dotted qualifier and
+// a last part, is a variable declared in PL/SQL.
+func (s *queryScope) isVariable(qualifier, last string) bool {
+	first, _, _ := strings.Cut(qualifier, ".")
+	return slices.Contains(s.declared, cmp.Or(first, last))
 }
 
 // declare adds the functions and elements of a WITH clause to s.
@@ -191,14 +206,42 @@ func (c *tableFunctionCollector) visit(root ast.Node, s *queryScope) {
 			// Its other fields hold the same expression again.
 			c.visit(n.Expr, s)
 			return false
-		case *ast.PLSQLBlock, *ast.CreateFunctionStmt, *ast.CreateProcedureStmt, *ast.CreatePackageStmt, *ast.CreateTriggerStmt, *ast.CreateTypeStmt:
-			if !s.variables {
-				c.visit(n, &queryScope{variables: true})
-				return false
-			}
+		case *ast.PLSQLBlock, *ast.CreateFunctionStmt, *ast.CreateProcedureStmt, *ast.CreatePackageStmt, *ast.CreateTriggerStmt, *ast.CreateTypeStmt,
+			*ast.PLSQLCursorDecl, *ast.ChoiceAssocExpr:
+			c.visitInside(n, s.unit())
+			return false
+		case *ast.PLSQLLoop:
+			loop := s.unit()
+			loop.declared = append(loop.declared, n.Iterator)
+			c.visitInside(n, loop)
+			return false
+		case *ast.PLSQLForall:
+			loop := s.unit()
+			loop.declared = append(loop.declared, n.Index)
+			c.visitInside(n, loop)
+			return false
+		case *ast.PLSQLVarDecl:
+			s.declared = append(s.declared, n.Name)
+		case *ast.Parameter:
+			s.declared = append(s.declared, n.Name)
+		case *ast.PLSQLIterand:
+			s.declared = append(s.declared, n.Name)
+		case *ast.PLSQLTypeDecl:
+			// The fields of a record type are no variables.
+			return false
 		default:
 		}
 		return true
+	})
+}
+
+// visitInside visits what root holds in scope s, except the nodes left out.
+func (c *tableFunctionCollector) visitInside(root ast.Node, s *queryScope, except ...ast.Node) {
+	ast.Inspect(root, func(n ast.Node) bool {
+		if n != root && !slices.Contains(except, n) {
+			c.visit(n, s)
+		}
+		return n == root
 	})
 }
 
@@ -223,16 +266,7 @@ func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryS
 	for _, item := range listItems(query.FromClause) {
 		c.visitItem(item, s)
 	}
-	ast.Inspect(query, func(n ast.Node) bool {
-		switch n {
-		case ast.Node(query):
-			return true
-		case ast.Node(query.WithClause), ast.Node(query.FromClause), ast.Node(query.Larg), ast.Node(query.Rarg):
-		default:
-			c.visit(n, s)
-		}
-		return false
-	})
+	c.visitInside(query, s, query.WithClause, query.FromClause, query.Larg, query.Rarg)
 }
 
 // visitWrite visits an UPDATE, DELETE or MERGE in scope outer. The items of its
@@ -243,12 +277,7 @@ func (c *tableFunctionCollector) visitWrite(stmt ast.Node, target ast.TableExpr,
 		c.visitItem(item, s)
 	}
 	s.items = append(s.items, target)
-	ast.Inspect(stmt, func(n ast.Node) bool {
-		if n != stmt && n != from {
-			c.visit(n, s)
-		}
-		return n == stmt
-	})
+	c.visitInside(stmt, s, from)
 }
 
 // visitItem visits one item of s's FROM clause and adds it to those the next
@@ -264,12 +293,7 @@ func (c *tableFunctionCollector) visitItem(item ast.Node, s *queryScope) {
 		} else {
 			c.visitItem(join.Right, s)
 		}
-		ast.Inspect(join, func(n ast.Node) bool {
-			if n != join && n != join.Left && n != join.Right {
-				c.visit(n, s)
-			}
-			return n == join
-		})
+		c.visitInside(join, s, join.Left, join.Right)
 		return
 	}
 	c.visit(item, s)
@@ -313,6 +337,9 @@ func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *querySc
 		// nested table in a column.
 		if item, name, scope := c.columnItem(expr, s); item != nil {
 			c.collectColumn(item, outputColumn{name: name}, scope)
+			return
+		}
+		if s.isVariable(cmp.Or(expr.Schema, expr.Table), expr.Column) {
 			return
 		}
 		name := &ast.ObjectName{Schema: expr.Table, Name: expr.Column}
@@ -505,8 +532,9 @@ func (c *tableFunctionCollector) outputName(target *ast.ResTarget) string {
 
 func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *queryScope) {
 	name := call.FuncName
-	// COLLECT gathers what the query around it reads.
-	if name == nil || isBuiltin(call, "COLLECT") {
+	// COLLECT gathers what the query around it reads, and rows(1) is an element
+	// of a variable.
+	if name == nil || isBuiltin(call, "COLLECT") || name.DBLink == "" && s.isVariable(name.Schema, name.Name) {
 		return
 	}
 	c.dependOn(listItems(call.Args)...)
@@ -564,7 +592,7 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 			c.collectArgument(arg.Operand, s)
 		}
 	case *ast.ColumnRef:
-		if s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 {
+		if s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 || s.isVariable(arg.Table, arg.Column) {
 			return
 		}
 		if item, _, _ := c.columnItem(arg, s); item == nil && (!s.variables || c.q.knownTable(arg)) {
