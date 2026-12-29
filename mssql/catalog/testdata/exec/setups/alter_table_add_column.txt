@@ -330,6 +330,11 @@ changes: none
 changes: none
 
 == setup
+   setup: CREATE TABLE #t (id INT)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
    setup: CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_one PRIMARY KEY NONCLUSTERED); ALTER INDEX pk_one ON dbo.one DISABLE
 -- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
 changes: 10 rows

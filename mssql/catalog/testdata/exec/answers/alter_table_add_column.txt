@@ -1713,7 +1713,7 @@ changes: 4 rows
       is_ambiguous = false
       is_caller_dependent = false
       is_schema_bound_reference = true
-      referenced = (another)
+      referenced = pf
       referenced_class_desc = PARTITION_FUNCTION
 
 == add.col.computed.partition.database
@@ -2724,6 +2724,20 @@ changes: 1 rows
       scale = 0
       type = dbo.tyn
       xml_collection = ∅
+
+== add.col.default.bound-type.own
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'
+   ALTER TABLE dbo.plain ADD z dbo.tyn DEFAULT 3
+result: ERROR 1781
+message: Column already has a DEFAULT bound to it.
+level: 16
+state: 1
+then: ERROR 1750
+  message: Could not create constraint or index. See previous errors.
+  level: 16
+  state: 0
+changes: none
 
 == add.col.default.column
 -- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
@@ -6644,6 +6658,14 @@ level: 16
 state: 1
 changes: none
 
+== add.col.table.temporary.references
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #t (id INT)
+   ALTER TABLE #t ADD z INT REFERENCES dbo.par(id)
+result: ok
+warning: 1756 Skipping FOREIGN KEY constraint '#t' definition for temporary table. FOREIGN KEY constraints are not enforced on local or global temporary tables.
+changes: none
+
 == add.col.table.unqualified
 -- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
    ALTER TABLE plain ADD z INT
@@ -10085,6 +10107,7 @@ changes: 7 rows
       is_unique = true
       is_unique_constraint = true
       optimize_for_sequential_key = false
+      suppress_dup_key_messages = true
       type_desc = NONCLUSTERED
 + key_constraints  dbo.UQ__empty__<generated>
       is_enforced = true
@@ -10692,6 +10715,7 @@ changes: 7 rows
 + partitions  dbo.empty.UQ__empty__<generated>.1
       data_compression_desc = NONE
       rows = 0
+      xml_compression_desc = ON
 + stats  dbo.empty.UQ__empty__<generated>
       filter_definition = ∅
       has_filter = false

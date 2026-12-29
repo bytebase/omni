@@ -5,8 +5,8 @@
 # row of rewrites.tsv or changes.tsv.
 #
 # releases  real | rendering | baseline | wording | representation | new column | renamed column | release change | setup
-# 2019/ci → 2022/ci  39 | 0 | 0 | 9 | 0 | 0 | 0 | 2 | 0
-# 2022/ci → 2025/ci  8 | 0 | 35 | 16 | 0 | 0 | 0 | 2 | 0
+# 2019/ci → 2022/ci  70 | 0 | 0 | 24 | 0 | 0 | 0 | 2 | 0
+# 2022/ci → 2025/ci  39 | 0 | 35 | 37 | 0 | 0 | 0 | 2 | 0
 #
 # release changes
 # 2019/ci → 2022/ci  changes.tsv:4  2 lines
@@ -181,6 +181,179 @@ real: result: ERROR 2715 → ERROR 206, transaction ended
 == alter.col.value/type:vector  2022/ci → 2025/ci
 real: result: ERROR 2715 → ERROR 206, transaction ended
 
+== alter.rebuild.columnstore.xml-compression  2019/ci → 2022/ci
+real: result: ERROR 155 → ERROR 16210
+
+== alter.rebuild.compression.xml  2019/ci → 2022/ci
+real: result: ERROR 155 → ok
+
+== alter.rebuild.compression.xml.twice  2019/ci → 2022/ci
+real: result: ERROR 155, 155 → ERROR 7741, 1750
+
+== alter.rebuild.value.option/option:xml-compression  2019/ci → 2022/ci
+real: result: ERROR 155 → ok
+
+== alter.rebuild.value.option/option:xml-compression.off  2019/ci → 2022/ci
+real: result: ERROR 155 → ok
+
+== alter.rebuild.value.option/option:xml-compression.partitions  2019/ci → 2022/ci
+real: result: ERROR 155, 156 → ERROR 16209
+
+== create.table.compression.xml  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.compression.xml.twice  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 7741, 1750
+
+== create.table.federated  2019/ci → 2022/ci
+real: result: ERROR 1798, transaction ended → ERROR 102
+
+== create.table.foreign-key.not-enforced  2022/ci → 2025/ci
+real: result: ERROR 156 → ERROR 40514, transaction ended
+
+== create.table.generated.transaction  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.generated.transaction.nullable  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37347
+
+== create.table.generated.transaction.two  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37345
+
+== create.table.generated.transaction.type  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37346
+
+== create.table.index.columnstore.order  2019/ci → 2022/ci
+real: result: ERROR 156 → ok
+
+== create.table.index.option.xml-compression  2019/ci → 2022/ci
+real: result: ERROR 155 → ok
+
+== create.table.ledger  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.ledger.append-only.off  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.ledger.append-only.versioned  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37350
+
+== create.table.ledger.column-set  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37362
+
+== create.table.ledger.off  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.ledger.retention  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37354, transaction ended
+
+== create.table.ledger.type  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37379
+
+== create.table.ledger.updatable  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.ledger.view  2019/ci → 2022/ci
+real: result: ERROR 102 → ok
+
+== create.table.ledger.view.no-schema  2019/ci → 2022/ci
+real: result: ERROR 102 → ERROR 37402
+
+== create.table.synapse.as-select  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.as-select.compression  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.as-select.compression/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.as-select.failing-rows  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 245, transaction ended
+
+== create.table.synapse.as-select.failing-rows/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 245
+real: + columns  dbo.t_new.n (only on 2025/ci)
+real: + indexes  dbo.t_new.<heap> (only on 2025/ci)
+real: + objects  dbo.t_new (only on 2025/ci)
+real: + partitions  dbo.t_new.<heap>.1 (only on 2025/ci)
+real: + tables  dbo.t_new (only on 2025/ci)
+
+== create.table.synapse.as-select.identity  2022/ci → 2025/ci
+real: result: ERROR 102, 177 → ok
+
+== create.table.synapse.as-select.identity/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102, 177 → ok
+
+== create.table.synapse.as-select.table.missing  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 208
+
+== create.table.synapse.as-select.table.missing/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 208
+
+== create.table.synapse.as-select.taken  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 2714, transaction ended
+
+== create.table.synapse.as-select.taken/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 2714
+
+== create.table.synapse.as-select.unnamed  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 1038
+
+== create.table.synapse.as-select.unnamed/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 1038
+
+== create.table.synapse.as-select/autocommit  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.distribution  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.distribution.column.missing  2022/ci → 2025/ci
+real: result: ERROR 102 → ERROR 1911
+
+== create.table.synapse.distribution.columns  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.distribution.replicate  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.synapse.distribution.round-robin  2022/ci → 2025/ci
+real: result: ERROR 102 → ok
+
+== create.table.types.json  2022/ci → 2025/ci
+real: result: ERROR 2715 → ok
+
+== create.table.types.json.contains  2022/ci → 2025/ci
+real: result: ERROR 2715 → ok
+
+== create.table.types.vector  2022/ci → 2025/ci
+real: result: ERROR 2715 → ok
+
+== create.table.value.fk/fk:not-enforced  2022/ci → 2025/ci
+real: result: ERROR 156 → ERROR 40514, transaction ended
+
+== create.table.value.option/option:online.low-priority  2019/ci → 2022/ci
+real: result: ERROR 155, 155 → ERROR 155
+
+== create.table.value.option/option:online.low-priority/autocommit  2019/ci → 2022/ci
+real: result: ERROR 155, 155 → ERROR 155
+
+== create.table.value.option/option:xml-compression  2019/ci → 2022/ci
+real: result: ERROR 155 → ok
+
+== create.table.value.option/option:xml-compression.off  2019/ci → 2022/ci
+real: result: ERROR 155 → ok
+
+== create.table.value.option/option:xml-compression.partitions  2019/ci → 2022/ci
+real: result: ERROR 155, 156 → ERROR 7729, 1750, transaction ended
+
+== create.table.value.type/type:json  2022/ci → 2025/ci
+real: result: ERROR 2715 → ok
+
+== create.table.value.type/type:vector  2022/ci → 2025/ci
+real: result: ERROR 2715 → ok
+
 == drop.con.value.option/option:xml-compression  2019/ci → 2022/ci
 real: result: ERROR 155, 102 → ok
 
@@ -189,3 +362,6 @@ real: result: ERROR 155, 102 → ok
 
 == drop.con.value.option/option:xml-compression.partitions  2019/ci → 2022/ci
 real: result: ERROR 155, 102 → ok
+
+== truncate.table.partitions.index.column  2019/ci → 2022/ci
+real: result: ok → ERROR 4716, transaction ended

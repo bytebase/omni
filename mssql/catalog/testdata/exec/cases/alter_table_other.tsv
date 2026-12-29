@@ -1,0 +1,265 @@
+# id, operation, intent, releases, setup, statement
+# ENABLE and DISABLE TRIGGER.
+alter.trigger.disable	ALTER TABLE TRIGGER	success			ALTER TABLE {dbo.trig} DISABLE TRIGGER {dbo.trig.tr_ins}
+alter.trigger.enable	ALTER TABLE TRIGGER	success			ALTER TABLE {dbo.trig} ENABLE TRIGGER {dbo.trig.tr_off}
+alter.trigger.enable.all	ALTER TABLE TRIGGER	success			ALTER TABLE dbo.trig ENABLE TRIGGER ALL
+alter.trigger.disable.all	ALTER TABLE TRIGGER	success			ALTER TABLE dbo.trig DISABLE TRIGGER ALL
+alter.trigger.disable.all.none	ALTER TABLE TRIGGER	success			ALTER TABLE dbo.plain DISABLE TRIGGER ALL
+alter.trigger.disable.several	ALTER TABLE TRIGGER	success			ALTER TABLE dbo.trig DISABLE TRIGGER tr_ins, tr_off
+alter.trigger.disable.twice	ALTER TABLE TRIGGER	success			ALTER TABLE dbo.trig DISABLE TRIGGER tr_off
+alter.trigger.enable.enabled	ALTER TABLE TRIGGER	success			ALTER TABLE dbo.trig ENABLE TRIGGER tr_ins
+alter.trigger.other-table	ALTER TABLE TRIGGER	error 4921			ALTER TABLE dbo.plain DISABLE TRIGGER tr_ins
+alter.trigger.several.missing	ALTER TABLE TRIGGER	error 4920			ALTER TABLE dbo.trig DISABLE TRIGGER tr_ins, zz_missing
+alter.trigger.view	ALTER TABLE TRIGGER	error 4909			ALTER TABLE dbo.v DISABLE TRIGGER tr_v
+alter.trigger.schema	ALTER TABLE TRIGGER	error 102			ALTER TABLE dbo.trig DISABLE TRIGGER dbo.tr_ins
+alter.trigger.table.missing	ALTER TABLE TRIGGER	error 4902			ALTER TABLE dbo.t_missing DISABLE TRIGGER ALL
+alter.trigger.table.server	ALTER TABLE TRIGGER	error 117			ALTER TABLE srv.ddl_self.dbo.trig DISABLE TRIGGER ALL
+alter.trigger.table.database	ALTER TABLE TRIGGER	error 2702			ALTER TABLE nodb.dbo.trig DISABLE TRIGGER ALL
+alter.trigger.temporal	ALTER TABLE TRIGGER	success		CREATE TRIGGER dbo.tr_tmp ON dbo.tmp AFTER INSERT AS SET NOCOUNT ON	ALTER TABLE dbo.tmp DISABLE TRIGGER tr_tmp
+# SWITCH.
+alter.switch	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE {s2.plain} SWITCH TO dbo.sw
+alter.switch.table	ALTER TABLE SWITCH	success			ALTER TABLE dbo.plain SWITCH TO dbo.empty
+alter.switch.partition.out	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.partition.in	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, CHECK (id < 10))	ALTER TABLE dbo.sw SWITCH TO dbo.pt PARTITION 1
+alter.switch.partition.both	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL) ON ps(id)	ALTER TABLE dbo.pt SWITCH PARTITION 2 TO dbo.sw PARTITION 2
+alter.switch.partition.expression	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION $PARTITION.pf(15) TO dbo.sw
+alter.switch.low-priority	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE))
+alter.switch.low-priority.blockers	ALTER TABLE SWITCH	success			ALTER TABLE dbo.plain SWITCH TO dbo.empty WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 0 MINUTES, ABORT_AFTER_WAIT = BLOCKERS))
+alter.switch.truncate-target	ALTER TABLE SWITCH	error 102			ALTER TABLE dbo.plain SWITCH TO dbo.empty WITH (TRUNCATE_TARGET = ON)
+alter.switch.option.unknown	ALTER TABLE SWITCH	error 102			ALTER TABLE dbo.plain SWITCH TO dbo.empty WITH (NOPE = ON)
+alter.switch.no-target	ALTER TABLE SWITCH	error 102			ALTER TABLE dbo.plain SWITCH TO
+alter.switch.partition.missing	ALTER TABLE SWITCH	error 4950		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 9 TO dbo.sw
+alter.switch.partition.zero	ALTER TABLE SWITCH	error 7722		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 0 TO dbo.sw
+alter.switch.partition.type	ALTER TABLE SWITCH	error 4957		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 'x' TO dbo.sw
+alter.switch.partition.unstated	ALTER TABLE SWITCH	error 4911		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH TO dbo.sw
+alter.switch.partition.unpartitioned	ALTER TABLE SWITCH	success warning 4903			ALTER TABLE dbo.plain SWITCH PARTITION 1 TO dbo.empty
+alter.switch.target.rows	ALTER TABLE SWITCH	error 4905			ALTER TABLE dbo.empty SWITCH TO dbo.plain
+alter.switch.target.rows.partition	ALTER TABLE SWITCH	error 4904		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, CHECK (id < 10)) GO INSERT dbo.pt (id) VALUES (1)	ALTER TABLE dbo.sw SWITCH TO dbo.pt PARTITION 1
+alter.switch.target.missing	ALTER TABLE SWITCH	error 1088			ALTER TABLE dbo.plain SWITCH TO dbo.t_missing
+alter.switch.target.view	ALTER TABLE SWITCH	error 4949			ALTER TABLE dbo.plain SWITCH TO dbo.v
+alter.switch.target.same	ALTER TABLE SWITCH	error 4955			ALTER TABLE dbo.empty SWITCH TO dbo.empty
+alter.switch.target.database	ALTER TABLE SWITCH	error 4948			ALTER TABLE dbo.empty SWITCH TO other.dbo.plain
+alter.switch.target.database.missing	ALTER TABLE SWITCH	error 2702			ALTER TABLE dbo.empty SWITCH TO nodb.dbo.plain
+alter.switch.table.missing	ALTER TABLE SWITCH	error 4902			ALTER TABLE dbo.t_missing SWITCH TO dbo.empty
+alter.switch.table.view	ALTER TABLE SWITCH	error 4909			ALTER TABLE dbo.v SWITCH TO dbo.empty
+alter.switch.table.server	ALTER TABLE SWITCH	error 117			ALTER TABLE srv.ddl_self.dbo.plain SWITCH TO dbo.empty
+alter.switch.table.database.missing	ALTER TABLE SWITCH	error 2702			ALTER TABLE nodb.dbo.plain SWITCH TO dbo.empty
+alter.switch.columns.count	ALTER TABLE SWITCH	error 4943			ALTER TABLE dbo.empty SWITCH TO s2.plain
+alter.switch.columns.name	ALTER TABLE SWITCH	error 4942		CREATE TABLE dbo.sw (id INT NOT NULL, x INT NULL, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.type	ALTER TABLE SWITCH	error 4944		CREATE TABLE dbo.sw (id INT NOT NULL, a BIGINT NULL, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.length	ALTER TABLE SWITCH	error 4944		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(30) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.collation	ALTER TABLE SWITCH	error 4945		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) COLLATE Latin1_General_BIN NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.nullable	ALTER TABLE SWITCH	error 4985		CREATE TABLE dbo.sw (id INT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.padding	ALTER TABLE SWITCH	error 4952		SET ANSI_PADDING OFF GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL) GO SET ANSI_PADDING ON	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.identity	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT IDENTITY(1,1) NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.rowguid	ALTER TABLE SWITCH	error 4958		CREATE TABLE dbo.x1 (g UNIQUEIDENTIFIER ROWGUIDCOL NULL) GO CREATE TABLE dbo.x2 (g UNIQUEIDENTIFIER NULL)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.columns.sparse	ALTER TABLE SWITCH	error 11412		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.spar SWITCH TO dbo.sw
+alter.switch.columns.column-set	ALTER TABLE SWITCH	error 11413		CREATE TABLE dbo.sw (id INT NOT NULL, a INT SPARSE NULL, b VARCHAR(20) SPARSE NULL, cs XML NULL)	ALTER TABLE dbo.cset SWITCH TO dbo.sw
+alter.switch.columns.computed	ALTER TABLE SWITCH	error 4965		CREATE TABLE dbo.x1 (a INT, c AS a + 1) GO CREATE TABLE dbo.x2 (a INT, c INT)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.columns.computed.expression	ALTER TABLE SWITCH	error 4966		CREATE TABLE dbo.x1 (a INT, c AS a + 1) GO CREATE TABLE dbo.x2 (a INT, c AS a + 2)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.columns.computed.persisted	ALTER TABLE SWITCH	error 4946		CREATE TABLE dbo.x1 (a INT, c AS a + 1) GO CREATE TABLE dbo.x2 (a INT, c AS a + 1 PERSISTED)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.columns.xml	ALTER TABLE SWITCH	error 4987		CREATE TABLE dbo.x1 (x XML(dbo.xs)) GO CREATE TABLE dbo.x2 (x XML)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.columns.clr	ALTER TABLE SWITCH	error 4986		CREATE TABLE dbo.x1 (x GEOMETRY) GO CREATE TABLE dbo.x2 (x GEOGRAPHY)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.columns.mask	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.mask SWITCH TO dbo.sw
+alter.switch.columns.default	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL DEFAULT 5, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.columns.alias	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a dbo.tyn NULL, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.index.missing	ALTER TABLE SWITCH	error 4947		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, INDEX ix_a (a))	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.index.source-only	ALTER TABLE SWITCH	success		CREATE INDEX ix_a ON s2.plain(a) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.index.clustered	ALTER TABLE SWITCH	error 4913		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.clus SWITCH TO dbo.sw
+alter.switch.index.clustered.disabled	ALTER TABLE SWITCH	error 4914		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, INDEX cx CLUSTERED (id)) GO ALTER INDEX cx_clus ON dbo.clus DISABLE	ALTER TABLE dbo.clus SWITCH TO dbo.sw
+alter.switch.index.partitioned	ALTER TABLE SWITCH	error 7733		CREATE INDEX ix_a ON dbo.pt(a) ON [PRIMARY] GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.index.partitioned.disabled	ALTER TABLE SWITCH	success		CREATE INDEX ix_a ON dbo.pt(a) ON [PRIMARY] GO ALTER INDEX ix_a ON dbo.pt DISABLE GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.index.boundaries	ALTER TABLE SWITCH	error 4908		CREATE PARTITION FUNCTION pf3 (INT) AS RANGE RIGHT FOR VALUES (10, 30) GO CREATE PARTITION SCHEME ps3 AS PARTITION pf3 ALL TO ([PRIMARY]) GO CREATE INDEX ix_a ON dbo.pt(id) ON ps3(id) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.index.partitions	ALTER TABLE SWITCH	error 4907		CREATE PARTITION FUNCTION pf3 (INT) AS RANGE RIGHT FOR VALUES (10) GO CREATE PARTITION SCHEME ps3 AS PARTITION pf3 ALL TO ([PRIMARY]) GO CREATE INDEX ix_a ON dbo.pt(id) ON ps3(id) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.index.side	ALTER TABLE SWITCH	error 4908		CREATE PARTITION FUNCTION pf3 (INT) AS RANGE LEFT FOR VALUES (10, 20) GO CREATE PARTITION SCHEME ps3 AS PARTITION pf3 ALL TO ([PRIMARY]) GO CREATE INDEX ix_a ON dbo.pt(id) ON ps3(id) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.index.type	ALTER TABLE SWITCH	error 4912		CREATE PARTITION FUNCTION pf3 (VARCHAR(20)) AS RANGE RIGHT FOR VALUES ('a', 'b') GO CREATE PARTITION SCHEME ps3 AS PARTITION pf3 ALL TO ([PRIMARY]) GO CREATE INDEX ix_a ON dbo.pt(b) ON ps3(b) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.index.column	ALTER TABLE SWITCH	error 4912		CREATE INDEX ix_a ON dbo.pt(a) ON ps(a) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw
+alter.switch.partition.column	ALTER TABLE SWITCH	error 4953		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL) ON ps(a)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw PARTITION 1
+alter.switch.partition.range	ALTER TABLE SWITCH	error 4973		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL) ON ps(id)	ALTER TABLE dbo.pt SWITCH PARTITION 1 TO dbo.sw PARTITION 2
+alter.switch.partition.check	ALTER TABLE SWITCH	error 4982			ALTER TABLE s2.plain SWITCH TO dbo.pt PARTITION 1
+alter.switch.partition.check.null	ALTER TABLE SWITCH	error 4972		CREATE TABLE dbo.x1 (id INT NULL, CHECK (id >= 10 AND id < 20)) GO CREATE TABLE dbo.x2 (id INT NULL) ON ps(id)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2 PARTITION 2
+alter.switch.key	ALTER TABLE SWITCH	error 4967		ALTER TABLE dbo.child DROP CONSTRAINT fk_child GO CREATE TABLE dbo.sw (id INT NOT NULL PRIMARY KEY, a INT NULL, b VARCHAR(20) NULL, pid INT NULL) GO CREATE TABLE dbo.x1 (c INT REFERENCES dbo.child(id))	ALTER TABLE dbo.child SWITCH TO dbo.sw
+alter.switch.foreign-key.target	ALTER TABLE SWITCH	error 4968		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL REFERENCES dbo.par(id), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.foreign-key.untrusted	ALTER TABLE SWITCH	error 4974		ALTER TABLE s2.plain WITH NOCHECK ADD CONSTRAINT fk_1 FOREIGN KEY (a) REFERENCES dbo.par(id) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL REFERENCES dbo.par(id), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.foreign-key.disabled	ALTER TABLE SWITCH	error 4969		ALTER TABLE s2.plain ADD CONSTRAINT fk_1 FOREIGN KEY (a) REFERENCES dbo.par(id) GO ALTER TABLE s2.plain NOCHECK CONSTRAINT fk_1 GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL REFERENCES dbo.par(id), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.target	ALTER TABLE SWITCH	error 4971		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL CHECK (a > 0), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.target.table	ALTER TABLE SWITCH	error 4970		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, CHECK (a > id))	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.both	ALTER TABLE SWITCH	success		ALTER TABLE s2.plain ADD CONSTRAINT ck_1 CHECK (a > 0) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL CHECK (a > 0), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.wider	ALTER TABLE SWITCH	error 4972		ALTER TABLE s2.plain ADD CONSTRAINT ck_1 CHECK (a > 0) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL CHECK (a > 5), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.untrusted	ALTER TABLE SWITCH	error 4960		ALTER TABLE s2.plain WITH NOCHECK ADD CONSTRAINT ck_1 CHECK (a > 0) GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL CHECK (a > 0), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.name	ALTER TABLE SWITCH	error 8604		ALTER TABLE s2.plain ADD CONSTRAINT ck_1 CHECK (b LIKE 'a%') GO CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL CONSTRAINT ck_2 CHECK (b LIKE 'b%'))	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.xml	ALTER TABLE SWITCH	error 4971		CREATE FUNCTION dbo.fx (@x XML) RETURNS INT AS BEGIN RETURN 1 END GO CREATE TABLE dbo.x1 (x XML) GO CREATE TABLE dbo.x2 (x XML CHECK (dbo.fx(x) = 1))	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.check.not-for-replication	ALTER TABLE SWITCH	error 4975		ALTER TABLE s2.plain ADD CONSTRAINT ck_1 CHECK (a > 0) CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL CONSTRAINT ck_2 CHECK NOT FOR REPLICATION (a > 0), b VARCHAR(20) NULL)	ALTER TABLE s2.plain SWITCH TO dbo.sw
+alter.switch.check.clr	ALTER TABLE SWITCH	error 4971		CREATE TABLE dbo.x1 (g GEOMETRY) GO CREATE TABLE dbo.x2 (g GEOMETRY CHECK (g.STIsValid() = 1))	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.rule	ALTER TABLE SWITCH	error 4964		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b INT NULL, s INT NULL)	ALTER TABLE dbo.bound SWITCH TO dbo.sw
+alter.switch.compression	ALTER TABLE SWITCH	error 11406		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.page SWITCH TO dbo.sw
+alter.switch.compression.xml	ALTER TABLE SWITCH	error 11446	2022+	CREATE TABLE dbo.x1 (x XML) WITH (XML_COMPRESSION = ON) GO CREATE TABLE dbo.x2 (x XML)	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.indexed-view.source	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.vb SWITCH TO dbo.sw
+alter.switch.indexed-view.target	ALTER TABLE SWITCH	error 11402			ALTER TABLE s2.plain SWITCH TO dbo.vb
+alter.switch.indexed-view.same	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL) GO CREATE VIEW dbo.vsw WITH SCHEMABINDING AS SELECT id, a, b FROM dbo.sw GO CREATE UNIQUE CLUSTERED INDEX cx ON dbo.vsw(id)	ALTER TABLE dbo.vb SWITCH TO dbo.sw
+alter.switch.schema-bound	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, k INT NULL)	ALTER TABLE dbo.sb SWITCH TO dbo.sw
+alter.switch.columnstore	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, INDEX cx CLUSTERED COLUMNSTORE)	ALTER TABLE dbo.cci SWITCH TO dbo.sw
+alter.switch.columnstore.rowstore	ALTER TABLE SWITCH	error 4913		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL)	ALTER TABLE dbo.cci SWITCH TO dbo.sw
+alter.switch.columnstore.order	ALTER TABLE SWITCH	success	2022+	CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, INDEX cx CLUSTERED COLUMNSTORE ORDER (a))	ALTER TABLE dbo.sw SWITCH TO dbo.cci
+alter.switch.columnstore.order.columns	ALTER TABLE SWITCH	success	2022+	CREATE TABLE dbo.x1 (id INT, a INT, INDEX cx CLUSTERED COLUMNSTORE ORDER (a)) GO CREATE TABLE dbo.x2 (id INT, a INT, INDEX cx CLUSTERED COLUMNSTORE ORDER (id))	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.temporal.source	ALTER TABLE SWITCH	error 13546		CREATE TABLE dbo.sw (id INT NOT NULL PRIMARY KEY, a INT NULL, b VARCHAR(20) NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.tmp SWITCH TO dbo.sw
+alter.switch.temporal.target	ALTER TABLE SWITCH	error 13577		CREATE TABLE dbo.sw (id INT NOT NULL PRIMARY KEY, a INT NULL, b VARCHAR(20) NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.sw SWITCH TO dbo.tmp
+alter.switch.temporal.history.in	ALTER TABLE SWITCH	error 13547		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL, INDEX cx CLUSTERED (vt, vf)) GO ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))	ALTER TABLE dbo.sw SWITCH TO dbo.tmp_h
+alter.switch.temporal.history.out	ALTER TABLE SWITCH	success		CREATE TABLE dbo.sw (id INT NOT NULL, a INT NULL, b VARCHAR(20) NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL, INDEX cx CLUSTERED (vt, vf) WITH (DATA_COMPRESSION = PAGE))	ALTER TABLE dbo.tmp_h SWITCH TO dbo.sw
+alter.switch.temporal.period	ALTER TABLE SWITCH	error 13578		CREATE TABLE dbo.x1 (id INT, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, v2 DATETIME2 NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 NOT NULL, v2 DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, v2))	ALTER TABLE dbo.x1 SWITCH TO dbo.x2
+alter.switch.change-tracking	ALTER TABLE SWITCH	error 4900		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO CREATE TABLE dbo.sw (id INT NOT NULL PRIMARY KEY, a INT NULL, b VARCHAR(20) NULL, pid INT NULL) GO ALTER TABLE dbo.child ENABLE CHANGE_TRACKING	ALTER TABLE dbo.child SWITCH TO dbo.sw
+alter.switch.large-values	ALTER TABLE SWITCH	success		EXEC sp_tableoption 'dbo.empty', 'large value types out of row', 1	ALTER TABLE dbo.plain SWITCH TO dbo.empty
+alter.switch.ledger	ALTER TABLE SWITCH	error 37382	2022+	CREATE TABLE dbo.t_new (id INT NOT NULL) WITH (LEDGER = ON (APPEND_ONLY = ON)) GO CREATE TABLE dbo.sw (id INT NOT NULL)	ALTER TABLE dbo.sw SWITCH TO dbo.t_new
+# REBUILD.
+alter.rebuild	ALTER TABLE REBUILD	success			ALTER TABLE {dbo.plain} REBUILD
+alter.rebuild.compression	ALTER TABLE REBUILD	success			ALTER TABLE dbo.plain REBUILD WITH (DATA_COMPRESSION = PAGE)
+alter.rebuild.compression.none	ALTER TABLE REBUILD	success			ALTER TABLE dbo.page REBUILD WITH (DATA_COMPRESSION = NONE)
+alter.rebuild.compression.clustered	ALTER TABLE REBUILD	success			ALTER TABLE dbo.par REBUILD WITH (DATA_COMPRESSION = ROW)
+alter.rebuild.compression.columnstore	ALTER TABLE REBUILD	error 10798			ALTER TABLE dbo.plain REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+alter.rebuild.columnstore	ALTER TABLE REBUILD	success			ALTER TABLE dbo.cci REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE_ARCHIVE)
+alter.rebuild.columnstore.xml-compression	ALTER TABLE REBUILD	2022+ error 16210 | error 155			ALTER TABLE dbo.cci REBUILD WITH (XML_COMPRESSION = ON)
+alter.rebuild.columnstore.page	ALTER TABLE REBUILD	error 10799			ALTER TABLE dbo.cci REBUILD WITH (DATA_COMPRESSION = PAGE)
+alter.rebuild.compression.xml	ALTER TABLE REBUILD	2022+ success | error 155			ALTER TABLE dbo.xmlt REBUILD WITH (XML_COMPRESSION = ON)
+alter.rebuild.compression.xml.twice	ALTER TABLE REBUILD	2022+ error 7741 | error 155			ALTER TABLE dbo.xmlt REBUILD WITH (XML_COMPRESSION = ON, XML_COMPRESSION = OFF)
+alter.rebuild.compression.sparse	ALTER TABLE REBUILD	error 10622			ALTER TABLE dbo.spar REBUILD WITH (DATA_COMPRESSION = ROW)
+alter.rebuild.options	ALTER TABLE REBUILD	error 155			ALTER TABLE dbo.par REBUILD WITH (FILLFACTOR = 50, PAD_INDEX = ON, IGNORE_DUP_KEY = OFF, STATISTICS_NORECOMPUTE = ON, ALLOW_ROW_LOCKS = OFF, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = ON, SORT_IN_TEMPDB = OFF, MAXDOP = 1, ONLINE = OFF)
+alter.rebuild.options.heap	ALTER TABLE REBUILD	success			ALTER TABLE dbo.plain REBUILD WITH (FILLFACTOR = 50)
+alter.rebuild.online	ALTER TABLE REBUILD	success			ALTER TABLE dbo.empty REBUILD WITH (ONLINE = ON)
+alter.rebuild.online.clustered	ALTER TABLE REBUILD	success			ALTER TABLE dbo.par REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+alter.rebuild.online.xml	ALTER TABLE REBUILD	success			ALTER TABLE dbo.xmlt REBUILD WITH (ONLINE = ON)
+alter.rebuild.online.text	ALTER TABLE REBUILD	error 10635		CREATE TABLE dbo.x1 (id INT PRIMARY KEY, t TEXT)	ALTER TABLE dbo.x1 REBUILD WITH (ONLINE = ON)
+alter.rebuild.resumable	ALTER TABLE REBUILD	error 155			ALTER TABLE dbo.par REBUILD WITH (ONLINE = ON, RESUMABLE = ON)
+alter.rebuild.partition.all	ALTER TABLE REBUILD	success			ALTER TABLE dbo.pt REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1, 3), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+alter.rebuild.partition.all.unpartitioned	ALTER TABLE REBUILD	success			ALTER TABLE dbo.plain REBUILD PARTITION = ALL
+alter.rebuild.partition.type	ALTER TABLE REBUILD	error 4957			ALTER TABLE dbo.pt REBUILD PARTITION = 'x'
+alter.rebuild.partition.zero	ALTER TABLE REBUILD	error 7722			ALTER TABLE dbo.pt REBUILD PARTITION = 0
+alter.rebuild.partition.all.compression.missing	ALTER TABLE REBUILD	error 7722			ALTER TABLE dbo.pt REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (4))
+alter.rebuild.partition.all.compression.reversed	ALTER TABLE REBUILD	error 7728			ALTER TABLE dbo.pt REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (3 TO 1))
+alter.rebuild.partition.all.compression.none	ALTER TABLE REBUILD	error 7729			ALTER TABLE dbo.plain REBUILD PARTITION = ALL WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+alter.rebuild.partition	ALTER TABLE REBUILD	success			ALTER TABLE dbo.pt REBUILD PARTITION = 2 WITH (DATA_COMPRESSION = PAGE)
+alter.rebuild.partition.online	ALTER TABLE REBUILD	success			ALTER TABLE dbo.pt REBUILD PARTITION = 1 WITH (ONLINE = ON)
+alter.rebuild.partition.option	ALTER TABLE REBUILD	error 155			ALTER TABLE dbo.pt REBUILD PARTITION = 1 WITH (FILLFACTOR = 50)
+alter.rebuild.partition.missing	ALTER TABLE REBUILD	error 7730			ALTER TABLE dbo.pt REBUILD PARTITION = 9
+alter.rebuild.partition.unpartitioned	ALTER TABLE REBUILD	error 7735			ALTER TABLE dbo.plain REBUILD PARTITION = 1
+alter.rebuild.partition.compression.partitions	ALTER TABLE REBUILD	success			ALTER TABLE dbo.pt REBUILD PARTITION = 1 WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+alter.rebuild.disabled	ALTER TABLE REBUILD	success		ALTER INDEX cx_clus ON dbo.clus DISABLE	ALTER TABLE dbo.clus REBUILD
+alter.rebuild.disabled.online	ALTER TABLE REBUILD	error 1988		ALTER INDEX cx_clus ON dbo.clus DISABLE	ALTER TABLE dbo.clus REBUILD WITH (ONLINE = ON)
+alter.rebuild.temporal	ALTER TABLE REBUILD	success			ALTER TABLE dbo.tmp REBUILD WITH (DATA_COMPRESSION = PAGE)
+alter.rebuild.temporal.history	ALTER TABLE REBUILD	success			ALTER TABLE dbo.tmp_h REBUILD WITH (DATA_COMPRESSION = NONE)
+alter.rebuild.table.missing	ALTER TABLE REBUILD	error 4902			ALTER TABLE dbo.t_missing REBUILD
+alter.rebuild.table.server	ALTER TABLE REBUILD	error 117			ALTER TABLE srv.ddl_self.dbo.plain REBUILD
+alter.rebuild.table.database.missing	ALTER TABLE REBUILD	error 2702			ALTER TABLE nodb.dbo.plain REBUILD
+alter.rebuild.value.option	ALTER TABLE REBUILD	success			ALTER TABLE dbo.par REBUILD WITH ({option:PAD_INDEX = ON})
+# SET.
+alter.set.lock-escalation	ALTER TABLE SET	success			ALTER TABLE {dbo.plain} SET (LOCK_ESCALATION = AUTO)
+alter.set.lock-escalation.disable	ALTER TABLE SET	success			ALTER TABLE dbo.plain SET (LOCK_ESCALATION = DISABLE)
+alter.set.lock-escalation.table	ALTER TABLE SET	success			ALTER TABLE dbo.plain SET (LOCK_ESCALATION = TABLE)
+alter.set.lock-escalation.unknown	ALTER TABLE SET	error 155			ALTER TABLE dbo.plain SET (LOCK_ESCALATION = NOPE)
+alter.set.unknown	ALTER TABLE SET	error 102			ALTER TABLE dbo.plain SET (NOPE = ON)
+alter.set.several	ALTER TABLE SET	success			ALTER TABLE dbo.plain SET (LOCK_ESCALATION = AUTO, LOCK_ESCALATION = TABLE)
+alter.set.empty	ALTER TABLE SET	error 102			ALTER TABLE dbo.plain SET ()
+alter.set.filestream-on	ALTER TABLE SET	error 1724			ALTER TABLE dbo.plain SET (FILESTREAM_ON = [PRIMARY])
+alter.set.filetable	ALTER TABLE SET	error 33411			ALTER TABLE dbo.plain SET (FILETABLE_DIRECTORY = 'x')
+alter.set.data-deletion	ALTER TABLE SET	error 102			ALTER TABLE dbo.plain SET (DATA_DELETION = ON (FILTER_COLUMN = e, RETENTION_PERIOD = 1 DAY))
+alter.set.table.missing	ALTER TABLE SET	error 4902			ALTER TABLE dbo.t_missing SET (LOCK_ESCALATION = AUTO)
+alter.set.table.server	ALTER TABLE SET	error 117			ALTER TABLE srv.ddl_self.dbo.plain SET (LOCK_ESCALATION = AUTO)
+alter.set.table.database.missing	ALTER TABLE SET	error 2702			ALTER TABLE nodb.dbo.plain SET (LOCK_ESCALATION = AUTO)
+alter.set.versioning.off	ALTER TABLE SET	success			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)
+alter.set.versioning.off.not-versioned	ALTER TABLE SET	error 13591			ALTER TABLE dbo.plain SET (SYSTEM_VERSIONING = OFF)
+alter.set.versioning.off.history	ALTER TABLE SET	error 13591			ALTER TABLE dbo.tmp_h SET (SYSTEM_VERSIONING = OFF)
+alter.set.versioning.on	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.on.new-history	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t_hist, DATA_CONSISTENCY_CHECK = ON))
+alter.set.versioning.on.unnamed	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON)
+alter.set.versioning.on.already	ALTER TABLE SET	error 13596			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON)
+alter.set.versioning.on.other-history	ALTER TABLE SET	error 13757			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.t_hist))
+alter.set.versioning.on.no-period	ALTER TABLE SET	error 13510			ALTER TABLE dbo.par SET (SYSTEM_VERSIONING = ON)
+alter.set.versioning.on.no-key	ALTER TABLE SET	error 13553		CREATE TABLE dbo.x1 (id INT, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON)
+alter.set.versioning.retention	ALTER TABLE SET	success			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 2 WEEKS))
+alter.set.versioning.retention.infinite	ALTER TABLE SET	success			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = INFINITE))
+alter.set.versioning.retention.zero	ALTER TABLE SET	error 13743			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 0 DAYS))
+alter.set.versioning.retention.unit	ALTER TABLE SET	error 13744			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 5 HOURS))
+alter.set.versioning.retention.big	ALTER TABLE SET	error 13749			ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 99999 YEARS))
+alter.set.versioning.retention.no-index	ALTER TABLE SET	error 13765		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO DROP INDEX ix_tmp_h ON dbo.tmp_h	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h, HISTORY_RETENTION_PERIOD = 1 DAY))
+alter.set.versioning.history.missing-schema	ALTER TABLE SET	error 13539		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = tmp_h))
+alter.set.versioning.history.schema.missing	ALTER TABLE SET	error 2760		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = s_missing.tmp_h))
+alter.set.versioning.history.self	ALTER TABLE SET	error 13574		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp))
+alter.set.versioning.history.view	ALTER TABLE SET	error 13511		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.v))
+alter.set.versioning.history.used	ALTER TABLE SET	error 13514		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, b VARCHAR(20) NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.temporal	ALTER TABLE SET	error 13566		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, b VARCHAR(20) NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp))
+alter.set.versioning.history.columns	ALTER TABLE SET	error 13523		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ADD z INT NULL	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.column.name	ALTER TABLE SET	error 13524		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO EXEC sp_rename 'dbo.tmp_h.a', 'z', 'COLUMN'	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.column.type	ALTER TABLE SET	error 13525		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ALTER COLUMN a BIGINT NULL	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.column.collation	ALTER TABLE SET	error 13526		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_BIN NULL	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.column.nullable	ALTER TABLE SET	error 13531		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ALTER COLUMN a INT NOT NULL	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.column.nullable.period	ALTER TABLE SET	error 13530		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO DROP INDEX ix_tmp_h ON dbo.tmp_h GO ALTER TABLE dbo.tmp_h ALTER COLUMN vf DATETIME2 NULL	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.column.sparse	ALTER TABLE SET	error 13533		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) CREATE TABLE dbo.x2 (id INT NOT NULL, a INT SPARSE NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.column.mask	ALTER TABLE SET	error 13581		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ALTER COLUMN a ADD MASKED WITH (FUNCTION = 'default()')	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.key	ALTER TABLE SET	error 13515		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ADD CONSTRAINT uq_z UNIQUE (id, vf)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.foreign-key	ALTER TABLE SET	error 13516		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ADD CONSTRAINT fk_z FOREIGN KEY (a) REFERENCES dbo.par(id)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.check	ALTER TABLE SET	error 13517		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ADD CONSTRAINT ck_z CHECK (a > 0)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.default	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h ADD CONSTRAINT df_z DEFAULT 1 FOR a	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.trigger	ALTER TABLE SET	error 13522		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO CREATE TRIGGER dbo.tr_h ON dbo.tmp_h AFTER INSERT AS SET NOCOUNT ON	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.index	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO CREATE INDEX ix_z ON dbo.tmp_h(a)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.columnstore	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO DROP INDEX ix_tmp_h ON dbo.tmp_h GO CREATE CLUSTERED COLUMNSTORE INDEX cx ON dbo.tmp_h	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.compression	ALTER TABLE SET	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF) GO ALTER TABLE dbo.tmp_h REBUILD WITH (DATA_COMPRESSION = NONE)	ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.tmp_h))
+alter.set.versioning.history.identity	ALTER TABLE SET	error 13518		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT IDENTITY NOT NULL, a INT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.computed	ALTER TABLE SET	error 13519		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, a AS 1, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.period	ALTER TABLE SET	error 13574		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, a INT NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.column.xml	ALTER TABLE SET	error 13529		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a XML(dbo.xs) NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, a XML NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.column.column-set	ALTER TABLE SET	error 13534		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a INT SPARSE NULL, cs XML COLUMN_SET FOR ALL_SPARSE_COLUMNS, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, a INT SPARSE NULL, cs XML NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.column.rowguid	ALTER TABLE SET	error 13580		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, a UNIQUEIDENTIFIER NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, a UNIQUEIDENTIFIER ROWGUIDCOL NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.column.padding	ALTER TABLE SET	error 13528		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, b VARCHAR(5) NULL, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO SET ANSI_PADDING OFF GO CREATE TABLE dbo.x2 (id INT NOT NULL, b VARCHAR(5) NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) GO SET ANSI_PADDING ON	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.rows.reversed	ALTER TABLE SET	error 13541		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) GO INSERT dbo.x2 VALUES (1, '2020-01-02', '2020-01-01')	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.rows.future	ALTER TABLE SET	error 13543		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) GO INSERT dbo.x2 VALUES (1, '2020-01-02', '9000-01-01')	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.rows.overlap	ALTER TABLE SET	error 13573		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) GO INSERT dbo.x2 VALUES (1, '2020-01-01', '2020-01-03'), (1, '2020-01-02', '2020-01-04')	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2))
+alter.set.versioning.history.rows.unchecked	ALTER TABLE SET	success		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TABLE dbo.x2 (id INT NOT NULL, vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL) GO INSERT dbo.x2 VALUES (1, '2020-01-02', '2020-01-01')	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.x2, DATA_CONSISTENCY_CHECK = OFF))
+alter.set.versioning.foreign-key.cascade	ALTER TABLE SET	success		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY REFERENCES dbo.par(id) ON DELETE CASCADE, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON)
+alter.set.versioning.trigger.instead	ALTER TABLE SET	error 13774		CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY, vf DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt)) GO CREATE TRIGGER dbo.tr_x ON dbo.x1 INSTEAD OF INSERT AS SET NOCOUNT ON	ALTER TABLE dbo.x1 SET (SYSTEM_VERSIONING = ON)
+alter.set.versioning.ledger	ALTER TABLE SET	error 102		CREATE TABLE dbo.t_new (id INT PRIMARY KEY)	ALTER TABLE dbo.t_new SET (LEDGER = ON)
+# PERIOD FOR SYSTEM_TIME.
+alter.period.add	ALTER TABLE PERIOD	success		ALTER TABLE dbo.empty ADD vf DATETIME2 NOT NULL DEFAULT '2020-01-01', vt DATETIME2 NOT NULL DEFAULT '9999-12-31 23:59:59.9999999'	ALTER TABLE dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.rows	ALTER TABLE PERIOD	success		ALTER TABLE dbo.plain ADD vf DATETIME2 NOT NULL DEFAULT '2020-01-01', vt DATETIME2 NOT NULL DEFAULT '9999-12-31 23:59:59.9999999'	ALTER TABLE dbo.plain ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.rows.end	ALTER TABLE PERIOD	error 13575		ALTER TABLE dbo.plain ADD vf DATETIME2 NOT NULL DEFAULT '2020-01-01', vt DATETIME2 NOT NULL DEFAULT '2021-01-01'	ALTER TABLE dbo.plain ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.rows.future	ALTER TABLE PERIOD	error 13542		ALTER TABLE dbo.plain ADD vf DATETIME2 NOT NULL DEFAULT '9000-01-01', vt DATETIME2 NOT NULL DEFAULT '9999-12-31 23:59:59.9999999'	ALTER TABLE dbo.plain ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.second	ALTER TABLE PERIOD	error 13597		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.history	ALTER TABLE PERIOD	error 13598			ALTER TABLE dbo.tmp_h ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.column.missing	ALTER TABLE PERIOD	error 4924			ALTER TABLE dbo.empty ADD PERIOD FOR SYSTEM_TIME (nope, nope2)
+alter.period.add.column.same	ALTER TABLE PERIOD	success		ALTER TABLE dbo.empty ADD vf DATETIME2 NOT NULL DEFAULT '2020-01-01'	ALTER TABLE dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vf)
+alter.period.add.column.nullable	ALTER TABLE PERIOD	error 13587		ALTER TABLE dbo.empty ADD vf DATETIME2 NULL, vt DATETIME2 NULL	ALTER TABLE dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.column.type	ALTER TABLE PERIOD	error 13501		ALTER TABLE dbo.empty ADD vf DATETIME NOT NULL, vt DATETIME NOT NULL	ALTER TABLE dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.column.precision	ALTER TABLE PERIOD	error 13513		ALTER TABLE dbo.empty ADD vf DATETIME2(3) NOT NULL, vt DATETIME2 NOT NULL	ALTER TABLE dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.column.computed	ALTER TABLE PERIOD	error 4924		CREATE TABLE dbo.x1 (id INT, a DATETIME2 NOT NULL, vf AS a, vt DATETIME2 NOT NULL)	ALTER TABLE dbo.x1 ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.other-name	ALTER TABLE PERIOD	error 102		ALTER TABLE dbo.empty ADD vf DATETIME2 NOT NULL, vt DATETIME2 NOT NULL	ALTER TABLE dbo.empty ADD PERIOD FOR app_time (vf, vt)
+alter.period.add.table.missing	ALTER TABLE PERIOD	error 4902			ALTER TABLE dbo.t_missing ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.table.server	ALTER TABLE PERIOD	error 117			ALTER TABLE srv.ddl_self.dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.table.database.missing	ALTER TABLE PERIOD	error 2702			ALTER TABLE nodb.dbo.empty ADD PERIOD FOR SYSTEM_TIME (vf, vt)
+alter.period.add.view	ALTER TABLE PERIOD	error 4909			ALTER TABLE dbo.v ADD PERIOD FOR SYSTEM_TIME (id, a)
+alter.period.drop	ALTER TABLE PERIOD	success		ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)	ALTER TABLE dbo.tmp DROP PERIOD FOR SYSTEM_TIME
+alter.period.drop.versioned	ALTER TABLE PERIOD	error 13592			ALTER TABLE dbo.tmp DROP PERIOD FOR SYSTEM_TIME
+alter.period.drop.none	ALTER TABLE PERIOD	error 13593			ALTER TABLE dbo.plain DROP PERIOD FOR SYSTEM_TIME
+alter.period.drop.other-name	ALTER TABLE PERIOD	error 13594			ALTER TABLE dbo.plain DROP PERIOD FOR app_time
+alter.period.drop.ledger	ALTER TABLE PERIOD	error 13593	2022+	CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON)	ALTER TABLE dbo.t_new DROP PERIOD FOR SYSTEM_TIME
+# Change tracking.
+alter.tracking.enable	ALTER TABLE CHANGE TRACKING	success		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON	ALTER TABLE {dbo.child} ENABLE CHANGE_TRACKING
+alter.tracking.enable.columns	ALTER TABLE CHANGE TRACKING	success		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON	ALTER TABLE dbo.child ENABLE CHANGE_TRACKING WITH (TRACK_COLUMNS_UPDATED = ON)
+alter.tracking.enable.database-off	ALTER TABLE CHANGE TRACKING	error 1718			ALTER TABLE dbo.child ENABLE CHANGE_TRACKING
+alter.tracking.enable.twice	ALTER TABLE CHANGE TRACKING	error 4996		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO ALTER TABLE dbo.child ENABLE CHANGE_TRACKING	ALTER TABLE dbo.child ENABLE CHANGE_TRACKING
+alter.tracking.enable.no-key	ALTER TABLE CHANGE TRACKING	error 4997		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON	ALTER TABLE dbo.plain ENABLE CHANGE_TRACKING
+alter.tracking.enable.rowversion	ALTER TABLE CHANGE TRACKING	error 4999		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO CREATE TABLE dbo.x1 (r ROWVERSION PRIMARY KEY)	ALTER TABLE dbo.x1 ENABLE CHANGE_TRACKING
+alter.tracking.enable.key-disabled	ALTER TABLE CHANGE TRACKING	error 22119		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO CREATE TABLE dbo.x1 (id INT NOT NULL PRIMARY KEY NONCLUSTERED) GO ALTER INDEX ALL ON dbo.x1 DISABLE	ALTER TABLE dbo.x1 ENABLE CHANGE_TRACKING
+alter.tracking.enable.history	ALTER TABLE CHANGE TRACKING	error 13563		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON	ALTER TABLE dbo.tmp_h ENABLE CHANGE_TRACKING
+alter.tracking.enable.temporal	ALTER TABLE CHANGE TRACKING	success		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON	ALTER TABLE dbo.tmp ENABLE CHANGE_TRACKING
+alter.tracking.disable	ALTER TABLE CHANGE TRACKING	success		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO ALTER TABLE dbo.child ENABLE CHANGE_TRACKING	ALTER TABLE dbo.child DISABLE CHANGE_TRACKING
+alter.tracking.disable.none	ALTER TABLE CHANGE TRACKING	error 4998			ALTER TABLE dbo.child DISABLE CHANGE_TRACKING
+alter.tracking.table.missing	ALTER TABLE CHANGE TRACKING	error 4902			ALTER TABLE dbo.t_missing ENABLE CHANGE_TRACKING
+alter.tracking.table.server	ALTER TABLE CHANGE TRACKING	error 117			ALTER TABLE srv.ddl_self.dbo.child ENABLE CHANGE_TRACKING
+alter.tracking.table.database.missing	ALTER TABLE CHANGE TRACKING	error 2702			ALTER TABLE nodb.dbo.child ENABLE CHANGE_TRACKING
+# Forms of the grammar nothing above takes.
+alter.set.stretch.on	ALTER TABLE SET	error 14803			ALTER TABLE dbo.plain SET (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+alter.set.stretch.off	ALTER TABLE SET	error 14803			ALTER TABLE dbo.plain SET (REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+alter.set.stretch.off.without-data	ALTER TABLE SET	error 14803			ALTER TABLE dbo.plain SET (REMOTE_DATA_ARCHIVE = OFF_WITHOUT_DATA_RECOVERY (MIGRATION_STATE = PAUSED))
+alter.set.stretch.filter	ALTER TABLE SET	error 14878			ALTER TABLE dbo.plain SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.ft(a), MIGRATION_STATE = INBOUND))
+alter.set.data-deletion.off	ALTER TABLE SET	error 102			ALTER TABLE dbo.plain SET (DATA_DELETION = OFF)
+alter.set.compression	ALTER TABLE SET	error 102			ALTER TABLE dbo.plain SET (DATA_COMPRESSION = PAGE)
+alter.set.memory-optimized	ALTER TABLE SET	error 102			ALTER TABLE dbo.plain SET (MEMORY_OPTIMIZED = ON)
+alter.tracking.enable.columns.off	ALTER TABLE CHANGE TRACKING	success		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON	ALTER TABLE dbo.child ENABLE CHANGE_TRACKING WITH (TRACK_COLUMNS_UPDATED = OFF)

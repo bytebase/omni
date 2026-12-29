@@ -1,0 +1,2230 @@
+# drop_table: what each target did with each case. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== drop.table
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.cascade
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain CASCADE
+result: ERROR 156
+message: Incorrect syntax near the keyword 'CASCADE'.
+level: 15
+state: 1
+changes: none
+
+== drop.table.case
+-- 2019/ci 2022/ci 2025/ci
+   DROP TABLE dbo.PLAIN
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+-- 2019/cs 2022/cs 2025/cs
+   DROP TABLE dbo.PLAIN
+result: ERROR 3701
+message: Cannot drop the table 'dbo.PLAIN', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.cci
+result: ok
+changes: 11 rows
+- columns  dbo.cci.a
+- columns  dbo.cci.b
+- columns  dbo.cci.id
+- index_columns  dbo.cci.cx_cci.a
+- index_columns  dbo.cci.cx_cci.b
+- index_columns  dbo.cci.cx_cci.id
+- indexes  dbo.cci.cx_cci
+- objects  dbo.cci
+- partitions  dbo.cci.cx_cci.1
+- stats  dbo.cci.cx_cci
+- tables  dbo.cci
+
+== drop.table.comment
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: EXEC sp_addextendedproperty 'MS_Description', 'x', 'SCHEMA', 'dbo', 'TABLE', 'plain'
+   DROP TABLE dbo.plain
+result: ok
+changes: 13 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- extended_properties  dbo.plain.MS_Description
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.computed.udf
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.comp
+result: ok
+changes: 19 rows
+- columns  dbo.comp.a
+- columns  dbo.comp.b
+- columns  dbo.comp.c
+- columns  dbo.comp.id
+- columns  dbo.comp.k
+- columns  dbo.comp.p
+- columns  dbo.comp.q
+- columns  dbo.comp.z
+- computed_columns  dbo.comp.c
+- computed_columns  dbo.comp.p
+- computed_columns  dbo.comp.q
+- indexes  dbo.comp.<heap>
+- objects  dbo.comp
+- partitions  dbo.comp.<heap>.1
+- sql_expression_dependencies  dbo.comp.c on dbo.comp.a
+- sql_expression_dependencies  dbo.comp.p on dbo.comp.a
+- sql_expression_dependencies  dbo.comp.q on dbo.comp.k
+- sql_expression_dependencies  dbo.comp.q on dbo.fs
+- tables  dbo.comp
+
+== drop.table.constraints
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.cons
+result: ok
+changes: 41 rows
+- check_constraints  dbo.ck_b
+- check_constraints  dbo.ck_untrusted
+- columns  dbo.cons.a
+- columns  dbo.cons.b
+- columns  dbo.cons.id
+- columns  dbo.cons.n
+- columns  dbo.cons.pid
+- columns  dbo.cons.u
+- columns  dbo.cons.v
+- columns  dbo.cons.w
+- default_constraints  dbo.DF__cons__n__<generated>
+- default_constraints  dbo.df_a
+- extended_properties  dbo.ck_b.MS_Description
+- extended_properties  dbo.cons.MS_Description
+- extended_properties  dbo.cons.u.MS_Description
+- foreign_key_columns  dbo.fk_off.1
+- foreign_key_columns  dbo.fk_pid.1
+- foreign_keys  dbo.fk_off
+- foreign_keys  dbo.fk_pid
+- index_columns  dbo.cons.pk_cons.id
+- index_columns  dbo.cons.uq_u.u
+- indexes  dbo.cons.pk_cons
+- indexes  dbo.cons.uq_u
+- key_constraints  dbo.pk_cons
+- key_constraints  dbo.uq_u
+- objects  dbo.DF__cons__n__<generated>
+- objects  dbo.ck_b
+- objects  dbo.ck_untrusted
+- objects  dbo.cons
+- objects  dbo.df_a
+- objects  dbo.fk_off
+- objects  dbo.fk_pid
+- objects  dbo.pk_cons
+- objects  dbo.uq_u
+- partitions  dbo.cons.pk_cons.1
+- partitions  dbo.cons.uq_u.1
+- sql_expression_dependencies  dbo.ck_b on dbo.cons.b
+- sql_expression_dependencies  dbo.ck_untrusted on dbo.cons.v
+- stats  dbo.cons.pk_cons
+- stats  dbo.cons.uq_u
+- tables  dbo.cons
+
+== drop.table.database
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE ddl_self.dbo.plain
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.database.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE nodb.dbo.plain
+result: ERROR 3701
+message: Cannot drop the table 'nodb.dbo.plain', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.database.missing.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS nodb.dbo.plain
+result: ok
+changes: none
+
+== drop.table.database.other
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE other.dbo.plain
+result: ok
+changes: none
+
+== drop.table.empty-name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.[]
+result: ERROR 1038
+message: An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+level: 15
+state: 4
+changes: none
+
+== drop.table.foreign-key.child
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.child
+result: ok
+changes: 15 rows
+- columns  dbo.child.a
+- columns  dbo.child.b
+- columns  dbo.child.id
+- columns  dbo.child.pid
+- foreign_key_columns  dbo.fk_child.1
+- foreign_keys  dbo.fk_child
+- index_columns  dbo.child.pk_child.id
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.child
+- objects  dbo.fk_child
+- objects  dbo.pk_child
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+- tables  dbo.child
+
+== drop.table.foreign-key.cycle
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.x1 (id INT PRIMARY KEY, o INT)
+   setup: CREATE TABLE dbo.x2 (id INT PRIMARY KEY, o INT REFERENCES dbo.x1(id))
+   setup: ALTER TABLE dbo.x1 ADD FOREIGN KEY (o) REFERENCES dbo.x2(id)
+   DROP TABLE dbo.x1, dbo.x2
+result: ERROR 3726
+message: Could not drop object 'dbo.x1' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.foreign-key.cycle/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.x1 (id INT PRIMARY KEY, o INT)
+   setup: CREATE TABLE dbo.x2 (id INT PRIMARY KEY, o INT REFERENCES dbo.x1(id))
+   setup: ALTER TABLE dbo.x1 ADD FOREIGN KEY (o) REFERENCES dbo.x2(id)
+   DROP TABLE dbo.x1, dbo.x2
+result: ERROR 3726
+message: Could not drop object 'dbo.x1' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+then: ERROR 3726
+  message: Could not drop object 'dbo.x2' because it is referenced by a FOREIGN KEY constraint.
+  level: 16
+  state: 1
+changes: none
+
+== drop.table.foreign-key.disabled
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.child NOCHECK CONSTRAINT ALL
+   setup: ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off
+   DROP TABLE dbo.par
+result: ERROR 3726
+message: Could not drop object 'dbo.par' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.foreign-key.parent
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.par
+result: ERROR 3726
+message: Could not drop object 'dbo.par' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.foreign-key.self
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.par ADD CONSTRAINT fk_self FOREIGN KEY (n) REFERENCES dbo.par(id)
+   setup: ALTER TABLE dbo.child DROP CONSTRAINT fk_child
+   setup: ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off
+   DROP TABLE dbo.par
+result: ok
+changes: 22 rows
+- columns  dbo.par.a
+- columns  dbo.par.b
+- columns  dbo.par.code
+- columns  dbo.par.id
+- columns  dbo.par.n
+- foreign_key_columns  dbo.fk_self.1
+- foreign_keys  dbo.fk_self
+- index_columns  dbo.par.pk_par.id
+- index_columns  dbo.par.uq_par.code
+- indexes  dbo.par.pk_par
+- indexes  dbo.par.uq_par
+- key_constraints  dbo.pk_par
+- key_constraints  dbo.uq_par
+- objects  dbo.fk_self
+- objects  dbo.par
+- objects  dbo.pk_par
+- objects  dbo.uq_par
+- partitions  dbo.par.pk_par.1
+- partitions  dbo.par.uq_par.1
+- stats  dbo.par.pk_par
+- stats  dbo.par.uq_par
+- tables  dbo.par
+
+== drop.table.function.schema-bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE FUNCTION dbo.fsb() RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT COUNT(*) FROM dbo.empty) END
+   DROP TABLE dbo.empty
+result: ERROR 3729
+message: Cannot DROP TABLE 'dbo.empty' because it is being referenced by object 'fsb'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.indexes
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.ix
+result: ok
+changes: 29 rows
+- columns  dbo.ix.a
+- columns  dbo.ix.b
+- columns  dbo.ix.g
+- columns  dbo.ix.h
+- columns  dbo.ix.id
+- columns  dbo.ix.k
+- index_columns  dbo.ix.ix_f.id
+- index_columns  dbo.ix.ix_k.a
+- index_columns  dbo.ix.ix_k.k
+- index_columns  dbo.ix.ix_off.h
+- index_columns  dbo.ix.ux_id.id
+- indexes  dbo.ix.<heap>
+- indexes  dbo.ix.ix_f
+- indexes  dbo.ix.ix_k
+- indexes  dbo.ix.ix_off
+- indexes  dbo.ix.ux_id
+- objects  dbo.ix
+- partitions  dbo.ix.<heap>.1
+- partitions  dbo.ix.ix_f.1
+- partitions  dbo.ix.ix_k.1
+- partitions  dbo.ix.ux_id.1
+- sql_expression_dependencies  dbo.ix.ix_f on dbo.ix.g
+- stats  dbo.ix.ix_f
+- stats  dbo.ix.ix_k
+- stats  dbo.ix.ix_off
+- stats  dbo.ix.st_b
+- stats  dbo.ix.ux_id
+- stats_columns  dbo.ix.st_b.b
+- tables  dbo.ix
+
+== drop.table.json
+-- 2025/ci 2025/cs
+   DROP TABLE dbo.js
+result: ok
+changes: 35 rows
+- columns  dbo.js.a
+- columns  dbo.js.b
+- columns  dbo.js.id
+- columns  dbo.js.j
+- columns  dbo.js.ve
+- columns  sys.json_index_<generated>_1216000 of dbo.js.full_json_path
+- columns  sys.json_index_<generated>_1216000 of dbo.js.full_json_value
+- columns  sys.json_index_<generated>_1216000 of dbo.js.json_array_index
+- columns  sys.json_index_<generated>_1216000 of dbo.js.json_path
+- columns  sys.json_index_<generated>_1216000 of dbo.js.posting_1
+- columns  sys.json_index_<generated>_1216000 of dbo.js.sql_value
+- columns  sys.json_index_<generated>_1216000 of dbo.js.status
+- index_columns  dbo.js.ji_j.j
+- index_columns  dbo.js.pk_js.id
+- index_columns  sys.json_index_<generated>_1216000 of dbo.js.ji_j.json_array_index
+- index_columns  sys.json_index_<generated>_1216000 of dbo.js.ji_j.json_path
+- index_columns  sys.json_index_<generated>_1216000 of dbo.js.ji_j.sql_value
+- index_columns  sys.json_index_<generated>_1216000 of dbo.js.json_index_posting_col_nci.posting_1
+- indexes  dbo.js.ji_j
+- indexes  dbo.js.pk_js
+- indexes  sys.json_index_<generated>_1216000 of dbo.js.ji_j
+- indexes  sys.json_index_<generated>_1216000 of dbo.js.json_index_posting_col_nci
+- internal_tables  sys.json_index_<generated>_1216000 of dbo.js
+- json_index_paths  dbo.js.ji_j.$
+- json_indexes  dbo.js.ji_j
+- key_constraints  dbo.pk_js
+- objects  dbo.js
+- objects  dbo.pk_js
+- partitions  dbo.js.pk_js.1
+- partitions  sys.json_index_<generated>_1216000 of dbo.js.ji_j.1
+- partitions  sys.json_index_<generated>_1216000 of dbo.js.json_index_posting_col_nci.1
+- stats  dbo.js.pk_js
+- stats  sys.json_index_<generated>_1216000 of dbo.js.ji_j
+- stats  sys.json_index_<generated>_1216000 of dbo.js.json_index_posting_col_nci
+- tables  dbo.js
+
+== drop.table.ledger
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.t_new (id INT PRIMARY KEY) WITH (LEDGER = ON (APPEND_ONLY = ON))
+   DROP TABLE dbo.t_new
+result: ok
+changes: 40 rows
++ columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.ledger_start_sequence_number
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = AS_SEQUENCE_NUMBER_START
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = true
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.ledger_start_transaction_id
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = AS_TRANSACTION_ID_START
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = true
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_operation_type
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      ledger_view_column_type_desc = OPERATION_TYPE
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_operation_type_desc
+      collation_name = (the database's)
+      column_id = 5
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      ledger_view_column_type_desc = OPERATION_TYPE_DESC
+      max_length = 12
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = nvarchar
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_sequence_number
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      ledger_view_column_type_desc = SEQUENCE_NUMBER
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ columns  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>.ledger_transaction_id
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      ledger_view_column_type_desc = TRANSACTION_ID
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
+- columns  dbo.t_new.id
+- columns  dbo.t_new.ledger_start_sequence_number
+- columns  dbo.t_new.ledger_start_transaction_id
+- columns  dbo.t_new_Ledger.id
+- columns  dbo.t_new_Ledger.ledger_operation_type
+- columns  dbo.t_new_Ledger.ledger_operation_type_desc
+- columns  dbo.t_new_Ledger.ledger_sequence_number
+- columns  dbo.t_new_Ledger.ledger_transaction_id
++ index_columns  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>.id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
+- index_columns  dbo.t_new.PK__t_new__<generated>.id
++ indexes  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = true
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
+- indexes  dbo.t_new.PK__t_new__<generated>
++ key_constraints  dbo.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+      is_enforced = true
+      is_system_named = true
+- key_constraints  dbo.PK__t_new__<generated>
++ objects  dbo.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+      parent_object = dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+      principal = ∅
+      type_desc = PRIMARY_KEY_CONSTRAINT
++ objects  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ objects  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>
+      parent_object = ∅
+      principal = ∅
+      type_desc = VIEW
+- objects  dbo.PK__t_new__<generated>
+- objects  dbo.t_new
+- objects  dbo.t_new_Ledger
++ partitions  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>.1
+      data_compression_desc = NONE
+      rows = 0
+- partitions  dbo.t_new.PK__t_new__<generated>.1
++ sql_expression_dependencies  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated> on dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = false
+      referenced = dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+      referenced_class_desc = OBJECT_OR_COLUMN
+- sql_expression_dependencies  dbo.t_new_Ledger on dbo.t_new
++ sql_modules  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>
+      definition = CREATE VIEW [dbo].[MSSQL_DroppedLedgerView_t_new_Ledger_<generated>] AS			SELECT [id], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [dbo].[MSSQL_DroppedLedgerTable_t_new_<generated>]
+      execute_as_principal = ∅
+      inline_type = false
+      is_inlineable = false
+      is_recompiled = false
+      is_schema_bound = false
+      null_on_null_input = false
+      uses_ansi_nulls = true
+      uses_database_collation = false
+      uses_native_compilation = false
+      uses_quoted_identifier = true
+- sql_modules  dbo.t_new_Ledger
++ stats  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>.MSSQL_DroppedLedgerConstraint_PK__t_new__<generated>_<generated>
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+- stats  dbo.t_new.PK__t_new__<generated>
++ tables  dbo.MSSQL_DroppedLedgerTable_t_new_<generated>
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_dropped_ledger_table = true
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      ledger_type_desc = APPEND_ONLY_LEDGER_TABLE
+      ledger_view = dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+- tables  dbo.t_new
++ views  dbo.MSSQL_DroppedLedgerView_t_new_Ledger_<generated>
+      has_opaque_metadata = false
+      is_dropped_ledger_view = true
+      ledger_view_type_desc = LEDGER_VIEW
+      with_check_option = false
+- views  dbo.t_new_Ledger
+
+== drop.table.long-name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ERROR 103
+message: The identifier that starts with 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long. Maximum length is 128.
+level: 15
+state: 4
+changes: none
+
+== drop.table.no-name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE
+result: ERROR 102
+message: Incorrect syntax near 'TABLE'.
+level: 15
+state: 1
+changes: none
+
+== drop.table.no-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE plain
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.other-kind.constraint
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.pk_par
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.pk_par' because 'dbo.pk_par' is a constraint. Use ALTER TABLE DROP CONSTRAINT.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.other-kind.default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.dflt
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.dflt' because 'dbo.dflt' is a default. Use DROP DEFAULT.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.other-kind.procedure
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.p
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.p' because 'dbo.p' is a procedure. Use DROP PROCEDURE.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.other-kind.sequence
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.sq
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.sq' because 'dbo.sq' is a sequence. Use DROP SEQUENCE.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.other-kind.trigger
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.tr_ins
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.tr_ins' because 'dbo.tr_ins' is a trigger. Use DROP TRIGGER.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.other-kind.view.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.v
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.v' because 'dbo.v' is a view. Use DROP VIEW.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.other-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE s_missing.plain
+result: ERROR 3701
+message: Cannot drop the table 's_missing.plain', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.other-schema.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS s_missing.plain
+result: ok
+changes: none
+
+== drop.table.partitioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.pt
+result: ok
+changes: 10 rows
+- columns  dbo.pt.a
+- columns  dbo.pt.b
+- columns  dbo.pt.id
+- index_columns  dbo.pt.<heap>.id
+- indexes  dbo.pt.<heap>
+- objects  dbo.pt
+- partitions  dbo.pt.<heap>.1
+- partitions  dbo.pt.<heap>.2
+- partitions  dbo.pt.<heap>.3
+- tables  dbo.pt
+
+== drop.table.procedure
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE PROCEDURE dbo.p2 AS SELECT id FROM dbo.empty
+   DROP TABLE dbo.empty
+result: ok
+changes: 12 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- indexes  dbo.empty.<heap>
+- objects  dbo.empty
+- partitions  dbo.empty.<heap>.1
+~ sql_expression_dependencies  dbo.p2 on dbo.empty
+      referenced: dbo.empty → ∅
+- tables  dbo.empty
+
+== drop.table.schema-bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.sb
+result: ERROR 3729
+message: Cannot DROP TABLE 'dbo.sb' because it is being referenced by object 'vsb'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.schema-bound.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.sb
+result: ERROR 3729
+message: Cannot DROP TABLE 'dbo.sb' because it is being referenced by object 'vsb'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.schema-bound.indexed-view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.vb
+result: ERROR 3729
+message: Cannot DROP TABLE 'dbo.vb' because it is being referenced by object 'vix'.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.semicolon
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain;
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.sequence-default
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.bound
+result: ok
+changes: 11 rows
+- columns  dbo.bound.a
+- columns  dbo.bound.b
+- columns  dbo.bound.id
+- columns  dbo.bound.s
+- default_constraints  dbo.df_s
+- indexes  dbo.bound.<heap>
+- objects  dbo.bound
+- objects  dbo.df_s
+- partitions  dbo.bound.<heap>.1
+- sql_expression_dependencies  dbo.df_s on dbo.sq
+- tables  dbo.bound
+
+== drop.table.server
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE srv.ddl_self.dbo.plain
+result: ERROR 117
+message: The object name 'srv.ddl_self.dbo.plain' contains more than the maximum number of prefixes. The maximum is 2.
+level: 15
+state: 1
+changes: none
+
+== drop.table.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.empty, s2.plain
+result: ok
+changes: 30 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- columns  s2.plain.a
+- columns  s2.plain.b
+- columns  s2.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- indexes  s2.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- objects  s2.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+- partitions  s2.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+- tables  s2.plain
+
+== drop.table.several.child-first
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.child, dbo.par
+result: ERROR 3726
+message: Could not drop object 'dbo.par' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.several.child-first/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.child, dbo.par
+result: ERROR 3726
+message: Could not drop object 'dbo.par' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+changes: 15 rows
+- columns  dbo.child.a
+- columns  dbo.child.b
+- columns  dbo.child.id
+- columns  dbo.child.pid
+- foreign_key_columns  dbo.fk_child.1
+- foreign_keys  dbo.fk_child
+- index_columns  dbo.child.pk_child.id
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.child
+- objects  dbo.fk_child
+- objects  dbo.pk_child
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+- tables  dbo.child
+
+== drop.table.several.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.t_missing, dbo.empty
+result: ERROR 3701
+message: Cannot drop the table 'dbo.t_missing', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: 23 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+
+== drop.table.several.missing.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.plain, dbo.t_missing, dbo.empty
+result: ok
+changes: 23 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+
+== drop.table.several.missing.if-exists/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.plain, dbo.t_missing, dbo.empty
+result: ok
+changes: 23 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+
+== drop.table.several.missing/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.t_missing, dbo.empty
+result: ERROR 3701
+message: Cannot drop the table 'dbo.t_missing', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: 23 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+
+== drop.table.several.parent-first
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.par, dbo.child
+result: ERROR 3726
+message: Could not drop object 'dbo.par' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.several.parent-first/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.par, dbo.child
+result: ERROR 3726
+message: Could not drop object 'dbo.par' because it is referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+changes: 15 rows
+- columns  dbo.child.a
+- columns  dbo.child.b
+- columns  dbo.child.id
+- columns  dbo.child.pid
+- foreign_key_columns  dbo.fk_child.1
+- foreign_keys  dbo.fk_child
+- index_columns  dbo.child.pk_child.id
+- indexes  dbo.child.pk_child
+- key_constraints  dbo.pk_child
+- objects  dbo.child
+- objects  dbo.fk_child
+- objects  dbo.pk_child
+- partitions  dbo.child.pk_child.1
+- stats  dbo.child.pk_child
+- tables  dbo.child
+
+== drop.table.several.trailing-comma
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain,
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== drop.table.several.trailing-comma/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain,
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== drop.table.several.twice
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.plain
+result: ERROR 3701
+message: Cannot drop the table 'dbo.plain', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.several.twice/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.plain
+result: ERROR 3701
+message: Cannot drop the table 'dbo.plain', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.several.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.v, dbo.empty
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.v' because 'dbo.v' is a view. Use DROP VIEW.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.several.view/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.v, dbo.empty
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.v' because 'dbo.v' is a view. Use DROP VIEW.
+level: 16
+state: 1
+changes: 23 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+
+== drop.table.several/autocommit
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.plain, dbo.empty, s2.plain
+result: ok
+changes: 30 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- columns  s2.plain.a
+- columns  s2.plain.b
+- columns  s2.plain.id
+- indexes  dbo.empty.<heap>
+- indexes  dbo.plain.<heap>
+- indexes  s2.plain.<heap>
+- objects  dbo.empty
+- objects  dbo.plain
+- objects  s2.plain
+- partitions  dbo.empty.<heap>.1
+- partitions  dbo.plain.<heap>.1
+- partitions  s2.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.empty
+- tables  dbo.plain
+- tables  s2.plain
+
+== drop.table.spatial
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.geo
+result: ok
+changes: 23 rows
+- columns  dbo.geo.g
+- columns  dbo.geo.id
+- columns  sys.extended_index_<generated>_384000 of dbo.geo.Attr
+- columns  sys.extended_index_<generated>_384000 of dbo.geo.Id
+- columns  sys.extended_index_<generated>_384000 of dbo.geo.pk0
+- index_columns  dbo.geo.pk_geo.id
+- index_columns  dbo.geo.si_g.g
+- index_columns  sys.extended_index_<generated>_384000 of dbo.geo.si_g.Id
+- index_columns  sys.extended_index_<generated>_384000 of dbo.geo.si_g.pk0
+- indexes  dbo.geo.pk_geo
+- indexes  dbo.geo.si_g
+- indexes  sys.extended_index_<generated>_384000 of dbo.geo.si_g
+- internal_tables  sys.extended_index_<generated>_384000 of dbo.geo
+- key_constraints  dbo.pk_geo
+- objects  dbo.geo
+- objects  dbo.pk_geo
+- partitions  dbo.geo.pk_geo.1
+- partitions  sys.extended_index_<generated>_384000 of dbo.geo.si_g.1
+- spatial_index_tessellations  dbo.geo.si_g
+- spatial_indexes  dbo.geo.si_g
+- stats  dbo.geo.pk_geo
+- stats  sys.extended_index_<generated>_384000 of dbo.geo.si_g
+- tables  dbo.geo
+
+== drop.table.string
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE 'plain'
+result: ERROR 102
+message: Incorrect syntax near 'plain'.
+level: 15
+state: 1
+changes: none
+
+== drop.table.system
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE sys.objects
+result: ERROR 3701
+message: Cannot drop the table 'sys.objects', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.system.base
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE sys.sysschobjs
+result: ERROR 3701
+message: Cannot drop the table 'sys.sysschobjs', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.table-type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.tt
+result: ERROR 3701
+message: Cannot drop the table 'dbo.tt', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.temporal
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.tmp
+result: ERROR 13552
+message: Drop table operation failed on table 'ddl_self.dbo.tmp' because it is not a supported operation on system-versioned temporal tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.temporal.history
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.tmp_h
+result: ERROR 13552
+message: Drop table operation failed on table 'ddl_self.dbo.tmp_h' because it is not a supported operation on system-versioned temporal tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.temporal.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.tmp
+result: ERROR 13552
+message: Drop table operation failed on table 'ddl_self.dbo.tmp' because it is not a supported operation on system-versioned temporal tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table.temporal.off
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)
+   DROP TABLE dbo.tmp
+result: ok
+changes: 14 rows
+- columns  dbo.tmp.a
+- columns  dbo.tmp.b
+- columns  dbo.tmp.id
+- columns  dbo.tmp.vf
+- columns  dbo.tmp.vt
+- index_columns  dbo.tmp.pk_tmp.id
+- indexes  dbo.tmp.pk_tmp
+- key_constraints  dbo.pk_tmp
+- objects  dbo.pk_tmp
+- objects  dbo.tmp
+- partitions  dbo.tmp.pk_tmp.1
+- periods  dbo.tmp.SYSTEM_TIME
+- stats  dbo.tmp.pk_tmp
+- tables  dbo.tmp
+
+== drop.table.temporal.off.history
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.tmp SET (SYSTEM_VERSIONING = OFF)
+   DROP TABLE dbo.tmp_h
+result: ok
+changes: 12 rows
+- columns  dbo.tmp_h.a
+- columns  dbo.tmp_h.b
+- columns  dbo.tmp_h.id
+- columns  dbo.tmp_h.vf
+- columns  dbo.tmp_h.vt
+- index_columns  dbo.tmp_h.ix_tmp_h.vf
+- index_columns  dbo.tmp_h.ix_tmp_h.vt
+- indexes  dbo.tmp_h.ix_tmp_h
+- objects  dbo.tmp_h
+- partitions  dbo.tmp_h.ix_tmp_h.1
+- stats  dbo.tmp_h.ix_tmp_h
+- tables  dbo.tmp_h
+
+== drop.table.temporary
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #t (id INT)
+   DROP TABLE #t
+result: ok
+changes: none
+
+== drop.table.temporary.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE #t
+result: ERROR 3701
+message: Cannot drop the table '#t', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table.temporary.missing.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS #t
+result: ok
+changes: none
+
+== drop.table.temporary.tempdb
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #t (id INT)
+   DROP TABLE tempdb..#t
+result: ok
+warning: 2701 Database name 'tempdb' ignored, referencing object in tempdb.
+changes: none
+
+== drop.table.trailing-blank
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.[plain ]
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table.triggers
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.trig
+result: ok
+changes: 16 rows
+- columns  dbo.trig.a
+- columns  dbo.trig.b
+- columns  dbo.trig.id
+- indexes  dbo.trig.<heap>
+- objects  dbo.tr_ins
+- objects  dbo.tr_off
+- objects  dbo.trig
+- partitions  dbo.trig.<heap>.1
+- sql_modules  dbo.tr_ins
+- sql_modules  dbo.tr_off
+- tables  dbo.trig
+- trigger_events  dbo.tr_ins.INSERT
+- trigger_events  dbo.tr_ins.UPDATE
+- trigger_events  dbo.tr_off.DELETE
+- triggers  dbo.tr_ins
+- triggers  dbo.tr_off
+
+== drop.table.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: DROP VIEW dbo.vsb
+   DROP TABLE dbo.sb
+result: ok
+changes: 10 rows
+- columns  dbo.sb.a
+- columns  dbo.sb.b
+- columns  dbo.sb.id
+- columns  dbo.sb.k
+- indexes  dbo.sb.<heap>
+- objects  dbo.sb
+- partitions  dbo.sb.<heap>.1
+~ sql_expression_dependencies  dbo.ft on dbo.sb
+      referenced: dbo.sb → ∅
+~ sql_expression_dependencies  dbo.v on dbo.sb
+      referenced: dbo.sb → ∅
+- tables  dbo.sb
+
+== drop.table.xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.xmlt
+result: ok
+changes: 32 rows
+- columns  dbo.xmlt.id
+- columns  dbo.xmlt.x
+- columns  dbo.xmlt.y
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.hid
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.id
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.lvalue
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.lvaluebin
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.nid
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.pk1
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.tagname
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.taguri
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.tid
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.value
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xsinil
+- columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xsitype
+- index_columns  dbo.xmlt.pk_xmlt.id
+- index_columns  dbo.xmlt.xi_x.x
+- index_columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xi_x.id
+- index_columns  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xi_x.pk1
+- indexes  dbo.xmlt.pk_xmlt
+- indexes  dbo.xmlt.xi_x
+- indexes  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xi_x
+- internal_tables  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt
+- key_constraints  dbo.pk_xmlt
+- objects  dbo.pk_xmlt
+- objects  dbo.xmlt
+- partitions  dbo.xmlt.pk_xmlt.1
+- partitions  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xi_x.1
+- stats  dbo.xmlt.pk_xmlt
+- stats  sys.xml_index_nodes_<generated>_256000 of dbo.xmlt.xi_x
+- tables  dbo.xmlt
+- xml_indexes  dbo.xmlt.xi_x
+
+== drop.table/case-schema:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   DROP TABLE DBO.plain
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+-- 2019/cs 2022/cs 2025/cs
+   DROP TABLE DBO.plain
+result: ERROR 3701
+message: Cannot drop the table 'DBO.plain', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table/clauses-on
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.plain
+result: ok
+changes: 12 rows
+- columns  dbo.plain.a
+- columns  dbo.plain.b
+- columns  dbo.plain.c
+- columns  dbo.plain.d
+- columns  dbo.plain.e
+- columns  dbo.plain.f
+- columns  dbo.plain.id
+- indexes  dbo.plain.<heap>
+- objects  dbo.plain
+- partitions  dbo.plain.<heap>.1
+~ sql_expression_dependencies  dbo.p on dbo.plain
+      referenced: dbo.plain → ∅
+- tables  dbo.plain
+
+== drop.table/kind:dbo.plain=clustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.clus
+result: ok
+changes: 9 rows
+- columns  dbo.clus.a
+- columns  dbo.clus.b
+- columns  dbo.clus.id
+- index_columns  dbo.clus.cx_clus.id
+- indexes  dbo.clus.cx_clus
+- objects  dbo.clus
+- partitions  dbo.clus.cx_clus.1
+- stats  dbo.clus.cx_clus
+- tables  dbo.clus
+
+== drop.table/kind:dbo.plain=column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.cset
+result: ok
+changes: 8 rows
+- columns  dbo.cset.a
+- columns  dbo.cset.b
+- columns  dbo.cset.cs
+- columns  dbo.cset.id
+- indexes  dbo.cset.<heap>
+- objects  dbo.cset
+- partitions  dbo.cset.<heap>.1
+- tables  dbo.cset
+
+== drop.table/kind:dbo.plain=empty
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.empty
+result: ok
+changes: 11 rows
+- columns  dbo.empty.a
+- columns  dbo.empty.b
+- columns  dbo.empty.c
+- columns  dbo.empty.d
+- columns  dbo.empty.e
+- columns  dbo.empty.f
+- columns  dbo.empty.id
+- indexes  dbo.empty.<heap>
+- objects  dbo.empty
+- partitions  dbo.empty.<heap>.1
+- tables  dbo.empty
+
+== drop.table/kind:dbo.plain=function
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.ft
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.ft' because 'dbo.ft' is a table valued function. Use DROP FUNCTION.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table/kind:dbo.plain=indexed-view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.vix
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.vix' because 'dbo.vix' is a view. Use DROP VIEW.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table/kind:dbo.plain=other-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE s2.plain
+result: ok
+changes: 7 rows
+- columns  s2.plain.a
+- columns  s2.plain.b
+- columns  s2.plain.id
+- indexes  s2.plain.<heap>
+- objects  s2.plain
+- partitions  s2.plain.<heap>.1
+- tables  s2.plain
+
+== drop.table/kind:dbo.plain=synonym
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.sy
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.sy' because 'dbo.sy' is a synonym. Use DROP SYNONYM.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table/kind:dbo.plain=view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.v
+result: ERROR 3705
+message: Cannot use DROP TABLE with 'dbo.v' because 'dbo.v' is a view. Use DROP VIEW.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== drop.table/missing:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE dbo.t_missing
+result: ERROR 3701
+message: Cannot drop the table 'dbo.t_missing', because it does not exist or you do not have permission.
+level: 11
+state: 5
+changes: none
+
+== drop.table/missing:dbo.plain+if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   DROP TABLE IF EXISTS dbo.t_missing
+result: ok
+changes: none
+
+== truncate.table
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.plain
+result: ok
+changes: 1 rows
+~ partitions  dbo.plain.<heap>.1
+      rows: 3 → 0
+
+== truncate.table.change-tracking
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON
+   setup: ALTER TABLE dbo.child ENABLE CHANGE_TRACKING
+   TRUNCATE TABLE dbo.child
+result: ok
+changes: 1 rows
+~ partitions  dbo.child.pk_child.1
+      rows: 1 → 0
+
+== truncate.table.columnstore
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.cci
+result: ok
+changes: none
+
+== truncate.table.database
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE ddl_self.dbo.plain
+result: ok
+changes: 1 rows
+~ partitions  dbo.plain.<heap>.1
+      rows: 3 → 0
+
+== truncate.table.database.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE nodb.dbo.plain
+result: ERROR 2702
+message: Database 'nodb' does not exist.
+level: 16
+state: 2
+changes: none
+
+== truncate.table.database.other
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE other.dbo.plain
+result: ok
+changes: none
+
+== truncate.table.disabled-clustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER INDEX cx_clus ON dbo.clus DISABLE
+   TRUNCATE TABLE dbo.clus
+result: ok
+changes: none
+
+== truncate.table.disabled-index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.ix
+result: ok
+changes: 4 rows
+~ partitions  dbo.ix.<heap>.1
+      rows: 2 → 0
+~ partitions  dbo.ix.ix_f.1
+      rows: 1 → 0
+~ partitions  dbo.ix.ix_k.1
+      rows: 2 → 0
+~ partitions  dbo.ix.ux_id.1
+      rows: 2 → 0
+
+== truncate.table.empty-name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.[]
+result: ERROR 1038
+message: An object or column name is missing or empty. For SELECT INTO statements, verify each column has a name. For other statements, look for empty alias names. Aliases defined as "" or [] are not allowed. Change the alias to a valid name.
+level: 15
+state: 4
+changes: none
+
+== truncate.table.foreign-key.child
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.child
+result: ok
+changes: 1 rows
+~ partitions  dbo.child.pk_child.1
+      rows: 1 → 0
+
+== truncate.table.foreign-key.parent
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.par
+result: ERROR 4712
+message: Cannot truncate table 'dbo.par' because it is being referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.foreign-key.parent.disabled
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: ALTER TABLE dbo.child NOCHECK CONSTRAINT ALL
+   setup: ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off
+   TRUNCATE TABLE dbo.par
+result: ERROR 4712
+message: Cannot truncate table 'dbo.par' because it is being referenced by a FOREIGN KEY constraint.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.foreign-key.self
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE dbo.x1 (id INT PRIMARY KEY, o INT REFERENCES dbo.x1(id))
+   TRUNCATE TABLE dbo.x1
+result: ok
+changes: none
+
+== truncate.table.identity
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: INSERT dbo.idt (a) VALUES (1), (2)
+   TRUNCATE TABLE dbo.idt
+result: ok
+changes: 2 rows
+~ identity_columns  dbo.idt.id
+      values taken
+~ partitions  dbo.idt.<heap>.1
+      rows: 2 → 0
+
+== truncate.table.if-exists
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE IF EXISTS dbo.plain
+result: ERROR 156
+message: Incorrect syntax near the keyword 'IF'.
+level: 15
+state: 1
+changes: none
+
+== truncate.table.indexed-view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.vb
+result: ERROR 3729
+message: Cannot TRUNCATE TABLE 'dbo.vb' because it is being referenced by object 'vix'.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table.long-name
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+result: ERROR 103
+message: The identifier that starts with 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' is too long. Maximum length is 128.
+level: 15
+state: 4
+changes: none
+
+== truncate.table.no-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE plain
+result: ok
+changes: 1 rows
+~ partitions  dbo.plain.<heap>.1
+      rows: 3 → 0
+
+== truncate.table.no-word
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE dbo.plain
+result: ERROR 102
+message: Incorrect syntax near 'dbo'.
+level: 15
+state: 1
+changes: none
+
+== truncate.table.option.unknown
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (NOPE = ON)
+result: ERROR 102
+message: Incorrect syntax near '='.
+level: 15
+state: 1
+changes: none
+
+== truncate.table.partitions
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1, 2 TO 3))
+result: ok
+changes: none
+
+== truncate.table.partitions.empty-list
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS ())
+result: ERROR 102
+message: Incorrect syntax near ')'.
+level: 15
+state: 1
+changes: none
+
+== truncate.table.partitions.expression
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS ($PARTITION.pf(15)))
+result: ok
+changes: none
+
+== truncate.table.partitions.index
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE INDEX ix_z ON dbo.pt(a) ON [PRIMARY]
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+result: ERROR 3756
+message: TRUNCATE TABLE statement failed. Index 'ix_z' is not partitioned, but table 'pt' uses partition function 'pf'. Index and table must use an equivalent partition function.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.partitions.index.column
+-- 2019/ci 2019/cs
+   setup: CREATE INDEX ix_z ON dbo.pt(a) ON ps(a)
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+result: ok
+changes: none
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE INDEX ix_z ON dbo.pt(a) ON ps(a)
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+result: ERROR 4716
+message: TRUNCATE TABLE statement failed. The column set used to partition the table 'pt' is different from the column set used to partition index 'ix_z'
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.partitions.index.function
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE PARTITION FUNCTION pf3 (INT) AS RANGE LEFT FOR VALUES (5)
+   setup: CREATE PARTITION SCHEME ps3 AS PARTITION pf3 ALL TO ([PRIMARY])
+   setup: CREATE INDEX ix_z ON dbo.pt(id) ON ps3(id)
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1))
+result: ERROR 3754
+message: TRUNCATE TABLE statement failed. Index 'ix_z' uses partition function 'pf3', but table 'pt' uses non-equivalent partition function 'pf'. Index and table must use an equivalent partition function.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.partitions.missing
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (4))
+result: ERROR 7722
+message: Invalid partition number 4 specified for table 'dbo.pt', partition number can range from 1 to 3.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table.partitions.none
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.plain WITH (PARTITIONS (1))
+result: ERROR 7729
+message: Cannot specify partition number in the truncate table statement as the table 'dbo.plain' is not partitioned.
+level: 16
+state: 3
+transaction: ended
+changes: none
+
+== truncate.table.partitions.overlap
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1, 1 TO 2))
+result: ERROR 7711
+message: The PARTITIONS option was specified more than once for the table, or for at least one of its partitions if the table is partitioned.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table.partitions.reversed
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (3 TO 1))
+result: ERROR 7728
+message: Invalid partition range: 3 TO 1. Lower bound must not be greater than upper bound.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.partitions.type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (1.5))
+result: ok
+changes: none
+
+== truncate.table.partitions.zero
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt WITH (PARTITIONS (0))
+result: ERROR 7722
+message: Invalid partition number 0 specified for table 'dbo.pt', partition number can range from 1 to 3.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table.server
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE srv.ddl_self.dbo.plain
+result: ERROR 4701
+message: Cannot find the object "plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.several
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.plain, dbo.empty
+result: ERROR 102
+message: Incorrect syntax near ','.
+level: 15
+state: 1
+changes: none
+
+== truncate.table.synonym
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.sy
+result: ERROR 4708
+message: Could not truncate object 'dbo.sy' because it is not a table.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table.system
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE sys.objects
+result: ERROR 4701
+message: Cannot find the object "objects" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.system.base
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE sys.sysschobjs
+result: ERROR 4701
+message: Cannot find the object "sysschobjs" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.temporal
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.tmp
+result: ERROR 13545
+message: Truncate failed on table 'ddl_self.dbo.tmp' because it is not a supported operation on system-versioned tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.temporal.history
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.tmp_h
+result: ERROR 13545
+message: Truncate failed on table 'ddl_self.dbo.tmp_h' because it is not a supported operation on system-versioned tables.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table.temporary
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   setup: CREATE TABLE #t (id INT)
+   TRUNCATE TABLE #t
+result: ok
+changes: none
+
+== truncate.table.trigger
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.trig
+result: ok
+changes: none
+
+== truncate.table.view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.v
+result: ERROR 4708
+message: Could not truncate object 'dbo.v' because it is not a table.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table.xml
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.xmlt
+result: ok
+changes: none
+
+== truncate.table/case-schema:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   TRUNCATE TABLE DBO.plain
+result: ok
+changes: 1 rows
+~ partitions  dbo.plain.<heap>.1
+      rows: 3 → 0
+-- 2019/cs 2022/cs 2025/cs
+   TRUNCATE TABLE DBO.plain
+result: ERROR 4701
+message: Cannot find the object "plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table/case:dbo.plain
+-- 2019/ci 2022/ci 2025/ci
+   TRUNCATE TABLE dbo.PLAIN
+result: ok
+changes: 1 rows
+~ partitions  dbo.plain.<heap>.1
+      rows: 3 → 0
+-- 2019/cs 2022/cs 2025/cs
+   TRUNCATE TABLE dbo.PLAIN
+result: ERROR 4701
+message: Cannot find the object "PLAIN" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table/kind:dbo.plain=clustered
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.clus
+result: ok
+changes: none
+
+== truncate.table/kind:dbo.plain=column-set
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.cset
+result: ok
+changes: none
+
+== truncate.table/kind:dbo.plain=empty
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.empty
+result: ok
+changes: none
+
+== truncate.table/kind:dbo.plain=function
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.ft
+result: ERROR 4708
+message: Could not truncate object 'dbo.ft' because it is not a table.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table/kind:dbo.plain=indexed-view
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.vix
+result: ERROR 4708
+message: Could not truncate object 'dbo.vix' because it is not a table.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table/kind:dbo.plain=other-schema
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE s2.plain
+result: ok
+changes: none
+
+== truncate.table/kind:dbo.plain=partitioned
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.pt
+result: ok
+changes: none
+
+== truncate.table/kind:dbo.plain=procedure
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.p
+result: ERROR 4708
+message: Could not truncate object 'dbo.p' because it is not a table.
+level: 16
+state: 2
+transaction: ended
+changes: none
+
+== truncate.table/kind:dbo.plain=schema-bound
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.sb
+result: ok
+changes: none
+
+== truncate.table/kind:dbo.plain=table-type
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.tt
+result: ERROR 4701
+message: Cannot find the object "tt" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table/missing-schema:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE s_missing.plain
+result: ERROR 4701
+message: Cannot find the object "plain" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
+
+== truncate.table/missing:dbo.plain
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+   TRUNCATE TABLE dbo.t_missing
+result: ERROR 4701
+message: Cannot find the object "t_missing" because it does not exist or you do not have permissions.
+level: 16
+state: 1
+transaction: ended
+changes: none
