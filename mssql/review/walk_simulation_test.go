@@ -278,7 +278,10 @@ func walkCompatSimulation(t *testing.T, db *sql.DB) {
 	// (10785, 10794, 12331, 41321), which the sync does not say a table is,
 	// and options the walk does not read (LEDGER 37349, ON PARTITIONS 7729,
 	// REMOTE_DATA_ARCHIVE 14803, IGNORE_DUP_KEY 1916), which moved it to 83.9%.
-	const minWalkSimRecall = 83.8
+	// suite:merge-when and suite:index-hint added the sources of MERGE, UPDATE
+	// and DELETE (208) and the index a hint names (308), which the walk does
+	// not read, which moved it to 83.4%.
+	const minWalkSimRecall = 83.3
 	pct := 0.0
 	if refusedCount > 0 {
 		pct = 100 * float64(foundCount) / float64(refusedCount)

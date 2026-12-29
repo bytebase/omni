@@ -1142,6 +1142,28 @@ ok	one_table@missing	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX
 10791	one_table@missing	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	one_table@missing	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	one_table@missing	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	one_table@missing	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	one_table@missing	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	one_table@missing	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	one_table@missing	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	one_table@missing	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	one_table@missing	suite:bare-clauses	DELETE TOP (1) a
+208	one_table@missing	suite:bare-clauses	DELETE TOP (1) FROM a
+208	one_table@missing	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	one_table@missing	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	one_table@missing	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	one_table@missing	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	one_table@missing	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@missing	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@missing	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	one_table@type	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@type	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@type	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -2284,6 +2306,28 @@ ok	one_table@type	suite:table-stretch	CREATE TABLE a(a INT) WITH (REMOTE_DATA_AR
 10791	one_table@type	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	one_table@type	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	one_table@type	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	one_table@type	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	one_table@type	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	one_table@type	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	one_table@type	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	one_table@type	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	one_table@type	suite:bare-clauses	DELETE TOP (1) a
+208	one_table@type	suite:bare-clauses	DELETE TOP (1) FROM a
+208	one_table@type	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	one_table@type	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	one_table@type	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	one_table@type	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	one_table@type	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@type	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@type	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	one_table@table	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@table	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@table	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -3426,6 +3470,28 @@ ok	one_table@table	suite:select-into	SELECT 1 AS b INTO "c" FROM a
 10791	one_table@table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	one_table@table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	one_table@table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	one_table@table	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	one_table@table	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	one_table@table	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+207	one_table@table	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	one_table@table	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	one_table@table	suite:bare-clauses	DELETE TOP (1) a
+ok	one_table@table	suite:bare-clauses	DELETE TOP (1) FROM a
+207	one_table@table	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+308	one_table@table	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	one_table@table	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	one_table@table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	one_table@table	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@table	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@table	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	one_table@column	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@column	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@column	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -4568,6 +4634,28 @@ ok	one_table@column	suite:index-filter	CREATE INDEX i ON a(a) WHERE a > TRY_CONV
 10791	one_table@column	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	one_table@column	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	one_table@column	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	one_table@column	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	one_table@column	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	one_table@column	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+ok	one_table@column	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	one_table@column	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	one_table@column	suite:bare-clauses	DELETE TOP (1) a
+ok	one_table@column	suite:bare-clauses	DELETE TOP (1) FROM a
+308	one_table@column	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+308	one_table@column	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	one_table@column	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	one_table@column	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	one_table@column	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@column	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@column	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	one_table@index	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	one_table@index	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	one_table@index	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -5710,6 +5798,28 @@ ok	one_table@index	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i
 10791	one_table@index	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	one_table@index	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	one_table@index	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	one_table@index	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	one_table@index	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	one_table@index	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+ok	one_table@index	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	one_table@index	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	one_table@index	suite:bare-clauses	DELETE TOP (1) a
+ok	one_table@index	suite:bare-clauses	DELETE TOP (1) FROM a
+308	one_table@index	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+308	one_table@index	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	one_table@index	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	one_table@index	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	one_table@index	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@index	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	one_table@index	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@view	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@view	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@view	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -6852,6 +6962,28 @@ ok	objects@view	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a
 10791	objects@view	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@view	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@view	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	objects@view	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	objects@view	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	objects@view	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+ok	objects@view	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@view	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	objects@view	suite:bare-clauses	DELETE TOP (1) a
+ok	objects@view	suite:bare-clauses	DELETE TOP (1) FROM a
+ok	objects@view	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+ok	objects@view	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@view	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@view	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@view	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@view	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@view	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@sequence	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@sequence	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@sequence	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -7994,6 +8126,28 @@ ok	objects@sequence	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX 
 10791	objects@sequence	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@sequence	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@sequence	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@sequence	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@sequence	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@sequence	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@sequence	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@sequence	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@sequence	suite:bare-clauses	DELETE TOP (1) a
+208	objects@sequence	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@sequence	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@sequence	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@sequence	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@sequence	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@sequence	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@sequence	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@sequence	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@procedure	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@procedure	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@procedure	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -9136,6 +9290,28 @@ ok	objects@procedure	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX
 10791	objects@procedure	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@procedure	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@procedure	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@procedure	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@procedure	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@procedure	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@procedure	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@procedure	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@procedure	suite:bare-clauses	DELETE TOP (1) a
+208	objects@procedure	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@procedure	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@procedure	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@procedure	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@procedure	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@procedure	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@procedure	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@procedure	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@function	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@function	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@function	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -10278,6 +10454,28 @@ ok	objects@function	suite:select-into	SELECT 1 AS b INTO .c
 10791	objects@function	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@function	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@function	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@function	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@function	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@function	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@function	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@function	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@function	suite:bare-clauses	DELETE TOP (1) a
+208	objects@function	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@function	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@function	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@function	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@function	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@function	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@function	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@function	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@synonym	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@synonym	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@synonym	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -11420,6 +11618,28 @@ ok	objects@synonym	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i
 10791	objects@synonym	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@synonym	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@synonym	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	objects@synonym	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	objects@synonym	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	objects@synonym	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+ok	objects@synonym	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@synonym	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	objects@synonym	suite:bare-clauses	DELETE TOP (1) a
+ok	objects@synonym	suite:bare-clauses	DELETE TOP (1) FROM a
+308	objects@synonym	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+308	objects@synonym	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@synonym	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@synonym	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@synonym	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@synonym	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@synonym	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 2714	objects@schema	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@schema	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@schema	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -12562,6 +12782,28 @@ ok	objects@schema	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i 
 10791	objects@schema	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@schema	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@schema	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@schema	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@schema	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@schema	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@schema	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@schema	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@schema	suite:bare-clauses	DELETE TOP (1) a
+208	objects@schema	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@schema	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@schema	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@schema	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@schema	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@schema	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@schema	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@schema	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 2714	objects@schema_nonempty	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@schema_nonempty	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@schema_nonempty	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -13704,6 +13946,28 @@ ok	objects@schema_nonempty	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT,
 10791	objects@schema_nonempty	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@schema_nonempty	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@schema_nonempty	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@schema_nonempty	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@schema_nonempty	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@schema_nonempty	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@schema_nonempty	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@schema_nonempty	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@schema_nonempty	suite:bare-clauses	DELETE TOP (1) a
+208	objects@schema_nonempty	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@schema_nonempty	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@schema_nonempty	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@schema_nonempty	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@schema_nonempty	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@schema_nonempty	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@schema_nonempty	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@schema_nonempty	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@constraint	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@constraint	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@constraint	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -14846,6 +15110,28 @@ ok	objects@constraint	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDE
 10791	objects@constraint	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@constraint	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@constraint	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@constraint	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@constraint	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@constraint	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@constraint	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@constraint	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@constraint	suite:bare-clauses	DELETE TOP (1) a
+208	objects@constraint	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@constraint	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@constraint	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@constraint	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@constraint	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@constraint	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@constraint	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@constraint	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@trigger	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@trigger	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@trigger	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -15988,6 +16274,28 @@ ok	objects@trigger	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i
 10791	objects@trigger	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@trigger	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@trigger	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+208	objects@trigger	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+208	objects@trigger	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+208	objects@trigger	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+208	objects@trigger	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@trigger	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+208	objects@trigger	suite:bare-clauses	DELETE TOP (1) a
+208	objects@trigger	suite:bare-clauses	DELETE TOP (1) FROM a
+208	objects@trigger	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+208	objects@trigger	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@trigger	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@trigger	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@trigger	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@trigger	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@trigger	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@xml_table	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@xml_table	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@xml_table	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -17130,6 +17438,28 @@ ok	objects@xml_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX
 10791	objects@xml_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@xml_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@xml_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	objects@xml_table	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	objects@xml_table	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	objects@xml_table	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+206	objects@xml_table	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@xml_table	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	objects@xml_table	suite:bare-clauses	DELETE TOP (1) a
+ok	objects@xml_table	suite:bare-clauses	DELETE TOP (1) FROM a
+206	objects@xml_table	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+308	objects@xml_table	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@xml_table	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@xml_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@xml_table	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@xml_table	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@xml_table	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
 ok	objects@spatial_table	batch((lastStatementOptSemi)|(optSimpleExe~edff3040)/lastStatementOptSemi	CREATE SCHEMA a
 102	objects@spatial_table	ctasCreateTableStatement/(columnNameList)?_withTableOptions_As_selectStatement	CREATE TABLE a WITH(HEAP) AS SELECT *
 173	objects@spatial_table	ctasCreateTableStatement(columnNameList)?/columnNameList	CREATE TABLE a(a) WITH(HEAP) AS SELECT *
@@ -18272,3 +18602,25 @@ ok	objects@spatial_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, I
 10791	objects@spatial_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
 1916	objects@spatial_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
 10791	objects@spatial_table	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+213	objects@spatial_table	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+213	objects@spatial_table	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+213	objects@spatial_table	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+206	objects@spatial_table	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+137	objects@spatial_table	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+ok	objects@spatial_table	suite:bare-clauses	DELETE TOP (1) a
+ok	objects@spatial_table	suite:bare-clauses	DELETE TOP (1) FROM a
+206	objects@spatial_table	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+308	objects@spatial_table	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+208	objects@spatial_table	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+208	objects@spatial_table	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+208	objects@spatial_table	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@spatial_table	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+208	objects@spatial_table	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;

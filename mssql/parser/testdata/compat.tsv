@@ -21115,3 +21115,172 @@ reject	reject	engine	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX
 accept	accept	engine	suite:type-index	CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
 reject	reject	engine	suite:type-index	CREATE TYPE a AS TABLE(a INT INDEX i WITH (FILLFACTOR = 80), b INT)
 reject	reject	engine	suite:type-index	CREATE TYPE a AS TABLE(a INT INDEX i ON a, b INT)
+reject	reject	engine	suite:bare-clauses	SELECT a FROM a GROUP HAVING 1 = 1
+reject	reject	engine	suite:bare-clauses	SELECT a FROM a GROUP BY
+reject	reject	engine	suite:bare-clauses	SELECT a FROM a ORDER BY
+reject	reject	engine	suite:bare-clauses	SELECT a FROM a ORDER OFFSET 1 ROWS
+reject	reject	engine	suite:bare-clauses	(SELECT a FROM a) ORDER
+reject	reject	engine	suite:bare-clauses	SELECT a FROM a GROUP ORDER BY a
+reject	reject	engine	suite:bare-clauses	DELETE a WHERE
+reject	reject	engine	suite:bare-clauses	SELECT a IN FROM a
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IN
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IN ()
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IS
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE NOT
+reject	reject	engine	suite:bare-clauses	SELECT SUM(a) OVER FROM a
+reject	reject	engine	suite:bare-clauses	SELECT SUM(a) OVER (PARTITION a) FROM a
+reject	reject	engine	suite:bare-clauses	SELECT SUM(a) OVER (ORDER a) FROM a
+reject	reject	engine	suite:bare-clauses	SELECT SUM(a) OVER (ORDER BY) FROM a
+reject	reject	engine	suite:bare-clauses	SELECT STRING_AGG(a, 1) WITHIN GROUP (ORDER a) FROM a
+reject	reject	engine	suite:bare-clauses	UPDATE a SET a = 1,
+reject	reject	engine	suite:bare-clauses	UPDATE a SET a = 1, b
+reject	reject	engine	suite:bare-clauses	UPDATE a SET a = 1, b WHERE a = 1
+reject	reject	engine	suite:bare-clauses	UPDATE a SET b
+reject	reject	engine	suite:bare-clauses	UPDATE a SET a = 
+reject	reject	engine	suite:bare-clauses	UPDATE a SET 1 = 1
+reject	reject	engine	suite:bare-clauses	UPDATE a SET @v
+reject	reject	engine	suite:bare-clauses	UPDATE a SET @v = 1, @w
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN UPDATE SET b;
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IS NOT
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IS x
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IS NOT x
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IS DISTINCT 1
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a NOT IN
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IN 1
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IN b
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IN @t
+reject	reject	engine	suite:bare-clauses	SELECT 1 WHERE a IS NULL AND
+reject	reject	engine	suite:bare-clauses	IF a IS PRINT 1
+reject	reject	engine	suite:bare-clauses	IF 1 IN PRINT 1
+reject	reject	engine	suite:bare-clauses	WHILE 1 IN SELECT 1
+reject	reject	engine	suite:bare-clauses	CREATE TABLE a(a INT CHECK (a IN))
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a GROUP
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a ORDER
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a GROUP a
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a ORDER a
+reject	reject	engine	suite:bare-clauses	SELECT SUM(b) OVER (ORDER) FROM a
+reject	reject	engine	suite:bare-clauses	SELECT SUM(b) OVER (PARTITION) FROM a
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1=1 WHEN NOT MATCHED THEN INSERT VALUES;
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1=1 WHEN NOT MATCHED THEN INSERT (a) VALUES;
+accept	accept	engine	suite:bare-clauses	SELECT 1 FROM a WITH (INDEX = 1)
+accept	accept	engine	suite:bare-clauses	SELECT 1 FROM a WITH (INDEX = i)
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a WITH (INDEX = )
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a WITH (INDEX)
+reject	reject	engine	suite:bare-clauses	SELECT 1 FROM a WITH (INDEX = (1))
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT;
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a);
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT DEFAULT;
+reject	reject	engine	suite:bare-clauses	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT VALUES ();
+reject	reject	engine	suite:bare-clauses	INSERT TOP 1 a VALUES (1)
+accept	accept	engine	suite:bare-clauses	INSERT TOP (1) a VALUES (1)
+accept	accept	engine	suite:bare-clauses	INSERT TOP (1) INTO a VALUES (1)
+accept	accept	engine	suite:bare-clauses	INSERT TOP (1) PERCENT a VALUES (1)
+reject	reject	engine	suite:bare-clauses	INSERT TOP (1) WITH TIES a VALUES (1)
+reject	reject	engine	suite:bare-clauses	UPDATE TOP 1 a SET a = 1
+accept	accept	engine	suite:bare-clauses	UPDATE TOP (1) a SET a = 1
+accept	accept	engine	suite:bare-clauses	UPDATE TOP (@n) PERCENT a SET a = 1
+reject	reject	engine	suite:bare-clauses	DELETE TOP 1 a
+reject	reject	engine	suite:bare-clauses	DELETE TOP 1 FROM a
+accept	accept	engine	suite:bare-clauses	DELETE TOP (1) a
+accept	accept	engine	suite:bare-clauses	DELETE TOP (1) FROM a
+reject	reject	engine	suite:bare-clauses	DELETE TOP @n FROM a
+reject	reject	engine	suite:bare-clauses	DELETE TOP () FROM a
+accept	accept	engine	suite:bare-clauses	SELECT TOP 1 a FROM a
+accept	accept	engine	suite:bare-clauses	SELECT TOP (1) a FROM a
+accept	accept	engine	suite:bare-clauses	SELECT TOP 1.5 a FROM a
+accept	accept	engine	suite:bare-clauses	SELECT TOP 1 PERCENT WITH TIES a FROM a ORDER BY a
+reject	reject	engine	suite:bare-clauses	SELECT TOP -1 a FROM a
+reject	reject	engine	suite:bare-clauses	SELECT TOP @n a FROM a
+reject	reject	engine	suite:bare-clauses	SELECT TOP () a FROM a
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX ())
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX ('i'))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX (i,))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX (dbo.i))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = i = j)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = 1.5)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = 2147483648)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (FORCESEEK ())
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (FORCESEEK (i))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (FORCESEEK (i ()))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (FORCESEEK = i)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (i)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = select)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX == i)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = i) AS b
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH INDEX = i
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a OPTION (TABLE HINT (a, INDEX = i))
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a OPTION (TABLE HINT (a, INDEX (i)))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a OPTION (TABLE HINT (a, INDEX = (i)))
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = [i])
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = 'i')
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = 0)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = -1)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = @i)
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = i, NOLOCK)
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = i NOLOCK)
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (NOLOCK, INDEX = i)
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (NOLOCK INDEX = i)
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = i, INDEX = j)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = i, j)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = dbo.i)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = ())
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = (i)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX = (i, j))
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a WITH (INDEX i)
+reject	reject	engine	suite:index-hint	SELECT 1 FROM a (INDEX = i)
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a AS b WITH (INDEX = i)
+accept	accept	engine	suite:index-hint	UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+accept	accept	engine	suite:index-hint	DELETE b FROM a b WITH (INDEX = i)
+reject	reject	engine	suite:index-hint	UPDATE a WITH (INDEX = i) SET a = 1
+accept	accept	engine	suite:index-hint	MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (FORCESEEK (i (a)))
+accept	accept	engine	suite:index-hint	SELECT 1 FROM a WITH (FORCESEEK (1 (a, b)))
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN x;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED INSERT DEFAULT VALUES;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY THEN INSERT DEFAULT VALUES;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN UPDATE SET a = 1;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN UPDATE SET a = 1;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY x THEN INSERT DEFAULT VALUES;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED BY SOURCE THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED BY TARGET THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN INSERT DEFAULT VALUES;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN INSERT VALUES (1);
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN UPDATE a = 1;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN UPDATE SET;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN UPDATE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE FROM a;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE a;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN UPDATE a SET a = 1;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED THEN DELETE;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1 WHEN MATCHED THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT DEFAULT VALUES WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED AND 1 = 1 THEN INSERT DEFAULT VALUES WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT a VALUES (1);
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT () VALUES (1);
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+accept	accept	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1), (2);
+reject	reject	engine	suite:merge-when	MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT INTO a VALUES (1);
+accept	accept	engine	suite:merge-when	MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+accept	accept	engine	suite:merge-when	MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE TOP 1 a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+reject	reject	engine	suite:merge-when	MERGE a USING ON 1 = 1 WHEN MATCHED THEN DELETE;
+accept	accept	engine	suite:merge-when	MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;

@@ -8597,7 +8597,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AD5A62A2__standin7' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin7' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -12528,6 +12528,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -21124,7 +21344,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B4FB846A__standin18' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin18' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -25058,6 +25278,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -33719,7 +34159,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BC9CA632__standin29' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin29' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -37692,6 +38132,224 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -46355,7 +47013,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A531EC33__standin41' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin41' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -50310,6 +50968,223 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -58975,7 +59850,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#ADC73234__standin55' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin55' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -62931,6 +63806,223 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -71519,7 +72611,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B65C7835__standin66' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin66' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -75429,6 +76521,221 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -84037,7 +85344,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BEF1BE36__standin74' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin74' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -87971,6 +89278,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -96589,7 +98116,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A692DFFE__standin81' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin81' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -100523,6 +102050,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -109164,7 +110911,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AE3401C6__standin85' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin85' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -113101,6 +114848,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -121689,7 +123656,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B5D5238E__standin92' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin92' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -125599,6 +127566,223 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'dbo.t' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'dbo.t' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -134185,7 +136369,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BE6A698F__standin96' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin96' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -138112,6 +140296,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -146623,7 +149027,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A60B8B57__standin101' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin101' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -150550,6 +152954,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -159139,7 +161763,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#ADACAD1F__standin109' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin109' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -163073,6 +165697,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -171679,7 +174523,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B54DCEE7__standin115' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin115' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -175613,6 +178457,226 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -184279,7 +187343,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BCEEF0AF__standin123' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin123' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -188247,6 +191311,224 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with xml
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with xml
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -196912,7 +200194,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A58436B0__standin130' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin130' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -200880,6 +204162,224 @@
 < error
 | 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
 | 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with geography
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with geography
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -

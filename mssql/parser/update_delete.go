@@ -58,7 +58,7 @@ func (p *Parser) parseUpdateStmt() (*nodes.UpdateStmt, error) {
 
 	// Optional TOP
 	if p.cur.Type == kwTOP {
-		top, err := p.parseTopClause()
+		top, err := p.parseTopClause(true)
 		if err != nil {
 			return nil, err
 		}
@@ -97,9 +97,6 @@ func (p *Parser) parseUpdateStmt() (*nodes.UpdateStmt, error) {
 	setList, err := p.parseSetClauseList()
 	if err != nil {
 		return nil, err
-	}
-	if setList == nil || len(setList.Items) == 0 {
-		return nil, p.newParseError(p.cur.Loc, "expected assignment after SET")
 	}
 	stmt.SetClause = setList
 
@@ -186,7 +183,7 @@ func (p *Parser) parseDeleteStmt() (*nodes.DeleteStmt, error) {
 
 	// Optional TOP
 	if p.cur.Type == kwTOP {
-		top, err := p.parseTopClause()
+		top, err := p.parseTopClause(true)
 		if err != nil {
 			return nil, err
 		}
@@ -439,7 +436,11 @@ func (p *Parser) parseWhereClauseBody() (nodes.ExprNode, error) {
 	}
 	p.enterSearchCondition()
 	defer p.leaveSearchCondition()
-	return p.parseExpr()
+	condition, err := p.parseExpr()
+	if err == nil && condition == nil {
+		return nil, p.unexpectedToken()
+	}
+	return condition, err
 }
 
 // parseDmlTargetHints parses WITH ( table_hint_limited [ ...n ] ) after the
@@ -515,9 +516,6 @@ func (p *Parser) parseSetClauseList() (*nodes.List, error) {
 		if err != nil {
 			return nil, err
 		}
-		if item == nil {
-			break
-		}
 		items = append(items, item)
 		if _, ok := p.match(','); !ok {
 			break
@@ -570,7 +568,7 @@ func (p *Parser) parseSetClause() (*nodes.SetExpr, error) {
 		}
 		se.Column = target
 		if se.Column == nil {
-			return nil, nil
+			return nil, p.unexpectedToken()
 		}
 
 		// column.method ( args ): setClauseFunctionCall (TSql160.g:19925),
@@ -621,7 +619,7 @@ func (p *Parser) parseSetClause() (*nodes.SetExpr, error) {
 		se.Operator = op
 		p.advance()
 	} else if _, err := p.expect('='); err != nil {
-		return nil, nil
+		return nil, err
 	}
 	if p.collectMode() {
 		p.addExpressionCandidates()
