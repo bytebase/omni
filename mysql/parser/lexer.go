@@ -1703,6 +1703,9 @@ type Token struct {
 
 // Lexer implements a MySQL SQL lexer.
 type Lexer struct {
+	// Non-nil only while collecting executable comment ranges.
+	comments *[]ExecutableComment
+
 	input        string
 	pos          int
 	start        int
@@ -1878,7 +1881,7 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 			}
 
 		case ch == '/' && pos+1 < len(l.input) && l.input[pos+1] == '*':
-			if body, ok := execOpener(l.input, pos); ok {
+			if body, ok := l.mode.execOpener(l.input, pos); ok {
 				// An opener inside an executable comment is dropped, as the
 				// lexer drops it, so the comment ends at the first "*/".
 				pos = body
@@ -2147,9 +2150,21 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		// Block comment: /* ... */
 		if ch == '/' && l.pos+1 < len(l.input) && l.input[l.pos+1] == '*' {
 			commentStart := l.pos
+			if l.execStack == nil && l.mode.skippedComment(l.input, l.pos) {
+				end := skippedCommentEnd(l.input, l.pos)
+				if end < 0 {
+					l.setError("unterminated comment", commentStart)
+					return
+				}
+				if l.execStack == nil {
+					l.recordComment(commentStart, end, true)
+				}
+				l.pos = end
+				continue
+			}
 			// MySQL conditional comments: /*!NNNNN ... */ or /*! ... */
 			// These should be parsed as SQL, not skipped.
-			if vpos, ok := execOpener(l.input, l.pos); ok {
+			if vpos, ok := l.mode.execOpener(l.input, l.pos); ok {
 				if l.execStack != nil {
 					// Executable comments do not nest: an opener inside one is
 					// dropped, and the first "*/" outside a token, which
@@ -2175,6 +2190,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 				}
 				// Lex the body in place: step over "/*!NNNNN" and remember where
 				// the comment closes, so tokens keep their offsets in the input.
+				l.recordComment(commentStart, closeStart+2, false)
 				l.enterExecComment(vpos, closeStart)
 				continue
 			}

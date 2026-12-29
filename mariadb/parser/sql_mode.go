@@ -5,19 +5,22 @@ import (
 	"slices"
 )
 
-// LexOptions holds the session flags that change how quotes are read.
+// LexOptions holds the settings that affect how SQL is read.
 // See MySQL Reference Manual, Server SQL Modes (ANSI_QUOTES and
 // NO_BACKSLASH_ESCAPES). The zero value uses default quoting.
 type LexOptions struct {
+	// ServerVersion is major*10000 + minor*100 + patch, e.g. 110808.
+	// Zero keeps the version-independent behavior of Parse and Split.
+	ServerVersion      int
 	ANSIQuotes         bool
 	NoBackslashEscapes bool
 }
 
-func sessionMode(session Session) LexOptions {
+func (mode LexOptions) sessionMode(session Session) LexOptions {
 	if session == nil {
 		return LexOptions{}
 	}
-	m := LexOptions{ANSIQuotes: session.ANSIQuotes()}
+	m := LexOptions{ANSIQuotes: session.ANSIQuotes(), ServerVersion: mode.ServerVersion}
 	if s, ok := session.(interface{ NoBackslashEscapes() bool }); ok {
 		m.NoBackslashEscapes = s.NoBackslashEscapes()
 	}
