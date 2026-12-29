@@ -840,18 +840,30 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, ma
 	return columnsMap, identityDefaults, nil
 }
 
+// ownCreateStatements is crdb_internal.create_statements for the database's own
+// tables, views and sequences. Reading the table itself has the server write
+// the statements of its 300 or more virtual tables too, about half a second
+// whatever the database holds; a lookup by descriptor_id writes only the ones
+// asked for. The ids come from pg_class because crdb_internal.tables leaves out
+// the tables the login has no privilege on.
+var ownCreateStatements = fmt.Sprintf(`(
+	SELECT c.oid::INT8 AS id
+	FROM pg_catalog.pg_class c
+	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN (%s)
+) own
+INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id`, crrawanalysis.SystemSchemaWhereClause)
+
 // listCreateClausesQuery reads the CREATE TABLE of each table that may have a
 // column with ON UPDATE or more than the one family named primary, and the
 // CREATE SEQUENCE of each sequence that may have a CACHE, which no catalog
 // table states. create_nofks leaves out foreign keys, whose ON UPDATE is an
-// action. It is the sync's one read of create_statements, for which the server
-// writes the statement of every table of the database, whatever is asked of it.
-const listCreateClausesQuery = `
+// action.
+var listCreateClausesQuery = `
 SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-FROM crdb_internal.create_statements
-WHERE database_name = current_database()
-	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+FROM ` + ownCreateStatements + `
+WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 ORDER BY schema_name, descriptor_name;`
 
 // getCreateClauses sets each column's ON UPDATE expression from its table's

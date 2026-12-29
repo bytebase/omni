@@ -43,8 +43,14 @@
 > query
 |
 | SELECT descriptor_id, create_nofks, array_to_json(alter_statements)::STRING, array_to_json(validate_statements)::STRING
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND NOT is_virtual AND NOT is_temporary
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE NOT is_temporary
 | ORDER BY descriptor_id;
 < result
 < column "descriptor_id" "INT8"
@@ -263,10 +269,10 @@
 : int64 115
 < row
 : int64 116
-: int64 120
+: int64 112
 < row
 : int64 116
-: int64 112
+: int64 120
 < row
 : int64 117
 : int64 114
@@ -456,8 +462,14 @@
 > query
 |
 | SELECT descriptor_id, create_nofks, array_to_json(alter_statements)::STRING, array_to_json(validate_statements)::STRING
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND NOT is_virtual AND NOT is_temporary
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE NOT is_temporary
 | ORDER BY descriptor_id;
 < result
 < column "descriptor_id" "INT8"

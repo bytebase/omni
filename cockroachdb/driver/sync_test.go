@@ -175,6 +175,52 @@ func TestSyncQueriesOrderTheirRows(t *testing.T) {
 	}
 }
 
+// TestCreateClausesWithoutPrivileges reads the clauses as a login with no
+// privilege on the tables, which must get what root does: some catalog tables
+// leave such a table out and report nothing.
+func TestCreateClausesWithoutPrivileges(t *testing.T) {
+	for _, role := range []string{"default", testcontainer.V241} {
+		t.Run(role, func(t *testing.T) {
+			db := testcontainer.OpenRole(t, role)
+			t.Cleanup(func() { _ = db.Close() })
+			mustExec(t, db, `
+CREATE TABLE touched (id INT PRIMARY KEY, at TIMESTAMP DEFAULT now() ON UPDATE now(), FAMILY f1 (id), FAMILY f2 (at));
+CREATE SEQUENCE cached CACHE 10;
+CREATE USER no_privileges;`)
+			read := func(asUser string) (string, map[tableKey][]*metadatapb.ColumnFamilyMetadata, map[tableKey]string) {
+				txn, err := db.BeginTx(context.Background(), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer txn.Rollback()
+				if _, err := txn.Exec("SET LOCAL ROLE " + asUser); err != nil {
+					t.Fatal(err)
+				}
+				at := &metadatapb.ColumnMetadata{Name: "at"}
+				families, caches, err := getCreateClauses(txn, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return at.OnUpdate, families, caches
+			}
+			onUpdate, families, caches := read("root")
+			if onUpdate == "" || len(families) != 1 || len(caches) != 1 {
+				t.Fatalf("root read ON UPDATE %q, families %v and caches %v", onUpdate, families, caches)
+			}
+			gotOnUpdate, gotFamilies, gotCaches := read("no_privileges")
+			if gotOnUpdate != onUpdate {
+				t.Errorf("ON UPDATE %q, want %q", gotOnUpdate, onUpdate)
+			}
+			if diff := cmp.Diff(families, gotFamilies, protocmp.Transform()); diff != "" {
+				t.Errorf("families (-root +login):\n%s", diff)
+			}
+			if diff := cmp.Diff(caches, gotCaches); diff != "" {
+				t.Errorf("sequence caches (-root +login):\n%s", diff)
+			}
+		})
+	}
+}
+
 // TestSyncViewDependencyQuoting syncs a schema and view whose names hold an
 // apostrophe. The dependency query binds both names, so a quote cannot break
 // it and one object cannot prevent the database from syncing.

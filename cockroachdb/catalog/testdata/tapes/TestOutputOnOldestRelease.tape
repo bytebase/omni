@@ -1159,10 +1159,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -2861,10 +2866,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -4594,10 +4604,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -6348,10 +6363,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -8089,10 +8109,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -9833,10 +9858,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -11579,10 +11609,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -13313,10 +13348,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -15074,10 +15114,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -16847,10 +16892,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -18641,10 +18691,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -20427,10 +20482,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -22216,10 +22276,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -24007,10 +24072,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -25786,10 +25856,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -27587,10 +27662,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -28958,10 +29038,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -30747,10 +30832,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -32681,10 +32771,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -34636,10 +34731,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -36733,10 +36833,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -38830,10 +38935,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -40801,10 +40911,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -42891,10 +43006,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -44853,10 +44973,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -46582,10 +46707,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -47967,10 +48097,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -49886,10 +50021,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -51805,10 +51945,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -53724,10 +53869,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -55636,10 +55786,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -57028,10 +57183,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -58417,10 +58577,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -60402,10 +60567,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -62429,10 +62599,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -64477,10 +64652,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -66531,10 +66711,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -68588,10 +68773,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -70629,10 +70819,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -72676,10 +72871,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -74731,10 +74931,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -76793,10 +76998,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -78876,10 +79086,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -80965,10 +81180,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -83057,10 +83277,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -85133,10 +85358,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -87215,10 +87445,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -89305,10 +89540,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -90450,10 +90690,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -91506,10 +91751,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -92586,10 +92836,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -93687,10 +93942,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -94781,10 +95041,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -95875,10 +96140,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -96969,10 +97239,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -98056,10 +98331,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -99164,10 +99444,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -100279,10 +100564,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -101415,10 +101705,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -102544,10 +102839,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -103673,10 +103973,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -104802,10 +105107,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -105924,10 +106234,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -107067,10 +107382,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -108606,10 +108926,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -110812,10 +111137,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -113037,10 +113367,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -115261,10 +115596,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -117529,10 +117869,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -119826,10 +120171,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -122051,10 +122401,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -124312,10 +124667,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -126543,10 +126903,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -128647,10 +129012,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -130591,10 +130961,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -132818,10 +133193,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -135071,10 +135451,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -137157,10 +137542,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -139377,10 +139767,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -141328,10 +141723,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -142699,10 +143099,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -144462,10 +144867,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -146105,10 +146515,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -147951,10 +148366,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -149777,10 +150197,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -151610,10 +152035,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -153450,10 +153880,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -155297,10 +155732,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -156741,10 +157181,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -158888,10 +159333,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -160452,10 +160902,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -162487,10 +162942,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -164730,10 +165190,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -166980,10 +167445,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -169237,10 +169707,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -171501,10 +171976,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -172831,10 +173311,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -174536,10 +175021,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -176185,10 +176675,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -177949,10 +178444,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -179708,10 +180208,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -181474,10 +181979,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -183247,10 +183757,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -185027,10 +185542,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -187057,10 +187577,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -190069,10 +190594,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -193230,10 +193760,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -196579,10 +197114,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -199888,10 +200428,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -203204,10 +203749,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -206531,10 +207081,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -209848,10 +210403,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -212270,10 +212830,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -215175,10 +215740,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -218049,10 +218619,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -221331,10 +221906,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -224585,10 +225165,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -227846,10 +228431,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -231200,10 +231790,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
@@ -234364,10 +234959,15 @@
 > query
 |
 | SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database()
-| 	AND (descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 		OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %')
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
