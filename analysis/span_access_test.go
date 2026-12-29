@@ -81,7 +81,7 @@ var accessResolvers = map[string]accessEngine{
 	"oceanbase": {resolver: oceanbase.Engine},
 	"tidb":      {resolver: tidb.Engine},
 	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
-	"oracle":    {resolver: oracle.Engine, upper: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
+	"oracle":    {resolver: oracle.Engine, upper: true, guesses: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
 	"pg":        {resolver: pg.Engine, schema: "public", guesses: true, noUse: true},
 	"redshift":  {resolver: redshift.Engine, schema: "public", guesses: true, noUse: true},
 	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},

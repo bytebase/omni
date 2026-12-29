@@ -541,6 +541,10 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 			}
 			sourceColumns[column] = true
 		}
+		for _, resource := range named.linkedInto {
+			column, _ := q.linkedAccessColumn(resource)
+			sourceColumns[column] = true
+		}
 		return &analysis.ResolvedSpan{
 			Type:             named.queryType,
 			SourceColumns:    sourceColumns,
@@ -857,24 +861,57 @@ func tableLink(ref *oracleast.TableRef) string {
 	return ref.Name.DBLink
 }
 
-// A linked table keeps the schema as written; an unqualified one lives in the link user's
-// schema, which the resolver supplies.
+// namedTable is the resource name stands for. A linked table keeps the schema as
+// written; an unqualified one lives in the link user's schema, which the resolver
+// supplies.
+func namedTable(defaultDatabase string, name *oracleast.ObjectName, link string) accessResource {
+	database := name.Schema
+	if database == "" && link == "" {
+		database = defaultDatabase
+	}
+	return accessResource{
+		Database:     database,
+		Table:        name.Name,
+		LinkedServer: link,
+		Unqualified:  name.Schema == "" && link == "",
+	}
+}
+
+// collectIntoTables returns the tables stmt names beside those it queries and
+// changes: the ones LOG ERRORS writes the failing rows to, and EXPLAIN PLAN the
+// plan. A clause without INTO names none.
+func collectIntoTables(defaultDatabase string, stmt oracleast.StmtNode) (local, linked []accessResource) {
+	add := func(name *oracleast.ObjectName) {
+		switch {
+		case name == nil:
+		case name.DBLink != "":
+			linked = append(linked, namedTable(defaultDatabase, name, name.DBLink))
+		default:
+			local = append(local, namedTable(defaultDatabase, name, ""))
+		}
+	}
+	oracleast.Inspect(stmt, func(node oracleast.Node) bool {
+		switch node := node.(type) {
+		case *oracleast.ErrorLogClause:
+			add(node.Into)
+		case *oracleast.ExplainPlanStmt:
+			add(node.Into)
+		default:
+		}
+		return true
+	})
+	return local, linked
+}
+
+// collectAccessTables returns the tables stmt queries and changes, here and
+// through a database link.
 func collectAccessTables(defaultDatabase string, stmt oracleast.StmtNode) (local, linked []accessResource) {
 	seen := make(map[accessResource]bool)
 	addResource := func(name *oracleast.ObjectName, link string) {
 		if name == nil || isDual(name) {
 			return
 		}
-		database := name.Schema
-		if database == "" && link == "" {
-			database = defaultDatabase
-		}
-		resource := accessResource{
-			Database:     database,
-			Table:        name.Name,
-			LinkedServer: link,
-			Unqualified:  name.Schema == "" && link == "",
-		}
+		resource := namedTable(defaultDatabase, name, link)
 		if seen[resource] {
 			return
 		}
@@ -968,6 +1005,17 @@ func collectAccessTables(defaultDatabase string, stmt oracleast.StmtNode) (local
 					ctes = ctes[:len(ctes)-1]
 					return false
 				}
+			}
+			// A function a WITH clause declares sees none of the elements.
+			if with, ok := node.(*oracleast.WithClause); ok && with.PLSQLDeclarations != nil {
+				outer := ctes
+				ctes = nil
+				visit(with.PLSQLDeclarations)
+				ctes = outer
+				if with.CTEs != nil {
+					visit(with.CTEs)
+				}
+				return false
 			}
 			return collect(node)
 		})

@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -40,10 +41,12 @@ func resolveAccess(statement string, opts ResolveOptions) (*analysis.StatementAc
 		Tables:        analysis.ColumnSet{},
 		HasConditions: named.conditional || hasConditions(named.stmt),
 	}
-	// A span fails where the catalog cannot look up the link of a table the
-	// statement names, and not where it cannot look up one behind that.
+	// The statement fails where the lookup of the link of a table it names
+	// fails, as its span does. A link the catalog does not know fails nothing,
+	// and neither does one behind that table.
 	for _, name := range named.linked {
-		if _, err := q.linkedAccessColumn(name); err != nil {
+		var unknown *analysis.ResourceNotFoundError
+		if _, err := q.linkedAccessColumn(name); err != nil && !errors.As(err, &unknown) {
 			return nil, "", err
 		}
 	}
@@ -73,6 +76,9 @@ type statementNames struct {
 	// local and linked are the tables here and through a database link, each
 	// name a synonym gives replaced by the table it stands for.
 	local, linked []accessResource
+	// linkedInto are those LOG ERRORS and EXPLAIN PLAN write to through a link.
+	// One the catalog cannot look up names its table alone, and refuses nothing.
+	linkedInto []accessResource
 	// functions are the table functions it reads rows from, and arguments the
 	// tables it passes them. A span names neither.
 	functions []analysis.ColumnResource
@@ -98,6 +104,11 @@ func (q *querySpanExtractor) getAccess(statement string) (*statementNames, error
 	if mixed {
 		return nil, errMixUserSystemTables
 	}
+	// These hold no row the statement queries, so they are no part of that check.
+	local, linked = collectIntoTables(q.defaultDatabase, stmt)
+	named.written = append(named.written, slices.Concat(local, linked)...)
+	local, linked = q.resolveSynonyms(local, linked)
+	named.local, named.linkedInto = append(named.local, local...), linked
 	// A table function that is not the system's may read a user table.
 	named.functions, named.arguments, named.conditional = q.tableFunctions(stmt)
 	local, linked = q.resolveSynonyms(named.arguments, nil)
