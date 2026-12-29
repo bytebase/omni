@@ -103,15 +103,21 @@ func resolveStatements[T any](
 	return results, nil
 }
 
-func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*analysis.ResolvedSpan, string, error) {
-	span, use, err := resolveQuerySpan(statement, resolveOptions{
+// requestOptions are the options that resolve a statement of request in
+// database.
+func requestOptions(ctx context.Context, request analysis.QuerySpanRequest, database string) resolveOptions {
+	return resolveOptions{
 		DefaultDatabase:     database,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		ResolveTable: func(database, schema, table string) (*Table, error) {
 			return lookupTable(ctx, request.Catalog, database, schema, table)
 		},
-	})
+	}
+}
+
+func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*analysis.ResolvedSpan, string, error) {
+	span, use, err := resolveQuerySpan(statement, requestOptions(ctx, request, database))
 	if err == nil || errors.Is(err, errMixUserSystemTables) {
 		return span, use, err
 	}
