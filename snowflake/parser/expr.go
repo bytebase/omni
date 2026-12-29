@@ -98,7 +98,6 @@ func (p *Parser) parseExprPrec(minBP int) (ast.Node, error) {
 		}
 
 		// Regular binary operator: consume the operator, parse right side.
-		startLoc := p.cur.Loc
 		p.advance()
 		right, err := p.parseExprPrec(bp + 1)
 		if err != nil {
@@ -108,7 +107,7 @@ func (p *Parser) parseExprPrec(minBP int) (ast.Node, error) {
 			Op:    op,
 			Left:  left,
 			Right: right,
-			Loc:   ast.Loc{Start: startLoc.Start, End: ast.NodeLoc(right).End},
+			Loc:   ast.Loc{Start: ast.NodeLoc(left).Start, End: ast.NodeLoc(right).End},
 		}
 	}
 
@@ -1241,7 +1240,8 @@ func (p *Parser) parseInExpr(left ast.Node) (ast.Node, error) {
 
 	p.advance() // consume IN
 
-	if _, err := p.expect('('); err != nil {
+	openTok, err := p.expect('(')
+	if err != nil {
 		return nil, err
 	}
 
@@ -1261,8 +1261,7 @@ func (p *Parser) parseInExpr(left ast.Node) (ast.Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		openLoc := ast.NodeLoc(left).Start
-		subq := &ast.SubqueryExpr{Query: query, Loc: ast.Loc{Start: openLoc, End: closeTok.Loc.End}}
+		subq := &ast.SubqueryExpr{Query: query, Loc: ast.Loc{Start: openTok.Loc.Start, End: closeTok.Loc.End}}
 		return &ast.InExpr{
 			Expr:   left,
 			Values: []ast.Node{subq},

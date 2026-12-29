@@ -1010,8 +1010,8 @@ func (q *querySpanExtractor) exprDisplayName(expr ast.Node) string {
 	return q.sourceText(expr)
 }
 
-// sourceText returns node's text by its Loc, which for a binary expression
-// starts at the operator. It is empty when the Loc is unusable.
+// sourceText returns node's text by its Loc. It is empty when the Loc is
+// unusable.
 func (q *querySpanExtractor) sourceText(node ast.Node) string {
 	if loc := ast.NodeLoc(node); loc.End > loc.Start && loc.Start >= 0 && loc.End <= len(q.statementText) {
 		if name := strings.TrimSpace(q.statementText[loc.Start:loc.End]); utf8.ValidString(name) {
