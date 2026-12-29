@@ -82,8 +82,9 @@ CREATE TABLE pt11 PARTITION OF pt1 FOR VALUES FROM (0) TO (5);`
 
 // TestAlterColumnRecursionRefusals holds what a table below refuses when a
 // subcommand reaches it, as PostgreSQL 12.22 and 18.7 answered: an
-// inheritance child's identity column takes no default (42601), and DROP
-// EXPRESSION (13+) leaves every stored generated column below a plain
+// inheritance child's identity column takes no default (42601). And it
+// holds SET EXPRESSION (18.7) to every table below unless ONLY, and DROP
+// EXPRESSION (18.7) to leave every stored generated column below a plain
 // column.
 func TestAlterColumnRecursionRefusals(t *testing.T) {
 	identity := `CREATE TABLE ip (a int NOT NULL);
@@ -98,6 +99,29 @@ ALTER TABLE ic ALTER COLUMN a ADD GENERATED ALWAYS AS IDENTITY;`
 			}
 			if got := recursionVerdict(execSQLErr(c, `ALTER TABLE ONLY ip ALTER COLUMN a SET DEFAULT 1`)); got != "ok" {
 				t.Errorf("on %d: ONLY: got %s, want ok", v, got)
+			}
+		}
+	}
+	// SET EXPRESSION (17+) reaches every table below, and ONLY keeps the
+	// expression of a table below as it was.
+	for _, only := range []bool{false, true} {
+		c := NewWithVersion(PG18)
+		execSQL(t, c, `CREATE TABLE ge (a int, g int GENERATED ALWAYS AS (a * 2) STORED);
+CREATE TABLE gec () INHERITS (ge);
+CREATE TABLE gecc () INHERITS (gec);`)
+		sql := `ALTER TABLE ge ALTER COLUMN g SET EXPRESSION AS (a * 3)`
+		if only {
+			sql = `ALTER TABLE ONLY ge ALTER COLUMN g SET EXPRESSION AS (a * 3)`
+		}
+		execSQL(t, c, sql)
+		for _, name := range []string{"ge", "gec", "gecc"} {
+			rel := c.GetRelation("public", name)
+			want := "(a * 3)"
+			if only && name != "ge" {
+				want = "(a * 2)"
+			}
+			if got := rel.Columns[rel.colByName["g"]].GenerationExpr; got != want {
+				t.Errorf("%s: %s.g's expression %s, want %s", sql, name, got, want)
 			}
 		}
 	}
