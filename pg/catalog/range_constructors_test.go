@@ -5,13 +5,14 @@ import (
 	"testing"
 )
 
-// TestRangeConstructors holds CREATE TYPE AS RANGE to what PostgreSQL 12.22
-// and 18.7 answered: the range's two constructors, and from 14 its
-// multirange's three, are functions a query calls and a DROP FUNCTION
-// refuses (2BP01); they go with their type, and what calls one keeps the
-// type from a plain DROP TYPE (2BP01). A function of the same name and
-// argument types is refused (42723). A migration leaves them out, as the
-// type's CREATE makes them.
+// TestRangeConstructors holds CREATE TYPE AS RANGE to what PostgreSQL 12.22,
+// 14.20 and 18.7 answered: the range's two constructors, and from 14 its
+// multirange's three, made in the range's schema whatever schema the
+// multirange takes, are functions a query calls and a DROP FUNCTION refuses
+// (2BP01); they go with their type, and what calls one keeps the type from
+// a plain DROP TYPE (2BP01). A function of the same name and argument types
+// is refused (42723), and CREATE OR REPLACE replaces the constructor. A
+// migration leaves them out, as the type's CREATE makes them.
 func TestRangeConstructors(t *testing.T) {
 	const fixture = `CREATE SCHEMA ty; CREATE TYPE ty.r AS RANGE (SUBTYPE = int4);`
 	cases := []struct {
@@ -27,9 +28,16 @@ func TestRangeConstructors(t *testing.T) {
 		{"drop_type", `DROP TYPE ty.r`, map[Version]string{PG12: "ok", PG18: "ok"}},
 		{"drop_type_called", `CREATE VIEW v AS SELECT lower(ty.r(1, 2)) AS x; DROP TYPE ty.r`, map[Version]string{PG12: "2BP01", PG18: "2BP01"}},
 		{"drop_type_called_cascade", `CREATE VIEW v AS SELECT lower(ty.r(1, 2)) AS x; DROP TYPE ty.r CASCADE`, map[Version]string{PG12: "ok", PG18: "ok"}},
+		{"call_variadic", `CREATE VIEW v AS SELECT ty.r_multirange(VARIADIC ARRAY[ty.r(1, 2)]) AS a`, map[Version]string{PG12: "42883", PG18: "ok"}},
+		{"create_or_replace", `CREATE OR REPLACE FUNCTION ty.r(int4, int4) RETURNS ty.r LANGUAGE sql AS 'SELECT NULL::ty.r'`, map[Version]string{PG12: "ok", PG18: "ok"}},
+		{"multirange_other_schema", `CREATE SCHEMA mrs; CREATE TYPE ty.r3 AS RANGE (SUBTYPE = int4, MULTIRANGE_TYPE_NAME = mrs.mr3); CREATE VIEW v AS SELECT ty.mr3(ty.r3(1, 2)) AS a`,
+			map[Version]string{PG18: "ok"}},
 	}
 	for _, tc := range cases {
 		for _, v := range []Version{PG12, PG18} {
+			if _, ok := tc.want[v]; !ok {
+				continue
+			}
 			c := NewWithVersion(v)
 			execSQL(t, c, fixture)
 			got := "ok"
