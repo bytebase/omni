@@ -7,8 +7,8 @@
 # releases  real | rendering | baseline | wording | representation | new column | renamed column | release change | setup
 # 6.5.12 → 7.1.6  442 | 63 | 24 | 22 | 0 | 0 | 0 | 220 | 3
 # 7.1.6 → 7.5.8  142 | 10 | 9 | 62 | 0 | 0 | 0 | 97 | 0
-# 7.5.8 → 8.1.2  88 | 17 | 2 | 18 | 0 | 0 | 0 | 310 | 13
-# 8.1.2 → 8.5.8  75 | 3 | 32 | 873 | 0 | 4274 | 0 | 5266 | 0
+# 7.5.8 → 8.1.2  89 | 17 | 2 | 18 | 0 | 0 | 0 | 310 | 13
+# 8.1.2 → 8.5.8  75 | 3 | 32 | 873 | 0 | 4276 | 0 | 5266 | 0
 #
 # release changes
 # 6.5.12 → 7.1.6  changes.tsv:10  61 lines
@@ -264,6 +264,9 @@ real: + tidb_indexes  rel.n.fk_1.1 (only on 7.1.6)
 
 == ci.create.expr.multivalued  6.5.12 → 7.1.6
 real: result: ERROR 1064 → ok
+
+== ci.create.generated.overflow  7.5.8 → 8.1.2
+real: result: ok → ERROR 1441 at types.parseSingleTimeValue
 
 == ci.create.unique.partkey.missing  8.1.2 → 8.5.8
 real: result: ERROR 1503 at ddl.(*ddl).createIndex → ERROR 8264 at ddl.checkCreateGlobalIndex

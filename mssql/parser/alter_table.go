@@ -23,6 +23,8 @@ import (
 //	    }
 //	    [ WITH ( ONLINE = ON | OFF ) ]
 //
+//	    | ALTER INDEX index_name REBUILD WITH ( <index_option> [ ,...n ] )
+//
 //	    | [ WITH { CHECK | NOCHECK } ] ADD
 //	    {
 //	        <column_definition>
@@ -152,6 +154,12 @@ func (p *Parser) parseAlterTableStmt() (*nodes.AlterTableStmt, error) {
 		if err != nil {
 			return nil, err
 		}
+	case p.cur.Type == kwALTER && p.peekNext().Type == kwINDEX && withCheck == "":
+		action, err := p.parseAlterTableAlterIndex()
+		if err != nil {
+			return nil, err
+		}
+		actions = append(actions, action)
 	case p.cur.Type == kwALTER:
 		action, err := p.parseAlterTableAlterColumn()
 		if err != nil {
@@ -244,6 +252,7 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 		return nil, errCollecting
 	}
 
+	defer p.enterTableBody(alterTableAddBody)()
 	var actions []nodes.Node
 
 	for {
@@ -279,7 +288,7 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 			action.Type = nodes.ATAddConstraint
 			action.WithCheck = withCheck
 			var err error
-			action.Constraint, err = p.parseAlterTableAddConstraint()
+			action.Constraint, err = p.parseTableConstraint()
 			if err != nil {
 				return nil, err
 			}
@@ -292,17 +301,15 @@ func (p *Parser) parseAlterTableAdd(withCheck string) ([]nodes.Node, error) {
 			action.Type = nodes.ATAddConstraint
 			action.WithCheck = withCheck
 			var err error
-			action.Constraint, err = p.parseAlterTableAddConstraint()
+			action.Constraint, err = p.parseTableConstraint()
 			if err != nil {
 				return nil, err
 			}
 		} else {
 			action.Type = nodes.ATAddColumn
 			action.WithCheck = withCheck
-			p.alterTableAddColumn = true
 			var err error
 			action.Column, err = p.parseTypedColumnDef()
-			p.alterTableAddColumn = false
 			if err != nil {
 				return nil, err
 			}
@@ -540,6 +547,39 @@ func (p *Parser) addDropNameCandidate(kind nodes.AlterTableActionType) {
 	case nodes.ATDropConstraint:
 		p.addRuleCandidate("constraint_name")
 	}
+}
+
+// parseAlterTableAlterIndex parses
+//
+//	ALTER INDEX index_name REBUILD WITH ( index_option [ ,...n ] )
+//
+// (alterTableAlterIndexStatement, TSql160.g:28125), which rebuilds a HASH
+// index of a memory-optimized table with another BUCKET_COUNT. SQL Server
+// requires the list and takes all of ALTER INDEX REBUILD's options in it,
+// where ScriptDOM takes BUCKET_COUNT alone (measured, compat.tsv).
+func (p *Parser) parseAlterTableAlterIndex() (*nodes.AlterTableAction, error) {
+	action := &nodes.AlterTableAction{
+		Type: nodes.ATRebuildIndex,
+		Loc:  nodes.Loc{Start: p.pos(), End: -1},
+	}
+	p.advance() // ALTER
+	p.advance() // INDEX
+	var ok bool
+	if action.IndexName, ok = p.parseIdentifier(); !ok {
+		return nil, p.syntaxErrorAtCur()
+	}
+	if _, err := p.expect(kwREBUILD); err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(kwWITH); err != nil {
+		return nil, err
+	}
+	var err error
+	if action.Options, err = p.indexOptionList(indexOptRebuild); err != nil {
+		return nil, err
+	}
+	action.Loc.End = p.prevEnd()
+	return action, nil
 }
 
 // parseAlterTableAlterColumn parses ALTER COLUMN with extended options.

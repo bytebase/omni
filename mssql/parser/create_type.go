@@ -19,10 +19,11 @@ import (
 //	}
 //
 //	<table_index> ::=
-//	    INDEX index_name [ CLUSTERED | NONCLUSTERED ] [ HASH ]
-//	        [ WITH ( BUCKET_COUNT = count ) ]
-//	        ( column_name [ ASC | DESC ] [ ,...n ] )
+//	    INDEX index_name [ UNIQUE ] [ CLUSTERED | NONCLUSTERED ] [ HASH ]
+//	        [ ( column_name [ ASC | DESC ] [ ,...n ] ) ]
 //	        [ INCLUDE ( column_name [ ,...n ] ) ]
+//	        [ WHERE <filter_predicate> ]
+//	        [ WITH ( <index_option> [ ,...n ] ) ]
 //
 // The grammar is createTypeStatement (TSql160.g:10727): FROM takes a type,
 // EXTERNAL NAME an assembly with an optional class (assemblyName,
@@ -94,9 +95,7 @@ func (p *Parser) parseCreateTypeStmt() (*nodes.CreateTypeStmt, error) {
 		if _, err := p.expect('('); err != nil {
 			return nil, err
 		}
-		saved := p.tableTypeBody
-		p.tableTypeBody, p.createTypeBody = true, true
-		defer func() { p.tableTypeBody, p.createTypeBody = saved, false }()
+		defer p.enterTableBody(createTypeBody)()
 		var elements []nodes.Node
 		for {
 			switch p.cur.Type {
@@ -110,7 +109,7 @@ func (p *Parser) parseCreateTypeStmt() (*nodes.CreateTypeStmt, error) {
 				}
 				elements = append(elements, constraint)
 			case kwINDEX:
-				idx, err := p.parseTableTypeIndex()
+				idx, err := p.parseInlineTableIndex()
 				if err != nil {
 					return nil, err
 				}
@@ -167,133 +166,4 @@ func (p *Parser) parseCreateTypeStmt() (*nodes.CreateTypeStmt, error) {
 
 	stmt.Loc.End = p.prevEnd()
 	return stmt, nil
-}
-
-// parseTableTypeIndex parses an INDEX clause within CREATE TYPE AS TABLE.
-//
-// BNF:
-//
-//	INDEX index_name [ UNIQUE ] [ CLUSTERED | NONCLUSTERED ] [ HASH ]
-//	    [ ( column_name [ ASC | DESC ] [ ,...n ] ) ]
-//	    [ INCLUDE ( column_name [ ,...n ] ) ]
-//	    [ WITH ( BUCKET_COUNT = count ) ]
-//
-// The grammar is inlineIndexTableDefinition (TSql160.g, the rule under
-// tableElement): the column list is optional and comes before WITH; SQL
-// Server refuses WITH before it (Msg 102).
-func (p *Parser) parseTableTypeIndex() (*nodes.TableTypeIndex, error) {
-	idx := &nodes.TableTypeIndex{Loc: nodes.Loc{Start: p.pos(), End: -1}}
-
-	p.match(kwINDEX) // consume INDEX keyword
-
-	// index_name
-	name, ok := p.parseIdentifier()
-	if !ok {
-		return nil, p.syntaxErrorAtCur()
-	}
-	idx.Name = name
-
-	// [ UNIQUE ]
-	if p.cur.Type == kwUNIQUE {
-		idx.Unique = true
-		p.advance()
-	}
-
-	// [ CLUSTERED | NONCLUSTERED ]
-	if p.cur.Type == kwCLUSTERED {
-		b := true
-		idx.Clustered = &b
-		p.advance()
-	} else if p.cur.Type == kwNONCLUSTERED {
-		b := false
-		idx.Clustered = &b
-		p.advance()
-	}
-
-	// [ HASH ]
-	if p.ddlIsWord("HASH") {
-		p.advance()
-		idx.Hash = true
-	}
-
-	// [ ( column_name [ ASC | DESC ] [ ,...n ] ) ]
-	if p.cur.Type == '(' {
-		p.advance()
-		var cols []nodes.Node
-		for {
-			col := &nodes.IndexColumn{Loc: nodes.Loc{Start: p.pos(), End: -1}}
-			var ok bool
-			col.Name, ok = p.parseIdentifier()
-			if !ok {
-				return nil, p.syntaxErrorAtCur()
-			}
-			if p.cur.Type == kwASC {
-				col.SortDir = nodes.SortAsc
-				p.advance()
-			} else if p.cur.Type == kwDESC {
-				col.SortDir = nodes.SortDesc
-				p.advance()
-			}
-			col.Loc.End = p.prevEnd()
-			cols = append(cols, col)
-			if _, ok := p.match(','); !ok {
-				break
-			}
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		idx.Columns = &nodes.List{Items: cols}
-	}
-
-	// [ INCLUDE ( column_name [ ,...n ] ) ]
-	if p.cur.Type == kwINCLUDE {
-		p.advance()
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		var incCols []nodes.Node
-		for {
-			name, ok := p.parseIdentifier()
-			if !ok {
-				return nil, p.syntaxErrorAtCur()
-			}
-			incCols = append(incCols, &nodes.String{Str: name})
-			if _, ok := p.match(','); !ok {
-				break
-			}
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		idx.IncludeCols = &nodes.List{Items: incCols}
-	}
-
-	// [ WITH ( BUCKET_COUNT = count ) ]
-	if p.cur.Type == kwWITH {
-		p.advance()
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		if err := p.ddlExpectWord("BUCKET_COUNT"); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect('='); err != nil {
-			return nil, err
-		}
-		if p.cur.Type != tokICONST {
-			return nil, p.syntaxErrorAtCur()
-		}
-		count, err := p.parsePrimary()
-		if err != nil {
-			return nil, err
-		}
-		idx.BucketCount = count
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-	}
-
-	idx.Loc.End = p.prevEnd()
-	return idx, nil
 }

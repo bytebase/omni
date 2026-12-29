@@ -3,6 +3,7 @@ package parser
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mssql/ast"
@@ -266,7 +267,7 @@ func (p *Parser) parseSelectOperand(loc int, withClause *nodes.WithClause) (*nod
 	// TOP clause
 	if p.cur.Type == kwTOP {
 		var err error
-		stmt.Top, err = p.parseTopClause()
+		stmt.Top, err = p.parseTopClause(false)
 		if err != nil {
 			return nil, err
 		}
@@ -377,34 +378,35 @@ func (p *Parser) parseSelectOperand(loc int, withClause *nodes.WithClause) (*nod
 	// GROUP BY [ALL]
 	if p.cur.Type == kwGROUP {
 		p.advance()
-		if _, err := p.expect(kwBY); err == nil {
-			// Completion: after GROUP BY → columnref context
-			if p.collectMode() {
-				p.addRuleCandidate("columnref")
-				p.addRuleCandidate("func_name")
-				return nil, errCollecting
-			}
-			if _, ok := p.match(kwALL); ok {
-				stmt.GroupByAll = true
-			}
-			stmt.GroupByClause, stmt.GroupByDistributedAgg, stmt.GroupByOption, err = p.parseGroupByList()
-			if err != nil {
-				return nil, err
-			}
-			if stmt.GroupByClause == nil || len(stmt.GroupByClause.Items) == 0 {
-				return nil, p.unexpectedToken()
-			}
-			// Completion: after GROUP BY list → clause keywords
-			if p.collectMode() {
-				p.addTokenCandidate(kwHAVING)
-				p.addTokenCandidate(kwORDER)
-				p.addTokenCandidate(kwFOR)
-				p.addTokenCandidate(kwOPTION)
-				p.addTokenCandidate(kwUNION)
-				p.addTokenCandidate(kwINTERSECT)
-				p.addTokenCandidate(kwEXCEPT)
-				return nil, errCollecting
-			}
+		if _, err := p.expect(kwBY); err != nil {
+			return nil, err
+		}
+		// Completion: after GROUP BY → columnref context
+		if p.collectMode() {
+			p.addRuleCandidate("columnref")
+			p.addRuleCandidate("func_name")
+			return nil, errCollecting
+		}
+		if _, ok := p.match(kwALL); ok {
+			stmt.GroupByAll = true
+		}
+		stmt.GroupByClause, stmt.GroupByDistributedAgg, stmt.GroupByOption, err = p.parseGroupByList()
+		if err != nil {
+			return nil, err
+		}
+		if stmt.GroupByClause == nil || len(stmt.GroupByClause.Items) == 0 {
+			return nil, p.unexpectedToken()
+		}
+		// Completion: after GROUP BY list → clause keywords
+		if p.collectMode() {
+			p.addTokenCandidate(kwHAVING)
+			p.addTokenCandidate(kwORDER)
+			p.addTokenCandidate(kwFOR)
+			p.addTokenCandidate(kwOPTION)
+			p.addTokenCandidate(kwUNION)
+			p.addTokenCandidate(kwINTERSECT)
+			p.addTokenCandidate(kwEXCEPT)
+			return nil, errCollecting
 		}
 	}
 
@@ -456,29 +458,30 @@ func (p *Parser) parseSelectTails(stmt *nodes.SelectStmt) error {
 	// ORDER BY
 	if p.cur.Type == kwORDER {
 		p.advance()
-		if _, err := p.expect(kwBY); err == nil {
-			// Completion: after ORDER BY → columnref context
-			if p.collectMode() {
-				p.addRuleCandidate("columnref")
-				p.addRuleCandidate("func_name")
-				return errCollecting
-			}
-			stmt.OrderByClause, err = p.parseOrderByList()
-			if err != nil {
-				return err
-			}
-			if stmt.OrderByClause == nil || len(stmt.OrderByClause.Items) == 0 {
-				return p.unexpectedToken()
-			}
-			// Completion: after ORDER BY list → sort direction, OFFSET, etc.
-			if p.collectMode() {
-				p.addTokenCandidate(kwASC)
-				p.addTokenCandidate(kwDESC)
-				p.addTokenCandidate(kwOFFSET)
-				p.addTokenCandidate(kwFOR)
-				p.addTokenCandidate(kwOPTION)
-				return errCollecting
-			}
+		if _, err := p.expect(kwBY); err != nil {
+			return err
+		}
+		// Completion: after ORDER BY → columnref context
+		if p.collectMode() {
+			p.addRuleCandidate("columnref")
+			p.addRuleCandidate("func_name")
+			return errCollecting
+		}
+		stmt.OrderByClause, err = p.parseOrderByList()
+		if err != nil {
+			return err
+		}
+		if stmt.OrderByClause == nil || len(stmt.OrderByClause.Items) == 0 {
+			return p.unexpectedToken()
+		}
+		// Completion: after ORDER BY list → sort direction, OFFSET, etc.
+		if p.collectMode() {
+			p.addTokenCandidate(kwASC)
+			p.addTokenCandidate(kwDESC)
+			p.addTokenCandidate(kwOFFSET)
+			p.addTokenCandidate(kwFOR)
+			p.addTokenCandidate(kwOPTION)
+			return errCollecting
 		}
 	}
 
@@ -950,12 +953,17 @@ func (p *Parser) parseCTE() (*nodes.CommonTableExpr, error) {
 	return cte, nil
 }
 
-// parseTopClause parses TOP (expr) [PERCENT] [WITH TIES].
+// parseTopClause parses TOP (expr) [PERCENT] [WITH TIES]. A SELECT may leave the
+// parentheses out before a constant; INSERT, UPDATE, DELETE and MERGE, which
+// dml says it is, may not, and take no WITH TIES (dmlTopRowFilter, TSql170.g).
 //
 // Ref: https://learn.microsoft.com/en-us/sql/t-sql/queries/top-transact-sql
-func (p *Parser) parseTopClause() (*nodes.TopClause, error) {
+func (p *Parser) parseTopClause(dml bool) (*nodes.TopClause, error) {
 	loc := p.pos()
 	p.advance() // consume TOP
+	if dml && p.cur.Type != '(' && !p.collectMode() {
+		return nil, p.syntaxErrorAtCur()
+	}
 
 	// Completion: after TOP → numeric context (no specific rule candidates)
 	// Just return without candidates since this is a numeric context.
@@ -964,7 +972,7 @@ func (p *Parser) parseTopClause() (*nodes.TopClause, error) {
 		Loc: nodes.Loc{Start: loc, End: -1},
 	}
 
-	// TOP (expr) or TOP literal
+	// TOP (expr) or TOP and a number: TOP @n is Msg 102 (measured, compat.tsv).
 	var err error
 	if p.cur.Type == '(' {
 		p.advance()
@@ -979,6 +987,9 @@ func (p *Parser) parseTopClause() (*nodes.TopClause, error) {
 			return nil, err
 		}
 	} else {
+		if p.cur.Type != tokICONST && p.cur.Type != tokFCONST && !p.collectMode() {
+			return nil, p.unexpectedToken()
+		}
 		tc.Count, err = p.parsePrimary()
 		if err != nil {
 			return nil, err
@@ -994,7 +1005,7 @@ func (p *Parser) parseTopClause() (*nodes.TopClause, error) {
 	}
 
 	// WITH TIES
-	if p.cur.Type == kwWITH {
+	if p.cur.Type == kwWITH && !dml {
 		next := p.peekNext()
 		if next.Type == kwTIES {
 			p.advance() // consume WITH
@@ -3100,7 +3111,7 @@ func (p *Parser) parseOrderByList() (*nodes.List, error) {
 //
 //	<table_hint> ::=
 //	{ NOEXPAND
-//	  | INDEX ( <index_value> [ , ...n ] ) | INDEX = ( <index_value> )
+//	  | INDEX ( <index_value> [ , ...n ] ) | INDEX = <index_value>
 //	  | FORCESEEK [ ( <index_value> ( <index_column_name> [ , ... ] ) ) ]
 //	  | FORCESCAN
 //	  | HOLDLOCK
@@ -3201,42 +3212,30 @@ func (p *Parser) parseOldForceIndex() (*nodes.List, error) {
 func (p *Parser) parseTableHint() (*nodes.TableHint, error) {
 	loc := p.pos()
 
-	// INDEX hint: INDEX ( values ) or INDEX = ( value )
+	// INDEX ( index [ ,...n ] ) or INDEX = index (indexTableHint, TSql160.g).
+	// The reference page writes INDEX = ( index ), which SQL Server refuses
+	// (Msg 102, measured, compat.tsv).
 	if p.cur.Type == kwINDEX {
 		p.advance()
-		hint := &nodes.TableHint{
-			Name: "INDEX",
-			Loc:  nodes.Loc{Start: loc, End: -1},
-		}
-		parseIndexVals := func() error {
-			vals, err := p.parseCommaList(')', commaListStrict, func() (nodes.Node, error) {
-				return p.parseIndexValue()
-			})
-			if err != nil {
-				return err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return err
-			}
-			hint.IndexValues = &nodes.List{Items: vals}
-			return nil
-		}
+		var indexes []nodes.Node
+		var err error
 		if _, ok := p.match('='); ok {
-			// INDEX = ( value )
-			if _, err := p.expect('('); err == nil {
-				if err := parseIndexVals(); err != nil {
-					return nil, err
-				}
-			}
-		} else if p.cur.Type == '(' {
-			// INDEX ( values )
-			p.advance()
-			if err := parseIndexVals(); err != nil {
-				return nil, err
+			var index nodes.Node
+			index, err = p.parseIndexValue()
+			indexes = []nodes.Node{index}
+		} else if _, err = p.expect('('); err == nil {
+			if indexes, err = p.parseCommaList(')', commaListStrict, p.parseIndexValue); err == nil {
+				_, err = p.expect(')')
 			}
 		}
-		hint.Loc.End = p.prevEnd()
-		return hint, nil
+		if err != nil {
+			return nil, err
+		}
+		return &nodes.TableHint{
+			Name:        "INDEX",
+			IndexValues: &nodes.List{Items: indexes},
+			Loc:         nodes.Loc{Start: loc, End: p.prevEnd()},
+		}, nil
 	}
 
 	// Check for keyword-based hints that are lexer keywords
@@ -3276,24 +3275,24 @@ func (p *Parser) parseTableHint() (*nodes.TableHint, error) {
 				return nil, err
 			}
 			hint.IndexValues = &nodes.List{Items: []nodes.Node{idxVal}}
-			// ( col1, col2, ... )
-			if p.cur.Type == '(' {
-				p.advance()
-				cols, err := p.parseCommaList(')', commaListStrict, func() (nodes.Node, error) {
-					colName, ok := p.parseIdentifier()
-					if !ok {
-						return nil, p.unexpectedToken()
-					}
-					return &nodes.String{Str: colName}, nil
-				})
-				if err != nil {
-					return nil, err
-				}
-				if _, err := p.expect(')'); err != nil {
-					return nil, err
-				}
-				hint.ForceSeekColumns = &nodes.List{Items: cols}
+			// ( column [ ,...n ] ), which SQL Server requires
+			if _, err := p.expect('('); err != nil {
+				return nil, err
 			}
+			cols, err := p.parseCommaList(')', commaListStrict, func() (nodes.Node, error) {
+				colName, ok := p.parseIdentifier()
+				if !ok {
+					return nil, p.unexpectedToken()
+				}
+				return &nodes.String{Str: colName}, nil
+			})
+			if err != nil {
+				return nil, err
+			}
+			if _, err := p.expect(')'); err != nil {
+				return nil, err
+			}
+			hint.ForceSeekColumns = &nodes.List{Items: cols}
 			if _, err := p.expect(')'); err != nil {
 				return nil, err
 			}
@@ -3335,9 +3334,12 @@ func (p *Parser) parseTableHint() (*nodes.TableHint, error) {
 	}
 }
 
-// parseIndexValue parses an index value (identifier or integer).
+// parseIndexValue parses an index value: a name, or a number of 32 bits.
 func (p *Parser) parseIndexValue() (nodes.Node, error) {
 	if p.cur.Type == tokICONST {
+		if p.cur.Ival < 0 || p.cur.Ival > math.MaxInt32 {
+			return nil, p.syntaxErrorAtCur()
+		}
 		val := &nodes.Integer{Ival: p.cur.Ival}
 		p.advance()
 		return val, nil
@@ -3345,7 +3347,7 @@ func (p *Parser) parseIndexValue() (nodes.Node, error) {
 	if name, ok := p.parseIdentifier(); ok {
 		return &nodes.String{Str: name}, nil
 	}
-	return &nodes.String{Str: ""}, nil
+	return nil, p.syntaxErrorAtCur()
 }
 
 // queryHintForceDisableSuffix defines valid suffixes after FORCE/DISABLE in query hints.

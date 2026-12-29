@@ -15,6 +15,9 @@ view.create.partition	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a
 view.create.partition.missing	CreateViewStmt	error 1735			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_part PARTITION (zz)
 view.create.partition.nonpartitioned	CreateViewStmt	error 1747			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain PARTITION (p0)
 view.create.expr	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a + 1, CONCAT(c, 'x'), 1, 'lit', NULL FROM rel.t_plain
+view.create.expr.collate.enum	CreateViewStmt	error 1235			CREATE VIEW rel.v_new AS SELECT e COLLATE utf8mb4_bin AS x FROM rel.t_types
+view.create.expr.collate.othercharset	CreateViewStmt	error 1253			CREATE VIEW rel.v_new AS SELECT c COLLATE latin1_bin AS x FROM rel.t_plain
+view.create.expr.match	CreateViewStmt	error 1105			CREATE VIEW rel.v_new AS SELECT MATCH (c) AGAINST ('x') AS m FROM rel.t_plain
 view.create.longname	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 view.create.longalias	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT 1 AS aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 view.create.nofrom	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT 1 AS one, NOW() AS n
@@ -34,6 +37,7 @@ view.create.allclauses	CreateViewStmt	success			CREATE OR REPLACE ALGORITHM = ME
 view.create.check.local	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a, b FROM rel.v_check WITH LOCAL CHECK OPTION
 view.create.check.cascaded	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a, b FROM rel.v_check WITH CASCADED CHECK OPTION
 view.create.missingcolumn	CreateViewStmt	error 1054			CREATE VIEW rel.v_new AS SELECT zz FROM rel.t_plain
+view.create.ambiguouscolumn	CreateViewStmt	error 1052			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain, rel.t_pk
 view.create.missingtable	CreateViewStmt	error 1146			CREATE VIEW rel.v_new AS SELECT * FROM rel.t_missing
 view.create.missingfunction	CreateViewStmt	-7.1 error 1046 | error 1305			CREATE VIEW rel.v_new AS SELECT rel.f_missing(a) FROM rel.t_plain
 view.create.missingfunction.builtinname	CreateViewStmt	-7.1 success | error 1305			CREATE VIEW rel.v_new AS SELECT rel.abs(a) FROM rel.t_plain
@@ -46,12 +50,14 @@ view.create.systemvariable	CreateViewStmt	6.5 error 1351 | 7.1 success | 7.5 err
 view.create.derived	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT d.a FROM (SELECT a FROM rel.t_plain) AS d
 view.create.derived.noalias	CreateViewStmt	error 1248			CREATE VIEW rel.v_new AS SELECT a FROM (SELECT a FROM rel.t_plain)
 view.create.union	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain UNION ALL SELECT a FROM rel.t_pk
+view.create.union.orderby.table	CreateViewStmt	error 1250			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain UNION ALL SELECT a FROM rel.t_pk ORDER BY t_plain.a
 view.create.parenthesized	CreateViewStmt	success			CREATE VIEW rel.v_new AS (SELECT a FROM rel.t_plain)
 view.create.groupby.nonaggregated	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a, b FROM rel.t_plain GROUP BY b
 view.create.rollup	CreateViewStmt	-7.1 error 1064 | success			CREATE VIEW rel.v_new AS SELECT b, COUNT(*) AS n FROM rel.t_plain GROUP BY b WITH ROLLUP
 view.create.with	CreateViewStmt	success			CREATE VIEW rel.v_new AS WITH c AS (SELECT a FROM rel.t_plain) SELECT a FROM c
 view.create.with.recursive	CreateViewStmt	success			CREATE VIEW rel.v_new AS WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r
 view.create.with.recursive.aggregate	CreateViewStmt	error 3575			CREATE VIEW rel.v_new AS WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT COUNT(*) FROM r) SELECT n FROM r
+view.create.with.recursive.distinct	CreateViewStmt	error 1235			CREATE VIEW rel.v_new AS WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT DISTINCT n + 1 FROM r WHERE n < 3) SELECT n FROM r
 view.create.window	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a, ROW_NUMBER() OVER (ORDER BY a) AS rn FROM rel.t_plain
 view.create.orderlimit	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain ORDER BY a DESC LIMIT 2
 view.create.lockingread	CreateViewStmt	success			CREATE VIEW rel.v_new AS SELECT a FROM rel.t_plain FOR UPDATE

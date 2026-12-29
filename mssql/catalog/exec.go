@@ -1022,7 +1022,18 @@ func (c *Catalog) execCreateTableAsSelect(n *ast.CreateTableAsSelectStmt) error 
 }
 
 func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
-	// Validate column data types first (compile-time check in SQL Server).
+	schemaName, tableName := tableRefSchemaObject(n.Name, c.defaultSchema)
+	if !c.lenientMetadataLoad {
+		// These come before the column types and the table's name (measured).
+		items := slices.Concat(listItems(n.Columns), listItems(n.Constraints), listItems(n.Indexes))
+		if err := bodyIndexError(schemaName+"."+tableName, items, tableOptionOn(n, "MEMORY_OPTIMIZED")); err != nil {
+			return err
+		}
+		if err := ledgerError(n); err != nil {
+			return err
+		}
+	}
+	// Validate column data types next (compile-time check in SQL Server).
 	if !c.lenientMetadataLoad && n.Columns != nil {
 		// A second ROWGUIDCOL is refused before the column types are read
 		// (measured).
@@ -1058,7 +1069,6 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 		}
 	}
 
-	schemaName, tableName := tableRefSchemaObject(n.Name, c.defaultSchema)
 	if schema := c.schemaByName[schemaName]; schema != nil {
 		if c.lookupSchemaObject(schema, tableName, true) != kindNone {
 			return mssqlErr(ErrDupObject, "There is already an object named '%s' in the database.", tableName)
@@ -1070,16 +1080,8 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 	if !c.lenientMetadataLoad && n.IsFileTable {
 		return mssqlErr(ErrFileTableNotSupported, "Default FILESTREAM filegroup is not available.")
 	}
-	wantsSystemVersioning := false
-	if n.TableOptions != nil {
-		for _, item := range n.TableOptions.Items {
-			if opt, ok := item.(*ast.TableOption); ok && strings.EqualFold(opt.Name, "SYSTEM_VERSIONING") && strings.EqualFold(opt.Value, "ON") {
-				wantsSystemVersioning = true
-				break
-			}
-		}
-	}
-	if wantsSystemVersioning && !c.lenientMetadataLoad {
+	// A ledger table has its period columns from SQL Server.
+	if tableOptionOn(n, "SYSTEM_VERSIONING") && !tableOptionOn(n, "LEDGER") && !c.lenientMetadataLoad {
 		if n.PeriodStartCol == "" || n.PeriodEndCol == "" {
 			return mssqlErr(ErrSystemVersioningNoPeriod, "Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined.")
 		}
@@ -1097,7 +1099,7 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 	table := c.getOrCreateTable(schemaName, tableName)
 	if n.PeriodStartCol != "" && n.PeriodEndCol != "" {
 		table.SystemTime = &metadata.SystemTimeMetadata{StartColumn: n.PeriodStartCol, EndColumn: n.PeriodEndCol}
-		if versioning := systemVersioningOption(n.TableOptions); versioning != nil {
+		if versioning := tableOptionSet(n, "SYSTEM_VERSIONING"); versioning != nil && versioning.Value == "ON" {
 			setSystemVersioning(table.SystemTime, versioning.HistorySchema, versioning.HistoryTable, versioning.HistoryRetentionPeriod)
 		}
 	}
@@ -1140,7 +1142,7 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 		}
 	}
 	// The table's DATA_COMPRESSION is its heap's or its clustered index's.
-	if compression := tableDataCompression(n.TableOptions); compression != "" {
+	if compression := tableDataCompression(n); compression != "" {
 		if clustered := clusteredIndex(table); clustered != nil {
 			clustered.DataCompression = compression
 		} else {
@@ -1150,14 +1152,11 @@ func (c *Catalog) execCreateTable(n *ast.CreateTableStmt, source string) error {
 	return nil
 }
 
-func tableDataCompression(options *ast.List) string {
-	if options == nil {
-		return ""
-	}
-	for _, item := range options.Items {
-		if opt, ok := item.(*ast.TableOption); ok && strings.EqualFold(opt.Name, "DATA_COMPRESSION") {
-			return storedDataCompression(opt.Value)
-		}
+// tableDataCompression is the DATA_COMPRESSION CREATE TABLE's WITH gives the
+// whole table. Metadata holds none of single partitions.
+func tableDataCompression(n *ast.CreateTableStmt) string {
+	if option := tableOptionSet(n, "DATA_COMPRESSION"); option != nil && option.Partitions == nil {
+		return storedDataCompression(option.Value)
 	}
 	return ""
 }
@@ -2104,6 +2103,9 @@ func (c *Catalog) execCreateOrAlterFunction(n *ast.CreateFunctionStmt, source st
 		return mssqlErr(ErrSelectStarWithoutFrom, "Must specify table to select from.")
 	}
 	if n.ReturnsTable != nil && !c.lenientMetadataLoad {
+		if err := bodyIndexError(n.ReturnsTable.Variable, listItems(n.ReturnsTable.Columns), false); err != nil {
+			return err
+		}
 		if err := bodyFilestreamError(n.ReturnsTable.Variable, listItems(n.ReturnsTable.Columns)); err != nil {
 			return err
 		}
@@ -2611,7 +2613,7 @@ func (c *Catalog) execAlterTable(n *ast.AlterTableStmt, source string) error {
 	}
 	// Pre-lookup compile-time checks SQL Server performs before resolving the
 	// table name.
-	if err := checkAlterTablePreLookup(n); err != nil {
+	if err := checkAlterTablePreLookup(n, c.defaultSchema); err != nil {
 		return err
 	}
 
@@ -2699,7 +2701,9 @@ func (c *Catalog) execAlterTableInCatalog(n *ast.AlterTableStmt, source string) 
 	return nil
 }
 
-func checkAlterTablePreLookup(n *ast.AlterTableStmt) error {
+func checkAlterTablePreLookup(n *ast.AlterTableStmt, defaultSchema string) error {
+	schemaName, tableName := tableRefSchemaObject(n.Name, defaultSchema)
+	tableName = schemaName + "." + tableName
 	seenDrop := make(map[string]bool)
 	// One ADD list names its indexes, and the PRIMARY KEY and UNIQUE
 	// constraints whose indexes share the name, once each: ADD x INT INDEX
@@ -2754,12 +2758,15 @@ func checkAlterTablePreLookup(n *ast.AlterTableStmt) error {
 				}
 			}
 		case ast.ATAddConstraint:
+			if err := bodyIndexError(tableName, []ast.Node{action.Constraint}, true); err != nil {
+				return err
+			}
 			if err := addKeyName(action.Constraint); err != nil {
 				return err
 			}
 		case ast.ATAddIndex:
-			if action.Index == nil || action.Index.Columns == nil || len(action.Index.Columns.Items) == 0 {
-				return mssqlErr(ErrAlterTableAddIndexSyntax, "Table level constraint or index does not specify column list.")
+			if err := bodyIndexError(tableName, []ast.Node{action.Index}, true); err != nil {
+				return err
 			}
 			if err := addName(action.Index.Name); err != nil {
 				return err
@@ -2859,6 +2866,9 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 						return mssqlErr(ErrMultipleClusteredIndex, "Cannot create more than one clustered index on table '%s'.", table.Name)
 					}
 					addingClustered = true
+				}
+				if !c.lenientMetadataLoad && cd.Hash && surelyOnDisk(table) {
+					return errHashIndexOnDisk()
 				}
 				if !c.lenientMetadataLoad && (cd.Type == ast.ConstraintPrimaryKey || cd.Type == ast.ConstraintUnique) {
 					if err := keyFilestreamError(table.Name, cd, tableHasClusteredIndex(table)); err != nil {
@@ -3041,6 +3051,12 @@ func (c *Catalog) execAlterTableAction(table *metadata.TableMetadata, schemaName
 
 	case ast.ATDropIndex:
 		return mssqlErr(ErrAlterTableIndexDiskTable, "The operation 'ALTER TABLE DROP INDEX' is supported only with memory optimized tables.")
+
+	case ast.ATRebuildIndex:
+		if surelyOnDisk(table) {
+			return mssqlErr(ErrAlterTableIndexDiskTable, "The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.")
+		}
+		return nil
 
 	case ast.ATCheckConstraint, ast.ATNocheckConstraint:
 		if action.Names == nil {
@@ -3261,6 +3277,9 @@ func (c *Catalog) execAlterTableAddConstraint(table *metadata.TableMetadata, sch
 		}
 		if n.Type == ast.ConstraintPrimaryKey && tableHasPrimaryKey(table) {
 			return mssqlErr(ErrMultiplePrimaryKeys, "Table '%s' already has a primary key defined on it.", table.Name)
+		}
+		if !c.lenientMetadataLoad && n.Hash && surelyOnDisk(table) {
+			return errHashIndexOnDisk()
 		}
 		if !c.lenientMetadataLoad && n.Clustered != nil && *n.Clustered && tableHasClusteredIndex(table) {
 			return mssqlErr(ErrMultipleClusteredIndex, "Cannot create more than one clustered index on table '%s'.", table.Name)
@@ -3562,19 +3581,6 @@ func isValidIdentityDataType(dt *ast.DataType) bool {
 		return isZeroNumericExpr(dt.Scale)
 	}
 	return false
-}
-
-// systemVersioningOption returns CREATE TABLE's SYSTEM_VERSIONING = ON, or nil.
-func systemVersioningOption(options *ast.List) *ast.TableOption {
-	if options == nil {
-		return nil
-	}
-	for _, item := range options.Items {
-		if opt, ok := item.(*ast.TableOption); ok && strings.EqualFold(opt.Name, "SYSTEM_VERSIONING") && strings.EqualFold(opt.Value, "ON") {
-			return opt
-		}
-	}
-	return nil
 }
 
 // setSystemVersioning turns versioning on with the history table and the

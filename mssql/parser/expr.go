@@ -292,6 +292,7 @@ func (p *Parser) parseComparison() (nodes.ExprNode, error) {
 				Loc:      nodes.Loc{Start: exprLocStart(left, loc), End: p.prevEnd()},
 			}, nil
 		}
+		return nil, p.unexpectedToken()
 	}
 
 	// BETWEEN
@@ -351,7 +352,7 @@ func (p *Parser) parseComparison() (nodes.ExprNode, error) {
 		}
 		p.advance() // consume IN
 		if _, err := p.expect('('); err != nil {
-			return left, nil
+			return nil, err
 		}
 		// Completion: after IN ( → columnref, func_name, SELECT
 		if p.collectMode() {

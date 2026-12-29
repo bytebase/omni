@@ -20,8 +20,12 @@ import (
 // compares: the ones the catalog holds, or derives without doubt from what
 // it holds.
 var comparedColumns = map[string][]string{
-	"pg_namespace":   {"nspname", "nspowner", "nspacl"},
-	"pg_description": {"description"},
+	"pg_enum":              {"enumlabel", "enumsortorder", "enumtypid"},
+	"pg_range":             {"rngsubtype", "rngcollation", "rngcanonical", "rngsubdiff", "rngmultitypid"},
+	"pg_aggregate":         {"aggkind", "aggnumdirectargs"},
+	"pg_partitioned_table": {"partstrat", "partnatts", "partattrs", "partcollation", "partdefid"},
+	"pg_namespace":         {"nspname", "nspowner", "nspacl"},
+	"pg_description":       {"description"},
 	"pg_class": {"relname", "relnamespace", "relkind", "relpersistence", "reloptions", "reltoastoptions", "relnatts", "relchecks", "relispartition",
 		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident", "relowner", "relacl"},
 	"pg_attribute": {"attname", "atttypid", "atttypmod", "attnotnull", "atthasdef", "attidentity", "attgenerated",
@@ -385,6 +389,44 @@ func (n *namer) sequenceClassValues(seq *Sequence) map[string]string {
 		"relreplident":        "n",
 		"relowner":            ownerRef(seq.OwnerName),
 		"relacl":              n.aclText('s', seq.OID, "", seq.OwnerName),
+	}
+}
+
+// sequenceRowTypeValues are the pg_type row's values of a sequence's row
+// type, which it has before 14: a composite type of no array, owned as the
+// sequence is.
+//
+// pg: src/backend/catalog/heap.c (REL_13_23) — AddNewRelationType
+func (n *namer) sequenceRowTypeValues(seq *Sequence) map[string]string {
+	return map[string]string{
+		"typname":        seq.Name,
+		"typnamespace":   n.schemaRef(seq.Schema),
+		"typtype":        "c",
+		"typcategory":    "C",
+		"typlen":         "-1",
+		"typbyval":       "false",
+		"typalign":       "d",
+		"typstorage":     "x",
+		"typdelim":       ",",
+		"typelem":        "-",
+		"typarray":       "-",
+		"typrelid":       n.relRef(seq.OID),
+		"typinput":       n.procRef(n.builtinProc("record_in", 3)),
+		"typoutput":      n.procRef(n.builtinProc("record_out", 1)),
+		"typreceive":     n.procRef(n.builtinProc("record_recv", 3)),
+		"typsend":        n.procRef(n.builtinProc("record_send", 1)),
+		"typmodin":       "-",
+		"typmodout":      "-",
+		"typanalyze":     "-",
+		"typbasetype":    "-",
+		"typtypmod":      "-1",
+		"typndims":       "0",
+		"typnotnull":     "false",
+		"typcollation":   "-",
+		"typisdefined":   "true",
+		"typispreferred": "false",
+		"typowner":       ownerRef(seq.OwnerName),
+		"typacl":         "∅",
 	}
 }
 
@@ -1112,7 +1154,7 @@ func (n *namer) commentObject(k commentKey) string {
 	switch k.ObjType {
 	case 'r':
 		return n.object('r', k.ObjOID, int32(k.SubID), false)
-	case 'i', 's', 't', 'n', 'p', 'g', 'R':
+	case 'i', 's', 't', 'n', 'p', 'g', 'R', 'l':
 		return n.object(k.ObjType, k.ObjOID, 0, false)
 	case 'f':
 		return n.procRefName(k.ObjOID)
@@ -1323,4 +1365,72 @@ func policyRoles(roles []string) string {
 		out[i] = "role " + quoteIdentifier(r)
 	}
 	return "[" + strings.Join(out, ", ") + "]"
+}
+
+// rangeCollation is a range type's rngcollation: the collation it names,
+// else its subtype's, none for a subtype without one.
+//
+// pg: src/backend/commands/typecmds.c — DefineRange
+func (n *namer) rangeCollation(rt *RangeType) string {
+	if rt.UserCollationOID != 0 {
+		return n.collationRef(rt.UserCollationOID)
+	}
+	switch rt.CollationName {
+	case "default":
+		return n.collationRef(DEFAULT_COLLATION_OID)
+	case "C":
+		return n.collationRef(C_COLLATION_OID)
+	case "POSIX":
+		return n.collationRef(951)
+	}
+	if bt := n.c.typeByOID[rt.SubTypeOID]; bt != nil {
+		return n.collationRef(bt.Collation)
+	}
+	return "-"
+}
+
+// partitionValues are a partitioned table's pg_partitioned_table row's
+// values: its strategy, its keys' columns (0 for an expression), each key's
+// collation, and its default partition.
+//
+// pg: src/backend/catalog/heap.c — StorePartitionKey
+func (n *namer) partitionValues(rel *Relation) map[string]string {
+	pi := rel.PartitionInfo
+	var colls []string
+	k := 0
+	for i, a := range pi.KeyAttNums {
+		var coll uint32
+		if i < len(pi.keyCollations) {
+			coll = pi.keyCollations[i]
+		}
+		if coll == 0 {
+			if a > 0 {
+				for _, col := range rel.Columns {
+					if col.AttNum == a {
+						coll = col.Collation
+					}
+				}
+			} else {
+				if k < len(pi.keyExprTypes) {
+					if bt := n.c.typeByOID[pi.keyExprTypes[k]]; bt != nil {
+						coll = bt.Collation
+					}
+				}
+				k++
+			}
+		} else if a == 0 {
+			k++
+		}
+		colls = append(colls, n.collationRef(coll))
+	}
+	def := "-"
+	for _, p := range n.c.relationByOID {
+		if p.PartitionOf == rel.OID && p.PartitionBound != nil && p.PartitionBound.IsDefault {
+			def = n.relRef(p.OID)
+		}
+	}
+	return map[string]string{
+		"partstrat": charText(pi.Strategy), "partnatts": intText(len(pi.KeyAttNums)),
+		"partattrs": intVector(pi.KeyAttNums), "partcollation": oidList(colls), "partdefid": def,
+	}
 }

@@ -70,7 +70,13 @@ var simulatedStatement = regexp.MustCompile(`(?i)^(?:` +
 	`|CREATE (?:OR ALTER )?TRIGGER |ALTER TRIGGER |DROP TRIGGER ` +
 	`)`)
 
-func simulated(statement string) bool { return simulatedStatement.MatchString(statement) }
+// ledgerMade are the statements that make a ledger table. SQL Server drops
+// none of those: it renames them, and the next row's reset would fail.
+var ledgerMade = regexp.MustCompile(`LEDGER = ON.*(?:APPEND_ONLY|SYSTEM_VERSIONING) = ON|SYSTEM_VERSIONING = ON.*LEDGER = ON`)
+
+func simulated(statement string) bool {
+	return simulatedStatement.MatchString(statement) && !ledgerMade.MatchString(statement)
+}
 
 // simulationResetProcSQL installs [dbo].[_sim_reset] once per recording so
 // each row resets the database with a 23-byte EXEC call instead of repeating

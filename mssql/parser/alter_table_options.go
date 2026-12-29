@@ -7,7 +7,6 @@
 package parser
 
 import (
-	"strconv"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mssql/ast"
@@ -58,15 +57,7 @@ func (p *Parser) tableExpectWordIn(words ...string) (string, error) {
 // tableExpectInteger consumes an unsigned integer literal and returns
 // its text.
 func (p *Parser) tableExpectInteger() (string, error) {
-	if p.cur.Type != tokICONST {
-		return "", p.syntaxErrorAtCur()
-	}
-	s := p.cur.Str
-	if s == "" {
-		s = strconv.FormatInt(p.cur.Ival, 10)
-	}
-	p.advance()
-	return s, nil
+	return p.indexExpectInteger()
 }
 
 // tableExpectOnOff consumes ON or OFF and returns it.
@@ -126,7 +117,7 @@ func (p *Parser) parseAlterTableSetOptions() (*nodes.List, error) {
 		// table's settings (the ALTER TABLE docs' <table_option> list).
 		if p.tableWordIs("REMOTE_DATA_ARCHIVE") && p.peekNext().Type == '(' {
 			p.advance()
-			sub, err := p.parseAlterTableRemoteDataArchiveSettings()
+			sub, err := p.parseAlterTableRemoteDataArchiveSettings("")
 			if err != nil {
 				return nil, err
 			}
@@ -155,7 +146,7 @@ func (p *Parser) parseAlterTableSetOptions() (*nodes.List, error) {
 		case "FILESTREAM_ON":
 			// fileStreamOnTableOption, TSql160.g:28113: a string or an
 			// identifier; "default" is a quoted identifier.
-			if p.cur.Type != tokSCONST && p.cur.Type != tokNSCONST && !p.isIdentLike() {
+			if p.cur.Type != tokSCONST && p.cur.Type != tokNSCONST && !p.isIdentLike() || p.cur.Str == "" {
 				return nil, p.syntaxErrorAtCur()
 			}
 			items = append(items, &nodes.String{Str: p.cur.Str})
@@ -192,7 +183,7 @@ func (p *Parser) parseAlterTableSetOptions() (*nodes.List, error) {
 				}
 			}
 			items = append(items, &nodes.String{Str: v})
-			sub, err := p.parseAlterTableRemoteDataArchiveSettings()
+			sub, err := p.parseAlterTableRemoteDataArchiveSettings(v)
 			if err != nil {
 				return nil, err
 			}
@@ -215,9 +206,6 @@ func (p *Parser) parseAlterTableSetOptions() (*nodes.List, error) {
 //	HISTORY_TABLE = schema_name.history_table_name
 //	| DATA_CONSISTENCY_CHECK = { ON | OFF }
 //	| HISTORY_RETENTION_PERIOD = { INFINITE | number { DAY | DAYS | WEEK | WEEKS | MONTH | MONTHS | YEAR | YEARS } }
-//
-// SQL Server's parser wants the history table in two parts and a positive
-// retention period.
 func (p *Parser) parseAlterTableSystemVersioningSuboptions() (*nodes.List, error) {
 	p.advance() // (
 	seen := map[string]bool{}
@@ -230,16 +218,12 @@ func (p *Parser) parseAlterTableSystemVersioningSuboptions() (*nodes.List, error
 		items = append(items, &nodes.String{Str: name})
 		switch name {
 		case "HISTORY_TABLE":
-			start := p.cur
-			ref, err := p.parseTableRef()
+			schema, table, err := p.parseHistoryTable()
 			if err != nil {
 				return nil, err
 			}
-			if ref == nil || ref.Schema == "" || ref.Database != "" || ref.Server != "" {
-				return nil, &ParseError{Message: "the history table must be named in two parts", Position: start.Loc}
-			}
 			// The schema stays apart from the table: a delimited name may hold a dot.
-			items = append(items, &nodes.List{Items: []nodes.Node{&nodes.String{Str: ref.Schema}, &nodes.String{Str: ref.Object}}})
+			items = append(items, &nodes.List{Items: []nodes.Node{&nodes.String{Str: schema}, &nodes.String{Str: table}}})
 		case "DATA_CONSISTENCY_CHECK":
 			v, err := p.tableExpectOnOff()
 			if err != nil {
@@ -263,6 +247,35 @@ func (p *Parser) parseAlterTableSystemVersioningSuboptions() (*nodes.List, error
 	return &nodes.List{Items: items}, nil
 }
 
+// parseHistoryTable parses the schema and the name of a HISTORY_TABLE: two
+// parts, of which the first may be empty, as .b, and the second is no
+// temporary table's (Msg 13539, 13567).
+func (p *Parser) parseHistoryTable() (schema, table string, err error) {
+	start := p.cur.Loc
+	leadingDot := p.cur.Type == '.'
+	if leadingDot {
+		p.advance()
+		if p.cur.Type == '.' {
+			return "", "", p.syntaxErrorAtCur()
+		}
+	}
+	ref, err := p.parseTableRef()
+	if err != nil {
+		return "", "", err
+	}
+	if ref == nil || ref.Object == "" {
+		return "", "", p.syntaxErrorAtCur()
+	}
+	if ref.Database != "" || ref.Server != "" || (ref.Schema == "") != leadingDot || strings.HasPrefix(ref.Object, "#") {
+		return "", "", p.newParseError(start, "the history table must be named in two parts")
+	}
+	return ref.Schema, ref.Object, nil
+}
+
+// maxRetentionPeriod is the longest HISTORY_RETENTION_PERIOD in each unit (Msg
+// 13749, measured, compat.tsv).
+var maxRetentionPeriod = map[string]int64{"DAY": 365242, "WEEK": 52177, "MONTH": 12000, "YEAR": 1000}
+
 // parseAlterTableRetentionPeriod parses INFINITE or a positive number and a
 // unit, and returns them as written.
 func (p *Parser) parseAlterTableRetentionPeriod() (string, error) {
@@ -270,65 +283,140 @@ func (p *Parser) parseAlterTableRetentionPeriod() (string, error) {
 		p.advance()
 		return "INFINITE", nil
 	}
-	if p.cur.Type != tokICONST || p.cur.Ival <= 0 {
+	number := p.cur
+	if number.Type != tokICONST || number.Ival <= 0 {
 		return "", p.syntaxErrorAtCur()
 	}
-	n, _ := p.tableExpectInteger()
+	n, err := p.tableExpectInteger()
+	if err != nil {
+		return "", err
+	}
 	unit, err := p.tableExpectWordIn("DAY", "DAYS", "WEEK", "WEEKS", "MONTH", "MONTHS", "YEAR", "YEARS")
 	if err != nil {
 		return "", err
 	}
+	if number.Ival > maxRetentionPeriod[strings.TrimSuffix(unit, "S")] {
+		return "", p.newParseError(number.Loc, "the retention period is longer than 1000 years")
+	}
 	return n + " " + unit, nil
 }
 
-// parseAlterTableRemoteDataArchiveSettings parses the required
-// ( [ FILTER_PREDICATE = { NULL | function_call } , ] MIGRATION_STATE = state )
-// after REMOTE_DATA_ARCHIVE = value, each setting once and MIGRATION_STATE
-// required (remoteDataArchiveTableSettings, TSql160.g:27100; Msg 201 when it
-// is missing).
-func (p *Parser) parseAlterTableRemoteDataArchiveSettings() (*nodes.List, error) {
-	if _, err := p.expect('('); err != nil {
+// parseAlterTableRemoteDataArchiveSettings parses the settings after ALTER
+// TABLE's REMOTE_DATA_ARCHIVE [ = value ], and returns their names and values
+// as alternating String nodes in the order they are written.
+func (p *Parser) parseAlterTableRemoteDataArchiveSettings(value string) (*nodes.List, error) {
+	state, filter, err := p.parseRemoteDataArchiveSettings(value, true)
+	if err != nil {
 		return nil, err
 	}
+	items := []nodes.Node{&nodes.String{Str: "MIGRATION_STATE"}, &nodes.String{Str: state}}
+	if filter != nil {
+		loc := nodes.NodeLoc(filter)
+		items = append(items, &nodes.String{Str: "FILTER_PREDICATE"}, &nodes.String{Str: p.source[loc.Start:loc.End]})
+	}
+	return &nodes.List{Items: items}, nil
+}
+
+// parseRemoteDataArchiveSettings parses the ( ... ) SQL Server requires after
+// REMOTE_DATA_ARCHIVE = value or, without a value, REMOTE_DATA_ARCHIVE, each
+// setting once (remoteDataArchiveTableSettings, TSql160.g:27100):
+//
+//	FILTER_PREDICATE = { NULL | [ schema. ] function ( ... ) }
+//	| MIGRATION_STATE = { OUTBOUND | INBOUND | PAUSED }
+//
+// MIGRATION_STATE is required (Msg 14860) but by CREATE TABLE's OFF, which
+// stateRequired says this is not, and turning the archive off takes no other
+// than PAUSED (Msg 14808) (measured, compat.tsv).
+func (p *Parser) parseRemoteDataArchiveSettings(value string, stateRequired bool) (state string, filter nodes.ExprNode, err error) {
+	open := p.cur.Loc
+	if _, err := p.expect('('); err != nil {
+		return "", nil, err
+	}
 	seen := map[string]bool{}
-	var items []nodes.Node
 	for {
 		name, err := p.tableOptionName(seen, "FILTER_PREDICATE", "MIGRATION_STATE")
 		if err != nil {
-			return nil, err
+			return "", nil, err
 		}
-		items = append(items, &nodes.String{Str: name})
 		if name == "MIGRATION_STATE" {
-			v, err := p.tableExpectWordIn("OUTBOUND", "INBOUND", "PAUSED")
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, &nodes.String{Str: v})
-		} else if p.cur.Type == kwNULL {
-			p.advance()
-			items = append(items, &nodes.String{Str: "NULL"})
+			state, err = p.tableExpectWordIn("OUTBOUND", "INBOUND", "PAUSED")
 		} else {
-			start := p.pos()
-			e, err := p.parseExpr()
-			if err != nil {
-				return nil, err
-			}
-			if _, ok := e.(*nodes.FuncCallExpr); !ok {
-				return nil, &ParseError{Message: "FILTER_PREDICATE takes NULL or a function call", Position: start}
-			}
-			items = append(items, &nodes.String{Str: p.source[start:p.prevEnd()]})
+			filter, err = p.parseRemoteDataArchiveFilter()
+		}
+		if err != nil {
+			return "", nil, err
 		}
 		if _, ok := p.match(','); !ok {
 			break
 		}
 	}
-	if !seen["MIGRATION_STATE"] {
+	if _, err := p.expect(')'); err != nil {
+		return "", nil, err
+	}
+	switch {
+	case state == "" && stateRequired:
+		return "", nil, p.newParseError(open, "REMOTE_DATA_ARCHIVE needs a MIGRATION_STATE")
+	case strings.HasPrefix(value, "OFF") && state != "" && state != "PAUSED":
+		return "", nil, p.newParseError(open, "REMOTE_DATA_ARCHIVE = "+value+" takes no MIGRATION_STATE but PAUSED")
+	}
+	return state, filter, nil
+}
+
+// parseRemoteDataArchiveFilter parses FILTER_PREDICATE's NULL or function
+// call. The name is a user's function with or without its schema, which a
+// scalar expression requires (Msg 195), and has no database (Msg 166).
+func (p *Parser) parseRemoteDataArchiveFilter() (nodes.ExprNode, error) {
+	start := p.cur
+	if start.Type == kwNULL {
+		p.advance()
+		return &nodes.Literal{Type: nodes.LitNull, Loc: nodes.Loc{Start: start.Loc, End: p.prevEnd()}}, nil
+	}
+	name, err := p.parseTableRef()
+	if err != nil {
+		return nil, err
+	}
+	if name == nil || p.cur.Type != '(' {
 		return nil, p.syntaxErrorAtCur()
+	}
+	if name.Database != "" || name.Server != "" {
+		return nil, p.newParseError(start.Loc, "FILTER_PREDICATE names a function without its database")
+	}
+	p.advance() // (
+	args, err := p.parseCommaList(')', commaListAllowEmpty, func() (nodes.Node, error) {
+		if p.cur.Type == kwDEFAULT {
+			return nil, p.syntaxErrorAtCur()
+		}
+		arg, err := p.parseExpr()
+		if err != nil {
+			return nil, err
+		}
+		if arg == nil {
+			return nil, p.syntaxErrorAtCur()
+		}
+		var refused *ParseError
+		inspectTree(arg, func(n nodes.Node) bool {
+			switch n := n.(type) {
+			case *nodes.SubqueryExpr:
+				refused = p.newParseError(n.Loc.Start, "a subquery is not permitted in FILTER_PREDICATE") // Msg 1046
+			case *nodes.VariableRef:
+				refused = p.newParseError(n.Loc.Start, "a variable is not permitted in FILTER_PREDICATE") // Msg 137
+			case *nodes.StarExpr:
+				refused = p.newParseError(n.Loc.Start, "syntax error at or near \"*\"")
+			}
+			return refused == nil
+		})
+		if refused != nil {
+			return nil, refused
+		}
+		return arg, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
-	return &nodes.List{Items: items}, nil
+	return &nodes.FuncCallExpr{Name: name, Args: &nodes.List{Items: args}, Loc: nodes.Loc{Start: start.Loc, End: p.prevEnd()}}, nil
 }
 
 // parseAlterTableLowPriorityLockWait parses
@@ -474,7 +562,7 @@ func (p *Parser) parseAlterTableDropOptions() (*nodes.List, error) {
 			if err != nil {
 				return nil, err
 			}
-			if err := p.parseOnPartitions(false); err != nil {
+			if _, err := p.parseOnPartitions(false); err != nil {
 				return nil, err
 			}
 			items = append(items, &nodes.String{Str: word}, &nodes.String{Str: v})
@@ -507,7 +595,7 @@ func (p *Parser) parseAlterTableDropOptions() (*nodes.List, error) {
 // TSql160.g:17224), and returns it as written.
 func (p *Parser) parseAlterTableFilegroupOrPartitionScheme() (string, error) {
 	start := p.pos()
-	if p.cur.Type != tokSCONST && p.cur.Type != tokNSCONST && !p.isIdentLike() {
+	if p.cur.Type != tokSCONST && p.cur.Type != tokNSCONST && !p.isIdentLike() || p.cur.Str == "" {
 		return "", p.syntaxErrorAtCur()
 	}
 	p.advance()
@@ -560,10 +648,12 @@ func (p *Parser) parseAlterTableRebuildOptions(partition bool) (*nodes.List, err
 				err = p.syntaxErrorAtCur()
 				return
 			}
-			err = p.parseOnPartitions(false)
+			_, err = p.parseOnPartitions(false)
 		}
 		switch name {
-		case "FILLFACTOR", "MAXDOP":
+		case "FILLFACTOR":
+			_, err = p.indexExpectFillfactor()
+		case "MAXDOP":
 			_, err = p.tableExpectInteger()
 		case "DATA_COMPRESSION":
 			_, err = p.tableExpectWordIn("NONE", "ROW", "PAGE", "COLUMNSTORE", "COLUMNSTORE_ARCHIVE")
@@ -617,49 +707,56 @@ func (p *Parser) parseAlterTableRebuildOptions(partition bool) (*nodes.List, err
 
 // parseOnPartitions parses the optional ON PARTITIONS ( range [ ,...n ] ) after
 // a DATA_COMPRESSION or an XML_COMPRESSION, range being number [ TO number ]
-// (compressionPartitionRange, TSql160.g:27623).
-func (p *Parser) parseOnPartitions(variables bool) error {
+// (compressionPartitionRange, TSql160.g:27623). It returns nil without one.
+func (p *Parser) parseOnPartitions(variables bool) (*nodes.List, error) {
 	if p.cur.Type != kwON {
-		return nil
+		return nil, nil
 	}
 	p.advance()
 	if err := p.tableExpectWord("PARTITIONS"); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := p.expect('('); err != nil {
-		return err
+		return nil, err
 	}
+	ranges := &nodes.List{}
 	for {
-		if err := p.parseCompressionPartition(variables); err != nil {
-			return err
+		r := &nodes.PartitionRange{Loc: nodes.Loc{Start: p.pos(), End: -1}}
+		var err error
+		if r.From, err = p.parseCompressionPartition(variables); err != nil {
+			return nil, err
 		}
 		if _, ok := p.match(kwTO); ok {
-			if err := p.parseCompressionPartition(variables); err != nil {
-				return err
+			if r.To, err = p.parseCompressionPartition(variables); err != nil {
+				return nil, err
 			}
 		}
+		r.Loc.End = p.prevEnd()
+		ranges.Items = append(ranges.Items, r)
 		if _, ok := p.match(','); !ok {
 			break
 		}
 	}
-	_, err := p.expect(')')
-	return err
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	return ranges, nil
 }
 
 // parseCompressionPartition parses a partition number of ON PARTITIONS: an
 // expression of constants and functions. SQL Server refuses a column (Msg
 // 128), a subquery (Msg 1046) and, but in DROP INDEX, a variable (Msg 137,
 // declared or not) while it parses (measured, compat.tsv).
-func (p *Parser) parseCompressionPartition(variables bool) error {
+func (p *Parser) parseCompressionPartition(variables bool) (nodes.ExprNode, error) {
 	if p.cur.Type == kwDEFAULT {
-		return p.syntaxErrorAtCur()
+		return nil, p.syntaxErrorAtCur()
 	}
 	e, err := p.parseExpr()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if e == nil {
-		return p.syntaxErrorAtCur()
+		return nil, p.syntaxErrorAtCur()
 	}
 	var refused *ParseError
 	inspectTree(e, func(n nodes.Node) bool {
@@ -676,9 +773,9 @@ func (p *Parser) parseCompressionPartition(variables bool) error {
 		return refused == nil
 	})
 	if refused != nil {
-		return refused
+		return nil, refused
 	}
-	return nil
+	return e, nil
 }
 
 // parseAlterTableAlterColumnOptions parses the ( ONLINE = { ON | OFF } ) after

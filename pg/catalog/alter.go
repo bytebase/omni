@@ -1149,6 +1149,17 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 	if err := c.execAlterTableCmd(schema, rel, relName, p.cmd, p.identityOptions, p.using, recurse, false); err != nil {
 		return err
 	}
+	if recurse && simpleRecursion(subtype) {
+		// Every table below rel runs the subcommand as its own, once
+		// each, after rel.
+		// pg: src/backend/commands/tablecmds.c — ATSimpleRecursion
+		for _, inh := range c.findAllInheritors(rel) {
+			if err := c.execAlterTableCmd(inh.rel.Schema, inh.rel, inh.rel.Name, p.cmd, p.identityOptions, p.using, false, true); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	if recurse && shouldRecurse(subtype) {
 		if subtype == nodes.AT_AddConstraint && rel.RelKind == 'p' && len(c.consByRel[rel.OID]) > beforeCons {
 			// A partitioned table's new key, unique or exclusion
@@ -7751,10 +7762,26 @@ func (c *Catalog) findPartitionChildRelations(parentOID uint32) []uint32 {
 	return children
 }
 
+// simpleRecursion reports whether an ALTER TABLE subcommand without ONLY
+// reaches every table below the one it names, which ATPrepCmd queues it
+// for through ATSimpleRecursion: SET and DROP DEFAULT, SET and DROP
+// EXPRESSION, SET STATISTICS and SET STORAGE. SET COMPRESSION reaches no
+// table below.
+//
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd, ATSimpleRecursion
+func simpleRecursion(subtype nodes.AlterTableType) bool {
+	switch subtype {
+	case nodes.AT_ColumnDefault, nodes.AT_SetExpression, nodes.AT_DropExpression,
+		nodes.AT_SetStatistics, nodes.AT_SetStorage:
+		return true
+	}
+	return false
+}
+
 // shouldRecurse returns true if a given ALTER TABLE subcommand should be propagated
 // to inheritance children.
 //
-// pg: src/backend/commands/tablecmds.c — ATSimpleRecursion
+// pg: src/backend/commands/tablecmds.c — ATPrepCmd
 func shouldRecurse(subtype nodes.AlterTableType) bool {
 	switch subtype {
 	case nodes.AT_SetNotNull, nodes.AT_DropNotNull, nodes.AT_AddConstraint,

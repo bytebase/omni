@@ -1,0 +1,1012 @@
+# The sites of TiDB 8.5.8's source in scope (inventory.tsv, grammar.tsv's rules, and the
+# functions answers reach): file, function, errno, error, places, frames (*: any).
+# 1 sites with neither a constant code nor a frame are left out.
+ddl/add_column.go	ddl.(*worker).onAddColumn	1105	errors.New	1	ddl.(*worker).onAddColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.(*worker).onAddColumn	8210	ErrInvalidDDLState	1	ddl.(*worker).onAddColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.CreateNewColumn	1674	ErrBinlogUnsafeSystemFunction	1	ddl.CreateNewColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.CreateNewColumn	3106	ErrUnsupportedOnGeneratedColumn	1	ddl.CreateNewColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.CreateNewColumn	8230	ErrAddColumnWithSequenceAsDefault	1	ddl.CreateNewColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.buildColumnAndConstraint	1166	ErrWrongColumnName	1	ddl.buildColumnAndConstraint (ddl/add_column.go)
+ddl/add_column.go	ddl.checkAndCreateNewColumn	1059	ErrTooLongIdent	1	ddl.checkAndCreateNewColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.checkAndCreateNewColumn	1060	ErrColumnExists	1	ddl.checkAndCreateNewColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.checkColumnDefaultValue	1067	ErrInvalidDefault	4	ddl.checkColumnDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.checkColumnDefaultValue	1101	ErrBlobCantHaveDefault	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.SetDefaultValue (ddl/add_column.go), ddl.checkColumnDefaultValue (ddl/add_column.go), ddl.onSetDefaultValue (ddl/column.go), ddl.updateColumnDefaultValue (ddl/column.go)
+ddl/add_column.go	ddl.checkColumnDefaultValue	1101	ErrBlobCantHaveDefault	1	ddl.checkColumnDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.checkColumnDefaultValue	1105	errors.Errorf	1	ddl.checkColumnDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.checkColumnValueConstraint	1291	ErrDuplicatedValueInType	1	ddl.checkColumnValueConstraint (ddl/add_column.go)
+ddl/add_column.go	ddl.checkColumnValueConstraint	3505	ErrTooLongValueForType	1	ddl.checkColumnValueConstraint (ddl/add_column.go)
+ddl/add_column.go	ddl.checkDefaultValue	1067	ErrInvalidDefault	3	ddl.checkDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.checkDefaultValue	1171	ErrPrimaryCantHaveNull	1	*
+ddl/add_column.go	ddl.checkPriKeyConstraint	1067	ErrInvalidDefault	1	ddl.checkPriKeyConstraint (ddl/add_column.go)
+ddl/add_column.go	ddl.checkPriKeyConstraint	1171	ErrPrimaryCantHaveNull	1	ddl.processAndCheckDefaultValueAndColumn (ddl/add_column.go)
+ddl/add_column.go	ddl.checkSequenceDefaultValue	8228	ErrColumnTypeUnsupportedNextValue	1	ddl.checkSequenceDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.checkUnsupportedColumnConstraint	8200	ErrUnsupportedAddColumn	3	ddl.checkUnsupportedColumnConstraint (ddl/add_column.go)
+ddl/add_column.go	ddl.checkUnsupportedColumnConstraint	8216	ErrInvalidAutoRandom	1	ddl.checkUnsupportedColumnConstraint (ddl/add_column.go)
+ddl/add_column.go	ddl.columnDefToCol	1294	ErrInvalidOnUpdate	2	ddl.columnDefToCol (ddl/add_column.go)
+ddl/add_column.go	ddl.getCharsetAndCollateInColumnDef	1253	ErrCollationCharsetMismatch	1	ddl.getCharsetAndCollateInColumnDef (ddl/add_column.go)
+ddl/add_column.go	ddl.getDefaultValue	1067	ErrInvalidDefaultValue	2	ddl.getDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.getEnumDefaultValue	1067	ErrInvalidDefaultValue	2	ddl.getEnumDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.getFuncCallDefaultValue	1067	ErrInvalidDefaultValue	1	ddl.getFuncCallDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.getFuncCallDefaultValue	3770	ErrDefValGeneratedNamedFunctionIsNotAllowed	7	ddl.getFuncCallDefaultValue (ddl/add_column.go)
+ddl/add_column.go	ddl.getSetDefaultValue	1067	ErrInvalidDefaultValue	2	ddl.getSetDefaultValue (ddl/add_column.go)
+ddl/affinity.go	ddl.buildAffinityGroupDefinitions	1105	errors.Errorf	2	ddl.buildAffinityGroupDefinitions (ddl/affinity.go)
+ddl/column.go	ddl.(*updateColumnWorker).getRowRecord	1205	ErrWaitReorgTimeout	1	ddl.(*updateColumnWorker).getRowRecord (ddl/column.go)
+ddl/column.go	ddl.(*updateColumnWorker).getRowRecord	8202	ErrCantDecodeRecord	1	ddl.(*updateColumnWorker).getRowRecord (ddl/column.go)
+ddl/column.go	ddl.(*updateColumnWorker).reformatErrors	1264	ErrWarnDataOutOfRange	1	ddl.(*updateColumnWorker).reformatErrors (ddl/column.go)
+ddl/column.go	ddl.(*updateColumnWorker).reformatErrors	1265	ErrTruncated	1	ddl.(*updateColumnWorker).reformatErrors (ddl/column.go)
+ddl/column.go	ddl.(*worker).modifyTableColumn	8214	ErrCancelledDDLJob	1	ddl.(*worker).modifyTableColumn (ddl/column.go)
+ddl/column.go	ddl.(*worker).updatePhysicalTableRow	8214	ErrCancelledDDLJob	3	ddl.(*worker).updatePhysicalTableRow (ddl/column.go)
+ddl/column.go	ddl.CheckAfterPositionExists	1054	ErrColumnNotExists	1	ddl.CheckAfterPositionExists (ddl/column.go)
+ddl/column.go	ddl.LocateOffsetToMove	1054	ErrColumnNotExists	1	ddl.LocateOffsetToMove (ddl/column.go)
+ddl/column.go	ddl.LocateOffsetToMove	1105	errors.Errorf	1	ddl.LocateOffsetToMove (ddl/column.go)
+ddl/column.go	ddl.applyNewAutoRandomBits	8216	ErrInvalidAutoRandom	1	ddl.applyNewAutoRandomBits (ddl/column.go)
+ddl/column.go	ddl.checkAddColumn	1060	ErrColumnExists	2	ddl.checkAddColumn (ddl/column.go)
+ddl/column.go	ddl.checkAddColumnTooManyColumns	1117	ErrTooManyFields	1	*
+ddl/column.go	ddl.checkDropColumn	1091	ErrCantDropFieldOrKey	1	ddl.checkDropColumn (ddl/column.go)
+ddl/column.go	ddl.checkForNullValue	1138	ErrInvalidUseOfNull	1	*
+ddl/column.go	ddl.checkForNullValue	1265	ErrWarnDataTruncated	1	ddl.checkForNullValue (ddl/column.go)
+ddl/column.go	ddl.checkNewAutoRandomBits	8216	ErrInvalidAutoRandom	1	ddl.checkNewAutoRandomBits (ddl/column.go)
+ddl/column.go	ddl.generateOriginDefaultValue	1674	ErrBinlogUnsafeSystemFunction	1	ddl.generateOriginDefaultValue (ddl/column.go)
+ddl/column.go	ddl.generateOriginDefaultValue	3770	ErrDefValGeneratedNamedFunctionIsNotAllowed	1	ddl.generateOriginDefaultValue (ddl/column.go)
+ddl/column.go	ddl.isColumnCanDropWithIndex	8200	ErrCantDropColWithIndex	1	ddl.isColumnCanDropWithIndex (ddl/column.go)
+ddl/column.go	ddl.isDroppableColumn	1090	ErrCantRemoveAllFields	1	ddl.isDroppableColumn (ddl/column.go)
+ddl/column.go	ddl.isDroppableColumn	3108	ErrDependentByGeneratedColumn	1	ddl.isDroppableColumn (ddl/column.go)
+ddl/column.go	ddl.isDroppableColumn	3837	ErrDependentByFunctionalIndex	1	ddl.isDroppableColumn (ddl/column.go)
+ddl/column.go	ddl.onDropColumn	8204	ErrInvalidDDLJob	1	ddl.onDropColumn (ddl/column.go)
+ddl/column.go	ddl.updateColumnDefaultValue	1054	ErrColumnNotExists	1	ddl.updateColumnDefaultValue (ddl/column.go)
+ddl/column.go	ddl.updateColumnDefaultValue	1067	ErrInvalidDefaultValue	1	ddl.updateColumnDefaultValue (ddl/column.go)
+ddl/column.go	ddl.validatePosition	1054	ErrColumnNotExists	1	ddl.validatePosition (ddl/column.go)
+ddl/constraint.go	ddl.(*worker).onAddCheckConstraint	1105	errors.New	1	ddl.(*worker).onAddCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.(*worker).onAddCheckConstraint	3820	ErrTableCheckConstraintReferUnknown	1	ddl.(*worker).onAddCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.(*worker).onAddCheckConstraint	8210	ErrInvalidDDLState	1	ddl.(*worker).onAddCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.(*worker).verifyRemainRecordsForCheckConstraint	3819	ErrCheckConstraintIsViolated	1	ddl.(*worker).verifyRemainRecordsForCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.IsColumnDroppableWithCheckConstraint	3959	ErrCantDropColWithCheckConstraint	1	ddl.IsColumnDroppableWithCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.IsColumnRenameableWithCheckConstraint	3959	ErrCantDropColWithCheckConstraint	1	ddl.IsColumnRenameableWithCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.checkAddCheckConstraint	1060	ErrColumnExists	1	ddl.checkAddCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.checkAlterCheckConstraint	3940	ErrConstraintNotFound	1	ddl.checkAlterCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.checkDropCheckConstraint	3940	ErrConstraintNotFound	1	ddl.checkDropCheckConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.checkTooLongConstraint	1059	ErrTooLongIdent	1	ddl.checkTooLongConstraint (ddl/constraint.go)
+ddl/constraint.go	ddl.onDropCheckConstraint	8204	ErrInvalidDDLJob	1	ddl.onDropCheckConstraint (ddl/constraint.go)
+ddl/create_table.go	ddl.(*worker).createTableWithForeignKeys	8204	ErrInvalidDDLJob	1	ddl.(*worker).createTableWithForeignKeys (ddl/create_table.go)
+ddl/create_table.go	ddl.(*worker).onCreateTable	1105	errors.New	1	ddl.(*worker).onCreateTable (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildHiddenColumnInfo	1060	ErrColumnExists	1	ddl.BuildHiddenColumnInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildHiddenColumnInfo	3762	ErrFunctionalIndexOnField	1	*
+ddl/create_table.go	ddl.BuildSessionTemporaryTableInfo	1146	ErrTableNotExists	2	ddl.BuildSessionTemporaryTableInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildTableInfo	1105	errors.New	1	ddl.BuildTableInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildTableInfo	1215	ErrCannotAddForeign	1	*
+ddl/create_table.go	ddl.BuildTableInfo	3522	ErrPKIndexCantBeInvisible	1	*
+ddl/create_table.go	ddl.BuildTableInfo	3813	ErrColumnCheckConstraintReferOther	2	ddl.BuildTableInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildTableInfo	3818	ErrCheckConstraintRefersAutoIncrementColumn	1	ddl.BuildTableInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildTableInfo	3820	ErrTableCheckConstraintReferUnknown	1	ddl.BuildTableInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.BuildTableInfo	8200	ErrUnsupportedClusteredSecondaryKey	4	*
+ddl/create_table.go	ddl.BuildTableInfoWithLike	1347	ErrWrongObject	1	ddl.BuildTableInfoWithLike (ddl/create_table.go)
+ddl/create_table.go	ddl.addIndexForForeignKey	1061	ErrDupKeyName	1	ddl.addIndexForForeignKey (ddl/create_table.go)
+ddl/create_table.go	ddl.checkColumnAttributes	1426	ErrTooBigPrecision	1	ddl.checkColumnAttributes (ddl/create_table.go)
+ddl/create_table.go	ddl.checkColumnAttributes	1427	ErrMBiggerThanD	1	ddl.checkColumnAttributes (ddl/create_table.go)
+ddl/create_table.go	ddl.checkDuplicateColumn	1060	ErrColumnExists	1	ddl.checkDuplicateColumn (ddl/create_table.go)
+ddl/create_table.go	ddl.checkDuplicateConstraint	1061	ErrDupKeyName	1	ddl.checkDuplicateConstraint (ddl/create_table.go)
+ddl/create_table.go	ddl.checkDuplicateConstraint	1826	ErrFkDupName	1	ddl.checkDuplicateConstraint (ddl/create_table.go)
+ddl/create_table.go	ddl.checkDuplicateConstraint	3822	ErrCheckConstraintDupName	1	ddl.checkDuplicateConstraint (ddl/create_table.go)
+ddl/create_table.go	ddl.checkGeneratedColumn	3109	ErrGeneratedColumnRefAutoInc	1	ddl.checkGeneratedColumn (ddl/create_table.go)
+ddl/create_table.go	ddl.checkTableInfoValidWithStmt	3750	ErrTableWithoutPrimaryKey	1	*
+ddl/create_table.go	ddl.checkTooManyColumns	1117	ErrTooManyFields	1	*
+ddl/create_table.go	ddl.checkTooManyIndexes	1069	ErrTooManyKeys	1	ddl.checkTooManyIndexes (ddl/create_table.go)
+ddl/create_table.go	ddl.checkVectorIndexIfNeedTiFlashReplica	1105	errors.New	1	ddl.checkVectorIndexIfNeedTiFlashReplica (ddl/create_table.go)
+ddl/create_table.go	ddl.checkVectorIndexIfNeedTiFlashReplica	8200	ErrUnsupportedAddVectorIndex	1	*
+ddl/create_table.go	ddl.createTable	1105	errors.New	1	ddl.createTable (ddl/create_table.go)
+ddl/create_table.go	ddl.createTable	8210	ErrInvalidDDLState	1	ddl.createTable (ddl/create_table.go)
+ddl/create_table.go	ddl.findTableIDFromInfoSchema	1049	ErrDatabaseNotExists	1	ddl.findTableIDFromInfoSchema (ddl/create_table.go)
+ddl/create_table.go	ddl.findTableIDFromStore	1049	ErrDatabaseNotExists	1	ddl.findTableIDFromStore (ddl/create_table.go)
+ddl/create_table.go	ddl.findTableIDFromStore	1146	ErrTableNotExists	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.findTableIDFromStore (ddl/create_table.go), ddl.onCreateView (ddl/create_table.go)
+ddl/create_table.go	ddl.handleTableOptions	1105	errors.New	1	ddl.handleTableOptions (ddl/create_table.go)
+ddl/create_table.go	ddl.handleTableOptions	8006	ErrOptOnTemporaryTable	1	ddl.handleTableOptions (ddl/create_table.go)
+ddl/create_table.go	ddl.handleTableOptions	8150	ErrSetTTLOptionForNonTTLTable	2	ddl.BuildTableInfoWithStmt (ddl/create_table.go), ddl.MockTableInfo (ddl/mock.go), ddl.handleTableOptions (ddl/create_table.go)
+ddl/create_table.go	ddl.handleTableOptions	8200	ErrUnsupportedShardRowIDBits	1	ddl.BuildTableInfoWithStmt (ddl/create_table.go), ddl.MockTableInfo (ddl/mock.go), ddl.handleTableOptions (ddl/create_table.go)
+ddl/create_table.go	ddl.handleTableOptions	8266	ErrInvalidTableAffinity	1	ddl.handleTableOptions (ddl/create_table.go)
+ddl/create_table.go	ddl.onCreateView	1050	ErrTableExists	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.onCreateView (ddl/create_table.go)
+ddl/create_table.go	ddl.onCreateView	8210	ErrInvalidDDLState	1	ddl.onCreateView (ddl/create_table.go)
+ddl/create_table.go	ddl.precheckBuildHiddenColumnInfo	1059	ErrTooLongIdent	1	ddl.precheckBuildHiddenColumnInfo (ddl/create_table.go)
+ddl/create_table.go	ddl.setTableAutoRandomBits	8216	ErrInvalidAutoRandom	8	ddl.setTableAutoRandomBits (ddl/create_table.go), ddl.BuildTableInfoWithStmt (ddl/create_table.go), ddl.MockTableInfo (ddl/mock.go)
+ddl/create_table.go	ddl.setTemporaryType	8200	ErrUnsupportedOnCommitPreserve	1	ddl.setTemporaryType (ddl/create_table.go)
+ddl/ddl.go	ddl.(*ddl).DisableDDL	8246	ErrDDLSetting	1	ddl.(*ddl).DisableDDL (ddl/ddl.go)
+ddl/ddl.go	ddl.(*ddl).Start	1105	errors.New	1	ddl.(*ddl).Start (ddl/ddl.go)
+ddl/ddl.go	ddl.(*ddl).SwitchMDL	1105	errors.New	1	ddl.(*ddl).SwitchMDL (ddl/ddl.go)
+ddl/ddl.go	ddl.asyncNotifyEvent	1105	errors.New	1	ddl.asyncNotifyEvent (ddl/ddl.go)
+ddl/ddl.go	ddl.cancelRunningJob	8225	ErrCancelFinishedDDLJob	1	ddl.cancelRunningJob (ddl/ddl.go)
+ddl/ddl.go	ddl.cancelRunningJob	8226	ErrCannotCancelDDLJob	1	ddl.cancelRunningJob (ddl/ddl.go)
+ddl/ddl.go	ddl.pauseRunningJob	8260	ErrCannotPauseDDLJob	1	ddl.pauseRunningJob (ddl/ddl.go)
+ddl/ddl.go	ddl.pauseRunningJob	8262	ErrPausedDDLJob	1	ddl.pauseRunningJob (ddl/ddl.go)
+ddl/ddl.go	ddl.processJobs	1105	errors.New	2	ddl.processJobs (ddl/ddl.go)
+ddl/ddl.go	ddl.processJobs	8204	ErrInvalidDDLJob	1	ddl.processJobs (ddl/ddl.go)
+ddl/ddl.go	ddl.processJobs	8224	ErrDDLJobNotFound	1	ddl.processJobs (ddl/ddl.go)
+ddl/ddl.go	ddl.resumePausedJob	8261	ErrCannotResumeDDLJob	2	ddl.resumePausedJob (ddl/ddl.go)
+ddl/ddl_algorithm.go	ddl.getProperAlgorithm	1846	ErrAlterOperationNotSupported	1	ddl.getProperAlgorithm (ddl/ddl_algorithm.go)
+ddl/ddl_tiflash_api.go	ddl.NewPollTiFlashBackoffContext	1105	fmt.Errorf	4	none
+ddl/executor.go	ddl.(*executor).AddColumn	8263	ErrBDRRestrictedDDL	1	*
+ddl/executor.go	ddl.(*executor).AddResourceGroup	8248	ErrResourceGroupExists	2	*
+ddl/executor.go	ddl.(*executor).AddTablePartitions	1049	ErrDatabaseNotExists	1	ddl.(*executor).AddTablePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AddTablePartitions	1105	errors.Errorf	1	ddl.(*executor).AddTablePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AddTablePartitions	1146	ErrTableNotExists	1	ddl.(*executor).AddTablePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AddTablePartitions	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*executor).AddTablePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AddTablePartitions	8200	ErrGeneralUnsupportedDDL	4	ddl.(*executor).AddTablePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterCheckConstraint	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterCheckConstraint	1146	ErrTableNotExists	1	ddl.(*executor).AlterCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterCheckConstraint	3940	ErrConstraintNotFound	1	ddl.(*executor).AlterCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterColumn	1054	ErrBadField	1	ddl.(*executor).AlterColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterColumn	1146	ErrTableNotExists	2	ddl.(*executor).AlterColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterColumn	8216	ErrInvalidAutoRandom	1	ddl.(*executor).AlterColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterPlacementPolicy	8239	ErrPlacementPolicyNotExists	1	ddl.(*executor).AlterPlacementPolicy (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterResourceGroup	8249	ErrResourceGroupNotExists	1	ddl.(*executor).AlterResourceGroup (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterSchema	1302	ErrConflictingDeclarations	2	ddl.(*executor).AlterSchema (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterSequence	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterSequence (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterSequence	1347	ErrWrongObject	1	ddl.(*executor).AlterSequence (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTable	1105	errors.New	1	ddl.(*executor).AlterTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTable	1347	ErrWrongObject	1	ddl.(*executor).AlterTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTable	8200	ErrUnsupportedAlterTableWithValidation	2	*
+ddl/executor.go	ddl.(*executor).AlterTable	8200	ErrRunMultiSchemaChanges	9	*
+ddl/executor.go	ddl.(*executor).AlterTable	8242	ErrOptOnCacheTable	2	ddl.(*executor).AlterTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAddStatistics	1054	ErrColumnNotExists	1	ddl.(*executor).AlterTableAddStatistics (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAddStatistics	1105	errors.New	6	ddl.(*executor).AlterTableAddStatistics (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAffinity	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTableAffinity (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAffinity	1146	ErrTableNotExists	1	ddl.(*executor).AlterTableAffinity (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAffinity	8266	ErrInvalidTableAffinity	1	ddl.(*executor).AlterTableAffinity (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAttributes	8237	ErrInvalidAttributesSpec	1	ddl.(*executor).AlterTableAttributes (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableAutoIDCache	1105	fmt.Errorf	1	*
+ddl/executor.go	ddl.(*executor).AlterTableCache	8006	ErrOptOnTemporaryTable	1	ddl.(*executor).AlterTableCache (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableCache	8200	ErrUnsupportedAlterCacheForSysTable	1	ddl.(*executor).AlterTableCache (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableCache	8242	ErrOptOnCacheTable	2	ddl.(*executor).AlterTableCache (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableCharsetAndCollate	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTableCharsetAndCollate (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableCharsetAndCollate	1115	ErrUnknownCharacterSet	1	ddl.(*executor).AlterTableCharsetAndCollate (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableCharsetAndCollate	1146	ErrTableNotExists	1	ddl.(*executor).AlterTableCharsetAndCollate (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableComment	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTableComment (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableComment	1146	ErrTableNotExists	1	ddl.(*executor).AlterTableComment (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableDropStatistics	1105	errors.New	1	ddl.(*executor).AlterTableDropStatistics (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableMode	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTableMode (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableMode	1146	ErrTableNotExists	1	ddl.(*executor).AlterTableMode (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableMode	8259	ErrInvalidTableModeSet	1	ddl.(*executor).AlterTableMode (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePartitionAttributes	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*executor).AlterTablePartitionAttributes (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePartitionAttributes	8237	ErrInvalidAttributesSpec	1	ddl.(*executor).AlterTablePartitionAttributes (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePartitionOptions	1105	errors.New	1	ddl.(*executor).AlterTablePartitionOptions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePartitionPlacement	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*executor).AlterTablePartitionPlacement (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePartitioning	1146	ErrTableNotExists	1	*
+ddl/executor.go	ddl.(*executor).AlterTablePartitioning	8200	ErrGeneralUnsupportedDDL	1	ddl.(*executor).AlterTablePartitioning (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePlacement	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTablePlacement (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePlacement	1146	ErrTableNotExists	1	ddl.(*executor).AlterTablePlacement (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTablePlacement	8006	ErrOptOnTemporaryTable	1	ddl.(*executor).AlterTablePlacement (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableRemoveTTL	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTableRemoveTTL (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableRemoveTTL	1146	ErrTableNotExists	1	ddl.(*executor).AlterTableRemoveTTL (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableTTLInfoOrEnable	1049	ErrDatabaseNotExists	1	ddl.(*executor).AlterTableTTLInfoOrEnable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableTTLInfoOrEnable	1146	ErrTableNotExists	1	ddl.(*executor).AlterTableTTLInfoOrEnable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).AlterTableTTLInfoOrEnable	8150	ErrSetTTLOptionForNonTTLTable	2	*
+ddl/executor.go	ddl.(*executor).BatchCreateTableWithInfo	1050	ErrTableExists	1	ddl.(*executor).BatchCreateTableWithInfo (ddl/executor.go), executor.BRIECreateTables (executor/brie_utils.go), none
+ddl/executor.go	ddl.(*executor).ChangeColumn	1102	ErrWrongDBName	2	ddl.(*executor).ChangeColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ChangeColumn	1103	ErrWrongTableName	2	ddl.(*executor).ChangeColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CleanupTableLock	1066	ErrNonuniqTable	1	ddl.(*executor).CleanupTableLock (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CleanupTableLock	8040	ErrUnsupportedOp	1	*
+ddl/executor.go	ddl.(*executor).CoalescePartitions	1049	ErrDatabaseNotExists	1	ddl.(*executor).CoalescePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CoalescePartitions	1146	ErrTableNotExists	1	ddl.(*executor).CoalescePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CoalescePartitions	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*executor).CoalescePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CoalescePartitions	1509	ErrCoalesceOnlyOnHashPartition	1	ddl.(*executor).CoalescePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CoalescePartitions	8200	ErrGeneralUnsupportedDDL	1	ddl.(*executor).CoalescePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateCheckConstraint	1054	ErrBadField	1	ddl.(*executor).CreateCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateCheckConstraint	3818	ErrCheckConstraintRefersAutoIncrementColumn	1	ddl.(*executor).CreateCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateCheckConstraint	3822	ErrCheckConstraintDupName	1	ddl.(*executor).CreateCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateForeignKey	1049	ErrDatabaseNotExists	1	ddl.(*executor).CreateForeignKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateForeignKey	1146	ErrTableNotExists	1	ddl.(*executor).CreateForeignKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateForeignKey	1215	ErrCannotAddForeign	1	*
+ddl/executor.go	ddl.(*executor).CreatePlacementPolicy	1221	ErrWrongUsage	1	ddl.(*executor).CreatePlacementPolicy (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreatePlacementPolicyWithInfo	1382	ErrReservedSyntax	1	ddl.(*executor).CreatePlacementPolicyWithInfo (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreatePlacementPolicyWithInfo	8238	ErrPlacementPolicyExists	1	ddl.(*executor).CreatePlacementPolicyWithInfo (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreatePrimaryKey	1059	ErrTooLongIdent	1	ddl.(*executor).CreatePrimaryKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreatePrimaryKey	1068	ErrMultiplePriKey	1	*
+ddl/executor.go	ddl.(*executor).CreatePrimaryKey	3756	ErrFunctionalIndexPrimaryKey	1	*
+ddl/executor.go	ddl.(*executor).CreatePrimaryKey	8200	ErrUnsupportedModifyPrimaryKey	1	ddl.(*executor).CreatePrimaryKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateSchemaWithInfo	1007	ErrDatabaseExists	1	ddl.(*executor).CreateSchemaWithInfo (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateTable	1049	ErrDatabaseNotExists	1	ddl.(*executor).CreateTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).CreateTable	1146	ErrTableNotExists	2	ddl.(*executor).CreateTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropCheckConstraint	1049	ErrDatabaseNotExists	1	ddl.(*executor).DropCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropCheckConstraint	1146	ErrTableNotExists	1	ddl.(*executor).DropCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropCheckConstraint	3940	ErrConstraintNotFound	1	ddl.(*executor).DropCheckConstraint (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropForeignKey	1049	ErrDatabaseNotExists	1	ddl.(*executor).DropForeignKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropForeignKey	1091	ErrForeignKeyNotExists	1	ddl.(*executor).DropForeignKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropForeignKey	1146	ErrTableNotExists	1	ddl.(*executor).DropForeignKey (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropPlacementPolicy	8239	ErrPlacementPolicyNotExists	1	ddl.(*executor).DropPlacementPolicy (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropResourceGroup	1105	ErrDroppingInternalResourceGroup	3	*
+ddl/executor.go	ddl.(*executor).DropResourceGroup	8249	ErrResourceGroupNotExists	1	ddl.(*executor).DropResourceGroup (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropSchema	1008	ErrDatabaseDropExists	2	ddl.(*executor).DropSchema (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropTablePartition	1049	ErrDatabaseNotExists	1	ddl.(*executor).DropTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropTablePartition	1105	errors.Errorf	1	ddl.(*executor).DropTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropTablePartition	1146	ErrTableNotExists	1	ddl.(*executor).DropTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropTablePartition	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*executor).DropTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).DropTablePartition	8200	ErrGeneralUnsupportedDDL	4	ddl.(*executor).DropTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ExchangeTablePartition	1733	ErrPartitionExchangeTempTable	1	*
+ddl/executor.go	ddl.(*executor).LockTables	1066	ErrNonuniqTable	1	ddl.(*executor).LockTables (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).LockTables	8040	ErrUnsupportedOp	1	ddl.(*executor).LockTables (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ModifyColumn	1102	ErrWrongDBName	1	ddl.(*executor).ModifyColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ModifyColumn	1103	ErrWrongTableName	1	ddl.(*executor).ModifyColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ModifySchemaCharsetAndCollate	1049	ErrDatabaseNotExists	1	ddl.(*executor).ModifySchemaCharsetAndCollate (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ModifySchemaDefaultPlacement	1049	ErrDatabaseNotExists	1	ddl.(*executor).ModifySchemaDefaultPlacement (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ModifySchemaSetTiFlashReplica	1049	ErrDatabaseNotExists	2	ddl.(*executor).ModifySchemaSetTiFlashReplica (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ModifySchemaSetTiFlashReplica	8200	ErrUnsupportedTiFlashOperationForSysOrMemTable	1	ddl.(*executor).ModifySchemaSetTiFlashReplica (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RebaseAutoID	8216	ErrInvalidAutoRandom	2	ddl.(*executor).RebaseAutoID (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RecoverTable	1049	ErrDatabaseNotExists	1	ddl.(*executor).RecoverTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RecoverTable	1050	ErrTableExists	1	ddl.(*executor).RecoverTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RemovePartitioning	1146	ErrTableNotExists	1	*
+ddl/executor.go	ddl.(*executor).RemovePartitioning	1505	ErrPartitionMgmtOnNonpartitioned	1	*
+ddl/executor.go	ddl.(*executor).RemovePartitioning	8200	ErrGeneralUnsupportedDDL	1	ddl.(*executor).RemovePartitioning (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RenameColumn	1054	ErrColumnNotExists	1	ddl.(*executor).RenameColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RenameColumn	1060	ErrColumnExists	1	ddl.(*executor).RenameColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RenameColumn	1166	ErrWrongColumnName	1	ddl.(*executor).RenameColumn (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RenameIndex	1049	ErrDatabaseNotExists	1	ddl.(*executor).RenameIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RenameIndex	1146	ErrTableNotExists	1	ddl.(*executor).RenameIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RenameIndex	8242	ErrOptOnCacheTable	1	ddl.(*executor).RenameIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ReorganizePartitions	1146	ErrTableNotExists	1	*
+ddl/executor.go	ddl.(*executor).ReorganizePartitions	1505	ErrPartitionMgmtOnNonpartitioned	1	*
+ddl/executor.go	ddl.(*executor).ReorganizePartitions	8200	ErrGeneralUnsupportedDDL	3	ddl.(*executor).ReorganizePartitions (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).RepairTable	8215	ErrRepairTableFail	7	ddl.(*executor).RepairTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ShardRowID	8006	ErrOptOnTemporaryTable	1	ddl.(*executor).ShardRowID (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).ShardRowID	8200	ErrUnsupportedShardRowIDBits	1	*
+ddl/executor.go	ddl.(*executor).TruncateTable	1146	ErrTableNotExists	1	ddl.(*executor).TruncateTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).TruncateTable	1701	ErrTruncateIllegalForeignKey	1	ddl.(*executor).TruncateTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).TruncateTable	8242	ErrOptOnCacheTable	1	ddl.(*executor).TruncateTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).TruncateTablePartition	1049	ErrDatabaseNotExists	1	ddl.(*executor).TruncateTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).TruncateTablePartition	1146	ErrTableNotExists	1	ddl.(*executor).TruncateTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).TruncateTablePartition	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*executor).TruncateTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).TruncateTablePartition	1735	ErrUnknownPartition	1	ddl.(*executor).TruncateTablePartition (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).UpdateTableReplicaInfo	1049	ErrDatabaseNotExists	1	ddl.(*executor).UpdateTableReplicaInfo (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).UpdateTableReplicaInfo	1146	ErrTableNotExists	1	ddl.(*executor).UpdateTableReplicaInfo (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).addHypoIndexIntoCtx	1105	errors.Errorf	1	ddl.(*executor).addHypoIndexIntoCtx (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).createIndex	8200	ErrUnsupportedIndexType	2	ddl.(*executor).createIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).createIndex	8242	ErrOptOnCacheTable	1	ddl.(*executor).createIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).createTableWithInfoJob	1049	ErrDatabaseNotExists	1	ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).createTableWithInfoJob	1050	ErrTableExists	1	ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).createTableWithInfoJob	1347	ErrWrongObject	1	ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).createTableWithInfoJob	8259	ErrInvalidTableModeSet	1	ddl.(*executor).createTableWithInfoJob (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropHypoIndexFromCtx	1091	ErrCantDropFieldOrKey	1	ddl.(*executor).dropHypoIndexFromCtx (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropIndex	1049	ErrDatabaseNotExists	1	ddl.(*executor).dropIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropIndex	1091	ErrCantDropFieldOrKey	1	ddl.(*executor).dropIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropIndex	1146	ErrTableNotExists	1	ddl.(*executor).dropIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropIndex	3750	ErrTableWithoutPrimaryKey	1	*
+ddl/executor.go	ddl.(*executor).dropIndex	8242	ErrOptOnCacheTable	1	ddl.(*executor).dropIndex (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropTableObject	1051	ErrTableDropExists	2	*
+ddl/executor.go	ddl.(*executor).dropTableObject	1105	errors.Errorf	1	ddl.(*executor).dropTableObject (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropTableObject	1347	ErrWrongObject	2	ddl.(*executor).dropTableObject (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropTableObject	3730	ErrForeignKeyCannotDropParent	1	ddl.(*executor).dropTableObject (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).dropTableObject	4139	ErrSequenceDropExists	1	*
+ddl/executor.go	ddl.(*executor).dropTableObject	8242	ErrOptOnCacheTable	1	ddl.(*executor).dropTableObject (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).getModifiableColumnJob	1049	ErrDatabaseNotExists	1	ddl.(*executor).getModifiableColumnJob (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).getModifiableColumnJob	1146	ErrTableNotExists	1	ddl.(*executor).getModifiableColumnJob (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).getSchemaAndTableByIdent	1049	ErrDatabaseNotExists	1	ddl.(*executor).getSchemaAndTableByIdent (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).getSchemaAndTableByIdent	1146	ErrTableNotExists	1	ddl.(*executor).getSchemaAndTableByIdent (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).hashPartitionManagement	1480	ErrPartitionWrongValues	3	*
+ddl/executor.go	ddl.(*executor).hashPartitionManagement	1508	ErrDropLastPartition	1	*
+ddl/executor.go	ddl.(*executor).hashPartitionManagement	1515	ErrCoalescePartitionNoPartition	1	*
+ddl/executor.go	ddl.(*executor).hashPartitionManagement	8200	ErrGeneralUnsupportedDDL	1	ddl.(*executor).hashPartitionManagement (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).renameTable	8242	ErrOptOnCacheTable	1	ddl.(*executor).renameTable (ddl/executor.go)
+ddl/executor.go	ddl.(*executor).renameTables	8242	ErrOptOnCacheTable	1	ddl.(*executor).renameTables (ddl/executor.go)
+ddl/executor.go	ddl.BuildAddedPartitionInfo	1492	ErrPartitionsMustBeDefined	2	ddl.BuildAddedPartitionInfo (ddl/executor.go)
+ddl/executor.go	ddl.BuildAddedPartitionInfo	1508	ErrDropLastPartition	1	*
+ddl/executor.go	ddl.BuildAddedPartitionInfo	8200	ErrUnsupportedAddPartition	2	ddl.BuildAddedPartitionInfo (ddl/executor.go)
+ddl/executor.go	ddl.CheckIsDropPrimaryKey	1091	ErrCantDropFieldOrKey	1	ddl.CheckIsDropPrimaryKey (ddl/executor.go)
+ddl/executor.go	ddl.CheckIsDropPrimaryKey	8200	ErrUnsupportedModifyPrimaryKey	1	ddl.CheckIsDropPrimaryKey (ddl/executor.go)
+ddl/executor.go	ddl.ExtractTblInfos	1025	ErrErrorOnRename	1	ddl.ExtractTblInfos (ddl/executor.go)
+ddl/executor.go	ddl.ExtractTblInfos	1050	ErrTableExists	3	ddl.ExtractTblInfos (ddl/executor.go)
+ddl/executor.go	ddl.ExtractTblInfos	1146	ErrTableNotExists	4	ddl.ExtractTblInfos (ddl/executor.go)
+ddl/executor.go	ddl.ExtractTblInfos	1450	ErrForbidSchemaChange	1	ddl.ExtractTblInfos (ddl/executor.go)
+ddl/executor.go	ddl.GetCharsetAndCollateInTableOption	1253	ErrCollationCharsetMismatch	1	ddl.GetCharsetAndCollateInTableOption (ddl/executor.go)
+ddl/executor.go	ddl.GetCharsetAndCollateInTableOption	1302	ErrConflictingDeclarations	1	ddl.GetCharsetAndCollateInTableOption (ddl/executor.go)
+ddl/executor.go	ddl.ResolveCharsetCollation	1253	ErrCollationCharsetMismatch	1	ddl.ResolveCharsetCollation (ddl/executor.go)
+ddl/executor.go	ddl.buildAddedPartitionDefs	8200	ErrGeneralUnsupportedDDL	3	ddl.buildAddedPartitionDefs (ddl/executor.go)
+ddl/executor.go	ddl.buildFKInfo	1072	ErrKeyColumnDoesNotExits	1	ddl.buildFKInfo (ddl/executor.go)
+ddl/executor.go	ddl.buildFKInfo	1215	ErrCannotAddForeign	2	*
+ddl/executor.go	ddl.buildFKInfo	1239	ErrForeignKeyNotMatch	1	ddl.buildFKInfo (ddl/executor.go)
+ddl/executor.go	ddl.buildFKInfo	1830	ErrForeignKeyColumnNotNull	1	ddl.buildFKInfo (ddl/executor.go)
+ddl/executor.go	ddl.buildFKInfo	3104	ErrWrongFKOptionForGeneratedColumn	2	ddl.buildFKInfo (ddl/executor.go)
+ddl/executor.go	ddl.buildFKInfo	3733	ErrForeignKeyCannotUseVirtualColumn	1	ddl.buildFKInfo (ddl/executor.go)
+ddl/executor.go	ddl.checkAlterTableCharset	8200	ErrUnsupportedModifyCollation	1	ddl.checkAlterTableCharset (ddl/executor.go)
+ddl/executor.go	ddl.checkCharsetAndCollation	1115	ErrUnknownCharacterSet	1	ddl.checkCharsetAndCollation (ddl/executor.go)
+ddl/executor.go	ddl.checkColumnReferencedByPartialCondition	8272	ErrModifyColumnReferencedByPartialCondition	1	ddl.checkColumnReferencedByPartialCondition (ddl/executor.go)
+ddl/executor.go	ddl.checkCreateGlobalIndex	8200	ErrGeneralUnsupportedDDL	1	ddl.checkCreateGlobalIndex (ddl/executor.go)
+ddl/executor.go	ddl.checkCreateGlobalIndex	8264	ErrGlobalIndexNotExplicitlySet	1	ddl.checkCreateGlobalIndex (ddl/executor.go)
+ddl/executor.go	ddl.checkDropColumnWithPartitionConstraint	3855	ErrDependentByPartitionFunctional	2	ddl.checkDropColumnWithPartitionConstraint (ddl/executor.go)
+ddl/executor.go	ddl.checkExchangePartition	1177	ErrCheckNoSuchTable	1	ddl.checkExchangePartition (ddl/executor.go)
+ddl/executor.go	ddl.checkExchangePartition	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.checkExchangePartition (ddl/executor.go)
+ddl/executor.go	ddl.checkExchangePartition	1732	ErrPartitionExchangePartTable	1	ddl.checkExchangePartition (ddl/executor.go)
+ddl/executor.go	ddl.checkExchangePartition	1740	ErrPartitionExchangeForeignKey	1	ddl.checkExchangePartition (ddl/executor.go)
+ddl/executor.go	ddl.checkExchangePartition	8200	ErrGeneralUnsupportedDDL	1	ddl.checkExchangePartition (ddl/executor.go)
+ddl/executor.go	ddl.checkGlobalIndex	8200	ErrGeneralUnsupportedDDL	1	ddl.checkGlobalIndex (ddl/executor.go)
+ddl/executor.go	ddl.checkIndexNameAndColumns	1061	ErrDupKeyName	2	ddl.checkIndexNameAndColumns (ddl/executor.go)
+ddl/executor.go	ddl.checkInvisibleIndexOnPK	3522	ErrPKIndexCantBeInvisible	1	*
+ddl/executor.go	ddl.checkIsDroppableColumn	1091	ErrCantDropFieldOrKey	1	ddl.checkIsDroppableColumn (ddl/executor.go)
+ddl/executor.go	ddl.checkIsDroppableColumn	8200	ErrUnsupportedPKHandle	2	*
+ddl/executor.go	ddl.checkModifyCharsetAndCollation	1115	ErrUnknownCharacterSet	1	ddl.checkModifyCharsetAndCollation (ddl/executor.go)
+ddl/executor.go	ddl.checkModifyCharsetAndCollation	8200	ErrUnsupportedModifyCollation	3	ddl.checkModifyCharsetAndCollation (ddl/executor.go)
+ddl/executor.go	ddl.checkMultiSchemaSpecs	8200	ErrRunMultiSchemaChanges	1	*
+ddl/executor.go	ddl.checkReorgPartitionDefs	1493	ErrRangeNotIncreasing	3	ddl.checkReorgPartitionDefs (ddl/executor.go)
+ddl/executor.go	ddl.checkReorgPartitionDefs	1846	ErrAlterOperationNotSupported	1	ddl.checkReorgPartitionDefs (ddl/executor.go)
+ddl/executor.go	ddl.checkReorgPartitionDefs	8200	ErrGeneralUnsupportedDDL	1	ddl.checkReorgPartitionDefs (ddl/executor.go)
+ddl/executor.go	ddl.checkTableDefCompatible	1731	ErrPartitionExchangeDifferentOption	3	ddl.checkTableDefCompatible (ddl/executor.go)
+ddl/executor.go	ddl.checkTableDefCompatible	1733	ErrPartitionExchangeTempTable	1	ddl.(*executor).ExchangeTablePartition (ddl/executor.go), ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).onExchangeTablePartition (ddl/partition.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.checkTableDefCompatible (ddl/executor.go)
+ddl/executor.go	ddl.checkTableDefCompatible	1736	ErrTablesDifferentMetadata	9	ddl.checkTableDefCompatible (ddl/executor.go)
+ddl/executor.go	ddl.checkTableDefCompatible	3106	ErrUnsupportedOnGeneratedColumn	1	ddl.checkTableDefCompatible (ddl/executor.go)
+ddl/executor.go	ddl.checkTableTypeForVectorIndex	8006	ErrOptOnTemporaryTable	1	*
+ddl/executor.go	ddl.checkTableTypeForVectorIndex	8200	ErrUnsupportedAddVectorIndex	2	*
+ddl/executor.go	ddl.checkTableTypeForVectorIndex	8242	ErrOptOnCacheTable	1	ddl.checkTableTypeForVectorIndex (ddl/executor.go)
+ddl/executor.go	ddl.checkTiFlashReplicaCount	1105	errors.Errorf	1	ddl.checkTiFlashReplicaCount (ddl/executor.go)
+ddl/executor.go	ddl.checkTooLongColumn	1059	ErrTooLongIdent	1	ddl.checkTooLongColumn (ddl/executor.go)
+ddl/executor.go	ddl.checkTooLongForeignKey	1059	ErrTooLongIdent	1	ddl.checkTooLongForeignKey (ddl/executor.go)
+ddl/executor.go	ddl.checkTooLongIndex	1059	ErrTooLongIdent	1	ddl.checkTooLongIndex (ddl/executor.go)
+ddl/executor.go	ddl.checkTooLongSchema	1059	ErrTooLongIdent	1	ddl.checkTooLongSchema (ddl/executor.go)
+ddl/executor.go	ddl.checkTooLongTable	1059	ErrTooLongIdent	1	ddl.checkTooLongTable (ddl/executor.go)
+ddl/executor.go	ddl.checkVisibleColumnCnt	1090	ErrCantRemoveAllFields	1	*
+ddl/executor.go	ddl.checkVisibleColumnCnt	1113	ErrTableMustHaveColumns	1	*
+ddl/executor.go	ddl.getReplacedPartitionIDs	1517	ErrSameNamePartition	1	ddl.getReplacedPartitionIDs (ddl/executor.go)
+ddl/executor.go	ddl.getReplacedPartitionIDs	1567	ErrWrongPartitionName	1	ddl.getReplacedPartitionIDs (ddl/executor.go)
+ddl/executor.go	ddl.getReplacedPartitionIDs	8200	ErrGeneralUnsupportedDDL	2	ddl.getReplacedPartitionIDs (ddl/executor.go)
+ddl/executor.go	ddl.initJobReorgMetaFromVariables	8200	ErrUnsupportedDistTask	1	*
+ddl/executor.go	ddl.isTableTiFlashSupported	1347	ErrWrongObject	1	ddl.isTableTiFlashSupported (ddl/executor.go)
+ddl/executor.go	ddl.isTableTiFlashSupported	8006	ErrOptOnTemporaryTable	1	ddl.isTableTiFlashSupported (ddl/executor.go)
+ddl/executor.go	ddl.isTableTiFlashSupported	8200	ErrUnsupportedTiFlashOperationForSysOrMemTable	2	ddl.isTableTiFlashSupported (ddl/executor.go)
+ddl/executor.go	ddl.throwErrIfInMemOrSysDB	1045	ErrAccessDenied	2	ddl.throwErrIfInMemOrSysDB (ddl/executor.go)
+ddl/executor.go	ddl.validateCommentLength	0	errTooLongComment	1	ddl.validateCommentLength (ddl/executor.go)
+ddl/executor.go	ddl.validateTableAffinity	1105	errors.Errorf	1	ddl.validateTableAffinity (ddl/executor.go)
+ddl/executor.go	ddl.validateTableAffinity	8266	ErrCannotSetAffinityOnTable	3	*
+ddl/foreign_key.go	ddl.(*foreignKeyHelper).getTableFromStorage	1049	ErrDatabaseNotExists	1	ddl.(*foreignKeyHelper).getTableFromStorage (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.(*worker).onCreateForeignKey	8210	ErrInvalidDDLState	1	ddl.(*worker).onCreateForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkAddForeignKeyValidInOwner	1105	errors.Errorf	1	ddl.checkAddForeignKeyValidInOwner (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkDatabaseHasForeignKeyReferred	3730	ErrForeignKeyCannotDropParent	1	ddl.checkDatabaseHasForeignKeyReferred (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkDropColumnWithForeignKeyConstraint	1828	ErrFkColumnCannotDrop	1	ddl.checkDropColumnWithForeignKeyConstraint (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkDropColumnWithForeignKeyConstraint	1829	ErrFkColumnCannotDropChild	1	ddl.checkDropColumnWithForeignKeyConstraint (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkDropTableHasForeignKeyReferredInOwner	1701	ErrTruncateIllegalForeignKey	1	ddl.checkDropTableHasForeignKeyReferredInOwner (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkFKDupName	1826	ErrFkDupName	1	ddl.checkFKDupName (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkForeignKeyConstrain	1452	ErrNoReferencedRow2	1	ddl.checkForeignKeyConstrain (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkIndexNeededInForeignKey	1553	ErrDropIndexNeededInForeignKey	1	ddl.checkIndexNeededInForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkModifyColumnWithForeignKeyConstraint	1054	ErrColumnNotExists	1	ddl.checkModifyColumnWithForeignKeyConstraint (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkModifyColumnWithForeignKeyConstraint	1832	ErrForeignKeyColumnCannotChange	1	ddl.checkModifyColumnWithForeignKeyConstraint (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkModifyColumnWithForeignKeyConstraint	1833	ErrForeignKeyColumnCannotChangeChild	1	ddl.checkModifyColumnWithForeignKeyConstraint (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkModifyColumnWithForeignKeyConstraint	3780	ErrFKIncompatibleColumns	2	ddl.checkModifyColumnWithForeignKeyConstraint (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTableForeignKey	1072	ErrKeyColumnDoesNotExits	1	ddl.checkTableForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTableForeignKey	1215	ErrCannotAddForeign	1	*
+ddl/foreign_key.go	ddl.checkTableForeignKey	1506	ErrForeignKeyOnPartitioned	1	*
+ddl/foreign_key.go	ddl.checkTableForeignKey	1822	ErrForeignKeyNoIndexInParent	1	ddl.checkTableForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTableForeignKey	3733	ErrForeignKeyCannotUseVirtualColumn	1	ddl.checkTableForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTableForeignKey	3734	ErrForeignKeyNoColumnInParent	1	ddl.checkTableForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTableForeignKey	3780	ErrFKIncompatibleColumns	1	ddl.checkTableForeignKey (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTableForeignKey	8152	ErrUnsupportedTTLReferencedByFK	1	*
+ddl/foreign_key.go	ddl.checkTableForeignKeyValid	1215	ErrCannotAddForeign	1	*
+ddl/foreign_key.go	ddl.checkTableForeignKeyValid	1824	ErrForeignKeyCannotOpenParent	1	ddl.checkTableForeignKeyValid (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.checkTruncateTableHasForeignKeyReferredInOwner	1701	ErrTruncateIllegalForeignKey	1	ddl.checkTruncateTableHasForeignKeyReferredInOwner (ddl/foreign_key.go)
+ddl/foreign_key.go	ddl.dropForeignKey	1091	ErrForeignKeyNotExists	1	ddl.dropForeignKey (ddl/foreign_key.go)
+ddl/generated_column.go	ddl.(*illegalFunctionChecker).Enter	1235	ErrNotSupportedYet	1	ddl.(*illegalFunctionChecker).Enter (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkAutoIncrementRef	3109	ErrGeneratedColumnRefAutoInc	1	ddl.checkAutoIncrementRef (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkDependedColExist	1054	ErrBadField	1	ddl.checkDependedColExist (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkExpressionIndexAutoIncrement	3754	ErrExpressionIndexCanNotRefer	1	ddl.checkExpressionIndexAutoIncrement (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	1111	ErrInvalidGroupFuncUse	1	*
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	1235	ErrNotSupportedYet	1	ddl.checkIllegalFn4Generated (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	3102	ErrGeneratedColumnFunctionIsNotAllowed	1	ddl.checkIllegalFn4Generated (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	3593	ErrWindowInvalidWindowFuncUse	1	ddl.checkIllegalFn4Generated (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	3758	ErrFunctionalIndexFunctionIsNotAllowed	1	ddl.checkIllegalFn4Generated (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	3764	ErrGeneratedColumnRowValueIsNotAllowed	1	ddl.checkIllegalFn4Generated (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	3800	ErrFunctionalIndexRowValueIsNotAllowed	1	ddl.checkIllegalFn4Generated (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkIllegalFn4Generated	8200	ErrUnsupportedExpressionIndex	1	*
+ddl/generated_column.go	ddl.checkIndexOrStored	3106	ErrUnsupportedOnGeneratedColumn	2	ddl.checkIndexOrStored (ddl/generated_column.go)
+ddl/generated_column.go	ddl.checkModifyGeneratedColumn	3106	ErrUnsupportedOnGeneratedColumn	1	ddl.checkModifyGeneratedColumn (ddl/generated_column.go)
+ddl/generated_column.go	ddl.findDependedColumnNames	1102	ErrWrongDBName	1	ddl.findDependedColumnNames (ddl/generated_column.go)
+ddl/generated_column.go	ddl.findDependedColumnNames	1103	ErrWrongTableName	1	ddl.findDependedColumnNames (ddl/generated_column.go)
+ddl/generated_column.go	ddl.findPositionRelativeColumn	1054	ErrBadField	1	ddl.findPositionRelativeColumn (ddl/generated_column.go)
+ddl/generated_column.go	ddl.isGeneratedRelatedColumn	8200	ErrUnsupportedModifyColumn	3	ddl.isGeneratedRelatedColumn (ddl/generated_column.go)
+ddl/generated_column.go	ddl.verifyColumnGeneration	1054	ErrBadField	1	ddl.verifyColumnGeneration (ddl/generated_column.go)
+ddl/generated_column.go	ddl.verifyColumnGeneration	3107	ErrGeneratedColumnNonPrior	1	ddl.verifyColumnGeneration (ddl/generated_column.go)
+ddl/generated_column.go	ddl.verifyColumnGenerationSingle	3107	ErrGeneratedColumnNonPrior	1	ddl.verifyColumnGenerationSingle (ddl/generated_column.go)
+ddl/index.go	ddl.(*baseIndexWorker).fetchRowColVals	8200	ErrUnsupportedAddPartialIndex	1	ddl.(*baseIndexWorker).fetchRowColVals (ddl/index.go)
+ddl/index.go	ddl.(*baseIndexWorker).getIndexRecord	1105	errors.New	1	ddl.(*baseIndexWorker).getIndexRecord (ddl/index.go)
+ddl/index.go	ddl.(*baseIndexWorker).getIndexRecord	8201	ErrNotOwner	2	ddl.(*baseIndexWorker).getIndexRecord (ddl/index.go)
+ddl/index.go	ddl.(*baseIndexWorker).getIndexRecord	8202	ErrCantDecodeRecord	1	ddl.(*baseIndexWorker).getIndexRecord (ddl/index.go)
+ddl/index.go	ddl.(*worker).addTableIndex	1105	fmt.Errorf	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).addTableIndex (ddl/index.go), ddl.(*worker).doModifyColumnIndexReorg (ddl/modify_column.go), ddl.(*worker).doModifyColumnTypeWithData (ddl/modify_column.go), ddl.(*worker).onCreateIndex (ddl/index.go), ddl.(*worker).onModifyColumn (ddl/modify_column.go), ddl.(*worker).reorgPartitionDataAndIndex (ddl/partition.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.doReorgWorkForCreateIndex (ddl/index.go), ddl.runIngestReorgJob (ddl/index.go), ddl.runIngestReorgJobDist (ddl/index.go), ddl.runReorgJobAndHandleErr (ddl/index.go)
+ddl/index.go	ddl.(*worker).addTableIndex	8214	ErrCancelledDDLJob	1	ddl.(*worker).addTableIndex (ddl/index.go)
+ddl/index.go	ddl.(*worker).analyzeTableInner	1105	errors.Errorf	1	ddl.(*worker).analyzeTableInner (ddl/index.go)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcess	1205	ErrWaitReorgTimeout	1	ddl.(*worker).checkVectorIndexProcess (ddl/index.go), ddl.(*worker).checkVectorIndexProcessOnTiFlash (ddl/index.go)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcess	8201	ErrNotOwner	1	ddl.(*worker).checkVectorIndexProcess (ddl/index.go)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcess	8203	ErrInvalidWorker	1	ddl.(*worker).checkVectorIndexProcess (ddl/index.go)
+ddl/index.go	ddl.(*worker).checkVectorIndexProcessOnce	9014	ErrTiFlashBackfillIndex	2	ddl.(*worker).checkVectorIndexProcess (ddl/index.go), ddl.(*worker).checkVectorIndexProcessOnTiFlash (ddl/index.go), ddl.(*worker).checkVectorIndexProcessOnce (ddl/index.go)
+ddl/index.go	ddl.(*worker).cleanupGlobalIndexes	8214	ErrCancelledDDLJob	1	ddl.(*worker).cleanupGlobalIndexes (ddl/index.go)
+ddl/index.go	ddl.(*worker).executeDistTask	1105	errors.New	1	ddl.(*worker).executeDistTask (ddl/index.go)
+ddl/index.go	ddl.(*worker).executeDistTask	8262	ErrPausedDDLJob	2	ddl.(*worker).executeDistTask (ddl/index.go)
+ddl/index.go	ddl.(*worker).onCreateIndex	8210	ErrInvalidDDLState	1	ddl.(*worker).onCreateIndex (ddl/index.go)
+ddl/index.go	ddl.(*worker).onCreateIndex	8242	ErrOptOnCacheTable	1	ddl.(*worker).onCreateIndex (ddl/index.go)
+ddl/index.go	ddl.(*worker).onCreateVectorIndex	8210	ErrInvalidDDLState	1	ddl.(*worker).onCreateVectorIndex (ddl/index.go)
+ddl/index.go	ddl.BuildIndexInfo	8200	ErrUnsupportedAddVectorIndex	1	*
+ddl/index.go	ddl.CheckAndBuildIndexConditionString	8200	ErrUnsupportedAddPartialIndex	1	ddl.CheckAndBuildIndexConditionString (ddl/index.go)
+ddl/index.go	ddl.CheckPKOnGeneratedColumn	1072	ErrKeyColumnDoesNotExits	1	ddl.CheckPKOnGeneratedColumn (ddl/index.go)
+ddl/index.go	ddl.CheckPKOnGeneratedColumn	3106	ErrUnsupportedOnGeneratedColumn	1	ddl.CheckPKOnGeneratedColumn (ddl/index.go)
+ddl/index.go	ddl.CheckPKOnGeneratedColumn	3756	ErrFunctionalIndexPrimaryKey	1	*
+ddl/index.go	ddl.ValidateRenameIndex	1061	ErrKeyNameDuplicate	1	ddl.ValidateRenameIndex (ddl/index.go)
+ddl/index.go	ddl.ValidateRenameIndex	1176	ErrKeyNotExists	1	ddl.ValidateRenameIndex (ddl/index.go)
+ddl/index.go	ddl.buildIndexColumns	1071	ErrTooLongKey	1	ddl.buildIndexColumns (ddl/index.go)
+ddl/index.go	ddl.buildIndexColumns	1072	ErrKeyColumnDoesNotExits	1	ddl.buildIndexColumns (ddl/index.go)
+ddl/index.go	ddl.buildIndexColumns	1235	ErrNotSupportedYet	1	ddl.buildIndexColumns (ddl/index.go)
+ddl/index.go	ddl.buildIndexColumns	8200	ErrUnsupportedAddVectorIndex	1	*
+ddl/index.go	ddl.buildVectorInfoWithCheck	1054	ErrColumnNotExists	1	ddl.buildVectorInfoWithCheck (ddl/index.go)
+ddl/index.go	ddl.buildVectorInfoWithCheck	1061	ErrDupKeyName	1	ddl.buildVectorInfoWithCheck (ddl/index.go)
+ddl/index.go	ddl.buildVectorInfoWithCheck	1105	errors.Errorf	1	ddl.buildVectorInfoWithCheck (ddl/index.go)
+ddl/index.go	ddl.buildVectorInfoWithCheck	8200	ErrUnsupportedAddVectorIndex	4	*
+ddl/index.go	ddl.checkAndBuildIndexInfo	1060	ErrColumnExists	1	ddl.checkAndBuildIndexInfo (ddl/index.go)
+ddl/index.go	ddl.checkAndBuildIndexInfo	1061	ErrDupKeyName	1	ddl.checkAndBuildIndexInfo (ddl/index.go)
+ddl/index.go	ddl.checkAndBuildIndexInfo	1068	ErrMultiplePriKey	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).onCreateIndex (ddl/index.go), ddl.(*worker).onCreateVectorIndex (ddl/index.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.checkAndBuildIndexInfo (ddl/index.go)
+ddl/index.go	ddl.checkDropIndex	1091	ErrCantDropFieldOrKey	1	ddl.checkDropIndex (ddl/index.go)
+ddl/index.go	ddl.checkDuplicateForUniqueIndex	1105	errors.New	1	ddl.checkDuplicateForUniqueIndex (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	1071	ErrTooLongKey	1	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	1089	ErrIncorrectPrefixKey	2	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	1105	errors.Errorf	1	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	1167	ErrWrongKeyColumn	1	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	1170	ErrBlobKeyWithoutLength	1	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	1391	ErrKeyPart0	2	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	3152	ErrJSONUsedAsKey	1	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	3753	ErrFunctionalIndexOnJSONOrGeometryFunction	1	*
+ddl/index.go	ddl.checkIndexColumn	3757	ErrFunctionalIndexOnBlob	1	*
+ddl/index.go	ddl.checkIndexColumn	3761	ErrWrongKeyColumnFunctionalIndex	1	ddl.checkIndexColumn (ddl/index.go)
+ddl/index.go	ddl.checkIndexColumn	8200	ErrUnsupportedAddVectorIndex	1	*
+ddl/index.go	ddl.checkIndexCondition	8200	ErrUnsupportedAddPartialIndex	16	ddl.checkIndexCondition (ddl/index.go)
+ddl/index.go	ddl.checkIndexPrefixLength	1071	ErrTooLongKey	1	ddl.checkIndexPrefixLength (ddl/index.go)
+ddl/index.go	ddl.doReorgWorkForCreateIndex	8210	ErrInvalidDDLState	1	ddl.doReorgWorkForCreateIndex (ddl/index.go)
+ddl/index.go	ddl.estimateRowSizeFromRegion	1105	fmt.Errorf	3	*
+ddl/index.go	ddl.estimateTableRowSize	1105	errors.New	1	ddl.estimateTableRowSize (ddl/index.go)
+ddl/index.go	ddl.findNextPartitionID	1105	errors.Errorf	1	ddl.findNextPartitionID (ddl/index.go)
+ddl/index.go	ddl.getIndexColumnLength	8200	ErrUnsupportedCharset	1	ddl.getIndexColumnLength (ddl/index.go)
+ddl/index.go	ddl.indexColumnsLen	1072	ErrKeyColumnDoesNotExits	1	ddl.indexColumnsLen (ddl/index.go)
+ddl/index.go	ddl.initForReorgIndexes	8200	ErrUnsupportedAddPartialIndex	1	ddl.initForReorgIndexes (ddl/index.go)
+ddl/index.go	ddl.newAddIndexTxnWorker	1105	errors.Errorf	1	ddl.newAddIndexTxnWorker (ddl/index.go)
+ddl/index.go	ddl.onDropIndex	8210	ErrInvalidDDLState	1	ddl.onDropIndex (ddl/index.go)
+ddl/index.go	ddl.onDropIndex	8242	ErrOptOnCacheTable	1	ddl.onDropIndex (ddl/index.go)
+ddl/index.go	ddl.onRenameIndex	8242	ErrOptOnCacheTable	1	ddl.onRenameIndex (ddl/index.go)
+ddl/index.go	ddl.runReorgJobAndHandleErr	8214	ErrCancelledDDLJob	1	ddl.runReorgJobAndHandleErr (ddl/index.go)
+ddl/index.go	ddl.validateAlterIndexVisibility	1176	ErrKeyNotExists	1	ddl.validateAlterIndexVisibility (ddl/index.go)
+ddl/index.go	ddl.validateAlterIndexVisibility	8200	ErrGeneralUnsupportedDDL	1	ddl.validateAlterIndexVisibility (ddl/index.go)
+ddl/index.go	ddl.writeOneKV	1105	errors.New	1	ddl.writeOneKV (ddl/index.go)
+ddl/index_cop.go	ddl.completeErr	3903	ErrInvalidJSONForFuncIndex	1	ddl.completeErr (ddl/index_cop.go)
+ddl/index_merge_tmp.go	ddl.checkTempIndexKey	1062	ErrKeyExists	1	*
+ddl/job_submitter.go	ddl.mergeCreateTableJobsOfSameSchema	1050	ErrTableExists	1	*
+ddl/job_submitter.go	ddl.mergeCreateTableJobsOfSameSchema	1105	fmt.Errorf	1	*
+ddl/modify_column.go	ddl.(*worker).doModifyColumnIndexReorg	1105	errors.New	1	ddl.(*worker).doModifyColumnIndexReorg (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnIndexReorg	8210	ErrInvalidDDLState	1	ddl.(*worker).doModifyColumnIndexReorg (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnNoCheck	8245	ErrColumnInChange	1	ddl.(*worker).doModifyColumnNoCheck (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnTypeWithData	1105	errors.New	1	ddl.(*worker).doModifyColumnTypeWithData (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnTypeWithData	8210	ErrInvalidDDLState	1	ddl.(*worker).doModifyColumnTypeWithData (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).doModifyColumnWithCheck	8245	ErrColumnInChange	1	ddl.(*worker).doModifyColumnWithCheck (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).onModifyColumn	8200	ErrUnsupportedModifyColumn	3	ddl.(*worker).onModifyColumn (ddl/modify_column.go)
+ddl/modify_column.go	ddl.(*worker).precheckForVarcharToChar	8245	ErrColumnInChange	1	ddl.(*worker).precheckForVarcharToChar (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	1054	ErrColumnNotExists	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	1060	ErrColumnExists	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	1067	ErrInvalidDefaultValue	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	1166	ErrWrongColumnName	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	1659	ErrNotAllowedTypeInPartition	2	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	3106	ErrUnsupportedOnGeneratedColumn	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	3855	ErrDependentByPartitionFunctional	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	8148	ErrUnsupportedColumnInTTLConfig	1	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	8200	ErrUnsupportedModifyColumn	11	ddl.GetModifiableColumnJob (ddl/modify_column.go)
+ddl/modify_column.go	ddl.GetModifiableColumnJob	8263	ErrBDRRestrictedDDL	1	*
+ddl/modify_column.go	ddl.adjustTableInfoAfterModifyColumn	1054	ErrColumnNotExists	2	ddl.adjustTableInfoAfterModifyColumn (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkAutoRandom	8216	ErrInvalidAutoRandom	9	*
+ddl/modify_column.go	ddl.checkColumnAlreadyExists	1060	ErrColumnExists	1	ddl.checkColumnAlreadyExists (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkIndexInModifiableColumns	1072	ErrKeyColumnDoesNotExits	1	ddl.checkIndexInModifiableColumns (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkModifyColumnData	1138	ErrInvalidUseOfNull	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).doModifyColumnIndexReorg (ddl/modify_column.go), ddl.(*worker).doModifyColumnTypeWithData (ddl/modify_column.go), ddl.(*worker).doModifyColumnWithCheck (ddl/modify_column.go), ddl.(*worker).onModifyColumn (ddl/modify_column.go), ddl.(*worker).precheckForVarcharToChar (ddl/modify_column.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.checkModifyColumnData (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkModifyColumnData	1265	ErrTruncated	1	ddl.checkModifyColumnData (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkModifyColumnWithGeneratedColumnsConstraint	3108	ErrDependentByGeneratedColumn	1	ddl.checkModifyColumnWithGeneratedColumnsConstraint (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkModifyColumnWithGeneratedColumnsConstraint	3837	ErrDependentByFunctionalIndex	1	ddl.checkModifyColumnWithGeneratedColumnsConstraint (ddl/modify_column.go)
+ddl/modify_column.go	ddl.checkModifyTypes	8200	ErrUnsupportedModifyColumn	3	ddl.checkModifyTypes (ddl/modify_column.go)
+ddl/modify_column.go	ddl.doReorgWorkForModifyColumn	8214	ErrCancelledDDLJob	1	ddl.doReorgWorkForModifyColumn (ddl/modify_column.go)
+ddl/modify_column.go	ddl.getChangingCol	1054	ErrColumnNotExists	1	ddl.getChangingCol (ddl/modify_column.go)
+ddl/modify_column.go	ddl.getModifyColumnInfo	1054	ErrColumnNotExists	1	ddl.getModifyColumnInfo (ddl/modify_column.go)
+ddl/modify_column.go	ddl.processModifyColumnOptions	1294	ErrInvalidOnUpdate	2	ddl.processModifyColumnOptions (ddl/modify_column.go)
+ddl/modify_column.go	ddl.processModifyColumnOptions	8200	ErrUnsupportedModifyColumn	6	ddl.processModifyColumnOptions (ddl/modify_column.go)
+ddl/multi_schema_change.go	ddl.checkOperateDropIndexUseByForeignKey	1553	ErrDropIndexNeededInForeignKey	1	ddl.checkOperateDropIndexUseByForeignKey (ddl/multi_schema_change.go)
+ddl/multi_schema_change.go	ddl.checkOperateSameColAndIdx	8200	ErrOperateSameColumn	2	ddl.checkOperateSameColAndIdx (ddl/multi_schema_change.go)
+ddl/multi_schema_change.go	ddl.fillMultiSchemaInfo	8200	ErrRunMultiSchemaChanges	1	*
+ddl/multi_schema_change.go	ddl.rollingBackMultiSchemaChange	8214	ErrCancelledDDLJob	1	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go)
+ddl/partition.go	ddl.(*columnNameExtractor).Leave	1054	ErrBadField	1	ddl.(*columnNameExtractor).Leave (ddl/partition.go)
+ddl/partition.go	ddl.(*partitionExprChecker).extractColumns	1054	ErrBadField	1	ddl.(*partitionExprChecker).extractColumns (ddl/partition.go)
+ddl/partition.go	ddl.(*reorgPartitionWorker).BackfillData	8200	ErrUnsupportedReorganizePartition	1	ddl.(*reorgPartitionWorker).BackfillData (ddl/partition.go)
+ddl/partition.go	ddl.(*reorgPartitionWorker).fetchRowColVals	8200	ErrUnsupportedReorganizePartition	1	ddl.(*reorgPartitionWorker).fetchRowColVals (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).cleanGlobalIndexEntriesFromDroppedPartitions	8210	ErrInvalidDDLState	1	ddl.(*worker).cleanGlobalIndexEntriesFromDroppedPartitions (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).cleanGlobalIndexEntriesFromDroppedPartitions	8214	ErrCancelledDDLJob	1	ddl.(*worker).cleanGlobalIndexEntriesFromDroppedPartitions (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onAddTablePartition	1105	errors.Errorf	1	ddl.(*worker).onAddTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onAddTablePartition	8200	ErrGeneralUnsupportedDDL	1	ddl.(*worker).onAddTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onAddTablePartition	8210	ErrInvalidDDLState	1	ddl.(*worker).onAddTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onDropTablePartition	8210	ErrInvalidDDLState	1	ddl.(*worker).onDropTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onExchangeTablePartition	1105	errors.New	1	ddl.(*worker).onExchangeTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onExchangeTablePartition	8210	ErrInvalidDDLState	1	ddl.(*worker).onExchangeTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onReorganizePartition	1105	errors.New	12	ddl.(*worker).onReorganizePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8200	ErrGeneralUnsupportedDDL	1	ddl.(*worker).onReorganizePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8210	ErrInvalidDDLState	1	ddl.(*worker).onReorganizePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onReorganizePartition	8264	ErrGlobalIndexNotExplicitlySet	1	ddl.(*worker).onReorganizePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	1105	errors.New	5	ddl.(*worker).onTruncateTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	1505	ErrPartitionMgmtOnNonpartitioned	1	ddl.(*worker).onTruncateTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.(*worker).onTruncateTablePartition	8210	ErrInvalidDDLState	1	ddl.(*worker).onTruncateTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.CheckDropTablePartition	1507	ErrDropPartitionNonExistent	2	ddl.CheckDropTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.CheckDropTablePartition	1508	ErrDropLastPartition	1	ddl.CheckDropTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.CheckDropTablePartition	1512	ErrOnlyOnRangeListPartition	1	ddl.CheckDropTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.CheckDropTablePartition	8200	ErrGeneralUnsupportedDDL	1	ddl.CheckDropTablePartition (ddl/partition.go)
+ddl/partition.go	ddl.GeneratePartDefsFromInterval	1499	ErrTooManyPartitions	2	ddl.GeneratePartDefsFromInterval (ddl/partition.go)
+ddl/partition.go	ddl.GeneratePartDefsFromInterval	8200	ErrGeneralUnsupportedDDL	5	ddl.GeneratePartDefsFromInterval (ddl/partition.go)
+ddl/partition.go	ddl.buildListPartitionDefinitions	1567	ErrWrongPartitionName	1	ddl.buildListPartitionDefinitions (ddl/partition.go)
+ddl/partition.go	ddl.buildPartitionDefinitionsInfo	8200	ErrUnsupportedPartitionType	2	*
+ddl/partition.go	ddl.buildRangePartitionDefinitions	1566	ErrNullInValuesLessThan	1	*
+ddl/partition.go	ddl.buildRangePartitionDefinitions	1567	ErrWrongPartitionName	1	ddl.buildRangePartitionDefinitions (ddl/partition.go)
+ddl/partition.go	ddl.buildTablePartitionInfo	1280	ErrWrongNameForIndex	2	ddl.buildTablePartitionInfo (ddl/partition.go)
+ddl/partition.go	ddl.buildTablePartitionInfo	1500	ErrSubpartition	1	*
+ddl/partition.go	ddl.buildTablePartitionInfo	1503	ErrUniqueKeyNeedAllFieldsInPf	3	ddl.buildTablePartitionInfo (ddl/partition.go)
+ddl/partition.go	ddl.buildTablePartitionInfo	8200	ErrUnsupportedAddPartialIndex	1	ddl.buildTablePartitionInfo (ddl/partition.go)
+ddl/partition.go	ddl.buildTablePartitionInfo	8200	ErrUnsupportedCreatePartition	3	*
+ddl/partition.go	ddl.buildTablePartitionInfo	8264	ErrGlobalIndexNotExplicitlySet	1	ddl.buildTablePartitionInfo (ddl/partition.go)
+ddl/partition.go	ddl.checkAddPartitionNameUnique	1517	ErrSameNamePartition	1	ddl.checkAddPartitionNameUnique (ddl/partition.go)
+ddl/partition.go	ddl.checkAddPartitionOnTemporaryMode	1562	ErrPartitionNoTemporary	1	*
+ddl/partition.go	ddl.checkAddPartitionTooManyPartitions	1499	ErrTooManyPartitions	1	ddl.checkAddPartitionTooManyPartitions (ddl/partition.go)
+ddl/partition.go	ddl.checkAddPartitionValue	1481	ErrPartitionMaxvalue	2	ddl.checkAddPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkAddPartitionValue	1493	ErrRangeNotIncreasing	1	ddl.checkAddPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkAddPartitionValue	8200	ErrGeneralUnsupportedDDL	1	ddl.checkAddPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkAndGetColumnsTypeAndValuesMatch	1654	ErrWrongTypeColumnValue	6	ddl.checkAndGetColumnsTypeAndValuesMatch (ddl/partition.go)
+ddl/partition.go	ddl.checkAndOverridePartitionID	8215	ErrRepairTableFail	4	ddl.checkAndOverridePartitionID (ddl/partition.go)
+ddl/partition.go	ddl.checkColumnsPartitionType	1488	ErrFieldNotFoundPart	1	ddl.checkColumnsPartitionType (ddl/partition.go)
+ddl/partition.go	ddl.checkColumnsPartitionType	1659	ErrNotAllowedTypeInPartition	1	ddl.checkColumnsPartitionType (ddl/partition.go)
+ddl/partition.go	ddl.checkExchangePartitionPlacementPolicy	1736	ErrTablesDifferentMetadata	3	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).onExchangeTablePartition (ddl/partition.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go)
+ddl/partition.go	ddl.checkExchangePartitionRecordValidation	1105	errors.Errorf	2	ddl.checkExchangePartitionRecordValidation (ddl/partition.go)
+ddl/partition.go	ddl.checkExchangePartitionRecordValidation	1737	ErrRowDoesNotMatchPartition	1	ddl.checkExchangePartitionRecordValidation (ddl/partition.go)
+ddl/partition.go	ddl.checkExchangePartitionRecordValidation	8200	ErrUnsupportedPartitionType	1	ddl.checkExchangePartitionRecordValidation (ddl/partition.go)
+ddl/partition.go	ddl.checkListPartitionValue	1492	ErrPartitionsMustBeDefined	1	ddl.checkListPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkListPartitionValue	1495	ErrMultipleDefConstInListPart	1	ddl.checkListPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkListPartitions	1479	ErrPartitionRequiresValues	1	ddl.checkListPartitions (ddl/partition.go)
+ddl/partition.go	ddl.checkListPartitions	1480	ErrPartitionWrongValues	1	ddl.checkListPartitions (ddl/partition.go)
+ddl/partition.go	ddl.checkListPartitions	8200	ErrUnsupportedCreatePartition	1	ddl.checkListPartitions (ddl/partition.go)
+ddl/partition.go	ddl.checkNoHashPartitions	1504	ErrNoParts	1	ddl.checkNoHashPartitions (ddl/partition.go)
+ddl/partition.go	ddl.checkNoTimestampArgs	1486	ErrWrongExprInPartitionFunc	1	ddl.checkNoTimestampArgs (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionColumnsUnique	1652	ErrSameNamePartitionField	1	ddl.checkPartitionColumnsUnique (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionExprAllowed	1564	ErrPartitionFunctionIsNotAllowed	1	ddl.checkPartitionExprAllowed (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionExprArgs	1486	ErrWrongExprInPartitionFunc	2	ddl.checkPartitionExprArgs (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionFuncType	1491	ErrPartitionFuncNotAllowed	2	ddl.checkPartitionFuncType (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionFuncType	1659	ErrNotAllowedTypeInPartition	2	ddl.checkPartitionFuncType (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionFuncValid	1486	ErrWrongExprInPartitionFunc	1	ddl.checkPartitionFuncValid (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionKeysConstraint	1054	ErrColumnNotExists	1	ddl.checkPartitionKeysConstraint (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionNameUnique	1517	ErrSameNamePartition	1	ddl.checkPartitionNameUnique (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionReplica	1105	errors.Errorf	1	ddl.checkPartitionReplica (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionValuesIsInt	1563	ErrPartitionConstDomain	2	ddl.checkPartitionValuesIsInt (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionValuesIsInt	1654	ErrWrongTypeColumnValue	1	ddl.checkPartitionValuesIsInt (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitionValuesIsInt	1697	ErrValuesIsNotIntType	1	ddl.checkPartitionValuesIsInt (ddl/partition.go)
+ddl/partition.go	ddl.checkPartitioningKeysConstraints	1503	ErrUniqueKeyNeedAllFieldsInPf	2	ddl.checkPartitioningKeysConstraints (ddl/partition.go)
+ddl/partition.go	ddl.checkRangeColumnsPartitionValue	1492	ErrPartitionsMustBeDefined	1	ddl.checkRangeColumnsPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkRangeColumnsPartitionValue	1493	ErrRangeNotIncreasing	1	ddl.checkRangeColumnsPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkRangeColumnsPartitionValue	1653	ErrPartitionColumnList	1	ddl.checkRangeColumnsPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkRangePartitionValue	1481	ErrPartitionMaxvalue	1	ddl.checkRangePartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkRangePartitionValue	1493	ErrRangeNotIncreasing	2	ddl.checkRangePartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.checkReorgPartitionNames	1517	ErrSameNamePartition	2	ddl.checkReorgPartitionNames (ddl/partition.go)
+ddl/partition.go	ddl.checkResultOK	1486	ErrWrongExprInPartitionFunc	1	ddl.checkResultOK (ddl/partition.go)
+ddl/partition.go	ddl.checkTwoRangeColumns	1653	ErrPartitionColumnList	1	ddl.checkTwoRangeColumns (ddl/partition.go)
+ddl/partition.go	ddl.clearTruncatePartitionTiflashStatus	1105	errors.New	1	ddl.clearTruncatePartitionTiflashStatus (ddl/partition.go)
+ddl/partition.go	ddl.collectArgsType	1054	ErrBadField	1	ddl.collectArgsType (ddl/partition.go)
+ddl/partition.go	ddl.comparePartitionAstAndModel	8200	ErrGeneralUnsupportedDDL	3	ddl.comparePartitionAstAndModel (ddl/partition.go)
+ddl/partition.go	ddl.comparePartitionDefinitions	8200	ErrGeneralUnsupportedDDL	6	ddl.comparePartitionDefinitions (ddl/partition.go)
+ddl/partition.go	ddl.doPartitionReorgWork	8200	ErrUnsupportedReorganizePartition	1	ddl.doPartitionReorgWork (ddl/partition.go)
+ddl/partition.go	ddl.doPartitionReorgWork	8214	ErrCancelledDDLJob	1	ddl.doPartitionReorgWork (ddl/partition.go)
+ddl/partition.go	ddl.formatListPartitionValue	1488	ErrFieldNotFoundPart	1	ddl.formatListPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.formatListPartitionValue	1495	ErrMultipleDefConstInListPart	1	*
+ddl/partition.go	ddl.formatListPartitionValue	1656	ErrMaxvalueInValuesIn	1	ddl.formatListPartitionValue (ddl/partition.go)
+ddl/partition.go	ddl.generatePartValuesWithTp	1654	ErrWrongTypeColumnValue	1	ddl.generatePartValuesWithTp (ddl/partition.go)
+ddl/partition.go	ddl.generatePartitionDefinitionsFromInterval	1567	ErrWrongPartitionName	1	ddl.generatePartitionDefinitionsFromInterval (ddl/partition.go)
+ddl/partition.go	ddl.generatePartitionDefinitionsFromInterval	8200	ErrGeneralUnsupportedDDL	6	ddl.generatePartitionDefinitionsFromInterval (ddl/partition.go)
+ddl/partition.go	ddl.getPartitionColSlices	1105	errors.Errorf	1	ddl.getPartitionColSlices (ddl/partition.go)
+ddl/partition.go	ddl.getPartitionDef	1735	ErrUnknownPartition	1	ddl.getPartitionDef (ddl/partition.go)
+ddl/partition.go	ddl.getRangeValue	1659	ErrNotAllowedTypeInPartition	1	ddl.getRangeValue (ddl/partition.go)
+ddl/partition.go	ddl.newReorgPartitionWorker	8200	ErrUnsupportedReorganizePartition	1	ddl.newReorgPartitionWorker (ddl/partition.go)
+ddl/partition.go	ddl.newStatsDDLEventForJob	1105	errors.Errorf	1	ddl.newStatsDDLEventForJob (ddl/partition.go)
+ddl/partition.go	ddl.rewritePartitionQueryString	1105	errors.Errorf	1	ddl.rewritePartitionQueryString (ddl/partition.go)
+ddl/placement_policy.go	ddl.CheckPlacementPolicyNotInUseFromInfoSchema	8241	ErrPlacementPolicyInUse	1	ddl.CheckPlacementPolicyNotInUseFromInfoSchema (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.CheckPlacementPolicyNotInUseFromMeta	8241	ErrPlacementPolicyInUse	1	ddl.CheckPlacementPolicyNotInUseFromMeta (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.SetDirectPlacementOpt	1105	errors.New	1	ddl.SetDirectPlacementOpt (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.checkAndNormalizePlacementPolicy	8239	ErrPlacementPolicyNotExists	1	ddl.checkAndNormalizePlacementPolicy (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.checkPlacementPolicyNotInUseFromRange	8241	ErrPlacementPolicyInUse	1	ddl.checkPlacementPolicyNotInUseFromRange (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.checkPlacementPolicyNotUsedByTable	8241	ErrPlacementPolicyInUse	2	ddl.checkPlacementPolicyNotUsedByTable (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.getPolicyInfo	8239	ErrPlacementPolicyNotExists	1	ddl.getPolicyInfo (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.onCreatePlacementPolicy	8210	ErrInvalidDDLState	1	ddl.onCreatePlacementPolicy (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.onCreatePlacementPolicy	8238	ErrPlacementPolicyExists	1	ddl.onCreatePlacementPolicy (ddl/placement_policy.go)
+ddl/placement_policy.go	ddl.onDropPlacementPolicy	8210	ErrInvalidDDLState	1	ddl.onDropPlacementPolicy (ddl/placement_policy.go)
+ddl/schema.go	ddl.(*worker).onDropSchema	1105	errors.Errorf	1	ddl.(*worker).onDropSchema (ddl/schema.go)
+ddl/schema.go	ddl.(*worker).onRecoverSchema	1105	errors.Errorf	2	ddl.(*worker).onRecoverSchema (ddl/schema.go)
+ddl/schema.go	ddl.checkSchemaExistAndCancelNotExistJob	1008	ErrDatabaseDropExists	1	ddl.checkSchemaExistAndCancelNotExistJob (ddl/schema.go)
+ddl/schema.go	ddl.checkSchemaNotExists	1007	ErrDatabaseExists	2	ddl.checkSchemaNotExists (ddl/schema.go)
+ddl/schema.go	ddl.onCreateSchema	1105	errors.Errorf	1	ddl.onCreateSchema (ddl/schema.go)
+ddl/sequence.go	ddl.alterSequenceOptions	4136	ErrSequenceInvalidData	1	ddl.alterSequenceOptions (ddl/sequence.go)
+ddl/sequence.go	ddl.buildSequenceInfo	4136	ErrSequenceInvalidData	1	ddl.buildSequenceInfo (ddl/sequence.go)
+ddl/sequence.go	ddl.buildSequenceInfo	8227	ErrSequenceUnsupportedTableOption	1	ddl.buildSequenceInfo (ddl/sequence.go)
+ddl/sequence.go	ddl.createSequenceWithCheck	8210	ErrInvalidDDLState	1	ddl.createSequenceWithCheck (ddl/sequence.go)
+ddl/table.go	ddl.(*worker).onDropTableOrView	8210	ErrInvalidDDLState	1	ddl.(*worker).onDropTableOrView (ddl/table.go)
+ddl/table.go	ddl.(*worker).onRecoverTable	1105	errors.Errorf	1	ddl.(*worker).onRecoverTable (ddl/table.go)
+ddl/table.go	ddl.(*worker).onRecoverTable	8210	ErrInvalidDDLState	1	ddl.(*worker).onRecoverTable (ddl/table.go)
+ddl/table.go	ddl.(*worker).onSetTableFlashReplica	8200	ErrUnsupportedTiFlashOperationForSysOrMemTable	1	ddl.(*worker).onSetTableFlashReplica (ddl/table.go)
+ddl/table.go	ddl.(*worker).onTruncateTable	1105	errors.New	2	ddl.(*worker).onTruncateTable (ddl/table.go)
+ddl/table.go	ddl.(*worker).onTruncateTable	1146	ErrTableNotExists	1	ddl.(*worker).onTruncateTable (ddl/table.go)
+ddl/table.go	ddl.GetTableInfoAndCancelFaultJob	8210	ErrInvalidDDLState	1	ddl.GetTableInfoAndCancelFaultJob (ddl/table.go)
+ddl/table.go	ddl.adjustForeignKeyChildTableInfoAfterRenameTable	1049	ErrDatabaseNotExists	1	ddl.adjustForeignKeyChildTableInfoAfterRenameTable (ddl/table.go)
+ddl/table.go	ddl.checkAndRenameTables	1105	errors.New	1	ddl.checkAndRenameTables (ddl/table.go)
+ddl/table.go	ddl.checkConstraintNamesNotExists	3822	ErrCheckConstraintDupName	1	ddl.checkConstraintNamesNotExists (ddl/table.go)
+ddl/table.go	ddl.checkTableExistAndCancelNonExistJob	1146	ErrTableNotExists	1	ddl.checkTableExistAndCancelNonExistJob (ddl/table.go)
+ddl/table.go	ddl.checkTableIDNotExists	1049	ErrDatabaseNotExists	1	ddl.checkTableIDNotExists (ddl/table.go)
+ddl/table.go	ddl.checkTableIDNotExists	1050	ErrTableExists	1	ddl.checkTableIDNotExists (ddl/table.go)
+ddl/table.go	ddl.checkTableNotExistsFromInfoSchema	1049	ErrDatabaseNotExists	1	ddl.checkTableNotExistsFromInfoSchema (ddl/table.go)
+ddl/table.go	ddl.checkTableNotExistsFromInfoSchema	1050	ErrTableExists	1	ddl.checkTableNotExistsFromInfoSchema (ddl/table.go)
+ddl/table.go	ddl.clearTablePlacementAndBundles	1105	errors.New	1	ddl.clearTablePlacementAndBundles (ddl/table.go)
+ddl/table.go	ddl.getTableInfo	1049	ErrDatabaseNotExists	1	ddl.getTableInfo (ddl/table.go)
+ddl/table.go	ddl.getTableInfo	1146	ErrTableNotExists	1	ddl.getTableInfo (ddl/table.go)
+ddl/table.go	ddl.onAlterCacheTable	8006	ErrOptOnTemporaryTable	1	ddl.onAlterCacheTable (ddl/table.go)
+ddl/table.go	ddl.onAlterCacheTable	8210	ErrInvalidDDLState	1	ddl.onAlterCacheTable (ddl/table.go)
+ddl/table.go	ddl.onAlterCacheTable	8242	ErrOptOnCacheTable	1	ddl.onAlterCacheTable (ddl/table.go)
+ddl/table.go	ddl.onAlterNoCacheTable	8210	ErrInvalidDDLState	1	ddl.onAlterNoCacheTable (ddl/table.go)
+ddl/table.go	ddl.onAlterTablePartitionAttributes	1735	ErrUnknownPartition	1	ddl.onAlterTablePartitionAttributes (ddl/table.go)
+ddl/table.go	ddl.onAlterTablePartitionPlacement	1735	ErrUnknownPartition	1	ddl.onAlterTablePartitionPlacement (ddl/table.go)
+ddl/table.go	ddl.onRepairTable	8210	ErrInvalidDDLState	1	ddl.onRepairTable (ddl/table.go)
+ddl/table.go	ddl.onUpdateTiFlashReplicaStatus	1105	errors.Errorf	2	ddl.onUpdateTiFlashReplicaStatus (ddl/table.go)
+ddl/table.go	ddl.updateVersionAndTableInfo	1105	errors.New	2	ddl.updateVersionAndTableInfo (ddl/table.go)
+ddl/table.go	ddl.verifyNoOverflowShardBits	1467	ErrAutoincReadFailed	1	ddl.verifyNoOverflowShardBits (ddl/table.go)
+ddl/ttl.go	ddl.checkDropColumnWithTTLConfig	8149	ErrTTLColumnCannotDrop	1	ddl.checkDropColumnWithTTLConfig (ddl/ttl.go)
+ddl/ttl.go	ddl.checkPrimaryKeyForTTLTable	8153	ErrUnsupportedPrimaryKeyTypeWithTTL	1	*
+ddl/ttl.go	ddl.checkTTLInfoColumnType	1054	ErrBadField	1	ddl.checkTTLInfoColumnType (ddl/ttl.go)
+ddl/ttl.go	ddl.checkTTLInfoColumnType	8148	ErrUnsupportedColumnInTTLConfig	1	ddl.checkTTLInfoColumnType (ddl/ttl.go)
+ddl/ttl.go	ddl.checkTTLInfoValid	8151	ErrTempTableNotAllowedWithTTL	1	*
+ddl/ttl.go	ddl.checkTTLInfoValid	8152	ErrUnsupportedTTLReferencedByFK	1	*
+ddl/ttl.go	ddl.onTTLInfoChange	8150	ErrSetTTLOptionForNonTTLTable	2	ddl.(*jobScheduler).loadAndDeliverJobs (ddl/job_scheduler.go), ddl.(*worker).transitOneJobStep (ddl/job_worker.go), ddl.onTTLInfoChange (ddl/ttl.go)
+domain/plan_replayer_dump.go	domain.DumpPlanReplayerInfo	1105	fmt.Errorf	1	*
+domain/plan_replayer_dump.go	domain.getShowCreateTable	1105	fmt.Errorf	2	*
+domain/schema_checker.go	domain.(*SchemaChecker).CheckBySchemaVer	8028	ErrInfoSchemaChanged	1	*
+executor/batch_checker.go	executor.getKeysNeedCheckOneRow	1062	ErrKeyExists	1	*
+executor/ddl.go	executor.(*DDLExec).Next	1051	ErrTableDropExists	1	*
+executor/ddl.go	executor.(*DDLExec).Next	8200	ErrGeneralUnsupportedDDL	2	executor.(*DDLExec).Next (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).createSessionTemporaryTable	1049	ErrDatabaseNotExists	1	executor.(*DDLExec).createSessionTemporaryTable (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).createSessionTemporaryTable	1050	ErrTableExists	1	*
+executor/ddl.go	executor.(*DDLExec).executeAlterResourceGroup	8250	ErrResourceGroupSupportDisabled	1	*
+executor/ddl.go	executor.(*DDLExec).executeAlterTable	8200	ErrUnsupportedLocalTempTableDDL	1	executor.(*DDLExec).executeAlterTable (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeCleanupTableLock	8200	ErrUnsupportedLocalTempTableDDL	1	executor.(*DDLExec).executeCleanupTableLock (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeCreateIndex	8200	ErrUnsupportedLocalTempTableDDL	1	executor.(*DDLExec).executeCreateIndex (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeCreateResourceGroup	8250	ErrResourceGroupSupportDisabled	1	*
+executor/ddl.go	executor.(*DDLExec).executeCreateView	1356	ErrViewInvalid	1	executor.(*DDLExec).executeCreateView (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeDropDatabase	1105	errors.New	1	executor.(*DDLExec).executeDropDatabase (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeDropIndex	8200	ErrUnsupportedLocalTempTableDDL	1	executor.(*DDLExec).executeDropIndex (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeDropResourceGroup	8250	ErrResourceGroupSupportDisabled	1	*
+executor/ddl.go	executor.(*DDLExec).executeFlashbackDatabase	1007	ErrDatabaseExists	2	executor.(*DDLExec).executeFlashbackDatabase (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeFlashbackTable	1050	ErrTableExists	1	executor.(*DDLExec).executeFlashbackTable (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeLockTables	8200	ErrUnsupportedLocalTempTableDDL	1	executor.(*DDLExec).executeLockTables (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeRecoverTable	1050	ErrTableExists	1	executor.(*DDLExec).executeRecoverTable (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).executeRenameTable	8200	ErrUnsupportedLocalTempTableDDL	1	executor.(*DDLExec).executeRenameTable (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverDBByName	1105	errors.Errorf	2	executor.(*DDLExec).getRecoverDBByName (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByJobID	1105	errors.Errorf	1	executor.(*DDLExec).getRecoverTableByJobID (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByJobID	1146	ErrTableNotExists	1	executor.(*DDLExec).getRecoverTableByJobID (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByJobID	8224	ErrDDLJobNotFound	1	executor.(*DDLExec).getRecoverTableByJobID (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByTableName	1046	ErrNoDB	1	executor.(*DDLExec).getRecoverTableByTableName (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByTableName	1105	errors.Errorf	2	executor.(*DDLExec).getRecoverTableByTableName (executor/ddl.go)
+executor/ddl.go	executor.(*DDLExec).getRecoverTableByTableName	8200	ErrUnsupportedFlashbackTmpTable	1	*
+executor/insert_common.go	executor.(*InsertValues).handleErr	1292	ErrTruncateWrongInsertValue	1	*
+executor/insert_common.go	executor.completeInsertErr	1292	ErrTruncateWrongInsertValue	1	*
+executor/insert_common.go	executor.completeInsertErr	1366	ErrTruncatedWrongValueForField	1	*
+executor/insert_common.go	executor.setDatumAutoIDAndCast	1467	ErrAutoincReadFailed	1	*
+executor/inspection_profile.go	executor.NewProfileBuilder	1105	fmt.Errorf	1	none
+executor/inspection_result.go	executor.(*inspectionResultRetriever).retrieve	1105	fmt.Errorf	1	*
+executor/inspection_result.go	executor.checkRules	1105	fmt.Errorf	1	*
+executor/inspection_result.go	executor.configInspection.checkTiKVBlockCacheSizeConfig	1105	fmt.Errorf	3	*
+executor/inspection_result.go	executor.configInspection.inspectCheckConfig	1105	fmt.Errorf	1	*
+executor/inspection_result.go	executor.configInspection.inspectDiffConfig	1105	fmt.Errorf	2	*
+executor/inspection_result.go	executor.criticalErrorInspection.inspectError	1105	fmt.Errorf	2	*
+executor/inspection_result.go	executor.criticalErrorInspection.inspectForServerDown	1105	fmt.Errorf	2	*
+executor/inspection_result.go	executor.thresholdCheckInspection.inspectForLeaderDrop	1105	fmt.Errorf	2	none
+executor/inspection_result.go	executor.thresholdCheckInspection.inspectThreshold1	1105	fmt.Errorf	1	none
+executor/inspection_result.go	executor.thresholdCheckInspection.inspectThreshold2	1105	fmt.Errorf	1	none
+executor/inspection_result.go	executor.versionInspection.inspect	1105	fmt.Errorf	1	*
+executor/inspection_summary.go	executor.(*inspectionSummaryRetriever).retrieve	1105	fmt.Errorf	1	*
+executor/metrics_reader.go	executor.(*MetricsSummaryByLabelRetriever).retrieve	1105	fmt.Errorf	1	*
+executor/metrics_reader.go	executor.(*MetricsSummaryRetriever).retrieve	1105	fmt.Errorf	1	*
+executor/operate_ddl_jobs.go	executor.(*AlterDDLJobExec).processAlterDDLJobConfig	1105	fmt.Errorf	2	*
+executor/operate_ddl_jobs.go	executor.getJobMetaFromTable	1105	fmt.Errorf	1	*
+executor/plan_replayer.go	executor.(*PlanReplayerDumpInfo).DumpSQLsFromFile	1105	fmt.Errorf	1	none
+executor/plan_replayer.go	executor.(*PlanReplayerLoadInfo).Update	1105	fmt.Errorf	1	*
+executor/recommend_index.go	executor.(*RecommendIndexExec).Next	1105	fmt.Errorf	2	*
+executor/simple.go	executor.(*SimpleExec).executeCreateUser	1105	errors.New	3	*
+executor/simple.go	executor.(*SimpleExec).executeFlushStatsDeltaOnCurrentInstance	1146	ErrTableNotExists	2	*
+executor/simple.go	executor.getUserPasswordNum	1105	fmt.Errorf	1	*
+executor/union_scan.go	executor.(*UnionScanExec).open	1105	fmt.Errorf	1	*
+executor/write.go	executor.resetErrDataTooLong	1406	ErrDataTooLong	1	*
+expression/builtin.go	expression.(*baseFunctionClass).verifyArgsByCount	1582	ErrIncorrectParameterCount	1	expression.(*baseFunctionClass).verifyArgsByCount (expression/builtin.go)
+expression/builtin_arithmetic.go	expression.(*builtinArithmeticMultiplyIntSig).evalInt	1690	ErrOverflow	1	expression.(*builtinArithmeticMultiplyIntSig).evalInt (expression/builtin_arithmetic.go)
+expression/builtin_cast.go	expression.(*castAsArrayFunctionClass).getFunction	1235	ErrNotSupportedYet	3	expression.(*castAsArrayFunctionClass).getFunction (expression/builtin_cast.go)
+expression/builtin_cast.go	expression.(*castAsArrayFunctionClass).verifyArgs	3146	ErrInvalidTypeForJSON	1	expression.(*castAsArrayFunctionClass).verifyArgs (expression/builtin_cast.go)
+expression/builtin_cast.go	expression.(*castJSONAsArrayFunctionSig).evalJSON	1235	ErrNotSupportedYet	2	expression.(*castJSONAsArrayFunctionSig).evalJSON (expression/builtin_cast.go)
+expression/builtin_convert_charset.go	expression.(*tidbFromBinaryFunctionClass).getFunction	1105	fmt.Errorf	1	*
+expression/builtin_convert_charset.go	expression.(*tidbToBinaryFunctionClass).getFunction	1105	fmt.Errorf	1	*
+expression/builtin_info.go	expression.(*builtinTiDBDecodeSQLDigestsSig).evalString	1105	errUnknown	2	*
+expression/builtin_info.go	expression.(*builtinTiDBDecodeSQLDigestsSig).evalString	1210	errIncorrectArgs	1	*
+expression/builtin_info.go	expression.(*builtinTiDBEncodeIndexKeySig).evalString	1142	ErrTableaccessDenied	1	*
+expression/builtin_info.go	expression.(*builtinTiDBEncodeRecordKeySig).evalString	1142	ErrTableaccessDenied	1	*
+expression/builtin_miscellaneous.go	expression.(*builtinLockSig).evalInt	1292	errTruncatedWrongValue	1	*
+expression/builtin_miscellaneous.go	expression.(*builtinSleepSig).evalInt	1210	errIncorrectArgs	3	*
+expression/builtin_miscellaneous_vec.go	expression.(*builtinSleepSig).vecEvalInt	1210	errIncorrectArgs	3	*
+expression/builtin_string.go	expression.(*builtinWeightStringSig).evalString	1292	errTruncatedWrongValue	1	*
+expression/builtin_string.go	expression.(*charFunctionClass).getFunction	1210	errIncorrectArgs	1	*
+expression/scalar_function.go	expression.newFunctionImpl	1046	ErrNoDB	1	expression.newFunctionImpl (expression/scalar_function.go)
+expression/scalar_function.go	expression.newFunctionImpl	1105	errors.Errorf	1	expression.newFunctionImpl (expression/scalar_function.go)
+expression/scalar_function.go	expression.newFunctionImpl	1235	ErrFunctionsNoopImpl	1	*
+expression/scalar_function.go	expression.newFunctionImpl	1305	ErrFunctionNotExists	1	expression.newFunctionImpl (expression/scalar_function.go)
+expression/util.go	expression.ExecBinaryParam	1105	ErrMalformPacket	4	none
+infoschema/builder.go	infoschema.applyCreateTable	1146	ErrTableNotExists	1	*
+infoschema/infoschema.go	infoschema.(*SessionTables).AddTable	1050	ErrTableExists	2	infoschema.(*SessionTables).AddTable (infoschema/infoschema.go)
+infoschema/infoschema.go	infoschema.(*infoSchema).TableByName	1146	ErrTableNotExists	1	*
+infoschema/infoschema.go	infoschema.GetSequenceByName	1347	ErrWrongObject	1	infoschema.GetSequenceByName (infoschema/infoschema.go)
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyModifySchemaCharsetAndCollateV2	1049	ErrDatabaseNotExists	1	infoschema.(*Builder).applyModifySchemaCharsetAndCollateV2 (infoschema/infoschema_v2.go)
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyModifySchemaDefaultPlacementV2	1049	ErrDatabaseNotExists	1	infoschema.(*Builder).applyModifySchemaDefaultPlacementV2 (infoschema/infoschema_v2.go)
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyRecoverSchemaV2	1007	ErrDatabaseExists	1	infoschema.(*Builder).applyRecoverSchemaV2 (infoschema/infoschema_v2.go)
+infoschema/infoschema_v2.go	infoschema.(*Builder).applyTableUpdateV2	1049	ErrDatabaseNotExists	1	infoschema.(*Builder).applyTableUpdateV2 (infoschema/infoschema_v2.go)
+infoschema/infoschema_v2.go	infoschema.(*infoschemaV2).TableByName	1146	ErrTableNotExists	2	*
+infoschema/infoschema_v2.go	infoschema.(*infoschemaV2).loadTableInfo	1105	errors.New	1	infoschema.(*infoschemaV2).loadTableInfo (infoschema/infoschema_v2.go)
+infoschema/infoschema_v2.go	infoschema.(*infoschemaV2).loadTableInfo	1146	ErrTableNotExists	2	*
+infoschema/tables.go	infoschema.GetPDServerInfo	1105	fmt.Errorf	1	*
+parser/ast/ddl.go	parser/ast.(*ColumnDef).Validate	1221	ErrWrongUsage	1	parser/ast.(*ColumnDef).Validate (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*ColumnOption).Restore	1105	errors.New	3	parser/ast.(*ColumnOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*ColumnPosition).Restore	1105	errors.Errorf	1	parser/ast.(*ColumnPosition).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*DatabaseOption).Restore	1105	errors.Errorf	1	parser/ast.(*DatabaseOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseHistory).Validate	4113	ErrWrongPartitionTypeExpectedSystemTime	1	*
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseIn).Validate	1480	ErrPartitionWrongValues	1	parser/ast.(*PartitionDefinitionClauseIn).Validate (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseIn).Validate	1653	ErrPartitionColumnList	2	*
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseIn).Validate	1658	ErrRowSinglePartitionField	1	*
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseLessThan).Validate	1480	ErrPartitionWrongValues	1	parser/ast.(*PartitionDefinitionClauseLessThan).Validate (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseLessThan).Validate	1653	ErrPartitionColumnList	1	*
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseLessThan).Validate	1657	ErrTooManyValues	1	parser/ast.(*PartitionDefinitionClauseLessThan).Validate (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseNone).Validate	1479	ErrPartitionRequiresValues	2	parser/ast.(*PartitionDefinitionClauseNone).Validate (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*PartitionDefinitionClauseNone).Validate	4128	ErrSystemVersioningWrongPartitions	1	*
+parser/ast/ddl.go	parser/ast.(*PartitionOptions).Validate	1484	ErrPartitionWrongNoPart	1	*
+parser/ast/ddl.go	parser/ast.(*PartitionOptions).Validate	1485	ErrPartitionWrongNoSubpart	2	*
+parser/ast/ddl.go	parser/ast.(*PartitionOptions).Validate	1492	ErrPartitionsMustBeDefined	1	parser/ast.(*PartitionOptions).Validate (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*PartitionOptions).Validate	1500	ErrSubpartition	1	*
+parser/ast/ddl.go	parser/ast.(*PartitionOptions).Validate	4128	ErrSystemVersioningWrongPartitions	1	*
+parser/ast/ddl.go	parser/ast.(*PlacementOption).Restore	1105	errors.Errorf	1	parser/ast.(*PlacementOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupBackgroundOption).Restore	1105	errors.Errorf	1	parser/ast.(*ResourceGroupBackgroundOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupOption).Restore	1105	errors.Errorf	1	parser/ast.(*ResourceGroupOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupRunawayActionOption).Restore	1105	errors.New	1	parser/ast.(*ResourceGroupRunawayActionOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*ResourceGroupRunawayOption).Restore	1105	errors.Errorf	1	parser/ast.(*ResourceGroupRunawayOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*SequenceOption).Restore	1105	errors.Errorf	1	parser/ast.(*SequenceOption).Restore (parser/ast/ddl.go)
+parser/ast/ddl.go	parser/ast.(*TableOption).Restore	1105	errors.Errorf	2	parser/ast.(*TableOption).Restore (parser/ast/ddl.go)
+parser/ast/misc.go	parser/ast.(*LeadingList).RestoreWithQB	1105	fmt.Errorf	1	*
+parser/charset/charset.go	parser/charset.GetCharsetInfo	1105	errors.Errorf	2	parser/charset.GetCharsetInfo (parser/charset/charset.go)
+parser/charset/charset.go	parser/charset.GetCollationByName	1273	ErrUnknownCollation	1	parser/charset.GetCollationByName (parser/charset/charset.go)
+parser/lexer.go	parser.(*Scanner).Errorf	1105	fmt.Errorf	1	*
+parser/parser.y	rule:AlgorithmClause	1800	ErrUnknownAlterAlgorithm	1	none
+parser/parser.y	rule:CharsetName	1115	ErrUnknownCharacterSet	1	none
+parser/parser.y	rule:ConstraintVectorIndex	1149	ErrSyntax	2	none
+parser/parser.y	rule:CreateIndexStmt	1149	ErrSyntax	2	none
+parser/parser.y	rule:DateAndTimeType	1818	ErrInvalidYearColumnLength	1	none
+parser/parser.y	rule:EncryptionOpt	1525	ErrWrongValue	1	none
+parser/parser.y	rule:Literal	1115	ErrUnknownCharacterSet	3	none
+parser/parser.y	rule:LockClause	1801	ErrUnknownAlterLock	1	none
+parser/parser.y	rule:NumericType	1149	ErrSyntax	1	none
+parser/parser.y	rule:OptCharsetWithOptBinary	1115	ErrUnknownCharacterSet	1	none
+parser/parser.y	rule:PartitionKeyAlgorithmOpt	1149	ErrSyntax	1	none
+parser/parser.y	rule:PartitionNumOpt	1504	ErrNoParts	1	none
+parser/parser.y	rule:PredicateExpr	1210	ErrWrongArguments	2	none
+parser/parser.y	rule:SubPartitionNumOpt	1504	ErrNoParts	1	none
+parser/parser.y	rule:TableName	1102	ErrWrongDBName	1	none
+parser/yy_parser.go	parser.(*Parser).ParseOneStmt	1149	ErrSyntax	1	*
+planner/core/expression_rewriter.go	planner/core.(*PlanBuilder).appendColNamesToVisitInfo	1142	ErrTableaccessDenied	1	*
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).Leave	1105	errors.Errorf	2	planner/core.(*expressionRewriter).Leave (planner/core/expression_rewriter.go)
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).Leave	1235	ErrNotSupportedYet	2	planner/core.(*expressionRewriter).Leave (planner/core/expression_rewriter.go)
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).Leave	1253	ErrCollationCharsetMismatch	1	planner/core.(*expressionRewriter).Leave (planner/core/expression_rewriter.go)
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).collectPrivsForCount	1142	ErrTableaccessDenied	1	*
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).toColumn	1052	ErrAmbiguous	2	planner/core.(*expressionRewriter).toColumn (planner/core/expression_rewriter.go)
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).toColumn	1054	ErrUnknownColumn	4	planner/core.(*expressionRewriter).toColumn (planner/core/expression_rewriter.go)
+planner/core/expression_rewriter.go	planner/core.(*expressionRewriter).toColumn	1250	ErrTablenameNotAllowedHere	1	planner/core.(*expressionRewriter).toColumn (planner/core/expression_rewriter.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).BuildDataSourceFromView	1345	ErrViewNoExplain	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).BuildDataSourceFromView	1356	ErrViewInvalid	3	planner/core.(*PlanBuilder).BuildDataSourceFromView (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).adjustCTEPlanOutputName	1353	ErrViewWrongList	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDataSource	1105	fmt.Errorf	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDataSource	1352	ErrViewSelectTemporaryTable	1	planner/core.(*PlanBuilder).buildDataSource (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDataSource	1747	ErrPartitionClauseOnNonpartitioned	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDataSource	8128	ErrInvalidTableSample	3	planner/core.(*PlanBuilder).buildDataSource (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildDelete	1142	ErrTableaccessDenied	2	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildResultSetNode	1353	ErrViewWrongList	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildSelect	1142	ErrTableaccessDenied	1	planner/core.(*PlanBuilder).buildSelect (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildSelect	1235	ErrNotSupportedYet	2	planner/core.(*PlanBuilder).buildSelect (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildSelect	3575	ErrCTERecursiveForbidsAggregation	3	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).buildUpdateLists	1146	ErrTableNotExists	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).checkRecursiveView	1146	ErrNoSuchTable	1	planner/core.(*PlanBuilder).checkRecursiveView (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).checkRecursiveView	1462	ErrViewRecursive	1	planner/core.(*PlanBuilder).checkRecursiveView (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).computeCTEInlineFlag	3575	ErrCTERecursiveForbidsAggregation	1	*
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).unfoldWildStar	1051	ErrBadTable	1	planner/core.(*PlanBuilder).unfoldWildStar (planner/core/logical_plan_builder.go)
+planner/core/logical_plan_builder.go	planner/core.(*PlanBuilder).unfoldWildStar	8122	ErrInvalidWildCard	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildAdminAlterDDLJob	1105	fmt.Errorf	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildAdminCheckTable	1146	ErrTableNotExists	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildDDL	1044	ErrDBaccessDenied	6	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildDDL	1046	ErrNoDB	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildDDL	1142	ErrTableaccessDenied	29	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildDDL	1215	ErrCannotAddForeign	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildDDL	1353	ErrViewWrongList	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildImportInto	1146	ErrTableNotExists	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildInsert	1142	ErrTableaccessDenied	2	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildInsert	1146	ErrTableNotExists	2	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildInsert	1747	ErrPartitionClauseOnNonpartitioned	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildLoadData	1146	ErrTableNotExists	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildRecommendIndex	1105	fmt.Errorf	2	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildShow	1046	ErrNoDB	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildSimple	1046	ErrNoDB	1	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildSplitIndexRegion	1176	ErrKeyDoesNotExist	2	*
+planner/core/planbuilder.go	planner/core.(*PlanBuilder).buildSplitRegion	1747	ErrPartitionClauseOnNonpartitioned	1	*
+planner/core/planbuilder.go	planner/core.GetMaxWriteSpeedFromExpression	1105	fmt.Errorf	1	*
+planner/core/planbuilder.go	planner/core.GetPhysicalIDsAndPartitionNames	1105	fmt.Errorf	1	*
+planner/core/planbuilder.go	planner/core.GetThreadOrBatchSizeFromExpression	1105	fmt.Errorf	1	*
+planner/core/planbuilder.go	planner/core.checkAlterDDLJobOptValue	1105	fmt.Errorf	3	*
+planner/core/planbuilder.go	planner/core.checkForUserVariables	1351	ErrViewSelectVariable	1	*
+planner/core/planbuilder.go	planner/core.collectVisitInfoFromGrantStmt	1046	ErrNoDB	1	*
+planner/core/planbuilder.go	planner/core.collectVisitInfoFromRevokeStmt	1046	ErrNoDB	1	*
+planner/core/planbuilder.go	planner/core.fillDefaultDBForStatsObjects	1046	ErrNoDB	1	*
+planner/core/planbuilder.go	planner/core.getPossibleAccessPaths	1105	fmt.Errorf	1	*
+planner/core/planbuilder.go	planner/core.getPossibleAccessPaths	1176	ErrKeyDoesNotExist	1	*
+planner/core/preprocess.go	planner/core.(*preprocessor).Enter	1248	ErrDerivedMustHaveAlias	1	planner/core.(*preprocessor).Enter (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Enter	1305	ErrFunctionNotExists	1	planner/core.(*preprocessor).Enter (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Enter	8128	ErrInvalidTableSample	1	planner/core.(*preprocessor).Enter (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1149	ErrSyntax	1	planner/core.(*preprocessor).Leave (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1210	ErrWrongArguments	1	planner/core.(*preprocessor).Leave (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1582	ErrIncorrectParameterCount	1	planner/core.(*preprocessor).Leave (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1791	ErrUnknownExplainFormat	1	planner/core.(*preprocessor).Leave (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).Leave	1815	ErrInternal	1	planner/core.(*preprocessor).Leave (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAdminCheckTableGrammar	8006	ErrOptOnTemporaryTable	3	planner/core.(*preprocessor).checkAdminCheckTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAlterDatabaseGrammar	1102	ErrWrongDBName	1	planner/core.(*preprocessor).checkAlterDatabaseGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAlterTableGrammar	1103	ErrWrongTableName	2	planner/core.(*preprocessor).checkAlterTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAlterTableGrammar	1567	ErrWrongPartitionName	1	planner/core.(*preprocessor).checkAlterTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAlterTableGrammar	1815	ErrInternal	1	planner/core.(*preprocessor).checkAlterTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAutoIncrement	1075	ErrWrongAutoKey	1	planner/core.(*preprocessor).checkAutoIncrement (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkAutoIncrement	1105	errors.Errorf	1	planner/core.(*preprocessor).checkAutoIncrement (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkBindGrammar	1105	errors.Errorf	4	planner/core.(*preprocessor).checkBindGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkBindGrammar	8006	ErrOptOnTemporaryTable	1	planner/core.(*preprocessor).checkBindGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkContainDotColumn	1102	ErrWrongDBName	1	planner/core.(*preprocessor).checkContainDotColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkContainDotColumn	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkContainDotColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateDatabaseGrammar	1102	ErrWrongDBName	1	planner/core.(*preprocessor).checkCreateDatabaseGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateIndexGrammar	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkCreateIndexGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateIndexGrammar	1280	ErrWrongNameForIndex	1	planner/core.(*preprocessor).checkCreateIndexGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	1068	ErrMultiplePriKey	2	none, planner/core.(*PlanBuilder).buildAggregation (planner/core/logical_plan_builder.go), planner/core.(*PlanBuilder).resolveGbyExprs (planner/core/logical_plan_builder.go), planner/core.(*PlanBuilder).resolveHavingAndOrderBy (planner/core/logical_plan_builder.go), planner/core.Preprocess (planner/core/preprocess.go), planner/core.rewriteExprNode (planner/core/expression_rewriter.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkCreateTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	1105	errors.New	1	planner/core.(*preprocessor).checkCreateTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	1113	ErrTableMustHaveColumns	1	none, planner/core.(*PlanBuilder).buildAggregation (planner/core/logical_plan_builder.go), planner/core.(*PlanBuilder).resolveGbyExprs (planner/core/logical_plan_builder.go), planner/core.(*PlanBuilder).resolveHavingAndOrderBy (planner/core/logical_plan_builder.go), planner/core.Preprocess (planner/core/preprocess.go), planner/core.rewriteExprNode (planner/core/expression_rewriter.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	1280	ErrWrongNameForIndex	1	planner/core.(*preprocessor).checkCreateTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	1567	ErrWrongPartitionName	1	planner/core.(*preprocessor).checkCreateTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateTableGrammar	8006	ErrOptOnTemporaryTable	3	planner/core.(*preprocessor).checkCreateTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateViewGrammar	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkCreateViewGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateViewGrammar	1166	ErrWrongColumnName	1	planner/core.(*preprocessor).checkCreateViewGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateViewGrammar	1470	ErrWrongStringLength	2	planner/core.(*preprocessor).checkCreateViewGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkCreateViewWithSelect	1350	ErrViewSelectClause	1	planner/core.(*preprocessor).checkCreateViewWithSelect (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkDropDatabaseGrammar	1102	ErrWrongDBName	1	planner/core.(*preprocessor).checkDropDatabaseGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkDropTableNames	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkDropTableNames (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkDropTemporaryTableGrammar	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkDropTemporaryTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkDropTemporaryTableGrammar	8007	ErrDropTableOnTemporaryTable	1	none, planner/core.(*PlanBuilder).buildAggregation (planner/core/logical_plan_builder.go), planner/core.(*PlanBuilder).resolveGbyExprs (planner/core/logical_plan_builder.go), planner/core.(*PlanBuilder).resolveHavingAndOrderBy (planner/core/logical_plan_builder.go), planner/core.Preprocess (planner/core/preprocess.go), planner/core.rewriteExprNode (planner/core/expression_rewriter.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFlashbackDatabaseGrammar	1102	ErrWrongDBName	1	planner/core.(*preprocessor).checkFlashbackDatabaseGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFlashbackTableGrammar	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkFlashbackTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFuncCastExpr	1425	ErrTooBigScale	1	planner/core.(*preprocessor).checkFuncCastExpr (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFuncCastExpr	1426	ErrTooBigPrecision	2	planner/core.(*preprocessor).checkFuncCastExpr (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkFuncCastExpr	1427	ErrMBiggerThanD	1	planner/core.(*preprocessor).checkFuncCastExpr (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkGroupBy	1235	ErrFunctionsNoopImpl	1	planner/core.(*preprocessor).checkGroupBy (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkLockClauseTables	1109	ErrUnknownTable	1	planner/core.(*preprocessor).checkLockClauseTables (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkNotInRepair	1103	ErrWrongTableName	1	planner/core.(*preprocessor).checkNotInRepair (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkRenameTable	1103	ErrWrongTableName	2	planner/core.(*preprocessor).checkRenameTable (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkRepairTableGrammar	8215	ErrRepairTableFail	2	planner/core.(*preprocessor).checkRepairTableGrammar (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkSelectNoopFuncs	1235	ErrFunctionsNoopImpl	2	planner/core.(*preprocessor).checkSelectNoopFuncs (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).checkSetOprSelectList	1221	ErrWrongUsage	3	planner/core.(*preprocessor).checkSetOprSelectList (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).handleRepairName	8215	ErrRepairTableFail	3	planner/core.(*preprocessor).handleRepairName (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).handleTableName	1046	ErrNoDB	1	planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).handleTableName	1347	ErrWrongObject	1	planner/core.(*preprocessor).handleTableName (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).resolveCreateSequenceStmt	1103	ErrWrongTableName	1	planner/core.(*preprocessor).resolveCreateSequenceStmt (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).tableByName	1046	ErrNoDB	1	planner/core.(*preprocessor).tableByName (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.(*preprocessor).tableByName	1142	ErrTableaccessDenied	1	planner/core.(*preprocessor).tableByName (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkAutoIncrementOp	1067	ErrInvalidDefault	2	planner/core.checkAutoIncrementOp (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkAutoIncrementOp	1105	errors.Errorf	1	planner/core.checkAutoIncrementOp (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1063	ErrWrongFieldSpec	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1067	ErrInvalidDefault	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1074	ErrTooBigFieldLength	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1097	ErrTooBigSet	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1166	ErrWrongColumnName	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1367	ErrIllegalValueForType	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1425	ErrTooBigScale	2	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1426	ErrTooBigPrecision	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1427	ErrMBiggerThanD	2	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	1439	ErrTooBigDisplayWidth	3	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumn	3013	ErrInvalidFieldSize	1	planner/core.checkColumn (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumnOptions	3106	ErrUnsupportedOnGeneratedColumn	1	planner/core.checkColumnOptions (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkColumnOptions	8006	ErrOptOnTemporaryTable	1	planner/core.checkColumnOptions (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkDuplicateColumnName	1060	ErrColumnExists	1	planner/core.checkDuplicateColumnName (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkIndexInfo	1070	ErrTooManyKeyParts	1	planner/core.checkIndexInfo (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkIndexInfo	1280	ErrWrongNameForIndex	1	planner/core.checkIndexInfo (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkIndexInfo	1391	ErrKeyPart0	1	planner/core.checkIndexInfo (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkReferInfoForTemporaryTable	1562	ErrPartitionNoTemporary	1	*
+planner/core/preprocess.go	planner/core.checkReferInfoForTemporaryTable	8006	ErrOptOnTemporaryTable	4	planner/core.checkReferInfoForTemporaryTable (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkTableEngine	1286	ErrUnknownEngine	1	planner/core.checkTableEngine (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.checkUnsupportedTableOptions	8232	ErrTableOptionUnionUnsupported	1	*
+planner/core/preprocess.go	planner/core.checkUnsupportedTableOptions	8233	ErrTableOptionInsertMethodUnsupported	1	*
+planner/core/preprocess.go	planner/core.isTableAliasDuplicate	1066	ErrNonUniqTable	1	planner/core.isTableAliasDuplicate (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.tryLockMDLAndUpdateSchemaIfNecessary	1105	errors.New	1	planner/core.tryLockMDLAndUpdateSchemaIfNecessary (planner/core/preprocess.go)
+planner/core/preprocess.go	planner/core.tryLockMDLAndUpdateSchemaIfNecessary	1146	ErrTableNotExists	1	*
+planner/core/preprocess.go	planner/core.tryLockMDLAndUpdateSchemaIfNecessary	8028	ErrInfoSchemaChanged	1	planner/core.tryLockMDLAndUpdateSchemaIfNecessary (planner/core/preprocess.go)
+table/column.go	table.(*Column).CheckNotNull	1048	ErrColumnCantNull	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.(*Column).CheckNotNull (table/column.go)
+table/column.go	table.(*Column).CheckNotNull	1105	errors.Errorf	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.(*Column).CheckNotNull (table/column.go)
+table/column.go	table.(*Column).CheckNotNull	1263	ErrWarnNullToNotnull	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.(*Column).CheckNotNull (table/column.go)
+table/column.go	table.CheckNoDefaultValueForInsert	1364	ErrNoDefaultValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.CheckNoDefaultValueForInsert (table/column.go)
+table/column.go	table.CheckOnce	1110	errDuplicateColumn	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.CheckOnce (table/column.go)
+table/column.go	table.castColumnValue	1292	ErrTruncatedWrongVal	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.castColumnValue (table/column.go)
+table/column.go	table.convertToIncorrectStringErr	1366	ErrTruncatedWrongValueForField	1	*
+table/column.go	table.getColDefaultValue	8038	errGetDefaultFailed	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.getColDefaultValue (table/column.go)
+table/column.go	table.getColDefaultValueFromNil	1048	ErrColumnCantNull	1	*
+table/column.go	table.getColDefaultValueFromNil	1364	ErrNoDefaultValue	2	*
+table/column.go	table.handleZeroDatetime	1292	ErrWrongValue	3	*
+table/constraint.go	table.(*checkConstraintChecker).Enter	3814	ErrCheckConstraintNamedFuncIsNotAllowed	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.(*checkConstraintChecker).Enter (table/constraint.go)
+table/constraint.go	table.(*checkConstraintChecker).Enter	3815	ErrCheckConstraintFuncIsNotAllowed	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.(*checkConstraintChecker).Enter (table/constraint.go)
+table/constraint.go	table.(*checkConstraintChecker).Enter	3816	ErrCheckConstraintVariables	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.(*checkConstraintChecker).Enter (table/constraint.go)
+table/constraint.go	table.HasForeignKeyRefAction	3823	ErrCheckConstraintUsingFKReferActionColumn	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.HasForeignKeyRefAction (table/constraint.go)
+table/constraint.go	table.IfCheckConstraintExprBoolType	3812	ErrNonBooleanExprForCheckConstraint	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.IfCheckConstraintExprBoolType (table/constraint.go)
+table/constraint.go	table.checkForeignKeyRefActionByFKInfo	3823	ErrCheckConstraintUsingFKReferActionColumn	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), table.checkForeignKeyRefActionByFKInfo (table/constraint.go)
+table/tables/index.go	table/tables.(*index).create	1062	ErrKeyExists	2	*
+table/tables/partition.go	table/tables.(*ForListPruning).LocatePartitionByRange	1105	errors.Errorf	1	table/tables.(*ForListPruning).LocatePartitionByRange (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*ForListPruning).buildListColumnsPruner	1054	ErrUnknownColumn	2	table/tables.(*ForListPruning).buildListColumnsPruner (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*ForListPruning).buildListColumnsPruner	1735	ErrUnknownPartition	1	*
+table/tables/partition.go	table/tables.(*ForListPruning).buildListPruner	1054	ErrUnknownColumn	1	table/tables.(*ForListPruning).buildListPruner (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*ForListPruning).locateListColumnsPartitionByRow	1526	ErrNoPartitionForGivenValue	1	table/tables.(*ForListPruning).locateListColumnsPartitionByRow (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*ForListPruning).locateListPartitionByRow	1526	ErrNoPartitionForGivenValue	2	table/tables.(*ForListPruning).locateListPartitionByRow (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*partitionedTable).locatePartitionCommon	1526	ErrNoPartitionForGivenValue	2	table/tables.(*partitionedTable).locatePartitionCommon (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*partitionedTable).locateRangeColumnPartition	1526	ErrNoPartitionForGivenValue	1	table/tables.(*partitionedTable).locateRangeColumnPartition (table/tables/partition.go)
+table/tables/partition.go	table/tables.(*partitionedTable).locateRangePartition	1526	ErrNoPartitionForGivenValue	1	table/tables.(*partitionedTable).locateRangePartition (table/tables/partition.go)
+table/tables/partition.go	table/tables.FindPartitionByName	1735	ErrUnknownPartition	1	table/tables.FindPartitionByName (table/tables/partition.go)
+table/tables/partition.go	table/tables.GetReorganizedPartitionedTable	8200	ErrUnsupportedReorganizePartition	1	table/tables.GetReorganizedPartitionedTable (table/tables/partition.go)
+table/tables/partition.go	table/tables.checkConstraintForExchangePartition	1105	errors.New	3	table/tables.checkConstraintForExchangePartition (table/tables/partition.go)
+table/tables/partition.go	table/tables.dataForRangeColumnsPruning	1563	ErrPartitionConstDomain	1	table/tables.generateRangePartitionExpr (table/tables/partition.go)
+table/tables/partition.go	table/tables.extractPartitionExprColumns	1105	errors.New	1	table/tables.extractPartitionExprColumns (table/tables/partition.go)
+table/tables/partition.go	table/tables.newPartitionedTable	1735	ErrUnknownPartition	1	*
+table/tables/tables.go	table/tables.AllocHandleIDs	1467	ErrAutoincReadFailed	1	*
+table/tables/tables.go	table/tables.getDuplicateError	1062	ErrKeyExists	3	*
+types/binary_literal.go	types.BinaryLiteral.ToInt	1292	ErrTruncatedWrongVal	1	*
+types/convert.go	types.ConvertJSONToDecimal	1292	ErrTruncatedWrongVal	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ConvertJSONToDecimal (types/convert.go)
+types/convert.go	types.ConvertJSONToFloat	1105	errors.New	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ConvertJSONToFloat (types/convert.go)
+types/convert.go	types.ConvertJSONToFloat	1292	ErrTruncatedWrongVal	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ConvertJSONToFloat (types/convert.go)
+types/convert.go	types.ConvertJSONToInt	1105	errors.New	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ConvertJSONToInt (types/convert.go)
+types/convert.go	types.ConvertJSONToInt	1292	ErrTruncatedWrongVal	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ConvertJSONToInt (types/convert.go)
+types/convert.go	types.NumberToDuration	1292	ErrTruncatedWrongVal	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.NumberToDuration (types/convert.go)
+types/convert.go	types.NumberToDuration	1690	ErrOverflow	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.NumberToDuration (types/convert.go)
+types/convert.go	types.StrToFloat	1292	ErrTruncatedWrongVal	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.StrToFloat (types/convert.go)
+types/convert.go	types.getValidFloatPrefix	1292	ErrTruncatedWrongVal	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.getValidFloatPrefix (types/convert.go)
+types/convert.go	types.getValidIntPrefix	1292	ErrTruncatedWrongVal	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.getValidIntPrefix (types/convert.go)
+types/core_time.go	types.CoreTime.AdjustedGoTime	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.CoreTime.AdjustedGoTime (types/core_time.go)
+types/core_time.go	types.CoreTime.GoTime	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.CoreTime.GoTime (types/core_time.go)
+types/datum.go	types.(*Datum).MarshalJSON	1105	fmt.Errorf	1	*
+types/datum.go	types.(*Datum).convertToMysqlDuration	1292	ErrWrongValue	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.(*Datum).convertToMysqlDuration (types/datum.go)
+types/datum.go	types.(*Datum).convertToMysqlTime	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.(*Datum).convertToMysqlTime (types/datum.go)
+types/datum.go	types.(*Datum).convertToMysqlTimestamp	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.(*Datum).convertToMysqlTimestamp (types/datum.go)
+types/datum.go	types.ProduceDecWithSpecifiedTp	1292	ErrTruncatedWrongVal	1	*
+types/datum.go	types.ProduceStrWithSpecifiedTp	1406	ErrDataTooLong	1	*
+types/etc.go	types.overflow	1690	ErrOverflow	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.overflow (types/etc.go)
+types/field_type.go	types.IsVarcharTooBigFieldLength	1074	ErrTooBigFieldLength	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.IsVarcharTooBigFieldLength (types/field_type.go)
+types/json_binary.go	types.ParseBinaryJSONFromString	3140	ErrInvalidJSONText	3	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ParseBinaryJSONFromString (types/json_binary.go)
+types/mydecimal.go	types.(*MyDecimal).FromString	1265	ErrTruncated	2	*
+types/mydecimal.go	types.(*MyDecimal).FromString	1292	ErrTruncatedWrongVal	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.(*MyDecimal).FromString (types/mydecimal.go)
+types/mydecimal.go	types.(*MyDecimal).FromString	1690	ErrOverflow	1	*
+types/mydecimal.go	types.doDivMod	1365	ErrDivByZero	1	*
+types/time.go	types.(*Time).StrToDate	1292	ErrTruncatedWrongVal	1	*
+types/time.go	types.ParseDuration	1292	ErrTruncatedWrongVal	3	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ParseDuration (types/time.go)
+types/time.go	types.ParseTimeFromNum	1292	ErrTruncatedWrongVal	3	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.ParseTimeFromNum (types/time.go)
+types/time.go	types.Time.RoundFrac	1292	ErrWrongValue	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.Time.RoundFrac (types/time.go)
+types/time.go	types.Time.convertDateFormat	1292	ErrWrongValue	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.Time.convertDateFormat (types/time.go)
+types/time.go	types.TruncateOverflowMySQLTime	1292	ErrTruncatedWrongVal	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.TruncateOverflowMySQLTime (types/time.go)
+types/time.go	types.checkDateRange	1292	ErrWrongValue	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.checkDateRange (types/time.go)
+types/time.go	types.checkDateType	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.checkDateType (types/time.go)
+types/time.go	types.checkDatetimeType	1292	ErrWrongValue	3	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.checkDatetimeType (types/time.go)
+types/time.go	types.checkMonthDay	1292	ErrWrongValue	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.checkMonthDay (types/time.go)
+types/time.go	types.checkTimestampType	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.checkTimestampType (types/time.go)
+types/time.go	types.getTime	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.getTime (types/time.go)
+types/time.go	types.matchDuration	1292	ErrTruncatedWrongVal	6	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.matchDuration (types/time.go)
+types/time.go	types.mysqlTimeFix	1292	ErrWrongValue	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.mysqlTimeFix (types/time.go)
+types/time.go	types.parseDateTimeFromNum	1292	ErrWrongValue	4	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.parseDateTimeFromNum (types/time.go)
+types/time.go	types.parseDatetime	1292	ErrWrongValue	9	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.parseDatetime (types/time.go), types.parseTime (types/time.go)
+types/time.go	types.parseSingleTimeValue	1105	errors.Errorf	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.parseSingleTimeValue (types/time.go)
+types/time.go	types.parseSingleTimeValue	1292	ErrWrongValue	4	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.parseSingleTimeValue (types/time.go)
+types/time.go	types.parseSingleTimeValue	1441	ErrDatetimeFunctionOverflow	9	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.parseSingleTimeValue (types/time.go)
+types/time.go	types.parseTimeValue	1292	ErrWrongValue	8	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.parseTimeValue (types/time.go)
+types/time.go	types.scanTimeArgs	1292	ErrWrongValue	1	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.scanTimeArgs (types/time.go)
+types/vector.go	types.CheckVectorDimValid	1105	errors.Errorf	2	ddl.(*updateColumnWorker).fetchRowColVals (ddl/column.go), types.CheckVectorDimValid (types/vector.go)
+util/collate/collate.go	util/collate.GetCollationByName	1273	ErrUnsupportedCollation	1	util/collate.GetCollationByName (util/collate/collate.go)
+util/misc.go	util.SyntaxError	1064	ErrParse	1	util.SyntaxError (util/misc.go)
+util/util.go	util.GetRecoverError	1105	errors.Errorf	1	util.GetRecoverError (util/util.go)

@@ -133,6 +133,7 @@ ByList: ByItem	col.add.virtual.window
 CastType: "DATETIME" OptFieldLen	ct.generated.cast.datetime
 CastType: "DECIMAL" FloatOpt	ct.generated.cast.scale
 CastType: "JSON"	ct.index.expr.json
+CastType: "TIME" OptFieldLen	ct.part.columns.time.number
 CastType: "UNSIGNED" OptInteger	idx.add.expr.multivalued
 CastType: "YEAR"	idx.add.expr.multivalued.yeararray
 CastType: Char OptFieldLen OptBinary	idx.add.expr.json
@@ -268,7 +269,9 @@ DirectPlacementOption: "SCHEDULE" EqOpt stringLit	pol.create.schedule.even
 DirectPlacementOption: "SURVIVAL_PREFERENCES" EqOpt stringLit	pol.create.survival
 DirectPlacementOption: "VOTERS" EqOpt LengthNum	pol.create.voters
 DirectPlacementOption: "VOTER_CONSTRAINTS" EqOpt stringLit	pol.create.voters
+DistinctKwd: "DISTINCT"	view.create.with.recursive.distinct
 DistinctOpt: "ALL"	view.create.union
+DistinctOpt: DistinctKwd	view.create.with.recursive.distinct
 DropDatabaseStmt: "DROP" DatabaseSym IfExists DBName	db.drop
 DropIndexStmt: "DROP" "HYPO" "INDEX" IfExists Identifier "ON" TableName	ci.drop.hypo
 DropIndexStmt: "DROP" "INDEX" IfExists Identifier "ON" TableName IndexLockAndAlgorithmOpt	ci.drop
@@ -291,6 +294,7 @@ EqOpt: %empty	part.by.range.interval.named.option
 EqOpt: eq	col.add.comment.table
 EscapedTableRef: TableRef	ct.check.subquery.derived
 ExprOrDefault: Expression	view.create.values
+Expression: "MATCH" '(' ColumnNameList ')' "AGAINST" '(' BitExpr FulltextSearchModifierOpt ')'	view.create.expr.match
 Expression: BoolPri	col.add.virtual
 Expression: Expression logAnd Expression	con.check.add.and.violated.on
 Expression: Expression logOr Expression	con.check.add.or.on
@@ -333,6 +337,7 @@ FloatingPointType: "REAL"	ct.types.decimal
 ForceOpt: "FORCE"	opt.autoinc.force
 ForceOpt: %empty	opt.autoinc
 FromDual: "FROM" "DUAL"	view.create.dual.star
+FulltextSearchModifierOpt: %empty	view.create.expr.match
 FuncDatetimePrec: '(' intLit ')'	view.create.asof
 FunctionCallGeneric: Identifier '.' Identifier '(' ExpressionListOpt ')'	col.default.expr.function
 FunctionCallGeneric: identifier '(' ExpressionListOpt ')'	col.add.virtual.rand
@@ -555,9 +560,9 @@ OptionalBraces: '(' ')'	view.create.definer.paren
 OrReplace: "OR" "REPLACE"	pol.create.orreplace.inuse
 OrReplace: %empty	pol.create
 Order: "DESC"	ct.check.subquery.groupby
-OrderBy: "ORDER" "BY" ByList	view.create.orderlimit
+OrderBy: "ORDER" "BY" ByList	view.create.union.orderby.table
 OrderByOptional: %empty	col.add.virtual.subquery
-OrderByOptional: OrderBy	view.create.orderlimit
+OrderByOptional: OrderBy	view.create.union.orderby.table
 PartDefOption: "COMMENT" EqOpt stringLit	col.add.comment.table
 PartDefOption: "DATA" "DIRECTORY" EqOpt stringLit	part.option.datadirectory
 PartDefOption: "ENGINE" EqOpt StringName	part.by.options
@@ -667,10 +672,11 @@ SelectStmtIntoOption: %empty	col.add.virtual.subquery
 SelectStmtLimit: "LIMIT" LimitOption	ct.check.subquery.union
 SelectStmtLimitOpt: %empty	col.add.virtual.subquery
 SelectStmtLimitOpt: SelectStmtLimit	ct.check.subquery.union
+SelectStmtOpt: DistinctOpt	view.create.with.recursive.distinct
 SelectStmtOpt: TableOptimizerHints	view.create.hint
 SelectStmtOpts: %empty	col.add.virtual.subquery
-SelectStmtOpts: SelectStmtOptsList	view.create.hint
-SelectStmtOptsList: SelectStmtOpt	view.create.hint
+SelectStmtOpts: SelectStmtOptsList	view.create.with.recursive.distinct
+SelectStmtOptsList: SelectStmtOpt	view.create.with.recursive.distinct
 SelectStmtWithClause: WithClause SelectStmt	ct.select.with
 SequenceOption: "CACHE" EqOpt SignedNum	seq.create.options
 SequenceOption: "CYCLE"	seq.create.options
@@ -854,7 +860,7 @@ TableOrTables: "TABLES"	dt.drop.tables
 TableRef: JoinTable	ct.check.subquery.samealias
 TableRef: TableFactor	ct.check.subquery.derived
 TableRefs: EscapedTableRef	ct.check.subquery.derived
-TableRefs: TableRefs ',' EscapedTableRef	view.create.forupdate.oflist
+TableRefs: TableRefs ',' EscapedTableRef	view.create.ambiguouscolumn
 TableRefsClause: TableRefs	ct.check.subquery.derived
 TableSampleMethodOpt: "BERNOULLI"	ct.check.subquery.tablesample
 TableSampleOpt: "TABLESAMPLE" TableSampleMethodOpt '(' Expression TableSampleUnitOpt ')' RepeatableOpt	ct.check.subquery.tablesample

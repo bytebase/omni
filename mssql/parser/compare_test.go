@@ -7154,7 +7154,7 @@ func TestParseCreateTableDepth(t *testing.T) {
 	})
 
 	t.Run("textimage_on", func(t *testing.T) {
-		sql := `CREATE TABLE t (id int NOT NULL, doc text) ON PRIMARY TEXTIMAGE_ON LobGroup`
+		sql := `CREATE TABLE t (id int NOT NULL, doc text) ON [PRIMARY] TEXTIMAGE_ON LobGroup`
 		result := ParseAndCheck(t, sql)
 		stmt := result.Items[0].(*ast.CreateTableStmt)
 		if !strings.EqualFold(stmt.OnFilegroup, "PRIMARY") {
@@ -9474,10 +9474,10 @@ func TestParseCreateTypeIndex(t *testing.T) {
 		if stmt.TableDef.Len() != 3 {
 			t.Errorf("expected 3 elements, got %d", stmt.TableDef.Len())
 		}
-		// The 3rd element should be a TableTypeIndex
-		idx, ok := stmt.TableDef.Items[2].(*ast.TableTypeIndex)
+		// The 3rd element should be an InlineIndexDef
+		idx, ok := stmt.TableDef.Items[2].(*ast.InlineIndexDef)
 		if !ok {
-			t.Fatalf("expected *TableTypeIndex, got %T", stmt.TableDef.Items[2])
+			t.Fatalf("expected *InlineIndexDef, got %T", stmt.TableDef.Items[2])
 		}
 		if idx.Name != "IX_id" {
 			t.Errorf("expected index name IX_id, got %s", idx.Name)
@@ -9503,15 +9503,15 @@ func TestParseCreateTypeIndex(t *testing.T) {
 			t.Fatal("expected non-nil TableDef")
 		}
 		// Find the index
-		var idx *ast.TableTypeIndex
+		var idx *ast.InlineIndexDef
 		for _, item := range stmt.TableDef.Items {
-			if i, ok := item.(*ast.TableTypeIndex); ok {
+			if i, ok := item.(*ast.InlineIndexDef); ok {
 				idx = i
 				break
 			}
 		}
 		if idx == nil {
-			t.Fatal("expected a TableTypeIndex element")
+			t.Fatal("expected an InlineIndexDef element")
 		}
 		if idx.Clustered == nil || *idx.Clustered != false {
 			t.Error("expected Clustered=false (NONCLUSTERED)")
@@ -9530,21 +9530,21 @@ func TestParseCreateTypeIndex(t *testing.T) {
 		)`
 		result := ParseAndCheck(t, sql)
 		stmt := result.Items[0].(*ast.CreateTypeStmt)
-		var idx *ast.TableTypeIndex
+		var idx *ast.InlineIndexDef
 		for _, item := range stmt.TableDef.Items {
-			if i, ok := item.(*ast.TableTypeIndex); ok {
+			if i, ok := item.(*ast.InlineIndexDef); ok {
 				idx = i
 				break
 			}
 		}
 		if idx == nil {
-			t.Fatal("expected a TableTypeIndex element")
+			t.Fatal("expected an InlineIndexDef element")
 		}
 		if !idx.Hash {
 			t.Error("expected Hash=true")
 		}
-		if idx.BucketCount == nil {
-			t.Error("expected non-nil BucketCount")
+		if idx.Options == nil || idx.Options.Items[0].(*ast.String).Str != "BUCKET_COUNT=1024" {
+			t.Errorf("expected BUCKET_COUNT=1024, got %v", idx.Options)
 		}
 	})
 
@@ -9557,15 +9557,15 @@ func TestParseCreateTypeIndex(t *testing.T) {
 		)`
 		result := ParseAndCheck(t, sql)
 		stmt := result.Items[0].(*ast.CreateTypeStmt)
-		var idx *ast.TableTypeIndex
+		var idx *ast.InlineIndexDef
 		for _, item := range stmt.TableDef.Items {
-			if i, ok := item.(*ast.TableTypeIndex); ok {
+			if i, ok := item.(*ast.InlineIndexDef); ok {
 				idx = i
 				break
 			}
 		}
 		if idx == nil {
-			t.Fatal("expected a TableTypeIndex element")
+			t.Fatal("expected an InlineIndexDef element")
 		}
 		if idx.IncludeCols == nil || idx.IncludeCols.Len() != 1 {
 			t.Errorf("expected 1 include column, got %d", idx.IncludeCols.Len())
@@ -9587,7 +9587,7 @@ func TestParseCreateTypeIndex(t *testing.T) {
 		}
 		indexCount := 0
 		for _, item := range stmt.TableDef.Items {
-			if _, ok := item.(*ast.TableTypeIndex); ok {
+			if _, ok := item.(*ast.InlineIndexDef); ok {
 				indexCount++
 			}
 		}
@@ -10023,7 +10023,7 @@ func TestParseTableHints(t *testing.T) {
 
 	// INDEX hint with = syntax
 	t.Run("table_hints_index_eq", func(t *testing.T) {
-		sql := "SELECT * FROM t1 WITH (INDEX = (idx1))"
+		sql := "SELECT * FROM t1 WITH (INDEX = idx1)"
 		result := ParseAndCheck(t, sql)
 		stmt := result.Items[0].(*ast.SelectStmt)
 		ref := stmt.FromClause.Items[0].(*ast.TableRef)
@@ -19153,7 +19153,7 @@ func TestParseCreateTableBnfReview(t *testing.T) {
 				ON DELETE NO ACTION ON UPDATE CASCADE,
 			CONSTRAINT chk_amount CHECK (Amount > 0),
 			INDEX ix_date NONCLUSTERED (OrderDate DESC)
-		) ON PRIMARY TEXTIMAGE_ON PRIMARY
+		) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 		WITH (DATA_COMPRESSION = ROW)`
 		result := ParseAndCheck(t, sql)
 		stmt := result.Items[0].(*ast.CreateTableStmt)
