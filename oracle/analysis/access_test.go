@@ -375,6 +375,7 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM mac(app2.sec), (SELECT 1 sec FROM dual) app2", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2, (SELECT * FROM mac(app2.sec))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM (SELECT * FROM created) app2, mac(app2.sec)", tables: names("DB.CREATED", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.CREATED", "DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM mac(+app2.sec), mac(t => +(t2)), mac(s_t(+)), mac(-app2.t)", tables: names("DB.MAC", "APP2.SEC", "DB.T2", "DB.T"), unexpanded: names("DB.MAC"), conditions: true},
 		{statement: "SELECT * FROM t AS OF SCN 1 app2, mac(app2.versions_xid)", tables: names("DB.T", "DB.MAC", "APP2.VERSIONS_XID"), unexpanded: names("DB.MAC", "APP2.VERSIONS_XID"), conditions: true},
 		// A column that PIVOT, UNPIVOT, MATCH_RECOGNIZE or MODEL reads is none
 		// after it.

@@ -540,6 +540,12 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 		c.collectArgument(arg.Expr, s)
 	case *ast.ParenExpr:
 		c.collectArgument(arg.Expr, s)
+	case *ast.UnaryExpr:
+		// Oracle drops the sign of +t, and refuses a table under any other
+		// operator.
+		if arg.Op == "+" {
+			c.collectArgument(arg.Operand, s)
+		}
 	case *ast.ColumnRef:
 		if s.variables || s.expressions || arg.Schema != "" || arg.Column == "*" || arg.Table == "" && s.element(arg.Column) >= 0 {
 			return
