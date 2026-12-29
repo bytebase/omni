@@ -49,10 +49,11 @@ type SelectStmt struct {
 // CommonTableExpr represents a single CTE in a WITH clause.
 type CommonTableExpr struct {
 	Loc
-	Name      string
-	Columns   []string
-	Select    *SelectStmt
-	Recursive bool
+	CycleColumns []string // CYCLE column list RESTRICT, in declaration order
+	Name         string
+	Columns      []string
+	Select       *SelectStmt
+	Recursive    bool
 }
 
 func (s *SelectStmt) stmtNode() {}

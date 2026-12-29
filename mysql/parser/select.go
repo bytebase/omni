@@ -119,7 +119,7 @@ func (p *Parser) parseWithStmt() (nodes.Node, error) {
 		//   WITH ... SELECT ...
 		//   WITH ... TABLE t   |   WITH ... VALUES ROW(1)
 		//   WITH ... (SELECT ...) [set-op] [ORDER BY / LIMIT]
-		return p.parseSelectClauseAndTrailing(start, ctes)
+		return p.parseQueryStatement(start, ctes)
 
 	case kwINSERT, kwREPLACE:
 		isReplace := p.cur.Type == kwREPLACE
@@ -152,6 +152,29 @@ func (p *Parser) parseWithStmt() (nodes.Node, error) {
 			Position: p.cur.Loc,
 		}
 	}
+}
+
+// MySQL sql_yacc.yy: select_stmt_with_into permits INTO after a whole
+// query expression. Keep it on the outer node, and out of subqueries and
+// INSERT sources. A bare leaf already reads its own INTO.
+func (p *Parser) parseQueryStatement(start int, ctes []*nodes.CommonTableExpr) (*nodes.SelectStmt, error) {
+	sel, err := p.parseSelectClauseAndTrailing(start, ctes)
+	if err != nil || sel == nil || p.cur.Type != kwINTO || p.noTrailingInto || selectHasInto(sel) {
+		return sel, err
+	}
+	p.advance()
+	into, err := p.parseIntoClause()
+	if err != nil {
+		return nil, err
+	}
+	sel.Into = into
+	if sel.ForUpdate == nil {
+		if err := p.parseLockingClauses(sel); err != nil {
+			return nil, err
+		}
+	}
+	sel.Loc.End = p.prev.End
+	return sel, nil
 }
 
 // parseSelectStmt parses a complete query expression as a statement: an
