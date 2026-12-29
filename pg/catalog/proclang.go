@@ -491,6 +491,7 @@ func (c *Catalog) removeLanguage(l *procLanguage) {
 	delete(c.extensionMembers, l.OID)
 	c.removeDepsOf('l', l.OID)
 	c.removeDepsOn('l', l.OID)
+	c.removeComments('l', l.OID)
 }
 
 // renameLanguage runs ALTER LANGUAGE ... RENAME TO. Routines name their

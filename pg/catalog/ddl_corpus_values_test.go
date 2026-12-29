@@ -1108,7 +1108,7 @@ func (n *namer) commentObject(k commentKey) string {
 	switch k.ObjType {
 	case 'r':
 		return n.object('r', k.ObjOID, int32(k.SubID), false)
-	case 'i', 's', 't', 'n', 'p', 'g', 'R':
+	case 'i', 's', 't', 'n', 'p', 'g', 'R', 'l':
 		return n.object(k.ObjType, k.ObjOID, 0, false)
 	case 'f':
 		return n.procRefName(k.ObjOID)
