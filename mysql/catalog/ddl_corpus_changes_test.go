@@ -126,6 +126,17 @@ func sortedWords(s string) string {
 // changeReadout reads the catalog's rows, as the recording's readout reads
 // the server's.
 func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
+	// The recording reads on a session of its own (mysql/internal/ddlcorpus's
+	// server.Read), which the case's temporary tables are not in: there SHOW
+	// CREATE TABLE shows the table a temporary one hides, and a view over it
+	// still reads it.
+	for _, db := range c.databases {
+		if len(db.temporary) > 0 {
+			hidden := db.temporary
+			db.temporary = map[string]*Table{}
+			defer func() { db.temporary = hidden }()
+		}
+	}
 	s := enginecorpus.NewSnapshot()
 	add := func(rel, name string, cols map[string]string) {
 		if err := s.Add(rel, name, &enginecorpus.Row{Name: name, Cols: cols}); err != nil {

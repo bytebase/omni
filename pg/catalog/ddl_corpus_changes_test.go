@@ -197,6 +197,11 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 		for i, col := range []string{"last_value", "log_cnt", "is_called"} {
 			put('a', 's', seq.OID, int32(i+1), "pg_attribute", "sequence "+qn+" column "+col).Cols = n.sequenceAttributeValues(i)
 		}
+		// Before 14 a sequence has a row type, which the catalog does not
+		// keep as a type.
+		if c.release.sequenceRowTypes {
+			put('t', 's', seq.OID, 0, "pg_type", "type "+qn).Cols = n.sequenceRowTypeValues(seq)
+		}
 	}
 	for oid := range c.typeByOID {
 		if oid >= FirstNormalObjectId {
@@ -232,7 +237,7 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 	//
 	// pg: src/backend/catalog/index.c — index_constraint_create (CreateTrigger of unique_key_recheck)
 	for _, con := range c.constraints {
-		if con.Deferrable && (con.Type == ConstraintPK || con.Type == ConstraintUnique || con.Type == ConstraintExclude) && c.relationByOID[con.RelOID] != nil {
+		if deferrableKeyTrigger(con) && c.relationByOID[con.RelOID] != nil {
 			put('G', 'c', con.OID, 0, "pg_trigger", "internal trigger of "+n.con(con.OID)+" 21").Cols = n.deferrableTriggerValues(con)
 		}
 	}
@@ -844,6 +849,11 @@ func (n *namer) depends(rows map[string]*enginecorpus.Row) {
 		self := "sequence " + n.rel(seq.OID)
 		sOID, sName := schema(seq.Schema)
 		add('s', seq.OID, 0, self, 'n', sOID, 0, sName, DepNormal)
+		// Before 14 the sequence's row type is internal to it.
+		// pg: src/backend/catalog/heap.c (REL_13_23) — heap_create_with_catalog (AddNewRelationType)
+		if c.release.sequenceRowTypes {
+			add('q', seq.OID, 0, "type "+n.rel(seq.OID), 's', seq.OID, 0, self, DepInternal)
+		}
 		if seq.OwnerRelOID != 0 && seq.OwnerAttNum > 0 {
 			t := DepAuto
 			if seq.Identity {

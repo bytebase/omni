@@ -187,7 +187,7 @@ func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMe
 				origDB = c.GetDatabase(te.ResOrigDB)
 			}
 			if origDB != nil {
-				if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
+				if tbl := provenanceTable(origDB, leftQ, te); tbl != nil {
 					if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 						return srcCol.ColumnType
 					}
@@ -386,7 +386,7 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 					origDB = c.GetDatabase(te.ResOrigDB)
 				}
 				if origDB != nil {
-					if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
+					if tbl := provenanceTable(origDB, q, te); tbl != nil {
 						if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 							meta.colType = srcCol.ColumnType
 						}
@@ -432,7 +432,14 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 		return leftMeta, true
 	}
 
-	combinedType := combineSetOpColumnTypes(leftMeta.colType, leftMeta.expr, rightMeta.colType, rightMeta.expr, false)
+	combinedType := combineSetOpColumnTypes(setOpEnumType(leftMeta.colType), leftMeta.expr, setOpEnumType(rightMeta.colType), rightMeta.expr, false)
+	// An integer literal is a BIGINT to a set operation, which takes Item_int's
+	// data type (Item_type_holder, sql/item.cc): mysql:8.0.46 makes a bigint
+	// of `SELECT 1 UNION SELECT 2`, of `SELECT a UNION SELECT 1` over an INT a,
+	// and of a VALUES of two rows, and an int of `SELECT 1` alone.
+	if isIntegerType(combinedType) && !strings.Contains(combinedType, "unsigned") && (isIntLiteral(leftMeta.expr) || isIntLiteral(rightMeta.expr)) {
+		combinedType = "bigint"
+	}
 	var nullable bool
 	switch q.SetOp {
 	case SetOpUnion:
@@ -455,6 +462,13 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 		default:
 			cs, cl = combineSetOpCollation(db, leftMeta.charset, leftMeta.collation, rightMeta.charset, rightMeta.collation)
 		}
+		// A string of the binary character set is a binary string, which
+		// only an ENUM or a SET column of it gives here: mysql:8.0.46 types a
+		// set operation of an ENUM CHARACTER SET binary column varbinary.
+		if strings.EqualFold(cs, "binary") {
+			combinedType = binaryStringType(combinedType)
+			cs, cl = "", ""
+		}
 	}
 	return viewTargetMeta{
 		colType:   combinedType,
@@ -464,6 +478,19 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 		coercible: leftMeta.coercible && rightMeta.coercible,
 		guessed:   leftMeta.guessed && rightMeta.guessed,
 	}, true
+}
+
+// isIntLiteral reports whether an expression is an integer literal, negated
+// or not.
+func isIntLiteral(expr AnalyzedExpr) bool {
+	switch e := expr.(type) {
+	case *ConstExprQ:
+		return !e.IsString && !e.IsNull && !e.Keyword && e.Value != "TRUE" && e.Value != "FALSE" && e.Type != nil &&
+			(e.Type.BaseType == BaseTypeInt || e.Type.BaseType == BaseTypeBigInt)
+	case *OpExprQ:
+		return e.Op == "-" && e.Left == nil && isIntLiteral(e.Right)
+	}
+	return false
 }
 
 func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool, expr AnalyzedExpr, widenOptionalJoin bool) bool {
@@ -485,7 +512,7 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 					origDB = c.GetDatabase(rte.DBName)
 				}
 				if origDB != nil {
-					if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+					if tbl := relationTable(origDB, rte); tbl != nil {
 						if col := tbl.GetColumn(rte.ColNames[e.AttNum-1]); col != nil {
 							return col.Nullable
 						}
@@ -647,6 +674,49 @@ type parsedSetOpType struct {
 	scale    int
 	unsigned bool
 	isChar   bool
+}
+
+// setOpEnumType is the type a set operation reads an ENUM or a SET column
+// as, a VARCHAR as long as the longest value the column holds: an ENUM's
+// longest member, all of a SET's members joined by commas
+// (Item_aggregate_type::join_types, sql/item.cc). mysql:8.0.46 types
+// `SELECT e FROM s UNION SELECT e FROM s` over ENUM('abc','d') varchar(3) and
+// over SET('x','yy') varchar(4). Any other type is colType.
+func setOpEnumType(colType string) string {
+	base := strings.ToLower(strings.TrimSpace(colType))
+	isSet := strings.HasPrefix(base, "set(")
+	if !isSet && !strings.HasPrefix(base, "enum(") {
+		return colType
+	}
+	members := enumMembersFromColumnType(colType)
+	width := 0
+	for _, m := range members {
+		if n := utf8.RuneCountInString(m); isSet {
+			width += n
+		} else {
+			width = max(width, n)
+		}
+	}
+	if isSet && len(members) > 1 {
+		width += len(members) - 1
+	}
+	return fmt.Sprintf("varchar(%d)", width)
+}
+
+// binaryStringType is the binary string type of a character string type of
+// the binary character set: char(n) is binary(n), varchar(n) varbinary(n),
+// and a TEXT the BLOB of its size.
+func binaryStringType(colType string) string {
+	p := parseSetOpColType(colType)
+	switch {
+	case p.cat == "string" && p.isChar:
+		return fmt.Sprintf("binary(%d)", p.width)
+	case p.cat == "string":
+		return fmt.Sprintf("varbinary(%d)", p.width)
+	case p.cat == "text":
+		return strings.Replace(strings.ToLower(p.raw), "text", "blob", 1)
+	}
+	return colType
 }
 
 func isStringColumnType(colType string) bool {
@@ -998,7 +1068,7 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 			origDB = c.GetDatabase(te.ResOrigDB)
 		}
 		if origDB != nil {
-			if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
+			if tbl := provenanceTable(origDB, q, te); tbl != nil {
 				if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 					ci := viewColumnCollation(srcCol)
 					return viewTargetMeta{colType: srcCol.ColumnType, nullable: srcCol.Nullable || opt, charset: ci.charset, collation: ci.collation}, true
@@ -1023,7 +1093,7 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 		if origDB == nil {
 			return viewTargetMeta{}, false
 		}
-		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+		if tbl := relationTable(origDB, rte); tbl != nil {
 			if srcCol := tbl.GetColumn(rte.ColNames[ve.AttNum-1]); srcCol != nil {
 				ci := viewColumnCollation(srcCol)
 				return viewTargetMeta{colType: srcCol.ColumnType, nullable: srcCol.Nullable || opt, charset: ci.charset, collation: ci.collation}, true
@@ -1044,16 +1114,69 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 				return viewTargetMeta{colType: resolvedTypeToColumnType(cm.Type), nullable: cm.Nullable || opt, charset: cm.Charset, collation: cm.Collation}, true
 			}
 		}
-	case RTESubquery:
-		if rte.Subquery != nil {
-			if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, ve.AttNum-1, widenOptionalJoin); ok {
-				meta.nullable = meta.nullable || opt
+	case RTESubquery, RTECTE:
+		// A CTE's reference mirrors the CTE's body in Subquery.
+		if rte.Subquery == nil {
+			break
+		}
+		if anchor, ok := recursiveCTEAnchor(rte); ok {
+			// A CTE that reads itself takes its columns' types from the
+			// part that does not, as a member of its UNION, and every column
+			// is nullable: mysql:8.0.46 makes `WITH RECURSIVE r(n) AS (SELECT
+			// 1 UNION ALL SELECT n+1 FROM r ...) SELECT n FROM r` a nullable
+			// bigint, and r(x) over SELECT a FROM t, an INT NOT NULL a, a
+			// nullable int, whatever x+1 is.
+			if meta, ok := resolveQueryTargetMeta(c, db, anchor, ve.AttNum-1, widenOptionalJoin); ok {
+				if anchor.SetOp == SetOpNone && isIntegerType(meta.colType) && !strings.Contains(meta.colType, "unsigned") && isIntLiteral(meta.expr) {
+					meta.colType = "bigint"
+				}
+				meta.nullable = true
 				meta.expr = nil
 				return meta, true
 			}
+			break
+		}
+		if meta, ok := resolveQueryTargetMeta(c, db, rte.Subquery, ve.AttNum-1, widenOptionalJoin); ok {
+			meta.nullable = meta.nullable || opt
+			meta.expr = nil
+			return meta, true
 		}
 	}
 	return viewTargetMeta{}, false
+}
+
+// recursiveCTEAnchor returns the part of a CTE's body that does not read the
+// CTE, for a reference to a CTE that reads itself, and false for any other
+// reference.
+func recursiveCTEAnchor(rte *RangeTableEntryQ) (*Query, bool) {
+	if rte.Kind != RTECTE || rte.Subquery == nil || !queryReadsCTE(rte.Subquery, rte.CTEName) {
+		return nil, false
+	}
+	q := rte.Subquery
+	for q.SetOp != SetOpNone && q.LArg != nil && queryReadsCTE(q, rte.CTEName) {
+		if !queryReadsCTE(q.LArg, rte.CTEName) {
+			return q.LArg, true
+		}
+		q = q.LArg
+	}
+	return nil, false
+}
+
+// queryReadsCTE reports whether a query, or a branch of its set operation,
+// reads the CTE named name in its FROM.
+func queryReadsCTE(q *Query, name string) bool {
+	if q == nil {
+		return false
+	}
+	if q.SetOp != SetOpNone {
+		return queryReadsCTE(q.LArg, name) || queryReadsCTE(q.RArg, name)
+	}
+	for _, rte := range q.RangeTable {
+		if rte != nil && rte.Kind == RTECTE && strings.EqualFold(rte.CTEName, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // viewColumnCollations resolves the collations of the columns of views and
@@ -1170,7 +1293,7 @@ func (r *viewColumnCollations) varCollation(db *Database, q *Query, e *VarExprQ)
 		if origDB == nil {
 			return viewCollationInfo{}
 		}
-		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+		if tbl := relationTable(origDB, rte); tbl != nil {
 			return viewColumnCollation(tbl.GetColumn(rte.ColNames[e.AttNum-1]))
 		}
 		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
@@ -1193,7 +1316,7 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 			origDB = c.GetDatabase(rte.DBName)
 		}
 		if origDB != nil {
-			if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+			if tbl := relationTable(origDB, rte); tbl != nil {
 				if col := tbl.GetColumn(rte.ColNames[e.AttNum-1]); col != nil {
 					return col.ColumnType
 				}
@@ -1354,7 +1477,7 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 					origDB = c.GetDatabase(rte.DBName)
 				}
 				if origDB != nil {
-					if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+					if tbl := relationTable(origDB, rte); tbl != nil {
 						if col := tbl.GetColumn(rte.ColNames[e.AttNum-1]); col != nil {
 							return parseColumnResolvedType(col.ColumnType)
 						}
@@ -1956,7 +2079,7 @@ func exprCharsetMaxBytes(c *Catalog, db *Database, q *Query, expr AnalyzedExpr) 
 				origDB = c.GetDatabase(rte.DBName)
 			}
 			if origDB != nil {
-				if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+				if tbl := relationTable(origDB, rte); tbl != nil {
 					if col := tbl.GetColumn(rte.ColNames[ve.AttNum-1]); col != nil {
 						cs = col.Charset
 					}

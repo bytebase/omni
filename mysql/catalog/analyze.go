@@ -654,6 +654,7 @@ func tableRangeEntry(dbName string, tbl *Table, ref *nodes.TableRef) *RangeTable
 		Kind:      RTERelation,
 		DBName:    dbName,
 		TableName: tbl.Name,
+		Temporary: tbl.Temporary,
 		Alias:     ref.Alias,
 		ERef:      eref,
 		ColNames:  colNames,

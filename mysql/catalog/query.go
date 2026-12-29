@@ -215,6 +215,7 @@ const (
 //	-------------   -----------  -----------  -------  ------
 //	DBName              ✓            -          -         -
 //	TableName           ✓            -          -         -
+//	Temporary           ✓            -          -         -
 //	Alias               ✓            ✓          -         ✓
 //	ERef                ✓            ✓          ✓         ✓
 //	ColNames            ✓            ✓          ✓         ✓
@@ -237,6 +238,10 @@ type RangeTableEntryQ struct {
 	// name is in Alias / ERef.
 	DBName    string
 	TableName string
+
+	// Temporary — RTERelation only: the name resolved to a temporary table of
+	// the session, which shadows the database's table of the name.
+	Temporary bool
 
 	// Alias is the user-provided alias (`FROM t AS x` → "x"). Empty if none.
 	Alias string

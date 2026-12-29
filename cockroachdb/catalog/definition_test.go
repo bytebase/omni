@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/cockroachdb/catalog"
 	"github.com/bytebase/omni/metadata"
@@ -945,4 +946,78 @@ func TestDefinitionLeavesOutEmptyFamily(t *testing.T) {
 		_, err = catalog.LoadSDL(def)
 		require.NoError(t, err)
 	}
+}
+
+// TestDefinitionOrdersViewsPastDefaultCycles keeps a view after the one it
+// reads where two tables' defaults call each other's identity sequence.
+func TestDefinitionOrdersViewsPastDefaultCycles(t *testing.T) {
+	table := func(name, other string) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: []*metadata.ColumnMetadata{
+			{Name: "id", Type: "bigint", IdentityGeneration: metadata.ColumnMetadata_BY_DEFAULT},
+			{Name: "v", Type: "bigint", Nullable: true, Default: "nextval('public." + other + "_id_seq'::REGCLASS)"},
+		}}
+	}
+	sequence := func(table string) *metadata.SequenceMetadata {
+		return &metadata.SequenceMetadata{Name: table + "_id_seq", DataType: "INT8", Start: "1", Increment: "1", MinValue: "1", MaxValue: "9223372036854775807", OwnerTable: table, OwnerColumn: "id"}
+	}
+	def, err := catalog.DatabaseDefinition(&metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name:      "public",
+		Tables:    []*metadata.TableMetadata{table("a", "b"), table("b", "a")},
+		Sequences: []*metadata.SequenceMetadata{sequence("a"), sequence("b")},
+		Views: []*metadata.ViewMetadata{
+			{Name: "first", Definition: "SELECT id FROM public.second"},
+			{Name: "second", Definition: "SELECT id FROM public.a"},
+		},
+	}}}, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Less(t, strings.Index(def, `CREATE VIEW "public"."second"`), strings.Index(def, `CREATE VIEW "public"."first"`))
+}
+
+// TestDefinitionStatesWhatSDLLeavesOut renders a table's partitions, a check
+// and a foreign key not validated, and its schema lock, which 24.1 requires
+// last. SDL declares neither partitions nor NOT VALID, so a migration changes
+// neither.
+func TestDefinitionStatesWhatSDLLeavesOut(t *testing.T) {
+	const partitions = " PARTITION BY LIST (id) (PARTITION one VALUES IN (1))"
+	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "public",
+		Tables: []*metadata.TableMetadata{{
+			Name:          "t",
+			CreateOptions: "exclude_data_from_backup=true, schema_locked=true",
+			Columns:       []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}, {Name: "p", Type: "bigint", Nullable: true}},
+			Indexes: []*metadata.IndexMetadata{
+				{Name: "t_pkey", Primary: true, Unique: true, Expressions: []string{"id"}, Definition: "CREATE UNIQUE INDEX t_pkey ON public.t (id ASC)" + partitions},
+				{Name: "t_p_idx", Expressions: []string{"p"}, Definition: "CREATE INDEX t_p_idx ON public.t (p ASC) PARTITION BY LIST (p) (PARTITION two VALUES IN (2))"},
+			},
+			CheckConstraints: []*metadata.CheckConstraintMetadata{{Name: "positive", Expression: "((p > 0))", NotValidated: true}},
+			ForeignKeys: []*metadata.ForeignKeyMetadata{{
+				Name: "fk", Columns: []string{"p"}, ReferencedSchema: "public", ReferencedTable: "t", ReferencedColumns: []string{"id"}, NotValidated: true,
+			}},
+		}},
+	}}}
+	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
+	require.NoError(t, err)
+	require.Contains(t, def, "\n)"+partitions+" WITH (exclude_data_from_backup = true);")
+	require.Contains(t, def, "(p ASC) PARTITION BY LIST (p)")
+	require.Contains(t, def, `ALTER TABLE "public"."t" ADD CONSTRAINT "positive" CHECK ((p > 0)) NOT VALID;`)
+	require.Contains(t, def, "REFERENCES \"public\".\"t\" (\"id\")\n    NOT VALID;")
+	require.True(t, strings.HasSuffix(strings.TrimSpace(def), `ALTER TABLE "public"."t" SET (schema_locked = true);`), def)
+
+	sdl, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{SDLFormat: true})
+	require.NoError(t, err)
+	require.NotContains(t, sdl, "PARTITION")
+	require.NotContains(t, sdl, "NOT VALID")
+	_, err = catalog.LoadSDL(sdl)
+	require.NoError(t, err)
+
+	plain := proto.CloneOf(meta)
+	table := plain.Schemas[0].Tables[0]
+	for _, index := range table.Indexes {
+		index.Definition, _, _ = strings.Cut(index.Definition, " PARTITION BY")
+	}
+	table.CheckConstraints[0].NotValidated = false
+	table.ForeignKeys[0].NotValidated = false
+	migration, err := catalog.MetadataMigration(meta, plain, catalog.MetadataMigrationOptions{})
+	require.NoError(t, err)
+	require.Empty(t, migration)
 }

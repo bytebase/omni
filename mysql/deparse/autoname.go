@@ -25,6 +25,22 @@ func AutoName(source string, expr ast.ExprNode, position int) string {
 	return autoAlias(expr, "", position)
 }
 
+// ItemName is the name MySQL gives an unaliased select item, before a view
+// renames one it cannot keep as AutoName does: what the item names itself,
+// else its text (PTI_expr_with_alias::do_itemize, sql/parse_tree_items.cc). A
+// CREATE TABLE ... SELECT names its column so. ok is false when the item's
+// text cannot be read from source.
+func ItemName(source string, expr ast.ExprNode) (string, bool) {
+	if name, ok := selfName(source, expr); ok {
+		return name, true
+	}
+	text, ok := nodeText(source, expr)
+	if !ok {
+		return "", false
+	}
+	return nameText(text), true
+}
+
 // sourceAutoName names an unaliased select item from the text it was parsed
 // from, as MySQL does (PTI_expr_with_alias::do_itemize, sql/parse_tree_items.cc):
 // an item that named itself when the parser built it keeps that name, and any

@@ -489,24 +489,6 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
-| FROM (
-| 	SELECT c.oid::INT8 AS id
-| 	FROM pg_catalog.pg_class c
-| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
-| ) own
-| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
-| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
-| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
-| ORDER BY schema_name, descriptor_name;
-< result
-< column "schema_name" "TEXT"
-< column "descriptor_name" "TEXT"
-< column "descriptor_type" "TEXT"
-< column "create_nofks" "TEXT"
-> query
-|
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
 | 	FROM information_schema.table_constraints
 | 	WHERE constraint_schema = idx.schemaname
@@ -643,7 +625,142 @@
 : null
 > query
 |
-| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), obj_description(con.oid, 'pg_constraint')
+| SELECT nsp.nspname, rel.relname, con.conname, con.conindid = 0 AS without_index, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
+| FROM pg_catalog.pg_constraint con
+| JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
+| JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
+| WHERE con.contype IN ('p', 'u') AND rel.relkind = 'r'
+| 	AND (con.conindid = 0 OR obj_description(con.oid, 'pg_constraint') IS NOT NULL)
+| 	AND nsp.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ORDER BY nsp.nspname, rel.relname, con.conname;
+< result
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "conname" "NAME"
+< column "without_index" "BOOL"
+< column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
+< column "obj_description" "TEXT"
+> query
+|
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
+| ORDER BY schema_name, descriptor_name;
+< result
+< column "schema_name" "TEXT"
+< column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
+< column "create_nofks" "TEXT"
+< row
+: string
+| app
+: string
+| child_comma
+: string
+| table
+: string
+| CREATE TABLE app.child_comma (
+| 	"last,first" INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT child_comma_pkey PRIMARY KEY (rowid ASC)
+| )
+< row
+: string
+| app
+: string
+| child_paren
+: string
+| table
+: string
+| CREATE TABLE app.child_paren (
+| 	"x(y" INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT child_paren_pkey PRIMARY KEY (rowid ASC)
+| )
+< row
+: string
+| app
+: string
+| child_ref
+: string
+| table
+: string
+| CREATE TABLE app.child_ref (
+| 	"references" INT8 NULL,
+| 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
+| 	CONSTRAINT child_ref_pkey PRIMARY KEY (rowid ASC)
+| )
+< row
+: string
+| app
+: string
+| parent_comma
+: string
+| table
+: string
+| CREATE TABLE app.parent_comma (
+| 	"last,first" INT8 NOT NULL,
+| 	CONSTRAINT parent_comma_pkey PRIMARY KEY ("last,first" ASC)
+| )
+< row
+: string
+| app
+: string
+| parent_paren
+: string
+| table
+: string
+| CREATE TABLE app.parent_paren (
+| 	"x(y" INT8 NOT NULL,
+| 	CONSTRAINT parent_paren_pkey PRIMARY KEY ("x(y" ASC)
+| )
+< row
+: string
+| app
+: string
+| parent_ref
+: string
+| table
+: string
+| CREATE TABLE app.parent_ref (
+| 	"references" INT8 NOT NULL,
+| 	CONSTRAINT parent_ref_pkey PRIMARY KEY ("references" ASC)
+| )
+< row
+: string
+| sales.eu
+: string
+| child
+: string
+| table
+: string
+| CREATE TABLE "sales.eu".child (
+| 	id INT8 NOT NULL,
+| 	parent_id INT8 NULL,
+| 	CONSTRAINT child_pkey PRIMARY KEY (id ASC)
+| )
+< row
+: string
+| sales.eu
+: string
+| parent
+: string
+| table
+: string
+| CREATE TABLE "sales.eu".parent (
+| 	id INT8 NOT NULL,
+| 	CONSTRAINT parent_pkey PRIMARY KEY (id ASC)
+| )
+> query
+|
+| SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid), con.convalidated, obj_description(con.oid, 'pg_constraint')
 | FROM pg_catalog.pg_constraint con
 | JOIN pg_catalog.pg_class rel ON rel.oid = con.conrelid
 | JOIN pg_catalog.pg_namespace nsp ON nsp.oid = con.connamespace
@@ -655,6 +772,7 @@
 < column "relname" "NAME"
 < column "conname" "NAME"
 < column "pg_get_constraintdef" "TEXT"
+< column "convalidated" "BOOL"
 < column "obj_description" "TEXT"
 > query
 |
@@ -668,6 +786,7 @@
 | 	confupdtype AS update_option,
 | 	confmatchtype AS match_option,
 | 	pg_get_constraintdef(c.oid) AS fk_def,
+| 	NOT c.convalidated AS not_validated,
 | 	obj_description(c.oid, 'pg_constraint') AS fk_comment
 | FROM
 | 	pg_constraint c
@@ -690,6 +809,7 @@
 < column "update_option" "CHAR"
 < column "match_option" "CHAR"
 < column "fk_def" "TEXT"
+< column "not_validated" "BOOL"
 < column "fk_comment" "TEXT"
 < row
 : string
@@ -710,6 +830,7 @@
 | s
 : string
 | FOREIGN KEY ("last,first") REFERENCES app.parent_comma("last,first")
+: bool false
 : null
 < row
 : string
@@ -730,6 +851,7 @@
 | s
 : string
 | FOREIGN KEY ("x(y") REFERENCES app.parent_paren("x(y")
+: bool false
 : null
 < row
 : string
@@ -750,6 +872,7 @@
 | s
 : string
 | FOREIGN KEY ("references") REFERENCES app.parent_ref("references")
+: bool false
 : null
 < row
 : string
@@ -770,6 +893,7 @@
 | s
 : string
 | FOREIGN KEY (parent_id) REFERENCES "sales.eu".parent(id)
+: bool false
 : null
 > query
 | SELECT
@@ -789,7 +913,9 @@
 | 	SELECT tbl.schemaname, tbl.tablename,
 | 		GREATEST(pc.reltuples::bigint, 0::BIGINT) AS estimate,
 | 		obj_description(pc.oid, 'pg_class') AS comment,
-| 		array_to_string(pc.reloptions, ', ') AS options
+| 		array_to_string(pc.reloptions, ', ') AS options,
+| 		COALESCE(pc.relrowsecurity, false) AS row_security,
+| 		COALESCE(pc.relforcerowsecurity, false) AS force_row_security
 | 	FROM pg_catalog.pg_tables tbl
 | 	LEFT JOIN pg_namespace n ON n.nspname = tbl.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = tbl.tablename AND pc.relnamespace = n.oid AND pc.relkind IN ('r', 'p')
@@ -801,6 +927,8 @@
 < column "estimate" "INT8"
 < column "comment" "TEXT"
 < column "options" "TEXT"
+< column "row_security" "BOOL"
+< column "force_row_security" "BOOL"
 < row
 : string
 | app
@@ -809,6 +937,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -817,6 +947,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -825,6 +957,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -833,6 +967,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -841,6 +977,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | app
@@ -849,6 +987,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | sales.eu
@@ -857,6 +997,8 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
 < row
 : string
 | sales.eu
@@ -865,6 +1007,23 @@
 : int64 0
 : null
 : null
+: bool false
+: bool false
+> query
+|
+| SELECT schemaname, tablename, policyname, permissive = 'restrictive', array_to_json(roles)::STRING, cmd, qual, with_check
+| FROM pg_catalog.pg_policies
+| WHERE schemaname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ORDER BY schemaname, tablename, policyname;
+< result
+< column "schemaname" "NAME"
+< column "tablename" "NAME"
+< column "policyname" "NAME"
+< column "?column?" "BOOL"
+< column "array_to_json" "TEXT"
+< column "cmd" "TEXT"
+< column "qual" "TEXT"
+< column "with_check" "TEXT"
 > query
 |
 | SELECT
@@ -968,20 +1127,24 @@
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
-| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
-| FROM pg_enum pe
-| JOIN pg_type pt ON pe.enumtypid = pt.oid
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0),
+| 	pn.nspname = 'public' AND pt.typname = 'crdb_internal_region' AND EXISTS (
+| 		SELECT 1 FROM crdb_internal.databases WHERE name = current_database() AND primary_region IS NOT NULL)
+| FROM pg_type pt
 | JOIN pg_namespace pn ON pt.typnamespace = pn.oid
-| WHERE pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid
+| WHERE pt.typtype = 'e' AND pn.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
 | ORDER BY pn.nspname, pt.typname, pe.enumsortorder;
 < result
 < column "nspname" "NAME"
 < column "typname" "NAME"
 < column "enumlabel" "TEXT"
 < column "description" "TEXT"
+< column "?column?" "BOOL"
 > query
 |
-| SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
+| SELECT pn.nspname, pt.typname, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod), (SELECT d.description FROM pg_description d
+| 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0)
 | FROM pg_type pt
 | JOIN pg_class pc ON pc.oid = pt.typrelid AND pc.relkind = 'c'
 | JOIN pg_namespace pn ON pn.oid = pt.typnamespace
@@ -993,6 +1156,7 @@
 < column "typname" "NAME"
 < column "attname" "NAME"
 < column "format_type" "TEXT"
+< column "description" "TEXT"
 > query
 |
 | 		SELECT e.extname, e.extversion, n.nspname, c.description

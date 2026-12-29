@@ -445,8 +445,11 @@ func TestWalkThroughMySQLCatalog(t *testing.T) {
 	oneFinding(t, "DROP TABLE nosuch;\nCREATE TABLE x (b int, b int);", 0, "Table `nosuch` doesn't exist.", shop)
 	// It follows what the change made.
 	oneFinding(t, "ALTER TABLE t ADD COLUMN s text;\nALTER TABLE t ADD INDEX s (s);", 1, longer, shop)
-	// A table it doesn't follow ends its part.
-	noFinding(t, "CREATE TABLE x AS SELECT 1 AS b;\nALTER TABLE x ADD COLUMN c int;\nCREATE TABLE y (b int, b int);", shop)
+	// It follows a table a query makes.
+	oneFinding(t, "CREATE TABLE x AS SELECT 1 AS b;\nALTER TABLE x ADD COLUMN c int;\nCREATE TABLE y (b int, b int);", 2, twice, shop)
+	// A table it doesn't follow ends its part: the catalog makes no column of
+	// a query column whose type it does not know.
+	noFinding(t, "CREATE TABLE x AS SELECT ST_GeomFromText('POINT(1 1)') AS g;\nALTER TABLE x ADD COLUMN c int;\nCREATE TABLE y (b int, b int);", shop)
 	// Nor does it follow what a procedure or a prepared statement does.
 	noFinding(t, "CALL p();\nALTER TABLE t ADD COLUMN c int, ADD INDEX j (nosuch);", shop)
 	noFinding(t, "CREATE TABLE x (b int);\nCALL p();\nALTER TABLE x ADD INDEX j (b), ADD COLUMN b int;", shop)
