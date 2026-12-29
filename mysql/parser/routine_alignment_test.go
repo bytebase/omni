@@ -34,6 +34,10 @@ var routineParserCodes = map[uint16]bool{
 	1362: true, // ER_TRG_CANT_CHANGE_ROW: an assignment to a row a trigger can't change
 	1363: true, // ER_TRG_NO_SUCH_ROW_IN_TRG: a NEW or OLD row its event does not have
 	1415: true, // ER_SP_NO_RETSET: a result set from a function or a trigger
+	1059: true, // ER_TOO_LONG_IDENT: a database, table or routine name past 64 characters
+	1102: true, // ER_WRONG_DB_NAME: a database name that is empty or ends in a space
+	1103: true, // ER_WRONG_TABLE_NAME: a table name of either
+	1458: true, // ER_SP_WRONG_NAME: a routine, trigger or event name of either
 	1337: true, // ER_SP_VARCOND_AFTER_CURSHNDLR: a variable or condition declared after a cursor or handler
 }
 

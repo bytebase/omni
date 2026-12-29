@@ -2222,6 +2222,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 				return errMultiplePriKey()
 			}
 		}
+		if err := checkNameLength(con.Name); err != nil {
+			return err
+		}
 		idxCols := buildIndexColumns(con)
 		if err := validatePrimaryKeyColumns(tbl, cols); err != nil {
 			return err
@@ -2320,6 +2323,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 		})
 
 	case nodes.ConstrForeignKey:
+		if err := checkNameLength(fkName(con)); err != nil {
+			return err
+		}
 		conName := fkName(con)
 		if conName == "" {
 			conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, max(actx.fkNumber, nextFKGeneratedNumber(tbl, tbl.Name)))
@@ -2403,6 +2409,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, decla
 		}
 		if checkConstraintNameExists(tbl.Database, tbl, conName) {
 			return errCheckConstraintDupName(conName)
+		}
+		if err := checkNameLength(conName); err != nil {
+			return err
 		}
 		if err := validateCheckExpr(conName, con.Expr); err != nil {
 			return err

@@ -8,7 +8,7 @@ import (
 )
 
 // The name checks MariaDB's parser runs. A database or table name that is empty, ends in a
-// space or runs past 64 characters is 1102, 1103 or 1059 from check_db_name and
+// space or runs past 64 characters is 1102 or 1103 from check_db_name and
 // check_table_name, and a routine, trigger or event name is 1458 from check_routine_name, or
 // 1059 from its check_ident_length when it runs past 64 characters. The
 // action for table_ident calls the first two for a table named anywhere, in a query as well
@@ -25,14 +25,33 @@ func identifierNameRefused(name string) bool {
 
 func refuseDatabaseName(name string, pos int) error {
 	if identifierNameRefused(name) {
-		return &ParseError{Message: "Incorrect database name '" + name + "'", Position: pos}
+		return wrongDatabaseName(name, pos)
 	}
 	return nil
 }
 
+func refuseTableName(name string, pos int) error {
+	if identifierNameRefused(name) {
+		return wrongTableName(name, pos)
+	}
+	return nil
+}
+
+func wrongDatabaseName(name string, pos int) error {
+	return &ParseError{Message: "Incorrect database name '" + name + "'", Position: pos, Code: 1102}
+}
+
+func wrongTableName(name string, pos int) error {
+	return &ParseError{Message: "Incorrect table name '" + name + "'", Position: pos, Code: 1103}
+}
+
+func tooLongName(name string, pos int) error {
+	return &ParseError{Message: "Identifier name '" + name + "' is too long", Position: pos, Code: 1059}
+}
+
 func refuseRoutineName(name string, pos int) error {
 	if utf8.RuneCountInString(name) > maxIdentifierChars && !strings.HasSuffix(name, " ") {
-		return &ParseError{Message: "Identifier name '" + name + "' is too long", Position: pos, Code: 1059}
+		return tooLongName(name, pos)
 	}
 	if identifierNameRefused(name) {
 		return &ParseError{Message: "Incorrect routine name '" + name + "'", Position: pos, Code: 1458}
@@ -48,10 +67,7 @@ func refuseTableRefName(ref *nodes.TableRef, qualified bool, pos int) error {
 			return err
 		}
 	}
-	if identifierNameRefused(ref.Name) {
-		return &ParseError{Message: "Incorrect table name '" + ref.Name + "'", Position: pos}
-	}
-	return nil
+	return refuseTableName(ref.Name, pos)
 }
 
 // parseNamedRoutineRef reads sp_name into a TableRef, the way routines hold their name.

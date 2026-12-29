@@ -1,9 +1,7 @@
 package catalog
 
 import (
-	"fmt"
 	"strings"
-	"unicode/utf8"
 
 	nodes "github.com/bytebase/omni/mysql/ast"
 	"github.com/bytebase/omni/mysql/deparse"
@@ -397,14 +395,6 @@ func checkStarColumnNames(te nodes.TableExpr, qualifier, source string, ctes []*
 				return checkQueryColumnNames(ctes[i].Select, source, ctes[:i], depth+1)
 			}
 		}
-	}
-	return nil
-}
-
-// checkColumnName refuses a name a table's column cannot take (1166).
-func checkColumnName(name string) error {
-	if name == "" || utf8.RuneCountInString(name) > 64 || strings.HasSuffix(name, " ") {
-		return &Error{Code: 1166, SQLState: "42000", Message: fmt.Sprintf("Incorrect column name '%s'", name)}
 	}
 	return nil
 }

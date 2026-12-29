@@ -65,6 +65,9 @@ func (c *Catalog) createSequence(stmt *nodes.CreateSequenceStmt) error {
 		}
 		return errDupTableQualified(db.Name, stmt.Name.Name)
 	}
+	if err := checkNameLength(stmt.Name.Name); err != nil {
+		return err
+	}
 	seq := &Sequence{Name: stmt.Name.Name, Database: db, Increment: 1, Cache: sequenceDefaultCache}
 	var minSet, maxSet, startSet bool
 	for _, opt := range stmt.Options {

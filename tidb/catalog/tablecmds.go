@@ -611,6 +611,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			} else if indexNameExists(tbl, idxName) {
 				return errDupKeyName(idxName)
 			}
+			if declared {
+				if err := checkIndexNameLength(idxName, con.IndexColumns); err != nil {
+					return err
+				}
+			}
 			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
 			}
@@ -666,6 +671,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			if tbl.Temporary {
 				return errCannotAddForeign()
 			}
+			if declared {
+				if err := checkForeignKeyNameLengths(conName, con); err != nil {
+					return err
+				}
+			}
 			if findForeignKey(tbl, conName) != nil {
 				return errDupForeignKey(conName)
 			}
@@ -701,6 +711,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 				unnamedCheckCount++
 				conName = fmt.Sprintf("%s_chk_%d", tableName, unnamedCheckCount)
 			}
+			if declared {
+				if err := checkConstraintNameLength(conName); err != nil {
+					return err
+				}
+			}
 			if err := validateCheckConstraint(tbl, conName, con.Expr, errCheckMissingColumn); err != nil {
 				return err
 			}
@@ -721,6 +736,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 				idxName = autoIndexName(tbl, cols)
 			} else if indexNameExists(tbl, idxName) {
 				return errDupKeyName(idxName)
+			}
+			if declared {
+				if err := checkIndexNameLength(idxName, con.IndexColumns); err != nil {
+					return err
+				}
 			}
 			if err := validateFunctionalIndexColumns(tbl, con.Name, con.IndexColumns); err != nil {
 				return err
@@ -798,6 +818,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 			unnamedCheckCount++
 			conName = fmt.Sprintf("%s_chk_%d", tableName, unnamedCheckCount)
 		}
+		if declared {
+			if err := checkConstraintNameLength(conName); err != nil {
+				return err
+			}
+		}
 		if cc.readsOther() {
 			return &Error{Code: 3813, SQLState: "HY000", Message: fmt.Sprintf("Column check constraint '%s' references other column.", conName)}
 		}
@@ -838,6 +863,19 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 		}
 		if err := ensureFKBackingIndex(tbl, fk.conName, fk.cols, fk.idxCols); err != nil {
 			return err
+		}
+	}
+
+	// A synced table may have a column a rename gave a longer name than CREATE
+	// TABLE takes.
+	if declared {
+		if err := checkNameLength(tableName); err != nil {
+			return err
+		}
+		for _, col := range tbl.Columns {
+			if err := checkNameLength(col.Name); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -1965,6 +2003,12 @@ func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nod
 	}
 	if (stmt.Temporary || stmt.Global) && srcTbl.Partitioning != nil {
 		return errPartitionNoTemporary()
+	}
+	// A local temporary table LIKE another takes a name of any length (v8.5.8).
+	if !stmt.Temporary {
+		if err := checkNameLength(tableName); err != nil {
+			return err
+		}
 	}
 
 	tbl := &Table{

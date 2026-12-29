@@ -256,6 +256,7 @@ var catalogCodes = map[int]review.FindingCode{
 	1102: review.CrossDatabaseReference,
 	1176: review.ObjectNotFound,
 	1280: review.ReservedName,
+	1059: review.NameTooLong,
 	1553: review.IndexBacksConstraint,
 	1826: review.NameTaken,
 	4009: review.ObjectNotFound,

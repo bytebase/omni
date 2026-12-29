@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	nodes "github.com/bytebase/omni/mariadb/ast"
 	"github.com/bytebase/omni/mariadb/deparse"
@@ -758,6 +759,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 			if hasPK {
 				return errMultiplePriKey()
 			}
+			if err := checkNameLength(con.Name); err != nil {
+				return err
+			}
 			if err := validatePrimaryKeyColumns(tbl, cols); err != nil {
 				return err
 			}
@@ -846,6 +850,12 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 			})
 
 		case nodes.ConstrForeignKey:
+			// A table the server holds may have the longer name it made.
+			if source != "" && !c.loadingSDL {
+				if err := checkNameLength(fkName(con)); err != nil {
+					return err
+				}
+			}
 			conName := fkName(con)
 			if conName == "" {
 				unnamedFKCount++
@@ -889,6 +899,9 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, source string) error 
 			}
 			if checkConstraintNameExists(db, tbl, conName) {
 				return errCheckConstraintDupName(conName)
+			}
+			if err := checkNameLength(conName); err != nil {
+				return err
 			}
 			if err := validateCheckExpr(conName, con.Expr); err != nil {
 				return err
@@ -2380,8 +2393,22 @@ func allocIndexName(tbl *Table, baseName string) string {
 }
 
 func validateNonPrimaryIndexName(name string) error {
+	if err := checkNameLength(name); err != nil {
+		return err
+	}
 	if strings.EqualFold(name, "PRIMARY") {
 		return errWrongNameForIndex(name)
+	}
+	return nil
+}
+
+// checkNameLength is check_ident_length, which holds the name written on a key
+// to 64 characters: an index's, a primary key's, which is not kept, and the one
+// a foreign key takes (fkName). A name the server makes for an unnamed foreign
+// key may be longer. A CHECK constraint's is held to the same limit.
+func checkNameLength(name string) error {
+	if utf8.RuneCountInString(name) > 64 {
+		return errTooLongIdent(name)
 	}
 	return nil
 }

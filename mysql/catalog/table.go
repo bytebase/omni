@@ -378,6 +378,23 @@ func clonePartitionInfo(src *PartitionInfo) *PartitionInfo {
 	return &pi
 }
 
+// checkRename refuses a name the foreign keys the server named after the table
+// cannot follow within 64 characters: RENAME to a 60-character name is 1059
+// over a t_ibfk_1 (dd::rename_foreign_keys).
+func (tbl *Table) checkRename(name string) error {
+	for _, con := range tbl.Constraints {
+		if con.Type != ConForeignKey {
+			continue
+		}
+		if number, ok := strings.CutPrefix(con.Name, tbl.Name+"_ibfk_"); ok {
+			if err := checkNameLength(name + "_ibfk_" + number); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // rename gives the table a name, which the foreign key and CHECK names the
 // server made from the old one follow.
 func (tbl *Table) rename(name string) {
