@@ -596,6 +596,20 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 		if strings.EqualFold(e.Name, "count") {
 			return false
 		}
+		if isWindowValueCall(e) {
+			switch strings.ToLower(e.Name) {
+			case "lag", "lead":
+				// A row with no row at the offset takes the default, NULL
+				// when none is given.
+				if len(e.Args) < 3 {
+					return true
+				}
+				return isAnalyzedExprNullable(c, db, q, opt, e.Args[0], widenOptionalJoin) ||
+					isAnalyzedExprNullable(c, db, q, opt, e.Args[2], widenOptionalJoin)
+			}
+			// A frame may hold no row, or fewer than N.
+			return true
+		}
 		switch strings.ToLower(e.Name) {
 		case "nullif", "mod",
 			"date_add", "date_sub", "adddate", "subdate",
@@ -1375,6 +1389,9 @@ func resolveAnalyzedExprColumnType(c *Catalog, db *Database, q *Query, expr Anal
 			return ct
 		}
 	case *FuncCallExprQ:
+		if isWindowValueCall(e) {
+			return windowValueColumnType(c, db, q, e)
+		}
 		switch strings.ToLower(e.Name) {
 		case "min", "max":
 			if len(e.Args) == 1 {
@@ -1413,6 +1430,107 @@ func resolveAnalyzedExprColumnType(c *Catalog, db *Database, q *Query, expr Anal
 		return resolvedTypeToColumnType(rt)
 	}
 	return ""
+}
+
+// isWindowValueCall reports whether a call is the builtin LAG, LEAD,
+// FIRST_VALUE, LAST_VALUE or NTH_VALUE. A qualified call of one of the names
+// is a stored function's (analyzeFuncCall): mysql:8.0.46 types rel.lag(1),
+// of a stored function rel.lag RETURNS DOUBLE, double.
+func isWindowValueCall(e *FuncCallExprQ) bool {
+	if e.Schema != "" || e.SpacedParen {
+		return false
+	}
+	switch strings.ToLower(e.Name) {
+	case "lag", "lead", "first_value", "last_value", "nth_value":
+		return true
+	}
+	return false
+}
+
+// windowValueColumnType is the column type of LAG, LEAD, FIRST_VALUE,
+// LAST_VALUE or NTH_VALUE: the type of the value it returns, combined with
+// LAG's or LEAD's default, as MySQL makes a column of an expression
+// (create_tmp_field_from_item, sql/sql_tmp_table.cc). An integer is a bigint
+// when its display width is 10 or more and an int otherwise, keeping its
+// sign, and a CHAR is a VARCHAR. mysql:8.0.46 stores LAG(a) of an int as
+// bigint, LAG(s) of a smallint as int, LAG(y) of a YEAR as int unsigned,
+// LAG(1) as int, and FIRST_VALUE(h) of a char(3) as varchar(3).
+func windowValueColumnType(c *Catalog, db *Database, q *Query, e *FuncCallExprQ) string {
+	if len(e.Args) == 0 {
+		return ""
+	}
+	values := e.Args[:1]
+	if name := strings.ToLower(e.Name); (name == "lag" || name == "lead") && len(e.Args) >= 3 {
+		if cn, ok := e.Args[2].(*ConstExprQ); !ok || !cn.IsNull {
+			values = []AnalyzedExpr{e.Args[0], e.Args[2]}
+		}
+	}
+	var colType string
+	var colExpr AnalyzedExpr
+	// width is the widest integer's display width, or -1 once one has a
+	// width this does not know, whose type then stays as it is resolved.
+	width := 0
+	for _, v := range values {
+		vt := resolveAnalyzedExprColumnType(c, db, q, v)
+		if vt == "" {
+			return ""
+		}
+		if w := integerDisplayWidth(v, vt); w == 0 && parseSetOpColType(vt).cat == "int" {
+			width = -1
+		} else if width >= 0 {
+			width = max(width, w)
+		}
+		if colType == "" {
+			colType, colExpr = vt, v
+			continue
+		}
+		colType = combineSetOpColumnTypes(colType, colExpr, vt, v, false)
+	}
+	p := parseSetOpColType(colType)
+	switch {
+	case p.cat == "year":
+		return "int unsigned"
+	case p.cat == "int" && width > 0:
+		t := "int"
+		if width >= 10 {
+			t = "bigint"
+		}
+		if p.unsigned {
+			t += " unsigned"
+		}
+		return t
+	case p.cat == "string" && p.isChar:
+		return fmt.Sprintf("varchar(%d)", p.width)
+	}
+	return colType
+}
+
+// integerDisplayWidth is the display width MySQL gives an integer column or
+// literal (Field_long::max_display_length and its kin, sql/field.h), or 0
+// for anything else.
+func integerDisplayWidth(expr AnalyzedExpr, colType string) int {
+	if cn, ok := expr.(*ConstExprQ); ok {
+		if cn.IsNull || cn.IsString {
+			return 0
+		}
+		if _, err := strconv.ParseInt(cn.Value, 10, 64); err != nil {
+			return 0
+		}
+		return len(cn.Value)
+	}
+	if _, ok := expr.(*VarExprQ); !ok {
+		return 0
+	}
+	p := parseSetOpColType(colType)
+	if p.cat != "int" {
+		return 0
+	}
+	signed := map[int]int{1: 4, 2: 6, 3: 9, 4: 11, 5: 20}
+	unsigned := map[int]int{1: 3, 2: 5, 3: 8, 4: 10, 5: 20}
+	if p.unsigned {
+		return unsigned[p.rank]
+	}
+	return signed[p.rank]
 }
 
 func combineControlFlowColumnTypes(c *Catalog, db *Database, q *Query, branches []AnalyzedExpr, preserveSmallInt bool) string {
@@ -1597,6 +1715,11 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 		}
 		return nil
 	case *FuncCallExprQ:
+		if isWindowValueCall(e) {
+			if ct := windowValueColumnType(c, db, q, e); ct != "" {
+				return parseColumnResolvedType(ct)
+			}
+		}
 		switch strings.ToLower(e.Name) {
 		case "if", "nullif":
 			if ct := resolveAnalyzedExprColumnType(c, db, q, expr); ct != "" {
