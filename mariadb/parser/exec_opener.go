@@ -6,7 +6,7 @@ package parser
 // "SELECT 1 /*M! + 1 */" as 2, where MySQL reads an ordinary comment; "/*m!"
 // is an ordinary comment to both. A comment MariaDB skips (skippedComment)
 // opens none.
-func execOpener(s string, i int) (int, bool) {
+func (mode LexOptions) execOpener(s string, i int) (int, bool) {
 	if i+2 >= len(s) || s[i] != '/' || s[i+1] != '*' {
 		return 0, false
 	}
@@ -18,8 +18,18 @@ func execOpener(s string, i int) (int, bool) {
 	default:
 		return 0, false
 	}
-	if skippedComment(s, i) {
+	if mode.skippedComment(s, i) {
 		return 0, false
+	}
+	if mode.ServerVersion > 0 {
+		start := j
+		for j < len(s) && j-start < 6 && s[j] >= '0' && s[j] <= '9' {
+			j++
+		}
+		if j-start < 5 {
+			j = start
+		}
+		return j, true
 	}
 	for j < len(s) && s[j] >= '0' && s[j] <= '9' {
 		j++
@@ -41,8 +51,8 @@ func execOpener(s string, i int) (int, bool) {
 //     mariadb-dump opens every dump with "/*M!999999\- enable the sandbox mode */",
 //     whose body is not SQL.
 //
-// Every other version is read as run, as omni reads MySQL's.
-func skippedComment(s string, i int) bool {
+// When the caller supplies a server version, skip newer bodies too.
+func (mode LexOptions) skippedComment(s string, i int) bool {
 	if i+2 >= len(s) || s[i] != '/' || s[i+1] != '*' {
 		return false
 	}
@@ -61,6 +71,9 @@ func skippedComment(s string, i int) bool {
 		v = v*10 + int(s[j]-'0')
 		j++
 		n++
+	}
+	if n >= 5 && mode.ServerVersion > 0 && v > mode.ServerVersion {
+		return true
 	}
 	if n == 6 && v == 999999 {
 		return true

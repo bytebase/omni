@@ -1906,7 +1906,7 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 			}
 
 		case ch == '/' && pos+1 < len(l.input) && l.input[pos+1] == '*':
-			if skippedComment(l.input, pos) {
+			if l.mode.skippedComment(l.input, pos) {
 				// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with its
 				// nesting counted, inside an executable comment too:
 				// "SELECT 1 /*! + 1 /*!80023 + 2 */ */" is 2 on MariaDB 11.8.8.
@@ -1917,7 +1917,7 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 				pos = end
 				continue
 			}
-			if body, ok := execOpener(l.input, pos); ok {
+			if body, ok := l.mode.execOpener(l.input, pos); ok {
 				// An opener inside an executable comment is dropped, as the
 				// lexer drops it, so the comment ends at the first "*/".
 				pos = body
@@ -2187,7 +2187,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			commentStart := l.pos
 			// A comment versioned for MySQL 5.7 or 8.0 is one MariaDB skips
 			// unread, counting nesting as it goes (skippedComment).
-			if skippedComment(l.input, l.pos) {
+			if l.mode.skippedComment(l.input, l.pos) {
 				end := skippedCommentEnd(l.input, l.pos)
 				if end < 0 {
 					l.setError("unterminated comment", commentStart)
@@ -2198,7 +2198,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			}
 			// MySQL conditional comments: /*!NNNNN ... */ or /*! ... */
 			// These should be parsed as SQL, not skipped.
-			if vpos, ok := execOpener(l.input, l.pos); ok {
+			if vpos, ok := l.mode.execOpener(l.input, l.pos); ok {
 				if l.execStack != nil {
 					// Executable comments do not nest: an opener inside one is
 					// dropped, and the first "*/" outside a token, which
