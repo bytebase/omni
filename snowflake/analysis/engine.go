@@ -67,22 +67,40 @@ func syntaxError(text string, err error, base analysis.Position) error {
 // catalog sets the span's NotFoundError, with the tables the statement
 // accesses as its SourceColumns.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	return resolveStatements(request, statements, func(database, statement string) (*analysis.ResolvedSpan, string, error) {
+		return querySpan(ctx, request, database, statement)
+	}, func(span *analysis.ResolvedSpan, database string) {
+		if span != nil {
+			span.Database = database
+		}
+	})
+}
+
+// resolveStatements resolves the statements in order, each in the default
+// database or in the one an earlier USE switched to, which setDatabase records
+// on its result.
+func resolveStatements[T any](
+	request analysis.QuerySpanRequest,
+	statements []analysis.QuerySpanStatement,
+	resolve func(database, statement string) (result T, use string, err error),
+	setDatabase func(result T, database string),
+) ([]T, error) {
+	results := make([]T, 0, len(statements))
 	database := request.DefaultDatabase
 	for _, statement := range statements {
-		span, use, err := querySpan(ctx, request, database, statement.Text)
+		result, use, err := resolve(database, statement.Text)
 		if err != nil {
 			return nil, syntaxError(statement.Text, err, statement.Start)
 		}
-		if span != nil && database != request.DefaultDatabase {
-			span.Database = database
+		if database != request.DefaultDatabase {
+			setDatabase(result, database)
 		}
 		if use != "" {
 			database = use
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
+	return results, nil
 }
 
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string) (*analysis.ResolvedSpan, string, error) {

@@ -98,11 +98,6 @@
         - server: ""
           database: SNOWFLAKE
           schema: PUBLIC
-          table: CTE_01
-          column: ""
-        - server: ""
-          database: SNOWFLAKE
-          schema: PUBLIC
           table: T1
           column: ""
     predicatecolumns: []

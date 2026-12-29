@@ -38,11 +38,10 @@ var catalog = testCatalog{
 
 func resolveSpan(t *testing.T, sql string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
-	span, _, err := resolveQuerySpan(sql, resolveOptions{
+	return checkedSpan(t, sql, resolveOptions{
 		DefaultDatabase: "DB",
 		ResolveTable:    catalog.resolve,
 	})
-	return span, err
 }
 
 // render prints each result as NAME<-sources, with "plain" for a plain field.
@@ -177,7 +176,6 @@ func TestQuerySpanAccessTables(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, analysis.ColumnSet{
 		{Database: "DB", Schema: "PUBLIC", Table: "T1"}: true,
-		{Database: "DB", Schema: "PUBLIC", Table: "C"}:  true,
 		{Database: "DB", Schema: "OTHER", Table: "T1"}:  true,
 	}, span.SourceColumns)
 }
@@ -207,11 +205,11 @@ func TestQuerySpanNonQuery(t *testing.T) {
 		require.Emptyf(t, span.Results, "%s", tc.sql)
 		require.NotNilf(t, span.Results, "%s", tc.sql)
 	}
-	// The tables a statement reads are the TableRefs under it, so a DELETE's
-	// target is not among them.
+	// A write names its target beside the tables it reads.
 	span, err := resolveSpan(t, "DELETE FROM T1 WHERE A IN (SELECT E FROM T3)")
 	require.NoError(t, err)
 	require.Equal(t, analysis.ColumnSet{
+		{Database: "DB", Schema: "PUBLIC", Table: "T1"}: true,
 		{Database: "DB", Schema: "PUBLIC", Table: "T3"}: true,
 	}, span.SourceColumns)
 }

@@ -942,6 +942,10 @@ type SetOperationStmt struct {
 	ByName bool  // true for UNION [ALL] BY NAME (Snowflake-specific)
 	Left   Node  // *SelectStmt or nested *SetOperationStmt
 	Right  Node  // *SelectStmt or nested *SetOperationStmt
+	// LeftParen is true when Left is parenthesized. A WITH clause at the start
+	// of Left, which its leftmost SelectStmt holds, then ends with it, and
+	// otherwise reaches Right as well.
+	LeftParen bool
 	Loc
 }
 

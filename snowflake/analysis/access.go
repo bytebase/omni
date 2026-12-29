@@ -1,0 +1,286 @@
+package analysis
+
+import (
+	"context"
+	"errors"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/snowflake/ast"
+	"github.com/bytebase/omni/snowflake/parser"
+)
+
+var _ analysis.AccessResolver = Engine
+
+// Accesses reads each statement in the default database, or in the one an
+// earlier USE switched to, as QuerySpans does.
+func (engine) Accesses(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.StatementAccess, error) {
+	relations := &relationLookup{catalog: request.Catalog, databases: map[string]*analysis.Lookup{}}
+	return resolveStatements(request, statements, func(database, statement string) (*analysis.StatementAccess, string, error) {
+		return resolveAccess(ctx, statement, resolveOptions{
+			DefaultDatabase:     database,
+			DefaultSchema:       request.DefaultSchema,
+			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
+		}, relations)
+	}, func(access *analysis.StatementAccess, database string) { access.Database = database })
+}
+
+// resolveAccess returns what one statement accesses, and the database a USE
+// statement switches the session to. A statement that reads rows its text does
+// not name the source of is refused, since no grant can be checked for them.
+func resolveAccess(ctx context.Context, statement string, opts resolveOptions, relations *relationLookup) (*analysis.StatementAccess, string, error) {
+	q := opts.extractor()
+	node, queryType, sources, err := q.getAccess(statement)
+	if err != nil {
+		return nil, "", err
+	}
+	if node == nil {
+		return &analysis.StatementAccess{Type: analysis.Select, Tables: analysis.ColumnSet{}}, "", nil
+	}
+	if sources.unnamed != nil {
+		return nil, "", sources.unnamed
+	}
+	switch n := node.(type) {
+	case *ast.UseStmt:
+		if n.Name != nil && n.Kind != ast.UseWarehouse && n.Kind != ast.UseRole {
+			for _, part := range n.Name.Parts() {
+				if isIdentifierCall(part) {
+					return nil, "", errors.New("the text of the statement does not say which database or schema it switches to")
+				}
+			}
+		}
+	case *ast.ResultScanStmt:
+		if holdsUse(n) {
+			return nil, "", errors.New("a USE in a result pipe switches the database of the statements after it")
+		}
+	default:
+	}
+
+	access := &analysis.StatementAccess{
+		Type:              queryType,
+		Tables:            analysis.ColumnSet{},
+		TablesBehindViews: analysis.ColumnSet{},
+		Unexpanded:        analysis.ColumnSet{},
+		HasConditions:     hasConditions(node),
+	}
+	// A query looks a name up along the search path, and a statement that
+	// writes looks in the current schema alone.
+	//
+	// https://docs.snowflake.com/en/sql-reference/name-resolution
+	running := node
+	if explain, ok := node.(*ast.ExplainStmt); ok {
+		running = explain.Stmt
+	}
+	searchesPublic := QueryTypeOf(running) == analysis.Select
+	if err := sources.resolveWrittenNames(); err != nil {
+		return nil, "", err
+	}
+	for _, name := range sources.tables {
+		for _, r := range q.candidates(ctx, name, searchesPublic, relations) {
+			access.Tables[r] = true
+		}
+	}
+	relations.expand(ctx, access)
+	for _, name := range sources.functions {
+		for _, r := range q.candidates(ctx, name, searchesPublic, relations) {
+			access.Tables[r], access.Unexpanded[r] = true, true
+			delete(access.TablesBehindViews, r)
+		}
+	}
+	return access, q.use, nil
+}
+
+// candidates returns the relations name may be. With searchesPublic, an
+// unqualified name is in the current schema or else in PUBLIC, the default
+// search path; when the catalog has it in neither, it may be in either.
+func (q *querySpanExtractor) candidates(ctx context.Context, name *ast.ObjectName, searchesPublic bool, relations *relationLookup) []analysis.ColumnResource {
+	current := tableResource(name, q.defaultDatbase, q.defaultSchema)
+	if !searchesPublic || !unqualified(name) || q.defaultSchema == publicSchema {
+		return []analysis.ColumnResource{current}
+	}
+	if _, found := relations.lookup(ctx, current); found {
+		return []analysis.ColumnResource{current}
+	}
+	public := current
+	public.Schema = publicSchema
+	if _, found := relations.lookup(ctx, public); found {
+		return []analysis.ColumnResource{public}
+	}
+	return []analysis.ColumnResource{current, public}
+}
+
+// relationLookup looks relations up in the catalog.
+type relationLookup struct {
+	catalog analysis.Catalog
+	// names are the instance's databases, once listed.
+	names  []string
+	listed bool
+	// databases caches the databases looked up, nil for one the catalog does
+	// not have.
+	databases map[string]*analysis.Lookup
+}
+
+// lookup returns what reading the relation r names reads, and whether the
+// catalog has it: nothing for a table, and nil for a relation whose reads the
+// catalog does not tell. A name is matched as the catalog spells it, as t and
+// "t" are two tables. An error of the catalog leaves the relation unknown.
+func (l *relationLookup) lookup(ctx context.Context, r analysis.ColumnResource) (reads *namedSources, found bool) {
+	schema := l.database(ctx, r.Database).Schema(r.Schema)
+	if schema == nil {
+		return nil, false
+	}
+	if schema.Table(r.Table) != nil || schema.ExternalTable(r.Table) != nil {
+		return &namedSources{}, true
+	}
+	if view := schema.View(r.Table); view != nil {
+		return definitionSources(view.GetDefinition()), true
+	}
+	if view := schema.MaterializedView(r.Table); view != nil {
+		return definitionSources(view.GetDefinition()), true
+	}
+	for _, stream := range schema.Proto().GetStreams() {
+		if stream.GetName() == r.Table {
+			// A stream reads the changes of its table.
+			table, errs := parser.ParseObjectName(stream.GetTableName())
+			if len(errs) > 0 {
+				return nil, true
+			}
+			return &namedSources{tables: []*ast.ObjectName{table}}, true
+		}
+	}
+	return nil, false
+}
+
+func (l *relationLookup) database(ctx context.Context, name string) *analysis.Lookup {
+	if found, ok := l.databases[name]; ok {
+		return found
+	}
+	if l.catalog.ListDatabaseNames == nil || l.catalog.GetDatabase == nil {
+		return nil
+	}
+	if !l.listed {
+		l.listed = true
+		if names, err := l.catalog.ListDatabaseNames(ctx); err == nil {
+			l.names = names
+		}
+	}
+	var found *analysis.Lookup
+	if listed(l.names, name) {
+		if database, err := l.catalog.GetDatabase(ctx, name); err == nil && database != nil {
+			if database.ObjectCaseSensitive {
+				found = database.Lookup(true)
+			} else {
+				found = analysis.NewLookup(database.Metadata, true, true)
+			}
+		}
+	}
+	l.databases[name] = found
+	return found
+}
+
+// definitionSources returns what a view's definition names, or nil when it
+// does not say: only a role that owns a secure view sees its definition.
+//
+// https://docs.snowflake.com/en/user-guide/views-secure
+func definitionSources(definition string) *namedSources {
+	file, err := parser.Parse(definition)
+	if err != nil || len(file.Stmts) != 1 {
+		return nil
+	}
+	sources := sourcesOf(file.Stmts[0])
+	if sources.unnamed != nil || sources.resolveWrittenNames() != nil {
+		return nil
+	}
+	return sources
+}
+
+// expand sets what the views in access.Tables read, through nested views, and
+// the names whose own reads are unknown.
+func (l *relationLookup) expand(ctx context.Context, access *analysis.StatementAccess) {
+	seen := make(analysis.ColumnSet, len(access.Tables))
+	var queue []analysis.ColumnResource
+	for r := range access.Tables {
+		seen[r] = true
+		queue = append(queue, r)
+	}
+	behind := func(r analysis.ColumnResource) {
+		if !access.Tables[r] {
+			access.TablesBehindViews[r] = true
+		}
+	}
+	for len(queue) > 0 {
+		r := queue[0]
+		queue = queue[1:]
+		if r.Schema == informationSchema {
+			// The catalog holds no system view.
+			continue
+		}
+		reads, _ := l.lookup(ctx, r)
+		if reads == nil {
+			access.Unexpanded[r] = true
+			continue
+		}
+		// An unqualified name in a view is in the view's schema.
+		//
+		// https://docs.snowflake.com/en/sql-reference/name-resolution
+		for read := range tableResources(reads.tables, r.Database, r.Schema) {
+			behind(read)
+			if !seen[read] {
+				seen[read] = true
+				queue = append(queue, read)
+			}
+		}
+		for function := range tableResources(reads.functions, r.Database, r.Schema) {
+			behind(function)
+			access.Unexpanded[function] = true
+		}
+	}
+}
+
+// hasConditions reports whether node has a clause predicateColumns holds the
+// columns of, other than one of constants alone, or a table clause that keeps
+// some rows and drops others.
+func hasConditions(node ast.Node) bool {
+	found := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectStmt:
+			found = found || !constant(n.Top, n.Where, n.Having, n.Qualify, n.StartWith, n.Limit, n.Offset) || len(n.ConnectBy) > 0 ||
+				n.Fetch != nil && !constant(n.Fetch.Count)
+		case *ast.SetOperationStmt:
+			found = found || n.Op == ast.SetOpIntersect || n.Op == ast.SetOpExcept
+		case *ast.JoinExpr:
+			found = found || n.Natural || len(n.Using) > 0 || !constant(n.On, n.MatchCondition)
+		case *ast.TableRef:
+			// The arguments of a table function decide the rows it returns.
+			found = found || n.FuncCall != nil && (n.FuncCall.Over != nil || !constant(n.FuncCall.Args...))
+		case *ast.MatchRecognizeClause:
+			found = true
+		case *ast.PivotInClause:
+			// The values of the column name the columns of the result.
+			found = found || n.Kind != ast.PivotInValues
+		case *ast.UnpivotClause:
+			// UNPIVOT drops a row whose value is NULL unless told otherwise.
+			found = found || n.NullsMode != ast.UnpivotIncludeNulls
+		default:
+		}
+		return !found
+	})
+	return found
+}
+
+// constant reports whether nodes are made of literals alone. A node this does
+// not list counts as reading something.
+func constant(nodes ...ast.Node) bool {
+	only := true
+	for _, node := range nodes {
+		ast.Inspect(node, func(n ast.Node) bool {
+			switch n.(type) {
+			case *ast.Literal, *ast.ParenExpr, *ast.BinaryExpr, *ast.UnaryExpr, *ast.CallArg:
+			default:
+				only = false
+			}
+			return only
+		})
+	}
+	return only
+}

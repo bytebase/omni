@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/snowflake/ast"
@@ -1363,6 +1364,39 @@ func TestSetOp_Parenthesized(t *testing.T) {
 	}
 	if node.Op != ast.SetOpUnion {
 		t.Errorf("Op = %v, want SetOpUnion", node.Op)
+	}
+}
+
+// TestSetOp_LeftParen verifies that each operation of a chain says whether its
+// left operand is parenthesized, which is where a WITH clause in it ends.
+func TestSetOp_LeftParen(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  []bool // the outermost operation first
+	}{
+		{"SELECT 1 UNION SELECT 2", []bool{false}},
+		{"SELECT 1 UNION (SELECT 2)", []bool{false}},
+		{"(SELECT 1) UNION SELECT 2", []bool{true}},
+		{"((SELECT 1)) UNION SELECT 2", []bool{true}},
+		{"(SELECT 1) UNION SELECT 2 UNION SELECT 3", []bool{false, true}},
+		{"(SELECT 1 UNION SELECT 2) UNION SELECT 3", []bool{true, false}},
+		{"((SELECT 1) UNION SELECT 2) UNION SELECT 3", []bool{true, true}},
+		{"WITH c AS (SELECT 1) SELECT * FROM c UNION SELECT 2", []bool{false}},
+		{"(WITH c AS (SELECT 1) SELECT * FROM c) UNION SELECT 2", []bool{true}},
+		{"((SELECT 1) UNION SELECT 2)", []bool{true}},
+	} {
+		node, errs := testParseSetOp(tc.input)
+		if len(errs) > 0 {
+			t.Errorf("%s: %v", tc.input, errs)
+			continue
+		}
+		var got []bool
+		for op := node; op != nil; op, _ = op.Left.(*ast.SetOperationStmt) {
+			got = append(got, op.LeftParen)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s: LeftParen = %v, want %v", tc.input, got, tc.want)
+		}
 	}
 }
 
