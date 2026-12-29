@@ -61,7 +61,7 @@ func TestValuesPackages(t *testing.T) {
 		engine.Redis:         {"redis/analysis"},
 		engine.Redshift:      {"redshift/analysis", "redshift/completion", "redshift/v1review"},
 		engine.Snowflake:     {"snowflake/analysis", "snowflake/completion", "snowflake/review", "snowflake/v1review"},
-		engine.Spanner:       {"spanner/analysis"},
+		engine.Spanner:       {"spanner/analysis", "spanner/deparse"},
 		engine.StarRocks:     {"starrocks/analysis", "starrocks/completion"},
 		engine.TiDB:          {"tidb/analysis", "tidb/completion", "tidb/review", "tidb/v1review"},
 		engine.Trino:         {"trino/analysis", "trino/completion", "trino/deparse"},

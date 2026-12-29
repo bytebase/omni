@@ -1,6 +1,7 @@
 package deparse
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -168,7 +169,9 @@ func TestCTENames(t *testing.T) {
 		"SELECT (WITH Z AS (SELECT 1 AS Id) SELECT Id FROM Z) FROM Z":                      {".z"},
 		"WITH Z AS (SELECT 1 AS Id) SELECT Id FROM (SELECT Id FROM Z JOIN T USING (Id))":   {".t"},
 	} {
-		require.Equal(t, want, references(query), query)
+		got := references(query)
+		slices.Sort(got)
+		require.Equal(t, want, slices.Compact(got), query)
 	}
 	require.Equal(t, script(
 		"CREATE VIEW A SQL SECURITY INVOKER AS WITH Z AS (SELECT 1 AS Id) SELECT Id FROM Z",
@@ -188,6 +191,22 @@ func TestCallNames(t *testing.T) {
 		{Name: "A", Definition: "SELECT ABS(-1) AS X"},
 		{Name: "Abs", Definition: "SELECT a.X FROM A a"},
 	}}}}))
+}
+
+// TestArrayPaths does not take an array of a FROM item for the object it shares
+// a name with.
+func TestArrayPaths(t *testing.T) {
+	require.Equal(t, []string{".t"}, references("SELECT x FROM T AS s, s.Numbers AS x"))
+	require.Equal(t, []string{".t"}, references("SELECT x FROM T AS s CROSS JOIN s.Numbers AS x"))
+	require.ElementsMatch(t, []string{".t", "s.numbers"}, references("SELECT x FROM T, s.Numbers AS x"))
+	require.Equal(t, script(
+		"CREATE SCHEMA s",
+		"CREATE VIEW A SQL SECURITY INVOKER AS SELECT x FROM T AS s, s.Numbers AS x",
+		"CREATE VIEW s.Numbers SQL SECURITY INVOKER AS SELECT x FROM A",
+	), render(t, &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{
+		{Views: []*metadatapb.ViewMetadata{{Name: "A", Definition: "SELECT x FROM T AS s, s.Numbers AS x"}}},
+		{Name: "s", Views: []*metadatapb.ViewMetadata{{Name: "Numbers", Definition: "SELECT x FROM A"}}},
+	}}))
 }
 
 // TestGraphReferences reads the graph each form of a graph query names.

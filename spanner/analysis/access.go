@@ -195,6 +195,24 @@ func collectTables(root ast.Node) *statementTables {
 	return c.named
 }
 
+// ObjectName is the name of a schema object, whose schema is empty where the
+// statement gives none.
+type ObjectName struct {
+	Schema, Name string
+}
+
+// NamedObjects returns the tables, views, property graphs, models and table
+// functions the statements under root name, but not a CTE or an array of a FROM
+// item.
+func NamedObjects(root ast.Node) []ObjectName {
+	named := collectTables(root)
+	var names []ObjectName
+	for _, t := range append(named.tables, named.sources...) {
+		names = append(names, ObjectName{Schema: t.Schema, Name: t.Table})
+	}
+	return names
+}
+
 // tableKey is what the walk dedups a table on: its name as written, the alias
 // it has there, and whether the name is a CTE's there, which it may be in one
 // query and not in another.

@@ -16,7 +16,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
-	spanneranalysis "github.com/bytebase/omni/spanner/analysis"
+	"github.com/bytebase/omni/spanner/deparse"
 	"github.com/bytebase/omni/spanner/internal/testcontainer"
 )
 
@@ -90,7 +90,7 @@ func TestDefinitions(t *testing.T) {
 		got.WriteString(text)
 	}
 	corpus := readGolden(t, filepath.Join("testdata", "sync", "corpus.json"))
-	definitions := spanneranalysis.Engine.Definitions()
+	definitions := deparse.Engine.Definitions()
 	for _, schema := range corpus.Schemas {
 		for _, sequence := range schema.Sequences {
 			write(definitions.Sequence(schema.Name, sequence))

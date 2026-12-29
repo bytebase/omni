@@ -4,11 +4,11 @@ package deparse
 import (
 	"cmp"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	spanneranalysis "github.com/bytebase/omni/spanner/analysis"
 	"github.com/bytebase/omni/spanner/ast"
 	"github.com/bytebase/omni/spanner/parser"
 )
@@ -315,79 +315,23 @@ func references(statement string) []string {
 		}
 		return keys
 	}
-	ast.Walk(&referenceVisitor{add: add, ctes: make(map[string]bool)}, file)
+	for _, name := range spanneranalysis.NamedObjects(file) {
+		add(name.Schema, name.Name)
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch n := node.(type) {
+		case *ast.FuncCall:
+			if n.Name != nil {
+				parts := slices.Clone(n.Name.Parts)
+				parts[len(parts)-1] += callSuffix
+				add(parts...)
+			}
+		case *ast.SequenceArg:
+			if n.Path != nil {
+				add(n.Path.Parts...)
+			}
+		}
+		return true
+	})
 	return keys
-}
-
-// referenceVisitor adds the names a tree refers to, but not those of the CTEs in
-// scope.
-type referenceVisitor struct {
-	add  func(parts ...string)
-	ctes map[string]bool
-}
-
-func (v *referenceVisitor) Visit(node ast.Node) ast.Visitor {
-	switch n := node.(type) {
-	case *ast.QueryStmt:
-		// A query's CTEs are in scope in it alone.
-		query := &referenceVisitor{add: v.add, ctes: maps.Clone(v.ctes)}
-		if n.With == nil {
-			return query
-		}
-		query.define(n.With)
-		rest := *n
-		rest.With = nil
-		ast.Walk(query, &rest)
-		return nil
-	case *ast.PipeWith:
-		v.define(n.With)
-		return nil
-	case *ast.TableExpr:
-		v.addTable(n.Path)
-	case *ast.CallArg:
-		v.addTable(n.Path)
-	case *ast.FuncCall:
-		if n.Name != nil {
-			parts := slices.Clone(n.Name.Parts)
-			parts[len(parts)-1] += callSuffix
-			v.add(parts...)
-		}
-	case *ast.SequenceArg:
-		v.addPath(n.Path)
-	case *ast.GraphTableQuery:
-		v.addPath(n.Graph)
-	case *ast.GraphSubqueryExpr:
-		v.addPath(n.Graph)
-	case *ast.GraphExistsExpr:
-		v.addPath(n.Graph)
-	case *ast.GQLStmt:
-		v.addPath(n.Name)
-	}
-	return v
-}
-
-// define puts the CTEs of a WITH in scope. One sees those before it, and all of
-// them in a WITH RECURSIVE.
-func (v *referenceVisitor) define(with *ast.WithClause) {
-	if with.Recursive {
-		for _, cte := range with.CTEs {
-			v.ctes[strings.ToLower(cte.Name)] = true
-		}
-	}
-	for _, cte := range with.CTEs {
-		ast.Walk(v, cte.Query)
-		v.ctes[strings.ToLower(cte.Name)] = true
-	}
-}
-
-func (v *referenceVisitor) addTable(path *ast.PathExpr) {
-	if path != nil && (len(path.Parts) != 1 || !v.ctes[strings.ToLower(path.Parts[0])]) {
-		v.addPath(path)
-	}
-}
-
-func (v *referenceVisitor) addPath(path *ast.PathExpr) {
-	if path != nil {
-		v.add(path.Parts...)
-	}
 }
