@@ -103,8 +103,6 @@ at.attach_partition.referenced	18	pg	+ pg_depend  table constraint t_referencing
 at.attach_partition.referenced	18	pg	+ pg_depend  table constraint t_referencing_a_k_fkey_2 on rel.t_referencing → table column rel.t_referencing.a (a)
 at.attach_partition.referenced	18	pg	+ pg_depend  table constraint t_referencing_a_k_fkey_2 on rel.t_referencing → table column rel.t_referencing.k (a)
 at.attach_partition.referenced	18	pg	+ pg_depend  table constraint t_referencing_a_k_fkey_2 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
-at.attach_partition.trigger	12-18	pg	+ pg_depend  trigger trg_a on rel.t_attach → table rel.t_attach (S)
-at.attach_partition.trigger	12-18	pg	+ pg_depend  trigger trg_a on rel.t_attach → trigger trg_a on rel.t_partitioned (P)
 at.detach_partition.identity	17-18	pg	~ pg_attribute  table rel.t_pident_1 column a  attidentity = 
 at.detach_partition.referenced	12-17	pg	- pg_constraint  table constraint t_referencing_a_k_fkey1 on rel.t_referencing
 at.detach_partition.referenced	18	pg	- pg_constraint  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing
@@ -120,8 +118,6 @@ at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table column rel.t_referencing.a (a)
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table column rel.t_referencing.k (a)
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
-at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → table rel.t_partition (S)
-at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → trigger trg_a on rel.t_partitioned (P)
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	- pg_attribute  table rel.t_partition column k
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	- pg_attribute  table rel.t_partitioned column k
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	omni	~ pg_attribute  table rel.t_partition column b  attbyval = true
@@ -550,8 +546,6 @@ ctas.create_table_as.temp_drop	12-18	omni	+ pg_depend  type pg_temp.t_ctas_temp 
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_depend  type pg_temp.t_ctas_temp[] → type pg_temp.t_ctas_temp (i)
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_type  type pg_temp.t_ctas_temp[]
-ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → foreign table rel.ft_cp_new (S)
-ctp.foreign_partition_of.trigger	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.ft_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
 ctp.on_commit_drop	12-18	omni	+ pg_attribute  table pg_temp.t_cp_on_commit column a
 ctp.on_commit_drop	12-18	omni	+ pg_class  table pg_temp.t_cp_on_commit
 ctp.on_commit_drop	12-18	omni	+ pg_depend  table pg_temp.t_cp_on_commit → schema pg_temp (n)
@@ -574,17 +568,6 @@ ctp.partition_by/collision:t_cp_new=array_type+if_not_exists	12-18	pg	+ pg_depen
 ctp.partition_by/collision:t_cp_new=array_type+if_not_exists	12-18	pg	+ pg_depend  table column rel._t_plain.k → table rel._t_plain (i)
 ctp.partition_by/long:t_cp_new	12-18	pg	+ pg_depend  table column rel.t_cp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.a → table rel.t_cp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (i)
 ctp.partition_by/long:t_cp_new	12-18	pg	+ pg_depend  table column rel.t_cp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.k → table rel.t_cp_new_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (i)
-ctp.partition_of.before_trigger	13-18	pg	+ pg_depend  trigger trg_cp_before on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.before_trigger	13-18	pg	+ pg_depend  trigger trg_cp_before on rel.t_cp_new → trigger trg_cp_before on rel.t_cp_trg (P)
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_constraint  table constraint trg_cp_constraint on rel.t_cp_new
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  table constraint trg_cp_constraint on rel.t_cp_new → table rel.t_cp_new (a)
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  table constraint trg_cp_constraint on rel.t_cp_new → trigger trg_cp_constraint on rel.t_cp_new (i)
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  trigger trg_cp_constraint on rel.t_cp_new → function fn.f_cp_trigger() (n)
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  trigger trg_cp_constraint on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  trigger trg_cp_constraint on rel.t_cp_new → table rel.t_cp_new (a)
-ctp.partition_of.constraint_trigger	12-18	pg	+ pg_depend  trigger trg_cp_constraint on rel.t_cp_new → trigger trg_cp_constraint on rel.t_cp_trg (P)
-ctp.partition_of.constraint_trigger	12-14	pg	+ pg_trigger  internal trigger of table constraint trg_cp_constraint on rel.t_cp_new 5
-ctp.partition_of.constraint_trigger	15-18	pg	+ pg_trigger  trigger trg_cp_constraint on rel.t_cp_new
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.a (a)
 ctp.partition_of.expression_index	12-18	pg	+ pg_depend  index rel.t_cp_new_expr_b_idx → table column rel.t_cp_new.k (a)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_attribute  sequence rel.t_cp_new_a_seq column is_called
@@ -594,19 +577,9 @@ ctp.partition_of.identity_parent	17-18	omni	+ pg_class  sequence rel.t_cp_new_a_
 ctp.partition_of.identity_parent	17-18	omni	+ pg_depend  sequence rel.t_cp_new_a_seq → schema rel (n)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_depend  sequence rel.t_cp_new_a_seq → table column rel.t_cp_new.a (i)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_sequence  sequence rel.t_cp_new_a_seq
-ctp.partition_of.inherits	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.inherits	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
-ctp.partition_of.inherits	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.inherits	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
-ctp.partition_of.inherits_matching	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.inherits_matching	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
-ctp.partition_of.inherits_matching	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.inherits_matching	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
-ctp.partition_of.inherits_subpartitioned	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
-ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
-ctp.partition_of.referenced	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.referenced	12-17	pg	+ pg_constraint  table constraint t_cp_referencing_a_k_fkey1 on rel.t_cp_referencing
 ctp.partition_of.referenced	18	pg	+ pg_constraint  table constraint t_cp_referencing_a_k_fkey_1 on rel.t_cp_referencing
 ctp.partition_of.referenced	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
@@ -622,10 +595,6 @@ ctp.partition_of.referenced	18	pg	+ pg_depend  table constraint t_cp_referencing
 ctp.partition_of.referenced	18	pg	+ pg_depend  table constraint t_cp_referencing_a_k_fkey_1 on rel.t_cp_referencing → table column rel.t_cp_referencing.a (a)
 ctp.partition_of.referenced	18	pg	+ pg_depend  table constraint t_cp_referencing_a_k_fkey_1 on rel.t_cp_referencing → table column rel.t_cp_referencing.k (a)
 ctp.partition_of.referenced	18	pg	+ pg_depend  table constraint t_cp_referencing_a_k_fkey_1 on rel.t_cp_referencing → table constraint t_cp_referencing_a_k_fkey on rel.t_cp_referencing (i)
-ctp.partition_of.referenced	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.referenced	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
-ctp.partition_of.trigger_columns	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.t_cp_new → table rel.t_cp_new (S)
-ctp.partition_of.trigger_columns	12-18	pg	+ pg_depend  trigger trg_cp_cols on rel.t_cp_new → trigger trg_cp_cols on rel.t_cp_trg (P)
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column oid
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolbypassrls
 cv.or_replace.system_view	12-18	omni	+ pg_attribute  view pg_catalog.pg_roles column rolcanlogin
@@ -703,8 +672,6 @@ dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.ghstor
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
 dr.drop_table.cascade_extension_member	12-18	pg	- pg_description  extension hstore
-dr.drop_trigger.partitioned	12-18	pg	- pg_depend  trigger trg_dr_cloned on rel.t_partition → table rel.t_partition (S)
-dr.drop_trigger.partitioned	12-18	pg	- pg_depend  trigger trg_dr_cloned on rel.t_partition → trigger trg_dr_cloned on rel.t_partitioned (P)
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -1479,48 +1446,11 @@ ssch.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function 
 ssch.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  pronamespace = schema ssc_dest
 ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function ssc_dest.now() → schema ssc_dest (n)
 ssch.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  pronamespace = schema ssc_dest
-trig.clone.attach_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_new_p → table rel.t_tr_clone_attach_new_p (S)
-trig.clone.attach_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_new_p → trigger trg_tr_clone on rel.t_tr_clone_attach_new (P)
-trig.clone.attach_old	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_p → table rel.t_tr_clone_attach_p (S)
-trig.clone.attach_old	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_attach_p → trigger trg_tr_clone on rel.t_tr_clone_attach (P)
-trig.clone.partition_of_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_create_new_p → table rel.t_tr_clone_create_new_p (S)
-trig.clone.partition_of_new	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_create_new_p → trigger trg_tr_clone on rel.t_tr_clone_create_new (P)
-trig.clone.partition_of_old	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_create_p → table rel.t_tr_clone_create_p (S)
-trig.clone.partition_of_old	13-18	pg	+ pg_depend  trigger trg_tr_clone on rel.t_tr_clone_create_p → trigger trg_tr_clone on rel.t_tr_clone_create (P)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_constraint  table constraint trg_tr_new on rel.t_partition
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint trg_tr_new on rel.t_partition → table rel.t_partition (a)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partition (i)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → function fn.f_trigger() (n)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (a)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	12-14	pg	+ pg_trigger  internal trigger of table constraint trg_tr_new on rel.t_partition 5
-trig.create.constraint/kind:rel.t_plain=rel.t_partitioned	15-18	pg	+ pg_trigger  trigger trg_tr_new on rel.t_partition
-trig.create.constraint_partitioned	12-18	pg	+ pg_constraint  table constraint trg_tr_new on rel.t_partition
-trig.create.constraint_partitioned	12-18	pg	+ pg_depend  table constraint trg_tr_new on rel.t_partition → table rel.t_partition (a)
-trig.create.constraint_partitioned	12-18	pg	+ pg_depend  table constraint trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partition (i)
-trig.create.constraint_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → function fn.f_trigger() (n)
-trig.create.constraint_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.constraint_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (a)
-trig.create.constraint_partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
-trig.create.constraint_partitioned	12-14	pg	+ pg_trigger  internal trigger of table constraint trg_tr_new on rel.t_partition 9
-trig.create.constraint_partitioned	15-18	pg	+ pg_trigger  trigger trg_tr_new on rel.t_partition
 trig.create.constraint_ri_function	12	omni	+ pg_constraint  table constraint trg_tr_new on rel.t_plain
 trig.create.constraint_ri_function	12	omni	+ pg_depend  table constraint trg_tr_new on rel.t_plain → table rel.t_plain (a)
 trig.create.constraint_ri_function	12	omni	+ pg_depend  table constraint trg_tr_new on rel.t_plain → trigger trg_tr_new on rel.t_plain (i)
 trig.create.constraint_ri_function	12	omni	+ pg_depend  trigger trg_tr_new on rel.t_plain → table rel.t_fk_target (a)
 trig.create.constraint_ri_function	12	omni	+ pg_depend  trigger trg_tr_new on rel.t_plain → table rel.t_plain (a)
 trig.create.constraint_ri_function	12	omni	+ pg_trigger  trigger trg_tr_new on rel.t_plain
-trig.create.partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.partitioned	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
-trig.create.partitioned_before	13-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.partitioned_before	13-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
-trig.create.partitioned_when	12-18	omni	+ pg_depend  trigger trg_tr_new on rel.t_partition → table column rel.t_partition.k (n)
-trig.create.partitioned_when	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.partitioned_when	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
-trig.create.partitioned_when_whole_row	13-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.partitioned_when_whole_row	13-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
-trig.create.partitioned_when_whole_row_new	13-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → table rel.t_partition (S)
-trig.create.partitioned_when_whole_row_new	13-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_partition → trigger trg_tr_new on rel.t_partitioned (P)
 trig.create.when_after_system_column	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_plain → table column rel.t_plain.ctid (n)
 trig.create.when_old_system_column	12-18	pg	+ pg_depend  trigger trg_tr_new on rel.t_plain → table column rel.t_plain.ctid (n)
