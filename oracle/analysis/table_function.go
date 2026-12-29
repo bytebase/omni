@@ -321,16 +321,16 @@ func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
 	}
 }
 
-// addArgument adds the table or view name names, unless it is a function or a
-// package's member, called without parentheses.
+// addArgument adds the table or view name names, unless it is a function of the
+// current schema, called without parentheses. PKG.FN counts as a table: Oracle
+// reads the table of a schema named like a package first.
 func (c *tableFunctionCollector) addArgument(name *ast.ColumnRef) {
 	table := accessResource{Database: name.Table, Table: name.Column}
 	if name.Table == "" {
 		table.Database, table.Unqualified = c.q.defaultDatabase, true
-	}
-	if routines := c.q.routines(); routines != nil && !c.q.existsTableMetadata(table) &&
-		(name.Table == "" && routines.HasFunction(name.Column) || name.Table != "" && routines.HasPackage(name.Table)) {
-		return
+		if routines := c.q.routines(); routines != nil && routines.HasFunction(name.Column) && !c.q.existsTableMetadata(table) {
+			return
+		}
 	}
 	c.arguments = append(c.arguments, table)
 }
@@ -518,6 +518,10 @@ func (c *tableFunctionCollector) tableHasColumn(table accessResource, name strin
 	if err != nil || resolved.database == nil {
 		return false
 	}
+	// Every table has these beside its own columns.
+	if name == "ROWID" || name == "ORA_ROWSCN" {
+		return true
+	}
 	key := resolved.column.Table
 	columns := resolved.database.GetTable(key).GetColumns()
 	columns = append(columns[:len(columns):len(columns)], resolved.database.GetExternalTable(key).GetColumns()...)
@@ -561,11 +565,7 @@ func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string,
 				return true
 			}
 		case isStar(target.Expr) || column != nil && column.Column == "*":
-			for _, item := range listItems(sel.FromClause) {
-				item, ok := item.(ast.TableExpr)
-				if !ok {
-					continue
-				}
+			for _, item := range fromItems(listItems(sel.FromClause)) {
 				if _, itemName := itemName(item); column != nil && column.Table != itemName {
 					continue
 				}
@@ -579,6 +579,20 @@ func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string,
 		}
 	}
 	return false
+}
+
+// fromItems returns the items of a FROM clause, each join's operands in its
+// place.
+func fromItems(nodes []ast.Node) []ast.TableExpr {
+	var items []ast.TableExpr
+	for _, node := range nodes {
+		if join, ok := node.(*ast.JoinClause); ok {
+			items = append(items, fromItems([]ast.Node{join.Left, join.Right})...)
+		} else if item, ok := node.(ast.TableExpr); ok {
+			items = append(items, item)
+		}
+	}
+	return items
 }
 
 // routines is the current schema's functions and packages, or nil when the
@@ -595,34 +609,49 @@ func (q *querySpanExtractor) routines() routineDatabase {
 // functionResource names the function name calls as a table is named: FN of a
 // schema, or PKG.FN of one for a package's function. Oracle reads the first
 // part of a name as an object of the current schema, then as a public synonym,
-// then as a schema.
+// then as a schema, whose object may be a synonym too.
 func (q *querySpanExtractor) functionResource(name *ast.ObjectName) analysis.ColumnResource {
-	written := analysis.ColumnResource{Server: name.DBLink, Database: name.Schema, Table: name.Name}
-	if schema, pkg, ok := strings.Cut(name.Schema, "."); ok {
-		written.Database, written.Table = schema, pkg+"."+name.Name
-	}
+	schema, pkg, qualified := strings.Cut(name.Schema, ".")
 	if name.DBLink != "" {
-		if column, err := q.linkedAccessColumn(accessResource{Database: written.Database, Table: written.Table, LinkedServer: name.DBLink}); err == nil {
+		written := accessResource{Database: schema, Table: name.Name, LinkedServer: name.DBLink}
+		if qualified {
+			written.Table = pkg + "." + name.Name
+		}
+		if column, err := q.linkedAccessColumn(written); err == nil {
 			return column
 		}
-		return written
+		return analysis.ColumnResource{Server: name.DBLink, Database: written.Database, Table: written.Table}
 	}
-	if written.Table != name.Name {
-		return written
+	// target returns member of what an object of a schema stands for, and
+	// whether the object is a synonym.
+	target := func(object accessResource, member string) (analysis.ColumnResource, bool) {
+		written := analysis.ColumnResource{Database: object.Database, Table: object.Table + member}
+		source, stands, err := q.followSynonyms(object)
+		if err != nil || stands.column == source.column {
+			return written, false
+		}
+		stands.column.Table += member
+		return stands.column, true
 	}
-	object, member := name.Name, ""
-	if name.Schema != "" {
-		object, member = name.Schema, "."+name.Name
-	} else {
-		written.Database = q.defaultDatabase
+	routines := q.routines()
+	member := "." + name.Name
+	switch {
+	case qualified:
+		column, _ := target(accessResource{Database: schema, Table: pkg}, member)
+		return column
+	case schema == "":
+		if routines != nil && routines.HasFunction(name.Name) {
+			return analysis.ColumnResource{Database: q.defaultDatabase, Table: name.Name}
+		}
+		column, _ := target(accessResource{Database: q.defaultDatabase, Table: name.Name, Unqualified: true}, "")
+		return column
+	case routines != nil && routines.HasPackage(schema):
+		return analysis.ColumnResource{Database: q.defaultDatabase, Table: schema + member}
+	default:
+		if column, synonym := target(accessResource{Database: q.defaultDatabase, Table: schema, Unqualified: true}, member); synonym {
+			return column
+		}
+		column, _ := target(accessResource{Database: schema, Table: name.Name}, "")
+		return column
 	}
-	if routines := q.routines(); routines != nil && (member == "" && routines.HasFunction(object) || member != "" && routines.HasPackage(object)) {
-		return analysis.ColumnResource{Database: q.defaultDatabase, Table: object + member}
-	}
-	source, target, err := q.followSynonyms(accessResource{Database: q.defaultDatabase, Table: object, Unqualified: true})
-	if err != nil || target.column == source.column {
-		return written
-	}
-	target.column.Table += member
-	return target.column
 }
