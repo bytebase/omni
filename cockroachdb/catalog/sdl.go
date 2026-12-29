@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
 	crparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/parser"
 	plpgsqlparser "github.com/cockroachdb/cockroachdb-parser/pkg/sql/plpgsql/parser"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
@@ -311,7 +312,11 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 		if skip, err := repeated(findPolicy(table, string(n.PolicyName)) != nil, n.IfNotExists, string(n.PolicyName)); skip || err != nil {
 			return err
 		}
-		table.Policies = append(table.Policies, sdlPolicy(n))
+		policy, err := sdlPolicy(n)
+		if err != nil {
+			return err
+		}
+		table.Policies = append(table.Policies, policy)
 	case *tree.CreateTrigger:
 		table, err := l.createdTable(n.TableName)
 		if err != nil {
@@ -705,13 +710,21 @@ func addUnique(table *metadatapb.TableMetadata, name string, columns []string, p
 	table.UniqueConstraints = append(table.UniqueConstraints, unique)
 }
 
-func sdlPolicy(n *tree.CreatePolicy) *metadatapb.PolicyMetadata {
+// sdlPolicy reads a policy. Its roles are named as CockroachDB stores them, in
+// lower case and once each; it stores who runs the statement for CURRENT_USER,
+// which SDL cannot tell.
+func sdlPolicy(n *tree.CreatePolicy) (*metadatapb.PolicyMetadata, error) {
 	policy := &metadatapb.PolicyMetadata{Name: string(n.PolicyName), Restrictive: n.Type == tree.PolicyTypeRestrictive, Command: "ALL"}
 	if n.Cmd != tree.PolicyCommandDefault {
 		policy.Command = n.Cmd.String()
 	}
 	for _, role := range n.Roles {
-		policy.Roles = append(policy.Roles, tree.AsString(&role))
+		if role.RoleSpecType != tree.RoleName {
+			return nil, fmt.Errorf("policy %s is TO %s: name the role", policy.Name, role.RoleSpecType)
+		}
+		if name := lexbase.NormalizeName(role.Name); !slices.Contains(policy.Roles, name) {
+			policy.Roles = append(policy.Roles, name)
+		}
 	}
 	if len(policy.Roles) == 0 {
 		policy.Roles = []string{"public"}
@@ -722,7 +735,7 @@ func sdlPolicy(n *tree.CreatePolicy) *metadatapb.PolicyMetadata {
 	if n.Exprs.WithCheck != nil {
 		policy.CheckExpression = sdlExpr(n.Exprs.WithCheck)
 	}
-	return policy
+	return policy, nil
 }
 
 func addTrigger(table *metadatapb.TableMetadata, n *tree.CreateTrigger) error {

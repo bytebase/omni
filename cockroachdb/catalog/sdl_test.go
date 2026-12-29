@@ -42,6 +42,7 @@ func TestLoadSDLRefuses(t *testing.T) {
 		"partition all":      "CREATE TABLE t (id INT8 PRIMARY KEY, r INT8 NOT NULL) PARTITION ALL BY LIST (r) (PARTITION p VALUES IN (1))",
 		"policy twice":       "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE POLICY p ON t; CREATE POLICY p ON t",
 		"policy no table":    "CREATE POLICY p ON t",
+		"policy to whoever":  "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE POLICY p ON t TO CURRENT_USER",
 		"trigger twice":      "CREATE TABLE t (id INT8 PRIMARY KEY); CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f(); CREATE TRIGGER g BEFORE INSERT ON t FOR EACH ROW EXECUTE FUNCTION f()",
 		"rowid of a key":     "CREATE TABLE t (id INT8 PRIMARY KEY); COMMENT ON COLUMN t.rowid IS 'x'",
 		"rowid reference":    "CREATE TABLE p (a INT8); CREATE TABLE c (id INT8 PRIMARY KEY, pid INT8 REFERENCES p)",
@@ -98,6 +99,19 @@ func TestLoadSDLReadsDump(t *testing.T) {
 	plan, err := catalog.BuildSDLMigrationPlan(sdl, string(dump), catalog.SDLMigrationOptions{})
 	require.NoError(t, err)
 	require.Nil(t, plan, "SDL:\n%s\ndiffers from the dump by:\n%s", sdl, plan.SQL())
+}
+
+// TestLoadSDLReadsPolicyRoles reads role names as CockroachDB stores them, so a
+// migration quotes each once and compares it with a synced one.
+func TestLoadSDLReadsPolicyRoles(t *testing.T) {
+	const table = "CREATE TABLE t (id INT8 PRIMARY KEY);\n"
+	policy := table + `CREATE POLICY p ON t TO "App-User", "app-user", Reader`
+	loaded, err := catalog.LoadSDL(policy)
+	require.NoError(t, err)
+	require.Equal(t, []string{"app-user", "reader"}, loaded.Schemas[0].Tables[0].Policies[0].Roles)
+	plan, err := catalog.BuildSDLMigrationPlan(table, policy, catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.Equal(t, `CREATE POLICY "p" ON "public"."t" FOR ALL TO "app-user", reader`, plan.SQL())
 }
 
 // TestLoadSDLKeepsValidity reads NOT VALID and the VALIDATE CONSTRAINT after
