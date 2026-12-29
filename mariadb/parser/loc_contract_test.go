@@ -433,7 +433,7 @@ func TestLocContract(t *testing.T) {
 			if seg.Empty() {
 				continue
 			}
-			list, err := parseSingle(seg.Text, seg.ByteStart, false)
+			list, err := parseSingle(seg.Text, seg.ByteStart, ParseOptions{})
 			if err != nil {
 				ok = false
 				break

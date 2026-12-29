@@ -1103,7 +1103,7 @@ func (p *Parser) parseRemoteSequence(ref *nodes.ColumnRef) (nodes.ExprNode, erro
 // quoted identifier: in backticks, or in '"' under ANSI_QUOTES.
 func (p *Parser) backtickQuotedAt(off int) bool {
 	b := p.byteAt(off)
-	return b == '`' || b == '"' && p.lexer.ansiQuotes
+	return b == '`' || b == '"' && p.lexer.mode.ANSIQuotes
 }
 
 // byteAt returns the input byte at offset off, or 0 outside the input.

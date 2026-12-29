@@ -45,6 +45,10 @@ func (s *parseSession) ANSIQuotes() bool {
 	return slices.Contains(strings.Split(expandSQLModeForRead(s.sqlMode), ","), "ANSI_QUOTES")
 }
 
+func (s *parseSession) NoBackslashEscapes() bool {
+	return slices.Contains(strings.Split(expandSQLModeForRead(s.sqlMode), ","), "NO_BACKSLASH_ESCAPES")
+}
+
 func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 	set, ok := stmt.(*nodes.SetStmt)
 	if !ok {

@@ -18,12 +18,16 @@ import (
 // It is a variable only so tests that nest deeper on purpose can raise it.
 var maxNestingDepth = 10000
 
+func (p *Parser) atNestingLimit() bool {
+	return p.depth >= maxNestingDepth || (p.nestingLimit > 0 && p.depth >= p.nestingLimit)
+}
+
 // enterNesting is called on entry to the productions that recurse, placed so
 // that every recursion cycle in the parser passes through one. It fails when
 // the statement nests deeper than maxNestingDepth; otherwise the caller
 // defers leaveNesting.
 func (p *Parser) enterNesting() error {
-	if p.depth >= maxNestingDepth {
+	if p.atNestingLimit() {
 		return nestedTooDeeply(p.cur.Loc)
 	}
 	p.depth++

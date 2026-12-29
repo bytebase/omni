@@ -23,7 +23,8 @@ type Parser struct {
 	parenAfter      map[int]Token // token after the '(' block's matching ')'
 	parenIsSubquery map[int]bool  // consumeMatchedParenIsSubquery's verdict
 
-	depth int // nesting depth of the productions being parsed (see enterNesting)
+	nestingLimit int
+	depth        int // nesting depth of the productions being parsed (see enterNesting)
 
 	// typeNoCollate is set while a stored procedure's parameter or variable type is
 	// read, where TiDB takes no COLLATE (see parseRoutineDataType).
@@ -48,6 +49,7 @@ func Parse(sql string) (*nodes.List, error) {
 
 // A Session is the server session a script runs in. Its sql_mode decides how a
 // statement lexes, and the statements before it can change that.
+// A session may also implement NoBackslashEscapes() bool.
 type Session interface {
 	// ANSIQuotes reports whether the sql_mode quotes identifiers with '"'.
 	ANSIQuotes() bool
@@ -59,16 +61,33 @@ type Session interface {
 // session as the statements before it leave it. A nil session is Parse's
 // default sql_mode.
 func ParseInSession(sql string, session Session) (*nodes.List, error) {
-	segments := Split(sql)
-	if len(segments) == 0 {
-		return &nodes.List{}, nil
+	return ParseWithOptions(sql, ParseOptions{Session: session})
+}
+
+// ParseOptions controls one call to ParseWithOptions. Its zero value
+// gives the same behavior as Parse.
+type ParseOptions struct {
+	// Session, when set, supplies the mode before each statement.
+	Session Session
+	Lex     LexOptions
+	// MaxNestingDepth lowers the recursion limit for callers with a smaller
+	// stack budget. Values outside 1..10000 leave the default in effect.
+	MaxNestingDepth int
+}
+
+// ParseWithOptions parses a script using the supplied lexical settings
+// and tracks session changes between statements.
+func ParseWithOptions(sql string, opts ParseOptions) (*nodes.List, error) {
+	session := opts.Session
+	if session != nil {
+		opts.Lex = sessionMode(session)
 	}
 	var allStmts []nodes.Node
-	for _, seg := range segments {
+	for seg := range opts.Lex.Segments(sql) {
 		if seg.Empty() {
 			continue
 		}
-		list, err := parseSingle(seg.Text, seg.ByteStart, session != nil && session.ANSIQuotes())
+		list, err := parseSingle(seg.Text, seg.ByteStart, opts)
 		if err != nil {
 			// Re-enrich error with full SQL for correct absolute line/col.
 			if pe, ok := err.(*ParseError); ok {
@@ -81,6 +100,7 @@ func ParseInSession(sql string, session Session) (*nodes.List, error) {
 			for _, stmt := range list.Items {
 				session.Exec(stmt, sql)
 			}
+			opts.Lex = sessionMode(session)
 		}
 		allStmts = append(allStmts, list.Items...)
 	}
@@ -92,11 +112,12 @@ func ParseInSession(sql string, session Session) (*nodes.List, error) {
 
 // parseSingle parses a single SQL segment (without DELIMITER directives) into an AST list.
 // baseOffset is added to all token positions so Loc values are absolute within the original input.
-func parseSingle(sql string, baseOffset int, ansiQuotes bool) (*nodes.List, error) {
+func parseSingle(sql string, baseOffset int, opts ParseOptions) (*nodes.List, error) {
 	p := &Parser{
 		lexer: NewLexerWithOffset(sql, baseOffset),
 	}
-	p.lexer.ansiQuotes = ansiQuotes
+	p.nestingLimit = opts.MaxNestingDepth
+	p.lexer.mode = opts.Lex
 	p.lexer.dotNamesWord = true
 	p.lexer.bareAtAt = true
 	p.advance()
@@ -195,7 +216,7 @@ func ParseDataType(text string) (*nodes.DataType, error) {
 func parseFragment[T nodes.Node](sql string, session Session, parse func(*Parser) (T, error)) (T, error) {
 	var zero T
 	p := &Parser{lexer: NewLexerWithOffset(sql, 0)}
-	p.lexer.ansiQuotes = session != nil && session.ANSIQuotes()
+	p.lexer.mode = sessionMode(session)
 	p.lexer.dotNamesWord = true
 	p.lexer.bareAtAt = true
 	p.advance()

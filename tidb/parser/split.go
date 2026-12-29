@@ -45,7 +45,7 @@ func (s Segment) Empty() bool {
 				return false
 			}
 			prev := i
-			i = skipBlockCommentMySQL(t, i)
+			i = skipOrdinaryBlockComment(t, i)
 			if i == prev {
 				return false
 			}
@@ -232,11 +232,10 @@ func caseNeedsOperand(sql string, end int) bool {
 // comments before a DELIMITER directive belong to no segment. Returns nil
 // for empty input.
 func Split(sql string) []Segment {
-	if len(sql) == 0 {
-		return nil
-	}
+	return LexOptions{}.Split(sql)
+}
 
-	var segments []Segment
+func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 	stmtStart := 0
 	i := 0
 	depth := 0   // compound block nesting depth
@@ -262,7 +261,7 @@ func Split(sql string) []Segment {
 	// closes keeps the scans for executable comments' closes linear in total:
 	// TiDB reads on past an opener that never closes, so every later opener
 	// would rescan the rest of the input.
-	var closes splitCloses
+	closes := splitCloses{mode: mode}
 
 	for i < len(sql) {
 		// Check for DELIMITER directive (only at statement-start position).
@@ -312,11 +311,7 @@ func Split(sql string) []Segment {
 		// keywords and COMMENT string literals so a bare IF body opens cleanly.
 		if inRoutineChars && significant {
 			if expectCharString && (b == '\'' || b == '"') {
-				if b == '\'' {
-					i = skipSingleQuoteMySQL(sql, i)
-				} else {
-					i = skipDoubleQuoteMySQL(sql, i)
-				}
+				i = mode.skipQuoted(sql, i)
 				expectCharString = false
 				atStmtStart = true
 				continue
@@ -334,14 +329,8 @@ func Split(sql string) []Segment {
 		// A function's RETURNS clause separates its body from the parameter list.
 		atBodyStart := atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0
 		switch {
-		// Single-quoted string — non-stmt-start after.
-		case b == '\'':
-			i = skipSingleQuoteMySQL(sql, i)
-			atStmtStart = false
-
-		// Double-quoted string (MySQL treats as string literal).
-		case b == '"':
-			i = skipDoubleQuoteMySQL(sql, i)
+		case b == '\'', b == '"':
+			i = mode.skipQuoted(sql, i)
 			atStmtStart = false
 
 		// Backtick-quoted identifier.
@@ -389,7 +378,7 @@ func Split(sql string) []Segment {
 		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"),
 			(b == 'f' || b == 'F') && matchWord(sql, i, "FUNCTION"):
 			endOfWord := skipToEndOfWord(sql, i)
-			if depth == 0 && routineHeaderParen < 0 && isCreateRoutineHeader(sql, stmtStart, i, &closes) {
+			if depth == 0 && routineHeaderParen < 0 && mode.isCreateRoutineHeader(sql, stmtStart, i, &closes) {
 				routineHeaderParen = 0
 				beforeFunctionBody = b == 'f' || b == 'F'
 			}
@@ -520,7 +509,9 @@ func Split(sql string) []Segment {
 					ByteStart: stmtStart,
 					ByteEnd:   i,
 				}
-				segments = append(segments, seg)
+				if !yield(seg) {
+					return
+				}
 				i += len(delim)
 				stmtStart = i
 				atStmtStart = true
@@ -573,62 +564,29 @@ func Split(sql string) []Segment {
 			ByteStart: stmtStart,
 			ByteEnd:   len(sql),
 		}
-		segments = append(segments, seg)
+		yield(seg)
 	}
-
-	if len(segments) == 0 {
-		return nil
-	}
-	return segments
 }
 
-// skipSingleQuoteMySQL skips a single-quoted string starting at position i.
-// Handles a doubled quote and a backslash escape. Returns position after the
-// closing quote (or end of input if unterminated).
-func skipSingleQuoteMySQL(sql string, i int) int {
-	i++ // skip opening '
+// Double the delimiter to escape it in either mode. Only strings
+// allow a backslash escape, and only without NO_BACKSLASH_ESCAPES.
+func (mode LexOptions) skipQuoted(sql string, i int) int {
+	quote := sql[i]
+	escapes := mode.backslashEscapes(quote)
+	i++
 	for i < len(sql) {
 		ch := sql[i]
-		if ch == '\\' {
-			i += 2 // skip backslash and escaped char
-			continue
-		}
-		if ch == '\'' {
-			i++
-			if i < len(sql) && sql[i] == '\'' {
-				i++ // escaped ''
-				continue
-			}
-			return i
-		}
 		i++
-	}
-	return i // unterminated
-}
-
-// skipDoubleQuoteMySQL skips a double-quoted string starting at position i.
-// MySQL treats double-quoted strings as string literals (not identifiers).
-// Handles "" escape and \ backslash escape. Returns position after the closing
-// quote (or end of input if unterminated).
-func skipDoubleQuoteMySQL(sql string, i int) int {
-	i++ // skip opening "
-	for i < len(sql) {
-		ch := sql[i]
-		if ch == '\\' {
-			i += 2 // skip backslash and escaped char
-			continue
-		}
-		if ch == '"' {
+		if ch == '\\' && escapes && i < len(sql) {
 			i++
-			if i < len(sql) && sql[i] == '"' {
-				i++ // escaped ""
-				continue
+		} else if ch == quote {
+			if i == len(sql) || sql[i] != quote {
+				return i
 			}
-			return i
+			i++
 		}
-		i++
 	}
-	return i // unterminated
+	return i
 }
 
 // skipBacktick skips a backtick-quoted identifier starting at position i.
@@ -773,6 +731,7 @@ func skipExecutableComment(sql string, i int, closes *splitCloses) (int, bool) {
 // linear in total: the bytes they have walked, and the memo built once that
 // passes twice the input's length (exec_close_memo.go).
 type splitCloses struct {
+	mode   *LexOptions
 	walked int
 	memo   *execCloseMemo
 }
@@ -793,10 +752,10 @@ func scanExecutableComment(sql string, i int, m *execCloseMemo) (int, bool) {
 		switch {
 		case sql[i] == '*' && i+1 < len(sql) && sql[i+1] == '/':
 			return i + 2, true
-		case sql[i] == '\'':
-			i = skipSingleQuoteMySQL(sql, i)
-		case sql[i] == '"':
-			i = skipDoubleQuoteMySQL(sql, i)
+		case sql[i] == '\'', sql[i] == '"':
+			// TiDB scans for the end of an executable comment with
+			// default quoting even under ANSI_QUOTES (TestParseSessionOracle).
+			i = LexOptions{}.skipQuoted(sql, i)
 		case sql[i] == '`':
 			i = skipBacktick(sql, i)
 		case isDashComment(sql, i):
@@ -844,9 +803,9 @@ func (c *splitCloses) skipTriggerOrder(sql string, i int) int {
 	case i < len(sql) && sql[i] == '`':
 		return skipBacktick(sql, i)
 	case i < len(sql) && sql[i] == '\'':
-		return skipSingleQuoteMySQL(sql, i)
+		return c.mode.skipQuoted(sql, i)
 	case i < len(sql) && sql[i] == '"':
-		return skipDoubleQuoteMySQL(sql, i)
+		return c.mode.skipQuoted(sql, i)
 	}
 	for i < len(sql) && isIdentChar(sql[i]) {
 		i++
@@ -873,9 +832,9 @@ func (c *splitCloses) skipHandlerConditions(sql string, i int) int {
 				i = c.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
 			}
 			if i < len(sql) && sql[i] == '\'' {
-				i = skipSingleQuoteMySQL(sql, i)
+				i = c.mode.skipQuoted(sql, i)
 			} else if i < len(sql) && sql[i] == '"' {
-				i = skipDoubleQuoteMySQL(sql, i)
+				i = c.mode.skipQuoted(sql, i)
 			}
 		case i < len(sql) && sql[i] == '`':
 			i = skipBacktick(sql, i)
@@ -913,7 +872,7 @@ func (c *splitCloses) skipSpaceAndComments(sql string, i int) int {
 // isCreateRoutineHeader reports whether sql[stmtStart:procPos] consists of
 // CREATE followed by optional DEFINER = <user>[@<host>] / CURRENT_USER[()],
 // with only whitespace and comments between tokens.
-func isCreateRoutineHeader(sql string, stmtStart, procPos int, closes *splitCloses) bool {
+func (mode LexOptions) isCreateRoutineHeader(sql string, stmtStart, procPos int, closes *splitCloses) bool {
 	skipWSComments := func(i int) int {
 		return closes.skipSpaceAndComments(sql, i)
 	}
@@ -922,10 +881,8 @@ func isCreateRoutineHeader(sql string, stmtStart, procPos int, closes *splitClos
 			return i, false
 		}
 		switch sql[i] {
-		case '\'':
-			return skipSingleQuoteMySQL(sql, i), true
-		case '"':
-			return skipDoubleQuoteMySQL(sql, i), true
+		case '\'', '"':
+			return mode.skipQuoted(sql, i), true
 		case '`':
 			return skipBacktick(sql, i), true
 		case '%':

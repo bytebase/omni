@@ -53,7 +53,8 @@ type Parser struct {
 	// failed parse also leaves candidates behind (parenQueryFailure).
 	parenQueryReplay map[parenQueryKey]*parenQueryFailure
 
-	depth int // nesting depth of the productions being parsed (see enterNesting)
+	nestingLimit int
+	depth        int // nesting depth of the productions being parsed (see enterNesting)
 
 	inProgram bool // inside the body of a routine, trigger or event (see parseProgramBody)
 
@@ -78,6 +79,7 @@ func Parse(sql string) (*nodes.List, error) {
 
 // A Session is the server session a script runs in. Its sql_mode decides how a
 // statement lexes, and the statements before it can change that.
+// A session may also implement NoBackslashEscapes() bool.
 type Session interface {
 	// ANSIQuotes reports whether the sql_mode quotes identifiers with '"'.
 	ANSIQuotes() bool
@@ -89,16 +91,33 @@ type Session interface {
 // session as the statements before it leave it. A nil session is Parse's
 // default sql_mode.
 func ParseInSession(sql string, session Session) (*nodes.List, error) {
-	segments := Split(sql)
-	if len(segments) == 0 {
-		return &nodes.List{}, nil
+	return ParseWithOptions(sql, ParseOptions{Session: session})
+}
+
+// ParseOptions controls one call to ParseWithOptions. Its zero value
+// gives the same behavior as Parse.
+type ParseOptions struct {
+	// Session, when set, supplies the mode before each statement.
+	Session Session
+	Lex     LexOptions
+	// MaxNestingDepth lowers the recursion limit for callers with a smaller
+	// stack budget. Values outside 1..10000 leave the default in effect.
+	MaxNestingDepth int
+}
+
+// ParseWithOptions parses a script using the supplied lexical settings
+// and tracks session changes between statements.
+func ParseWithOptions(sql string, opts ParseOptions) (*nodes.List, error) {
+	session := opts.Session
+	if session != nil {
+		opts.Lex = sessionMode(session)
 	}
 	var allStmts []nodes.Node
-	for _, seg := range segments {
+	for seg := range opts.Lex.Segments(sql) {
 		if seg.Empty() {
 			continue
 		}
-		list, err := parseSingle(seg.Text, seg.ByteStart, session != nil && session.ANSIQuotes())
+		list, err := parseSingle(seg.Text, seg.ByteStart, opts)
 		if err != nil {
 			// Re-enrich error with full SQL for correct absolute line/col.
 			if pe, ok := err.(*ParseError); ok {
@@ -111,6 +130,7 @@ func ParseInSession(sql string, session Session) (*nodes.List, error) {
 			for _, stmt := range list.Items {
 				session.Exec(stmt, sql)
 			}
+			opts.Lex = sessionMode(session)
 		}
 		allStmts = append(allStmts, list.Items...)
 	}
@@ -126,11 +146,12 @@ func ParseInSession(sql string, session Session) (*nodes.List, error) {
 // A statement that does not parse with its executable comments' bodies in it
 // is read again with every executable comment as a plain comment, as OceanBase
 // reads it (exec_fallback.go): "SELECT 1 /*! SELECT 2 */" is SELECT 1.
-func parseSingle(sql string, baseOffset int, ansiQuotes bool) (*nodes.List, error) {
+func parseSingle(sql string, baseOffset int, opts ParseOptions) (*nodes.List, error) {
 	p := &Parser{
 		lexer: NewLexerWithOffset(sql, baseOffset),
 	}
-	p.lexer.ansiQuotes = ansiQuotes
+	p.nestingLimit = opts.MaxNestingDepth
+	p.lexer.mode = opts.Lex
 	p.advance()
 
 	var stmts []nodes.Node
@@ -244,7 +265,7 @@ func parseFragment[T nodes.Node](text string, parse func(*Parser) (T, error)) (T
 // syntax error looks up. Rebuilding those for each statement read again would
 // make a segment of n such statements quadratic.
 func (p *Parser) restart(pos int, plainExec bool) *Parser {
-	q := &Parser{lexer: p.lexer.restartAt(pos, plainExec), newlines: p.newlines}
+	q := &Parser{lexer: p.lexer.restartAt(pos, plainExec), newlines: p.newlines, nestingLimit: p.nestingLimit}
 	q.advance()
 	return q
 }
