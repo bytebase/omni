@@ -41,7 +41,7 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 	// query expression (container-verified: "TABLE t1 UNION TABLE t2",
 	// "VALUES ROW(1) UNION SELECT 1").
 	case kwSELECT, kwTABLE, kwVALUES:
-		return p.parseSelectStmt()
+		return p.parseQueryStatement(p.pos(), nil)
 
 	case kwINSERT:
 		return p.parseInsertStmt()
@@ -222,7 +222,7 @@ func (p *Parser) parseStmt() (nodes.Node, error) {
 
 	case '(':
 		// Parenthesized subquery / select
-		return p.parseSelectStmt()
+		return p.parseQueryStatement(p.pos(), nil)
 
 	default:
 		return nil, p.syntaxErrorAtCur()
