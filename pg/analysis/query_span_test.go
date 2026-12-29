@@ -115,9 +115,20 @@ func testCatalog(databases ...*metadatapb.DatabaseSchemaMetadata) Catalog {
 
 func spanFor(t *testing.T, statement string, metadata *metadatapb.DatabaseSchemaMetadata) *analysis.ResolvedSpan {
 	t.Helper()
-	span, err := newQuerySpanExtractor(metadata.GetName(), nil, testCatalog(metadata)).getQuerySpan(context.Background(), statement)
-	require.NoError(t, err)
+	span, _ := spanWithFunctionTables(t, statement, metadata)
 	return span
+}
+
+// spanWithFunctionTables returns statement's span and the tables the bodies of
+// the functions it calls read, and holds the statement's access to the span.
+func spanWithFunctionTables(t *testing.T, statement string, metadata *metadatapb.DatabaseSchemaMetadata) (*analysis.ResolvedSpan, analysis.ColumnSet) {
+	t.Helper()
+	e := newQuerySpanExtractor(metadata.GetName(), nil, testCatalog(metadata))
+	span, err := e.getQuerySpan(context.Background(), statement)
+	require.NoError(t, err)
+	access, err := newQuerySpanExtractor(metadata.GetName(), nil, testCatalog(metadata)).resolveAccess(statement)
+	checkAccess(t, statement, span, access, err)
+	return span, e.funcSourceColumns
 }
 
 func column(name, typ string) *metadatapb.ColumnMetadata {

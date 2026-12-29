@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -122,9 +123,13 @@ func TestQuerySpanCorpus(t *testing.T) {
 				require.NotNil(t, tc.QuerySpan, "case %d has no querySpan", i)
 				dbMetadata := &metadatapb.DatabaseSchemaMetadata{}
 				require.NoError(t, unmarshaler.Unmarshal([]byte(tc.Metadata), dbMetadata))
-				span, err := newQuerySpanExtractor(tc.DefaultDatabase, nil, testCatalog(dbMetadata)).getQuerySpan(context.Background(), tc.Statement)
-				require.NoError(t, err, "idx: %d statement: %s", i, tc.Statement)
-				require.Equal(t, tc.QuerySpan, renderSpan(span), "idx: %d statement: %s", i, tc.Statement)
+				span, functionTables := spanWithFunctionTables(t, tc.Statement, dbMetadata)
+				// The corpus lists the tables the functions a statement calls
+				// read beside those it names, where a span lists the latter.
+				recorded := *span
+				recorded.SourceColumns = maps.Clone(span.SourceColumns)
+				maps.Copy(recorded.SourceColumns, functionTables)
+				require.Equal(t, tc.QuerySpan, renderSpan(&recorded), "idx: %d statement: %s", i, tc.Statement)
 			})
 		}
 	}

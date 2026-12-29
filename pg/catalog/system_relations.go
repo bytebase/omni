@@ -176,6 +176,12 @@ func (c *Catalog) isSystemRelationName(schema, name string) bool {
 	return c.systemRelations().byName[[2]string{c.relationSchema(schema, name), name}] != nil
 }
 
+// IsSystemRelation reports whether schema, pg_catalog or information_schema,
+// holds a system catalog or a view named name in PostgreSQL 18.
+func IsSystemRelation(schema, name string) bool {
+	return systemRelations18().byName[[2]string{schema, name}] != nil
+}
+
 // protectedSystemCatalog reports whether schema and name, as a statement
 // writes them, name a system catalog the session may not change: a table of
 // pg_catalog, which the search path holds ahead of its own schemas unless it
