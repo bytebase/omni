@@ -1014,8 +1014,8 @@ func isExecutableCommentStart(sql string, i int) bool {
 // it. Returns position after the closing */ (or end of input).
 func skipBlockCommentMySQL(sql string, i int) int {
 	if skippedComment(sql, i) {
-		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with its
-		// nesting counted; one that never closes keeps the rest in one
+		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with the
+		// comments in it; one that never closes keeps the rest in one
 		// segment, and the lexer reports it.
 		if end := skippedCommentEnd(sql, i); end >= 0 {
 			return end

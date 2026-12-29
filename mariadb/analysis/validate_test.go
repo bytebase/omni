@@ -37,6 +37,10 @@ func TestValidateQuery(t *testing.T) {
 		{"DELETE FROM t RETURNING id", false, true},
 		{"UPDATE t SET a = 1", false, false},
 		{"SELECT 1; DELETE FROM t", false, false},
+		// MariaDB ends a comment it skips at the second "*/" here, and runs the
+		// INSERT.
+		{"SELECT 1 /*!80000 /* /* */ */; INSERT INTO t VALUES (1) -- */", false, false},
+		{"SELECT 1 /*!80000 /* /* */ ; INSERT INTO t VALUES (1) */", true, true},
 		{"SHOW CREATE TABLE bytebase;", true, true},
 		{"DESC bytebase;", true, true},
 		{"SELECT * FROM t1 WHERE c1 = 1; SELECT * FROM t2;", true, true},
