@@ -201,6 +201,33 @@ func nextNonSpaceChar(sql string, pos int) byte {
 	return sql[j]
 }
 
+// caseNeedsOperand reports whether END at this point in a CASE expression
+// is a name. In sql_yacc.yy (simple_expr, when_list), the closing END
+// follows a complete result expression. Skip comments between tokens by
+// looking at the end of the last significant token.
+func caseNeedsOperand(sql string, end int) bool {
+	switch sql[end-1] {
+	case '.':
+		// A decimal literal like 1. can precede the closing END.
+		j := end - 1
+		for j > 0 && sql[j-1] >= '0' && sql[j-1] <= '9' {
+			j--
+		}
+		return j == end-1 || j > 0 && isIdentByte(sql[j-1])
+	case '@', '(', ',', '=', '<', '>', '!', '~', '+', '-', '*', '/', '%', '&', '|', '^':
+		return true
+	}
+	word := prevWord(sql, end)
+	switch word {
+	case "CASE", "WHEN", "THEN", "ELSE", "SELECT", "AS", "AND", "OR", "XOR", "NOT",
+		"BETWEEN", "LIKE", "REGEXP", "RLIKE", "DIV", "MOD":
+		// A qualified identifier or user variable can itself spell a keyword.
+		start := end - len(word)
+		return start == 0 || sql[start-1] != '.' && sql[start-1] != '@'
+	}
+	return false
+}
+
 // Split splits SQL text into segments at top-level semicolons.
 // It is a pure lexical scanner that does not parse SQL, so it works
 // on both valid and invalid SQL. Segments do NOT include the trailing
@@ -223,6 +250,7 @@ func Split(sql string) []Segment {
 	// An expression can contain nested CASE expressions but no statements.
 	// Remember the outermost one's depth until its matching END.
 	caseExprDepth := 0
+	caseTokenEnd := 0 // end of the last non-comment token in a CASE expression
 	// A statement may start after a delimiter, label or block opener.
 	// Whitespace and comments preserve that position.
 	atStmtStart := true
@@ -277,11 +305,15 @@ func Split(sql string) []Segment {
 
 		b := sql[i]
 
+		// Whitespace and comments preserve the previous token in a CASE
+		// expression and leave routine characteristics open.
+		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
+			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#'
+
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
 		// and the routine body, keep atStmtStart=true across characteristic
 		// keywords and COMMENT string literals so a bare IF body opens cleanly.
-		if inRoutineChars && b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
-			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#' {
+		if inRoutineChars && significant {
 			if expectCharString && (b == '\'' || b == '"') {
 				if b == '\'' {
 					i = skipSingleQuoteMySQL(sql, i)
@@ -450,7 +482,17 @@ func Split(sql string) []Segment {
 		// (the compound-close suffix), or the next token in a statement.
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "END"):
 			endOfWord := skipToEndOfWord(sql, i)
-			if depth > 0 && prevWord(sql, i) != "XA" {
+			// In sql_yacc.yy a block ends where another statement could
+			// start. The exceptions are an expression's CASE ... END
+			// and REPEAT ... UNTIL expr END REPEAT. Elsewhere END can
+			// name a column, variable or alias, even inside a routine.
+			var closes bool
+			if caseExprDepth != 0 {
+				closes = !caseNeedsOperand(sql, caseTokenEnd)
+			} else {
+				closes = (atStmtStart || nextWordAfter(sql, endOfWord) == "REPEAT") && prevWord(sql, i) != "XA"
+			}
+			if depth > 0 && closes {
 				if depth == caseExprDepth {
 					caseExprDepth = 0
 				}
@@ -528,6 +570,9 @@ func Split(sql string) []Segment {
 				atStmtStart = false
 			}
 			i++
+		}
+		if caseExprDepth != 0 && significant {
+			caseTokenEnd = i
 		}
 	}
 
