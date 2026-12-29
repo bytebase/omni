@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"cmp"
+	"math"
 	"slices"
 	"strings"
 
@@ -23,16 +24,25 @@ func (noRoutines) HasFunction(string) bool { return false }
 func (noRoutines) HasPackage(string) bool  { return false }
 
 // collectionFunctions are Oracle's own functions that return the collection,
-// or one of the collections, they are given. A function of a schema cannot
-// take one of these names unqualified.
-var collectionFunctions = map[string]bool{
-	"COALESCE":                     true,
-	"NULLIF":                       true,
-	"NVL":                          true,
-	"NVL2":                         true,
-	"POWERMULTISET":                true,
-	"POWERMULTISET_BY_CARDINALITY": true,
-	"SET":                          true,
+// or one of the collections, they are given, with the positions [from, to) of
+// those among their arguments. A function of a schema cannot take one of these
+// names unqualified.
+var collectionFunctions = map[string]struct{ from, to int }{
+	"COALESCE":                     {0, math.MaxInt},
+	"NULLIF":                       {0, 1},
+	"NVL":                          {0, 2},
+	"NVL2":                         {1, 3},
+	"POWERMULTISET":                {0, 1},
+	"POWERMULTISET_BY_CARDINALITY": {0, 1},
+	"SET":                          {0, 1},
+}
+
+// rowFunctions are Oracle's own functions that make rows of a value or of a
+// cursor, unless a function of the schema has the name.
+var rowFunctions = map[string]bool{
+	"JSON_VALUE":    true,
+	"VECTOR_CHUNKS": true,
+	"XMLSEQUENCE":   true,
 }
 
 // systemCollectionTypes are the collection types of SYS that every user may
@@ -538,20 +548,22 @@ func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *querySco
 		return
 	}
 	c.dependOn(listItems(call.Args)...)
+	collections, own := collectionFunctions[name.Name]
+	function, known := c.q.functionResource(name)
+	system := function.Server == "" && function.Database == "SYS"
 	switch {
-	case name.Schema == "" && collectionFunctions[name.Name]:
-		for _, arg := range listItems(call.Args) {
-			if arg, ok := arg.(ast.ExprNode); ok {
+	case own && isBuiltin(call, name.Name):
+		for i, arg := range listItems(call.Args) {
+			if arg, ok := arg.(ast.ExprNode); ok && i >= collections.from && i < collections.to {
 				c.collectCollection(arg, s)
 			}
 		}
-	// XMLSEQUENCE is Oracle's own function over an XML value or a cursor.
-	case isBuiltin(call, "XMLSEQUENCE"), name.Schema == "SYS" && systemCollectionTypes[name.Name]:
+	case rowFunctions[name.Name] && isBuiltin(call, name.Name) && (system || !known), name.Schema == "SYS" && systemCollectionTypes[name.Name]:
 	default:
 		c.addFunction(name, s)
 		// No function of SYS takes a table: DBMS_XPLAN.DISPLAY_CURSOR(s.sql_id)
 		// reads a column of V$SESSION, which the catalog does not have.
-		if function, _ := c.q.functionResource(name); function.Server == "" && function.Database == "SYS" {
+		if system {
 			return
 		}
 		for _, arg := range listItems(call.Args) {

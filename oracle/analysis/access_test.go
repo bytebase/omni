@@ -97,7 +97,7 @@ func accessCatalog() Catalog {
 			},
 			MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "MV", Definition: "SELECT A, B FROM T"}, {Name: "MV_COMMENT", Definition: "-- not visible"}},
 			ExternalTables:    []*metadata.ExternalTableMetadata{{Name: "EXT", Columns: columns("A")}},
-			Functions:         []*metadata.FunctionMetadata{{Name: "FN"}, {Name: "MAC"}},
+			Functions:         []*metadata.FunctionMetadata{{Name: "FN"}, {Name: "MAC"}, {Name: "VECTOR_CHUNKS"}},
 			Packages:          []*metadata.PackageMetadata{{Name: "PKG"}},
 			Synonyms: []*metadata.SynonymMetadata{
 				synonym("S_T", "DB", "T", ""),
@@ -345,6 +345,13 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "SELECT * FROM TABLE(SELECT fn(1) FROM dual)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		{statement: "SELECT * FROM TABLE(SELECT (pkg.fn) FROM dual)", tables: names("DB.PKG.FN"), unexpanded: names("DB.PKG.FN")},
 		{statement: "SELECT * FROM t x, TABLE(SELECT fn(x.a, created.a) FROM created)", tables: names("DB.T", "DB.CREATED", "DB.FN"), unexpanded: names("DB.CREATED", "DB.FN"), conditions: true},
+		{statement: "SELECT * FROM TABLE(JSON_VALUE('[1]', '$' RETURNING nt))"},
+		{statement: "SELECT j.* FROM t, TABLE(JSON_VALUE(t.b, '$' RETURNING nt)) j, TABLE(XMLSEQUENCE(XMLTYPE(t.b))) x", tables: names("DB.T"), conditions: true},
+		// A function of the schema hides the one Oracle has of the name.
+		{statement: "SELECT * FROM TABLE(vector_chunks('a'))", tables: names("DB.VECTOR_CHUNKS"), unexpanded: names("DB.VECTOR_CHUNKS")},
+		{statement: "SELECT * FROM TABLE(NVL2(LENGTH('x'), fn(1), pkg.f(2)))", tables: names("DB.FN", "DB.PKG.F"), unexpanded: names("DB.FN", "DB.PKG.F"), conditions: true},
+		{statement: "SELECT * FROM TABLE(COALESCE(fn(1), pkg.f(1), db.mac(1)))", tables: names("DB.FN", "DB.PKG.F", "DB.MAC"), unexpanded: names("DB.FN", "DB.PKG.F", "DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM TABLE(POWERMULTISET_BY_CARDINALITY(fn(1), LENGTH('x')))", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "SELECT * FROM TABLE(NVL((SELECT fn(1) FROM dual), nt()))", tables: names("DB.FN", "DB.NT"), unexpanded: names("DB.FN", "DB.NT"), conditions: true},
 		{statement: "SELECT * FROM TABLE(CAST((SELECT fn(1) FROM dual) AS nt))", tables: names("DB.FN"), unexpanded: names("DB.FN")},
 		{statement: "SELECT * FROM TABLE(SELECT CAST(COLLECT(a) AS nt) FROM t)", tables: names("DB.T")},
