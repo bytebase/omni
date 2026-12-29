@@ -214,26 +214,22 @@ func Split(sql string) []Segment {
 	i := 0
 	depth := 0   // compound block nesting depth
 	delim := ";" // active delimiter
-	// atStmtStart tracks whether the next keyword/token would appear at a
-	// statement-start position (after ';', after BEGIN/THEN/ELSE/DO/UNTIL,
-	// after a label ':', at start of input, across whitespace/comments). Used
-	// to disambiguate IF-as-compound from IF-as-function-call / DDL-modifier,
-	// mirroring the parser's grammar-position disambiguation at the text-scan
-	// level (so IF (expr) THEN, SELECT IF(...), DROP TABLE IF EXISTS all read
-	// correctly regardless of comments between the keyword and what follows).
+	// An expression can contain nested CASE expressions but no statements.
+	// Remember the outermost one's depth until its matching END.
+	caseExprDepth := 0
+	// A statement may start after a delimiter, label or block opener.
+	// Whitespace and comments preserve that position.
 	atStmtStart := true
-	// routineHeaderParen tracks the parameter list of a CREATE PROCEDURE so its
-	// body position is known: -1 outside a header, 0 after "PROCEDURE" before
-	// the '(' opens, then the open-paren depth. When it returns to 0 the body
-	// (or optional routine characteristics before it) begins at a
-	// statement-start position, so a bare IF body (IF ... END IF) reads as a
-	// compound opener rather than the IF() function or IF EXISTS.
-	// WHILE/CASE/REPEAT bodies already open unconditionally; only IF needs this.
+	// Track the routine parameter list so BEGIN and IF after it can open
+	// the body: -1 outside a header, 0 before '(', then the paren depth.
 	routineHeaderParen := -1
 	// inRoutineChars is true right after a CREATE PROCEDURE's parameter list ')'
 	// while scanning optional routine characteristics (DETERMINISTIC, COMMENT
 	// '...', SQL SECURITY ..., etc.) before the body begins.
 	inRoutineChars := false
+	// Keep MySQL function bodies together in dumps, including the return
+	// type between the parameter list and BEGIN.
+	beforeFunctionBody := false
 	expectCharString := false
 	// closes keeps the scans for executable comments' closes linear in total:
 	// TiDB reads on past an opener that never closes, so every later opener
@@ -269,6 +265,7 @@ func Split(sql string) []Segment {
 				stmtStart = i
 				atStmtStart = true
 				routineHeaderParen = -1
+				beforeFunctionBody = false
 				inRoutineChars = false
 				expectCharString = false
 				continue
@@ -302,6 +299,8 @@ func Split(sql string) []Segment {
 			inRoutineChars = false
 		}
 
+		// A function's RETURNS clause separates its body from the parameter list.
+		atBodyStart := atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0
 		switch {
 		// Single-quoted string — non-stmt-start after.
 		case b == '\'':
@@ -330,22 +329,19 @@ func Split(sql string) []Segment {
 		case b == '#':
 			i = skipHashComment(sql, i)
 
-		// BEGIN — compound block opener (depth++) unless it's a transaction
-		// (lone BEGIN, BEGIN PESSIMISTIC, BEGIN OPTIMISTIC, XA BEGIN). After a
-		// compound BEGIN the next token is at stmt-start; after a transaction
-		// BEGIN it is not. TiDB has no BEGIN WORK, but a script that writes
-		// one still splits at its ';' rather than running to the end. A word
-		// with a ':' after it is a label on the block's first statement:
-		// TiDB v8.5.5 takes "BEGIN work: WHILE ...", where WORK is no keyword,
-		// and answers 1064 for a label named after a BEGIN mode.
+		// BEGIN can be an unquoted name. It opens a block only at a
+		// statement position (MySQL sql/sql_yacc.yy, sp_unlabeled_block).
+		// Keep transaction modes separate from labels such as work: WHILE.
 		case (b == 'b' || b == 'B') && matchWord(sql, i, "BEGIN"):
 			endOfWord := skipToEndOfWord(sql, i)
 			next := nextWordAfter(sql, endOfWord)
 			prev := prevWord(sql, i)
 			isLabel := next != "" && nextNonSpaceChar(sql, skipToEndOfWord(sql, skipWhitespace(sql, endOfWord))) == ':'
 			isTransactionWord := !isLabel && (next == "WORK" || next == "PESSIMISTIC" || next == "OPTIMISTIC")
-			isCompound := !isTransactionWord && prev != "XA" && nextNonSpaceChar(sql, endOfWord) != ';' && nextNonSpaceChar(sql, endOfWord) != 0
+			after := nextNonSpaceChar(sql, endOfWord)
+			isCompound := atBodyStart && !isTransactionWord && prev != "XA" && after != ';' && after != 0
 			if isCompound {
+				beforeFunctionBody = false
 				depth++
 				atStmtStart = true
 			} else {
@@ -353,18 +349,35 @@ func Split(sql string) []Segment {
 			}
 			i = endOfWord
 
-		// PROCEDURE in a CREATE [DEFINER=...] PROCEDURE header — enter the
+		// PROCEDURE or FUNCTION in a CREATE [DEFINER=...] header — enter the
 		// routine header so the body position after the parameter list is
 		// known (including SHOW CREATE PROCEDURE output). Non-CREATE statements
 		// and identifiers named "procedure" elsewhere (e.g. a column in
-		// CREATE TABLE/VIEW) are excluded by isCreateProcedureHeader.
-		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"):
+		// CREATE TABLE/VIEW) are excluded by isCreateRoutineHeader.
+		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"),
+			(b == 'f' || b == 'F') && matchWord(sql, i, "FUNCTION"):
 			endOfWord := skipToEndOfWord(sql, i)
-			if depth == 0 && routineHeaderParen < 0 && isCreateProcedureHeader(sql, stmtStart, i, &closes) {
+			if depth == 0 && routineHeaderParen < 0 && isCreateRoutineHeader(sql, stmtStart, i, &closes) {
 				routineHeaderParen = 0
+				beforeFunctionBody = b == 'f' || b == 'F'
 			}
 			atStmtStart = false
 			i = endOfWord
+
+		case beforeFunctionBody && (b == 'r' || b == 'R') && matchWord(sql, i, "RETURN"):
+			beforeFunctionBody = false
+			atStmtStart = false
+			i = skipToEndOfWord(sql, i)
+
+		// Keep trigger bodies in MySQL dumps intact after FOR EACH ROW.
+		case (b == 'e' || b == 'E') && matchWord(sql, i, "EACH"):
+			i = closes.skipTriggerOrder(sql, skipToEndOfWord(sql, i))
+			atStmtStart = true
+
+		// A handler's statement follows its last condition (parser.y, ProcedureHcond).
+		case (b == 'h' || b == 'H') && depth > 0 && matchWord(sql, i, "HANDLER"):
+			i = closes.skipHandlerConditions(sql, skipToEndOfWord(sql, i))
+			atStmtStart = true
 
 		// IF — compound flow-control iff at stmt-start and not preceded by END.
 		// atStmtStart encodes grammar-position disambiguation: IF in expression
@@ -373,8 +386,9 @@ func Split(sql string) []Segment {
 		case (b == 'i' || b == 'I') && matchWord(sql, i, "IF"):
 			endOfWord := skipToEndOfWord(sql, i)
 			prev := prevWord(sql, i)
-			if prev != "END" && atStmtStart {
+			if prev != "END" && atBodyStart {
 				depth++
+				beforeFunctionBody = false
 			}
 			atStmtStart = false
 			i = endOfWord
@@ -385,6 +399,9 @@ func Split(sql string) []Segment {
 			endOfWord := skipToEndOfWord(sql, i)
 			if prevWord(sql, i) != "END" {
 				depth++
+				if !atBodyStart && caseExprDepth == 0 {
+					caseExprDepth = depth
+				}
 			}
 			atStmtStart = false
 			i = endOfWord
@@ -427,28 +444,28 @@ func Split(sql string) []Segment {
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "END"):
 			endOfWord := skipToEndOfWord(sql, i)
 			if depth > 0 && prevWord(sql, i) != "XA" {
+				if depth == caseExprDepth {
+					caseExprDepth = 0
+				}
 				depth--
 			}
 			atStmtStart = false
 			i = endOfWord
 
-		// THEN / ELSE / DO introduce statement lists; UNTIL / ELSEIF introduce
-		// their own predicate/condition expression.
+		// THEN and ELSE introduce statements except in a CASE expression.
 		case (b == 't' || b == 'T') && matchWord(sql, i, "THEN"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			atStmtStart = caseExprDepth == 0
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "ELSEIF"):
 			i = skipToEndOfWord(sql, i)
 			atStmtStart = false
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "ELSE"):
 			i = skipToEndOfWord(sql, i)
-			atStmtStart = true
+			atStmtStart = caseExprDepth == 0
 		case (b == 'd' || b == 'D') && matchWord(sql, i, "DO"):
 			i = skipToEndOfWord(sql, i)
-			// A loop-body DO (WHILE ... DO, inside a compound block) starts a
-			// statement list; a top-level `DO expr` statement starts an
-			// expression (so `DO IF(...)` is the IF() function, not a compound).
-			atStmtStart = depth > 0
+			// A standalone DO takes an expression. WHILE ... DO takes statements.
+			atStmtStart = !atStmtStart
 		case (b == 'u' || b == 'U') && matchWord(sql, i, "UNTIL"):
 			i = skipToEndOfWord(sql, i)
 			atStmtStart = false
@@ -466,6 +483,7 @@ func Split(sql string) []Segment {
 				stmtStart = i
 				atStmtStart = true
 				routineHeaderParen = -1
+				beforeFunctionBody = false
 				inRoutineChars = false
 				expectCharString = false
 				continue
@@ -765,27 +783,94 @@ func scanExecutableComment(sql string, i int, m *execCloseMemo) (int, bool) {
 	return i, false
 }
 
-// isCreateProcedureHeader reports whether sql[stmtStart:procPos] consists of
-// CREATE followed by optional DEFINER = <user>[@<host>] / CURRENT_USER[()],
-// with only whitespace and comments between tokens.
-func isCreateProcedureHeader(sql string, stmtStart, procPos int, closes *splitCloses) bool {
-	skipWSComments := func(i int) int {
-		for i < procPos {
-			b := sql[i]
-			switch {
-			case b == ' ' || b == '\t' || b == '\r' || b == '\n':
+// skipTriggerOrder returns where the body of a trigger starts, given the end of its EACH: past
+// ROW [{FOLLOWS | PRECEDES} trigger_name].
+func (c *splitCloses) skipTriggerOrder(sql string, i int) int {
+	i = c.skipSpaceAndComments(sql, i)
+	if !matchWord(sql, i, "ROW") {
+		return i
+	}
+	i = c.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	if !matchWord(sql, i, "FOLLOWS") && !matchWord(sql, i, "PRECEDES") {
+		return i
+	}
+	i = c.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	switch {
+	case i < len(sql) && sql[i] == '`':
+		return skipBacktick(sql, i)
+	case i < len(sql) && sql[i] == '\'':
+		return skipSingleQuoteMySQL(sql, i)
+	case i < len(sql) && sql[i] == '"':
+		return skipDoubleQuoteMySQL(sql, i)
+	}
+	for i < len(sql) && isIdentChar(sql[i]) {
+		i++
+	}
+	return i
+}
+
+// skipHandlerConditions returns where the statement of a DECLARE ... HANDLER FOR starts, given
+// the end of its HANDLER: past condition_value [, condition_value] ....
+func (c *splitCloses) skipHandlerConditions(sql string, i int) int {
+	i = c.skipSpaceAndComments(sql, i)
+	if !matchWord(sql, i, "FOR") {
+		return i
+	}
+	for {
+		// i is at FOR or at a comma.
+		i = c.skipSpaceAndComments(sql, max(i+1, skipToEndOfWord(sql, i)))
+		switch {
+		case matchWord(sql, i, "NOT"): // NOT FOUND
+			i = skipToEndOfWord(sql, c.skipSpaceAndComments(sql, skipToEndOfWord(sql, i)))
+		case matchWord(sql, i, "SQLSTATE"): // SQLSTATE [VALUE] 'state'
+			i = c.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+			if matchWord(sql, i, "VALUE") {
+				i = c.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+			}
+			if i < len(sql) && sql[i] == '\'' {
+				i = skipSingleQuoteMySQL(sql, i)
+			} else if i < len(sql) && sql[i] == '"' {
+				i = skipDoubleQuoteMySQL(sql, i)
+			}
+		case i < len(sql) && sql[i] == '`':
+			i = skipBacktick(sql, i)
+		default: // an error number, a condition's name, SQLWARNING or SQLEXCEPTION
+			for i < len(sql) && isIdentChar(sql[i]) {
 				i++
-			case b == '/' && i+1 < procPos && sql[i+1] == '*':
-				i = skipBlockComment(sql, i, closes)
-			case isDashComment(sql, i):
-				i = skipDashComment(sql, i)
-			case b == '#':
-				i = skipHashComment(sql, i)
-			default:
-				return i
 			}
 		}
-		return i
+		i = c.skipSpaceAndComments(sql, i)
+		if i >= len(sql) || sql[i] != ',' {
+			return i
+		}
+	}
+}
+
+// skipSpaceAndComments skips whitespace and comments from i.
+func (c *splitCloses) skipSpaceAndComments(sql string, i int) int {
+	for i < len(sql) {
+		switch {
+		case sql[i] == ' ' || sql[i] == '\t' || sql[i] == '\n' || sql[i] == '\r':
+			i++
+		case isDashComment(sql, i):
+			i = skipDashComment(sql, i)
+		case sql[i] == '#':
+			i = skipHashComment(sql, i)
+		case sql[i] == '/' && i+1 < len(sql) && sql[i+1] == '*':
+			i = skipBlockComment(sql, i, c)
+		default:
+			return i
+		}
+	}
+	return i
+}
+
+// isCreateRoutineHeader reports whether sql[stmtStart:procPos] consists of
+// CREATE followed by optional DEFINER = <user>[@<host>] / CURRENT_USER[()],
+// with only whitespace and comments between tokens.
+func isCreateRoutineHeader(sql string, stmtStart, procPos int, closes *splitCloses) bool {
+	skipWSComments := func(i int) int {
+		return closes.skipSpaceAndComments(sql, i)
 	}
 	skipDefinerAtom := func(i int) (int, bool) {
 		if i >= procPos {

@@ -439,8 +439,6 @@ func TestSplitByteOffsetIdentity(t *testing.T) {
 	}
 }
 
-// TestSplitColumnNamedBegin verifies that keywords used as identifiers
-// (without backticks) in non-compound contexts don't confuse the splitter.
 func TestSplitKeywordAsIdentifier(t *testing.T) {
 	tests := []struct {
 		name string
@@ -449,8 +447,6 @@ func TestSplitKeywordAsIdentifier(t *testing.T) {
 	}{
 		{
 			name: "column named begin in CREATE TABLE",
-			// In practice MySQL doesn't allow unquoted BEGIN as column name,
-			// but backtick-quoted is fine and common.
 			sql:  "CREATE TABLE t (`begin` DATE, `end` DATE); SELECT 1;",
 			want: 2,
 		},
@@ -467,6 +463,36 @@ func TestSplitKeywordAsIdentifier(t *testing.T) {
 				t.Errorf("got %d segments, want %d\nsegs: %q", len(segs), tt.want, segTexts(segs))
 			}
 		})
+	}
+}
+
+// BEGIN can name a column, table or alias (#2431). Check both pieces so
+// an internal semicolon in a real block cannot pass for the boundary.
+func TestSplitBegin(t *testing.T) {
+	const second = " SELECT 2 AS s"
+	for _, first := range []string{
+		"CREATE TEMPORARY TABLE t1 (begin int)",
+		"CREATE TEMPORARY TABLE begin (id int)",
+		"SELECT 1 AS begin, 2 AS b",
+		"SELECT 1 BeGiN FROM dual",
+		"SELECT begin.x FROM (SELECT 1 AS x) begin",
+		// A CASE expression takes an expression after THEN and ELSE, even
+		// when it starts with a name like begin or a scalar IF() (#2438).
+		"SELECT CASE WHEN 1 THEN IF(1,2,3) ELSE begin END FROM t1",
+		"CREATE PROCEDURE p() BEGIN SELECT CASE WHEN 1 THEN 2 ELSE IF(1,2,3) END; END",
+		"SELECT CASE WHEN 1 THEN CASE WHEN 1 THEN begin ELSE 1 END ELSE begin END FROM t1",
+		"CREATE PROCEDURE p() BEGIN SELECT 1 AS begin, 2 AS b; SELECT 3; END",
+		"CREATE PROCEDURE p() BEGIN DECLARE begin INT DEFAULT 3; DO begin + 1; END",
+		// These BEGINs do open blocks.
+		"CREATE PROCEDURE p() BEGIN WHILE 1 DO BEGIN SELECT 1; END; END WHILE; END",
+		"CREATE PROCEDURE p() BEGIN CASE WHEN 1 THEN BEGIN SELECT 1; END; END CASE; END",
+		"CREATE PROCEDURE p() BEGIN DECLARE EXIT HANDLER FOR 1062 BEGIN SELECT 1; END; SELECT 2; END",
+		"CREATE TRIGGER tr BEFORE INSERT ON t FOR EACH ROW BEGIN SET NEW.x = 1; SET NEW.y = 2; END",
+	} {
+		segs := Split(first + ";" + second)
+		if len(segs) != 2 || segs[0].Text != first || segs[1].Text != second {
+			t.Errorf("Split returned %q, want %q and %q", segTexts(segs), first, second)
+		}
 	}
 }
 
