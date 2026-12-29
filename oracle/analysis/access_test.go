@@ -53,7 +53,8 @@ func checkedSpan(t testing.TB, statement string, opts ResolveOptions) (*analysis
 
 // accessCatalog is instance A with schemas DB and APP2, and instance B, which
 // link LINK reaches, with schemas R and R2. Link GONE reaches an instance the
-// catalog does not know.
+// catalog does not know, as MISSING does, whose lookup says so with an error,
+// and the lookup of link BROKEN fails.
 func accessCatalog() Catalog {
 	table := func(name string) *metadata.TableMetadata {
 		return &metadata.TableMetadata{Name: name, Columns: columns("A", "B")}
@@ -153,6 +154,8 @@ func accessCatalog() Catalog {
 				target, user = "B", "R"
 			case instance == "B" && link == "LINK2":
 				target, user = "A", "DB"
+			case link == "MISSING":
+				return "", "", nil, &analysis.ResourceNotFoundError{Database: &schema}
 			case link == "BROKEN":
 				return "", "", nil, errors.New("the catalog is not reachable")
 			default:
@@ -461,10 +464,29 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "UPDATE t x SET b = 1 FROM (SELECT 1 sec FROM dual) app2, TABLE(fn(app2.sec, x.a)) y", queryType: analysis.DML, tables: names("DB.T", "DB.FN", "X.A"), unexpanded: names("DB.FN", "X.A"), conditions: true},
 		{statement: "MERGE INTO t x USING app2.sec y ON (x.a = 1) WHEN MATCHED THEN UPDATE SET b = (SELECT MAX(column_value) FROM TABLE(fn(x.a, y.a)))", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM app2.sec; RETURN n; END; SELECT f() FROM t", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
+		// Such a function reads the schema's table under the name of an element,
+		// also through a link the catalog does not know.
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM s_gone; RETURN n; END; s_gone AS (SELECT 1 a FROM dual) SELECT f() FROM s_gone", queryType: analysis.DML, tables: names(":GONE:R.RT"), unexpanded: names(":GONE:R.RT")},
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM t@missing; RETURN n; END; w AS (SELECT 1 a FROM dual) SELECT f() FROM w", queryType: analysis.DML, tables: names(":MISSING:.T"), unexpanded: names(":MISSING:.T")},
+		{statement: "SELECT * FROM t@missing", tables: names(":MISSING:.T"), unexpanded: names(":MISSING:.T")},
 		// The statement's own function is no object of the schema, whatever it
 		// calls or is passed; the schema's of the same name takes its schema.
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; w AS (SELECT * FROM TABLE(fn)) SELECT * FROM w, TABLE(fn()), (SELECT * FROM fn(app2.sec))", queryType: analysis.DML, tables: names("APP2.SEC"), conditions: true},
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; SELECT * FROM TABLE(db.fn())", queryType: analysis.DML, tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		// The function sees no element of its WITH clause.
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM t2; RETURN n; END; t2 AS (SELECT 1 a FROM dual) SELECT f() FROM t2", queryType: analysis.DML, tables: names("DB.T2")},
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM t; RETURN n; END; t2 AS (SELECT 1 a FROM dual) SELECT f() FROM t2", queryType: analysis.DML, tables: names("DB.T")},
+		// The table LOG ERRORS or EXPLAIN PLAN writes to is named where INTO
+		// says it.
+		{statement: "INSERT INTO t SELECT * FROM t2 LOG ERRORS INTO app2.sec REJECT LIMIT 1", queryType: analysis.DML, tables: names("DB.T", "DB.T2", "APP2.SEC")},
+		{statement: "DELETE FROM t LOG ERRORS INTO pub_sec", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
+		{statement: "DELETE FROM t LOG ERRORS INTO sys.x", queryType: analysis.DML, tables: names("DB.T", "SYS.X")},
+		{statement: "DELETE FROM t LOG ERRORS", queryType: analysis.DML, tables: names("DB.T")},
+		{statement: "DELETE FROM t LOG ERRORS INTO y@link", queryType: analysis.DML, tables: names("DB.T", "B:LINK:R.Y"), unexpanded: names("B:LINK:R.Y")},
+		{statement: "DELETE FROM t LOG ERRORS INTO y@broken", queryType: analysis.DML, tables: names("DB.T", ":BROKEN:.Y"), unexpanded: names(":BROKEN:.Y")},
+		{statement: "EXPLAIN PLAN INTO s_broken FOR SELECT * FROM t", queryType: analysis.Explain, tables: names("DB.T", ":BROKEN:R.RT"), unexpanded: names(":BROKEN:R.RT")},
+		{statement: "MERGE INTO t USING t2 ON (t.a = t2.a) WHEN MATCHED THEN UPDATE SET b = 1 LOG ERRORS INTO app2.sec", queryType: analysis.DML, tables: names("DB.T", "DB.T2", "APP2.SEC")},
+		{statement: "EXPLAIN PLAN INTO app2.sec FOR SELECT * FROM t", queryType: analysis.Explain, tables: names("DB.T", "APP2.SEC")},
 		// What TABLE reads in PL/SQL, and what a function is passed there, is a
 		// variable unless the catalog knows it.
 		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},
@@ -526,6 +548,7 @@ func TestResolveAccessRefuses(t *testing.T) {
 		{"SELECT a FROM t; SELECT b FROM t", "single statement"},
 		{"SELECT a FROM t@broken", "the catalog is not reachable"},
 		{"SELECT a FROM s_broken", "the catalog is not reachable"},
+		{"WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM s_broken; RETURN n; END; s_broken AS (SELECT 1 a FROM dual) SELECT f() FROM s_broken", "the catalog is not reachable"},
 		{"SELECT a FROM WHERE", "syntax error"},
 	} {
 		access, _, err := resolveAccess(tc.statement, accessOptions())
@@ -536,12 +559,22 @@ func TestResolveAccessRefuses(t *testing.T) {
 }
 
 // TestResolveQuerySpanViewWithoutQuery reads a view whose stored definition
-// holds no query: an error of the statement's lineage.
+// holds no query: an error of the statement's lineage. One without a
+// definition has the columns the catalog has of it.
 func TestResolveQuerySpanViewWithoutQuery(t *testing.T) {
 	for _, statement := range []string{"SELECT * FROM v_comment", "SELECT * FROM mv_comment"} {
 		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil || !strings.Contains(err.Error(), "holds no query") {
 			t.Errorf("%s: got %+v, %v", statement, span, err)
 		}
+	}
+	for _, statement := range []string{"SELECT * FROM v_cut", "SELECT a FROM v_cut WHERE a = 1", "SELECT * FROM v_missing", "SELECT nosuch.* FROM t"} {
+		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil && span.LookupFailure() == nil {
+			t.Errorf("%s: got %+v, want a failure", statement, span)
+		}
+	}
+	span, err := ResolveQuerySpan("SELECT * FROM v_columns", accessOptions())
+	if err != nil || len(span.Results) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "DB", Table: "V_COLUMNS", Column: "A"}] {
+		t.Errorf("a view without a definition: got %+v, %v", span, err)
 	}
 }
 

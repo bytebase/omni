@@ -1,9 +1,12 @@
 package analysis
 
 import (
+	"cmp"
 	"errors"
+	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/databricks/deparse"
 	"github.com/bytebase/omni/databricks/parser"
 )
 
@@ -166,4 +169,39 @@ func QualifyViewDDL(ddl, qualifiedName string) string {
 		end = part.End
 	}
 	return ddl[:start] + qualifiedName + ddl[end:]
+}
+
+// QualifyViewReads completes the names a CREATE VIEW statement reads tables and
+// views by. Databricks states a view's query as it was written, which resolves
+// in the catalog and schema of the session that wrote it. A name is completed
+// when, resolved there, it is one of reads, the full names of what the view
+// reads. A statement Spark's grammar does not hold is returned unchanged.
+func QualifyViewReads(ddl, catalog, schema string, reads []string) string {
+	res, err := parser.ParseDatabricks(ddl)
+	if err != nil || res == nil || len(res.Statements) != 1 {
+		return ddl
+	}
+	ps, ok := res.Statements[0].(*parser.ParsedStmt)
+	if !ok || ps.Kind != parser.StmtCreateView {
+		return ddl
+	}
+	refs := slices.SortedFunc(slices.Values(ps.TableRefs), func(a, b parser.TableRef) int {
+		return cmp.Compare(a.Loc.Start, b.Loc.Start)
+	})
+	var b strings.Builder
+	kept := 0
+	for _, ref := range refs {
+		if len(ref.Parts) >= 3 || ref.Loc.Start < kept || ref.Loc.End <= ref.Loc.Start {
+			continue
+		}
+		dep, ok := resolveViewDependency(ref.Parts, catalog, schema)
+		if !ok || !slices.ContainsFunc(reads, func(read string) bool { return strings.EqualFold(read, dep.FullName()) }) {
+			continue
+		}
+		b.WriteString(ddl[kept:ref.Loc.Start])
+		b.WriteString(deparse.QualifiedName(dep.Catalog, dep.Schema, dep.Table))
+		kept = ref.Loc.End
+	}
+	b.WriteString(ddl[kept:])
+	return b.String()
 }

@@ -1,8 +1,8 @@
 // Package driver is Databricks' implementation of the driver contract in
 // github.com/bytebase/omni/driver: it reaches a Databricks workspace through
 // the Databricks SDK, syncs Unity Catalog's catalogs, schemas and tables into
-// omni/metadata, runs statements through a SQL warehouse, and dumps a
-// workspace's DDL as the server states it.
+// omni/metadata, runs statements through a SQL warehouse, and dumps a synced
+// catalog as the DDL that creates it.
 //
 // Everything that reaches a workspace is behind one environment gate:
 // DATABRICKS_DSN names the workspace, the personal access token, the SQL
@@ -19,20 +19,21 @@
 // The package was verified against a scratch workspace on 2026-11-17: the
 // live tests passed, the recordings and a sync golden are under testdata, and
 // the parity harness in VERIFY.md agreed with Bytebase's driver on the sync,
-// the instance, queries and Execute. Dump agrees except where the workspace
-// showed Bytebase wrong: a materialized view is the server's own
-// SHOW CREATE TABLE.
+// the instance, queries and Execute.
 //
-// It implements Driver and Executor. SyncDatabase reads
-// a catalog's schemas and tables through Unity Catalog. SyncInstance reads the
-// SQL version and the catalog names. Dump asks the server to state each object
-// with SHOW CREATE TABLE, because omni has no databricks catalog to render a
-// synced schema as Databricks DDL; the metadata argument is not read, as in
-// hive/driver, so a caller that edits or narrows it changes nothing. A view's
-// server statement names its schema only, so Dump qualifies the target with the
-// catalog. Bytebase's Dump wrote the same server statements, except that it
-// rendered a materialized view from DESC FORMATTED, which is not a statement
-// the workspace accepts, and left a view's target unqualified.
+// It implements Driver and Executor. SyncDatabase reads a catalog's schemas and
+// tables through Unity Catalog, and stores the statement SHOW CREATE TABLE
+// states for each object: create_options holds a table's and definition a view's
+// or materialized view's. The server states a view as schema.view, with its
+// query as it was written, so the sync completes the names of both. A view's
+// dependency_columns are the tables and views of its catalog it reads, with no
+// column. What Databricks owns, the system catalog and each information_schema,
+// is synced without statements. SyncInstance reads the SQL version and the
+// catalog names.
+//
+// Dump renders the metadata it is given through databricks/deparse and asks the
+// server nothing, so it writes the one synced catalog, where Bytebase's wrote
+// every catalog of the workspace.
 //
 // # The connection
 //
@@ -94,7 +95,7 @@
 // judgment does not look into functions: a SELECT that calls one with an effect
 // outside the query, such as http_request, has it twice. The machine running
 // this driver must reach the workspace's storage; a workspace can restrict that
-// by network, and Databricks can turn the disposition off. Execute and Dump,
+// by network, and Databricks can turn the disposition off. Execute and a sync,
 // which discard or never have such a result, only ask INLINE.
 //
 // Result.AffectedRows stays nil because the API states a write's count as a
@@ -152,7 +153,7 @@ type Driver struct {
 	catalog     string
 	// storage reads the results the service leaves in cloud storage.
 	storage *storage
-	// parallel is how many objects a sync or dump asks the server about at a
+	// parallel is how many objects a sync asks the server about at a
 	// time; zero is one, which a recording's order of requests needs.
 	parallel int
 }

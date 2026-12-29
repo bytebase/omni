@@ -1,114 +1,150 @@
 package driver
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strings"
 	"testing"
 
+	"github.com/databricks/databricks-sdk-go"
+	sdkconfig "github.com/databricks/databricks-sdk-go/config"
 	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
+	dbsql "github.com/databricks/databricks-sdk-go/service/sql"
+	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-func TestAppendSchemaTablesKeepsTheSyncedKinds(t *testing.T) {
-	catalogMap := databricksCatalogMap{
-		"cat": databricksSchemaMap{
-			"sch": {},
-		},
-	}
-	tables := []catalogapi.TableInfo{
-		{
-			CatalogName:    "cat",
-			SchemaName:     "sch",
-			Name:           "z_view",
-			TableType:      catalogapi.TableTypeView,
-			ViewDefinition: "SELECT a, b FROM cat.sch.t",
-			Comment:        "a view",
-			Columns: []catalogapi.ColumnInfo{
-				{Name: "b", TypeName: catalogapi.ColumnTypeNameInt, Position: 1},
-				{Name: "a", TypeName: catalogapi.ColumnTypeNameString, Position: 0},
-			},
-		},
-		{
-			CatalogName: "cat",
-			SchemaName:  "sch",
-			Name:        "m_table",
-			TableType:   catalogapi.TableTypeManaged,
-			Comment:     "a table",
-			Columns: []catalogapi.ColumnInfo{
-				{Name: "second", TypeName: catalogapi.ColumnTypeNameLong, Position: 1, Nullable: true, Comment: "second column"},
-				{Name: "first", TypeName: catalogapi.ColumnTypeNameString, Position: 0},
-			},
-		},
-		{
-			CatalogName: "cat",
-			SchemaName:  "sch",
-			Name:        "external",
-			TableType:   catalogapi.TableTypeExternal,
-		},
-		{
-			CatalogName:    "cat",
-			SchemaName:     "sch",
-			Name:           "mv",
-			TableType:      catalogapi.TableTypeMaterializedView,
-			ViewDefinition: "SELECT 1",
-			Comment:        "a materialized view",
-		},
-		{
-			CatalogName: "cat",
-			SchemaName:  "sch",
-			Name:        "stream",
-			TableType:   catalogapi.TableTypeStreamingTable,
-		},
-	}
-	if err := appendSchemaTables(catalogMap, tables); err != nil {
-		t.Fatalf("appendSchemaTables: %v", err)
-	}
+// fakeCatalog is a workspace of one catalog, cat, whose answers keep no order.
+type fakeCatalog struct {
+	t *testing.T
+	// tables are the listings by schema, and reads what each view's own answer
+	// states it reads, by its full name. Each was written in the schema other.
+	tables map[string][]catalogapi.TableInfo
+	reads  map[string][]string
+	// refused is an object whose statement the workspace refuses.
+	refused string
+}
 
-	schemas := convertToStorepbSchemas(catalogMap["cat"])
-	if len(schemas) != 1 || schemas[0].Name != "sch" {
-		t.Fatalf("Schemas = %+v, want one schema sch", schemas)
-	}
-	schema := schemas[0]
-	if len(schema.Tables) != 1 || schema.Tables[0].Name != "m_table" {
-		t.Errorf("Tables = %+v, want m_table only", schema.Tables)
-	}
-	if schema.Tables[0].Comment != "a table" {
-		t.Errorf("table comment = %q", schema.Tables[0].Comment)
-	}
-	if len(schema.Tables[0].Columns) != 2 {
-		t.Fatalf("Columns = %+v, want two", schema.Tables[0].Columns)
-	}
-	if schema.Tables[0].Columns[0].Name != "first" || schema.Tables[0].Columns[1].Name != "second" {
-		t.Errorf("Columns are not in position order: %+v", schema.Tables[0].Columns)
-	}
-	if schema.Tables[0].Columns[1].Type != "LONG" || !schema.Tables[0].Columns[1].Nullable || schema.Tables[0].Columns[1].Comment != "second column" {
-		t.Errorf("second column = %+v", schema.Tables[0].Columns[1])
-	}
-
-	if len(schema.Views) != 1 || schema.Views[0].Name != "z_view" {
-		t.Fatalf("Views = %+v, want z_view", schema.Views)
-	}
-	if len(schema.Views[0].DependencyColumns) != 2 || schema.Views[0].DependencyColumns[0].Column != "a" {
-		t.Errorf("DependencyColumns = %+v, want a and b in order", schema.Views[0].DependencyColumns)
-	}
-	if len(schema.ExternalTables) != 1 || schema.ExternalTables[0].Name != "external" {
-		t.Errorf("ExternalTables = %+v", schema.ExternalTables)
-	}
-	if len(schema.MaterializedViews) != 1 || schema.MaterializedViews[0].Name != "mv" {
-		t.Errorf("MaterializedViews = %+v", schema.MaterializedViews)
+func (w *fakeCatalog) RoundTrip(r *http.Request) (*http.Response, error) {
+	const root = "/api/2.1/unity-catalog/"
+	switch path := r.URL.Path; {
+	case path == root+"catalogs":
+		return jsonResponse(r, http.StatusOK, catalogapi.ListCatalogsResponse{Catalogs: []catalogapi.CatalogInfo{{Name: "system"}, {Name: "cat"}}})
+	case path == root+"schemas":
+		var answer catalogapi.ListSchemasResponse
+		for name := range w.tables {
+			answer.Schemas = append(answer.Schemas, catalogapi.SchemaInfo{Name: name})
+		}
+		return jsonResponse(r, http.StatusOK, answer)
+	case path == root+"tables":
+		return jsonResponse(r, http.StatusOK, catalogapi.ListTablesResponse{Tables: w.tables[r.URL.Query().Get("schema_name")]})
+	case strings.HasPrefix(path, root+"tables/"):
+		reads, ok := w.reads[strings.TrimPrefix(path, root+"tables/")]
+		require.True(w.t, ok, "read the dependencies of %s", path)
+		dependencies := &catalogapi.DependencyList{}
+		for _, name := range reads {
+			dependencies.Dependencies = append(dependencies.Dependencies, catalogapi.Dependency{Table: &catalogapi.TableDependency{TableFullName: name}})
+		}
+		return jsonResponse(r, http.StatusOK, catalogapi.TableInfo{ViewDependencies: dependencies, Properties: map[string]string{
+			"view.catalogAndNamespace.part.0": "cat", "view.catalogAndNamespace.part.1": "other",
+		}})
+	default:
+		var request dbsql.ExecuteStatementRequest
+		require.NoError(w.t, json.NewDecoder(r.Body).Decode(&request))
+		name, ok := strings.CutPrefix(request.Statement, "SHOW CREATE TABLE ")
+		require.True(w.t, ok, request.Statement)
+		if name == w.refused {
+			return jsonResponse(r, http.StatusOK, dbsql.StatementResponse{Status: &dbsql.StatementStatus{
+				State: dbsql.StatementStateFailed, Error: &dbsql.ServiceError{ErrorCode: "PERMISSION_DENIED", Message: "no"},
+			}})
+		}
+		stmt := "CREATE TABLE " + name + "\n"
+		if strings.Contains(name, "view") {
+			stmt = "CREATE VIEW sch.short AS SELECT * FROM t JOIN sch.m\n"
+		}
+		return jsonResponse(r, http.StatusOK, newFakeWorkspace([]dbsql.ColumnInfo{{Name: "createtab_stmt", TypeName: dbsql.ColumnInfoTypeNameString}}, [][]string{{stmt}}).response)
 	}
 }
 
-func TestAppendSchemaTablesNeedsAnInitializedSchema(t *testing.T) {
-	err := appendSchemaTables(databricksCatalogMap{}, []catalogapi.TableInfo{{
-		CatalogName: "missing",
-		SchemaName:  "missing",
-		Name:        "t",
-		TableType:   catalogapi.TableTypeManaged,
-	}})
-	if err == nil {
-		t.Fatal("appendSchemaTables accepted an uninitialized catalog")
+func (w *fakeCatalog) sync(catalog string) (*metadatapb.DatabaseSchemaMetadata, error) {
+	client, err := databricks.NewWorkspaceClient(&databricks.Config{
+		Host: "https://workspace.invalid", Token: "t", HTTPTransport: w,
+		HostMetadataResolver: func(context.Context, string) (*sdkconfig.HostMetadata, error) { return nil, nil },
+	})
+	require.NoError(w.t, err)
+	return (&Driver{client: client, warehouseID: "w", catalog: catalog, parallel: 4}).SyncDatabase(context.Background())
+}
+
+func newFakeCatalog(t *testing.T) *fakeCatalog {
+	table := func(schema, name string, kind catalogapi.TableType, query string) catalogapi.TableInfo {
+		return catalogapi.TableInfo{CatalogName: "cat", SchemaName: schema, Name: name, TableType: kind, ViewDefinition: query, Comment: "about " + name, Columns: []catalogapi.ColumnInfo{
+			{Name: "b", TypeName: catalogapi.ColumnTypeNameLong, Position: 1, Nullable: true, Comment: "second"},
+			{Name: "a", TypeName: catalogapi.ColumnTypeNameString},
+		}}
 	}
+	return &fakeCatalog{
+		t: t,
+		tables: map[string][]catalogapi.TableInfo{
+			"sch": {
+				table("sch", "z_view", catalogapi.TableTypeView, "SELECT * FROM t JOIN sch.m"),
+				table("sch", "stream", catalogapi.TableTypeStreamingTable, ""),
+				table("sch", "mv", catalogapi.TableTypeMaterializedView, "SELECT * FROM Z_View"),
+				table("sch", "m", catalogapi.TableTypeManaged, ""),
+				table("sch", "external", catalogapi.TableTypeExternal, ""),
+				table("sch", "b", catalogapi.TableTypeManaged, ""),
+			},
+			"information_schema": {table("information_schema", "tables", catalogapi.TableTypeView, "SELECT 1")},
+			"empty":              nil,
+		},
+		reads: map[string][]string{"cat.sch.z_view": {"cat.sch.m", "cat.other.t", "elsewhere.sch.m"}},
+	}
+}
+
+func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
+	got, err := newFakeCatalog(t).sync("cat")
+	require.NoError(t, err)
+	columns := []*metadatapb.ColumnMetadata{
+		{Name: "a", Type: "STRING"},
+		{Name: "b", Type: "LONG", Position: 1, Nullable: true, Comment: "second"},
+	}
+	want := &metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{
+		{Name: "empty"},
+		{Name: "information_schema", Views: []*metadatapb.ViewMetadata{{Name: "tables", Definition: "SELECT 1", Comment: "about tables", Columns: columns}}},
+		{
+			Name: "sch",
+			Tables: []*metadatapb.TableMetadata{
+				{Name: "b", Comment: "about b", Columns: columns, CreateOptions: "CREATE TABLE `cat`.`sch`.`b`"},
+				{Name: "m", Comment: "about m", Columns: columns, CreateOptions: "CREATE TABLE `cat`.`sch`.`m`"},
+			},
+			ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "external", CreateOptions: "CREATE TABLE `cat`.`sch`.`external`"}},
+			Views: []*metadatapb.ViewMetadata{{
+				Name: "z_view", Comment: "about z_view", Columns: columns,
+				Definition:        "CREATE VIEW `cat`.`sch`.`z_view` AS SELECT * FROM `cat`.`other`.`t` JOIN `cat`.`sch`.`m`",
+				DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "other", Table: "t"}, {Schema: "sch", Table: "m"}},
+			}},
+			MaterializedViews: []*metadatapb.MaterializedViewMetadata{{
+				Name: "mv", Comment: "about mv", Definition: "CREATE TABLE `cat`.`sch`.`mv`",
+				DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "z_view"}},
+			}},
+		},
+	}}
+	require.Empty(t, cmp.Diff(want, got, protocmp.Transform()))
+}
+
+func TestSyncDatabaseErrors(t *testing.T) {
+	_, err := newFakeCatalog(t).sync("gone")
+	require.ErrorIs(t, err, driver.ErrNotFound)
+
+	w := newFakeCatalog(t)
+	w.refused = "`cat`.`sch`.`m`"
+	_, err = w.sync("cat")
+	require.ErrorContains(t, err, "failed to read the statement of `cat`.`sch`.`m`")
+	require.ErrorContains(t, err, "PERMISSION_DENIED")
 }
 
 func TestVersionFromResult(t *testing.T) {
@@ -159,26 +195,5 @@ func TestVersionFromResult(t *testing.T) {
 				t.Errorf("versionFromResult = %q, want %q", got, tc.want)
 			}
 		})
-	}
-}
-
-// TestConvertToStorepbSchemasSorts pins the order a sync states, so two syncs
-// of one catalog are equal and a tape has one order.
-func TestConvertToStorepbSchemasSorts(t *testing.T) {
-	schemaMap := databricksSchemaMap{
-		"z_schema": {
-			{name: "b", typeName: catalogapi.TableTypeManaged, table: &metadatapb.TableMetadata{Name: "b"}},
-			{name: "a", typeName: catalogapi.TableTypeManaged, table: &metadatapb.TableMetadata{Name: "a"}},
-		},
-		"a_schema": {
-			{name: "only", typeName: catalogapi.TableTypeManaged, table: &metadatapb.TableMetadata{Name: "only"}},
-		},
-	}
-	schemas := convertToStorepbSchemas(schemaMap)
-	if len(schemas) != 2 || schemas[0].Name != "a_schema" || schemas[1].Name != "z_schema" {
-		t.Fatalf("Schemas = %+v, want a_schema then z_schema", schemas)
-	}
-	if len(schemas[1].Tables) != 2 || schemas[1].Tables[0].Name != "a" || schemas[1].Tables[1].Name != "b" {
-		t.Errorf("Tables = %+v, want a then b", schemas[1].Tables)
 	}
 }

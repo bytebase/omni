@@ -81,7 +81,7 @@ var accessResolvers = map[string]accessEngine{
 	"oceanbase": {resolver: oceanbase.Engine},
 	"tidb":      {resolver: tidb.Engine},
 	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
-	"oracle":    {resolver: oracle.Engine, upper: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
+	"oracle":    {resolver: oracle.Engine, upper: true, guesses: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
 	"pg":        {resolver: pg.Engine, schema: "public", guesses: true, noUse: true},
 	"redshift":  {resolver: redshift.Engine, schema: "public", guesses: true, noUse: true},
 	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},
@@ -92,9 +92,10 @@ var accessResolvers = map[string]accessEngine{
 
 // accessCatalog has table t in databases db and db2, and in db: view v over
 // t, view cut whose definition does not parse, view hidden whose definition is
-// the comment a sync stores for one the server does not show, view outerv,
-// which reads t, cut and a table gone that no longer exists, and view mixedv
-// over t and a system table.
+// the comment a sync stores for one the server does not show, view blank whose
+// definition is empty, view outerv, which reads t, cut and a table gone that no
+// longer exists, view mixedv over t and a system table, view sysv over a system
+// table alone, and view oversysv over sysv.
 func accessCatalog(e accessEngine) analysis.Catalog {
 	columns := []*metadata.ColumnMetadata{{Name: e.name("id"), Type: "int"}, {Name: e.name("name"), Type: "text"}}
 	view := func(name, query string) *metadata.ViewMetadata {
@@ -112,6 +113,9 @@ func accessCatalog(e accessEngine) analysis.Catalog {
 			{Name: e.name("hidden"), Definition: "/* the definition is not visible */", Columns: columns},
 			view("outerv", "SELECT t.id, cut.name FROM t, cut, gone"),
 			view("mixedv", "SELECT t.id FROM t, INFORMATION_SCHEMA.TABLES"),
+			view("sysv", "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"),
+			view("oversysv", "SELECT * FROM sysv"),
+			{Name: e.name("blank"), Columns: columns},
 		}}}},
 		db2: {Name: db2, Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables}}},
 	}
@@ -158,8 +162,8 @@ func TestAccesses(t *testing.T) {
 			statement                  string
 			tables, behind, unexpanded []string
 			conditions                 bool
-			// noLineage is set for a query QuerySpans fails on or lists no
-			// result columns of, unless the engine lists some.
+			// noLineage is set for a query QuerySpans fails on or says it
+			// misses a name of, unless the engine lists some columns for it.
 			noLineage bool
 			// view is set for a query of a view that has lineage where the
 			// engine's spans read views.
@@ -182,6 +186,8 @@ func TestAccesses(t *testing.T) {
 			// A view whose definition says nothing, and one over it.
 			{statement: "SELECT * FROM cut", tables: in("db", "cut"), unexpanded: in("db", "cut"), noLineage: true},
 			{statement: "SELECT * FROM hidden", tables: in("db", "hidden"), unexpanded: in("db", "hidden"), noLineage: true},
+			{statement: "SELECT * FROM blank", tables: in("db", "blank"), unexpanded: in("db", "blank"), noLineage: true},
+			{statement: "SELECT id FROM (SELECT * FROM blank) AS x", tables: in("db", "blank"), unexpanded: in("db", "blank"), noLineage: true},
 			{statement: "SELECT * FROM outerv", tables: in("db", "outerv"), behind: in("db", "cut", "gone", "t"), unexpanded: in("db", "cut", "gone"), noLineage: true},
 			// The columns of no table.
 			{statement: "SELECT nosuch.* FROM t", tables: in("db", "t"), noLineage: true},
@@ -204,7 +210,7 @@ func TestAccesses(t *testing.T) {
 					return
 				}
 				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements(tc.statement))
-				require.Equal(t, tc.noLineage || tc.view && e.noViewSpans, err != nil || spans[0].Type == analysis.Select && len(spans[0].Results) == 0, "%v", err)
+				require.Equal(t, tc.noLineage || tc.view && e.noViewSpans, err != nil || spans[0].LookupFailure() != nil, "%v", err)
 			})
 		}
 	}
@@ -375,6 +381,22 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.NoError(t, err)
 				require.Equal(t, tc.want, accesses[0].Type)
+			})
+		}
+	}
+}
+
+// TestSpansOfViewOverSystemTables holds MySQL, MariaDB and OceanBase to telling
+// a view that reads system tables alone, which has no lineage to trace, from one
+// whose definition the catalog lacks.
+func TestSpansOfViewOverSystemTables(t *testing.T) {
+	for _, name := range []string{"mysql", "mariadb", "oceanbase"} {
+		for _, view := range []string{"sysv", "oversysv"} {
+			t.Run(name+"/"+view, func(t *testing.T) {
+				e := accessResolvers[name]
+				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements("SELECT * FROM "+view))
+				require.NoError(t, err)
+				require.NoError(t, spans[0].LookupFailure())
 			})
 		}
 	}

@@ -30,6 +30,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -516,6 +517,7 @@ func narrowTable(body []byte) ([]byte, bool) {
 		return nil, false
 	}
 	sortColumns(response.Columns)
+	response.keepProperties()
 	narrowed, err := json.Marshal(response)
 	return narrowed, err == nil
 }
@@ -539,6 +541,8 @@ func narrowTables(body []byte) ([]byte, bool) {
 	}
 	for i := range response.Tables {
 		sortColumns(response.Tables[i].Columns)
+		// The driver reads a view's properties from its own record.
+		response.Tables[i].Properties = nil
 	}
 	sort.Slice(response.Tables, func(i, j int) bool { return response.Tables[i].Name < response.Tables[j].Name })
 	narrowed, err := json.Marshal(response)
@@ -554,6 +558,13 @@ type table struct {
 	Comment          string            `json:"comment,omitempty"`
 	Columns          []column          `json:"columns,omitempty"`
 	ViewDependencies *viewDependencies `json:"view_dependencies,omitempty"`
+	Properties       map[string]string `json:"properties,omitempty"`
+}
+
+// keepProperties drops the properties the driver does not read: a view holds
+// every setting of the session that wrote it.
+func (t *table) keepProperties() {
+	maps.DeleteFunc(t.Properties, func(name, _ string) bool { return !strings.HasPrefix(name, "view.catalogAndNamespace.") })
 }
 
 type viewDependencies struct {
