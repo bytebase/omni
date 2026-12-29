@@ -187,7 +187,7 @@ func (c *Catalog) viewColumnsToProto(db *Database, v *View) []*metadata.ColumnMe
 				origDB = c.GetDatabase(te.ResOrigDB)
 			}
 			if origDB != nil {
-				if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
+				if tbl := provenanceTable(origDB, leftQ, te); tbl != nil {
 					if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 						return srcCol.ColumnType
 					}
@@ -386,7 +386,7 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 					origDB = c.GetDatabase(te.ResOrigDB)
 				}
 				if origDB != nil {
-					if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
+					if tbl := provenanceTable(origDB, q, te); tbl != nil {
 						if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 							meta.colType = srcCol.ColumnType
 						}
@@ -505,7 +505,7 @@ func isAnalyzedExprNullable(c *Catalog, db *Database, q *Query, opt map[int]bool
 					origDB = c.GetDatabase(rte.DBName)
 				}
 				if origDB != nil {
-					if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+					if tbl := relationTable(origDB, rte); tbl != nil {
 						if col := tbl.GetColumn(rte.ColNames[e.AttNum-1]); col != nil {
 							return col.Nullable
 						}
@@ -1018,7 +1018,7 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 			origDB = c.GetDatabase(te.ResOrigDB)
 		}
 		if origDB != nil {
-			if tbl := origDB.GetTable(te.ResOrigTable); tbl != nil {
+			if tbl := provenanceTable(origDB, q, te); tbl != nil {
 				if srcCol := tbl.GetColumn(te.ResOrigCol); srcCol != nil {
 					ci := viewColumnCollation(srcCol)
 					return viewTargetMeta{colType: srcCol.ColumnType, nullable: srcCol.Nullable || opt, charset: ci.charset, collation: ci.collation}, true
@@ -1043,7 +1043,7 @@ func resolveTargetColumnMetadata(c *Catalog, db *Database, q *Query, optionalRT 
 		if origDB == nil {
 			return viewTargetMeta{}, false
 		}
-		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+		if tbl := relationTable(origDB, rte); tbl != nil {
 			if srcCol := tbl.GetColumn(rte.ColNames[ve.AttNum-1]); srcCol != nil {
 				ci := viewColumnCollation(srcCol)
 				return viewTargetMeta{colType: srcCol.ColumnType, nullable: srcCol.Nullable || opt, charset: ci.charset, collation: ci.collation}, true
@@ -1243,7 +1243,7 @@ func (r *viewColumnCollations) varCollation(db *Database, q *Query, e *VarExprQ)
 		if origDB == nil {
 			return viewCollationInfo{}
 		}
-		if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+		if tbl := relationTable(origDB, rte); tbl != nil {
 			return viewColumnCollation(tbl.GetColumn(rte.ColNames[e.AttNum-1]))
 		}
 		if sv := origDB.Views[origDB.relationKey(rte.TableName)]; sv != nil {
@@ -1266,7 +1266,7 @@ func resolveVarExprColumnType(c *Catalog, db *Database, q *Query, e *VarExprQ) s
 			origDB = c.GetDatabase(rte.DBName)
 		}
 		if origDB != nil {
-			if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+			if tbl := relationTable(origDB, rte); tbl != nil {
 				if col := tbl.GetColumn(rte.ColNames[e.AttNum-1]); col != nil {
 					return col.ColumnType
 				}
@@ -1427,7 +1427,7 @@ func resolveExprResolvedType(c *Catalog, db *Database, q *Query, expr AnalyzedEx
 					origDB = c.GetDatabase(rte.DBName)
 				}
 				if origDB != nil {
-					if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+					if tbl := relationTable(origDB, rte); tbl != nil {
 						if col := tbl.GetColumn(rte.ColNames[e.AttNum-1]); col != nil {
 							return parseColumnResolvedType(col.ColumnType)
 						}
@@ -2029,7 +2029,7 @@ func exprCharsetMaxBytes(c *Catalog, db *Database, q *Query, expr AnalyzedExpr) 
 				origDB = c.GetDatabase(rte.DBName)
 			}
 			if origDB != nil {
-				if tbl := origDB.GetTable(rte.TableName); tbl != nil {
+				if tbl := relationTable(origDB, rte); tbl != nil {
 					if col := tbl.GetColumn(rte.ColNames[ve.AttNum-1]); col != nil {
 						cs = col.Charset
 					}

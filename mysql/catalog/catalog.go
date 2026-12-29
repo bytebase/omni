@@ -89,6 +89,7 @@ type Catalog struct {
 	foreignKeyChecks                 bool   // SET foreign_key_checks (default true)
 	loadingSDL                       bool   // true while LoadSDLWithVersion executes statements
 	validatingViewBody               bool   // true while analyzeViewBodyFor validates a view body
+	readingSessionQuery              bool   // true while a CREATE TABLE ... SELECT reads its query's columns (queryTable)
 	generateGIPK                     bool   // SET sql_generate_invisible_primary_key
 	showGIPK                         bool   // SET show_gipk_in_create_table_and_information_schema
 	session                          SessionState

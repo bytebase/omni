@@ -257,6 +257,18 @@ func TestCreateTableSelectRefusals(t *testing.T) {
 		{"CREATE TABLE t SELECT 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'", 1166},
 		{"CREATE TABLE t SELECT 'a '", 1166},
 		{"CREATE TABLE t SELECT ''", 1166},
+		// A star expanding a derived table or a CTE takes the names its
+		// items give, which are refused the same way.
+		{"CREATE TABLE t AS SELECT * FROM (SELECT 1 AS 'a ') d", 1166},
+		{"CREATE TABLE t AS SELECT d.* FROM (SELECT 1 AS 'a ') d", 1166},
+		{"CREATE TABLE t WITH c AS (SELECT 1 AS 'a ') SELECT * FROM c", 1166},
+		{"CREATE TABLE t AS SELECT * FROM (SELECT 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa') d", 1166},
+		{"CREATE TABLE t AS SELECT * FROM (SELECT '') d", 1166},
+		{"CREATE TABLE t AS SELECT * FROM (SELECT 'b ') d", 1166},
+		{"CREATE TABLE t WITH c AS (SELECT '') SELECT * FROM c", 1166},
+		{"CREATE TABLE t AS SELECT * FROM (SELECT '') d (x)", 0},
+		{"CREATE TABLE t WITH c (x) AS (SELECT '') SELECT * FROM c", 0},
+		{"CREATE TABLE t AS SELECT a FROM (SELECT '', a FROM s) d", 0},
 		// Two result columns of a name are 1060; a declared one of the name
 		// is redefined instead.
 		{"CREATE TABLE t SELECT a, a FROM s", 1060},
@@ -336,5 +348,76 @@ func TestRecursiveCTEColumns(t *testing.T) {
 				t.Errorf("%s: want the line %s in\n%s", table, l, show)
 			}
 		}
+	}
+}
+
+// TestCreateTableSelectReadsTheSession holds the columns a CREATE TABLE ...
+// SELECT makes to what mysql:8.0.46 stored for the same statements: its query
+// reads its unqualified names in the session's database, whatever database
+// the table goes in, and a temporary table where one shadows a table of the
+// name, but a view reads its base tables. Under
+// explicit_defaults_for_timestamp = OFF, the TIMESTAMP promoted is the first
+// the statement declares, wherever the query puts it.
+func TestCreateTableSelectReadsTheSession(t *testing.T) {
+	const setup = "CREATE DATABASE a; CREATE DATABASE b; " +
+		"CREATE TABLE a.s (x INT NOT NULL DEFAULT 3 COMMENT 'ax'); CREATE TABLE b.s (y VARCHAR(5)); USE a; " +
+		"CREATE TABLE s2 (a INT); CREATE VIEW v2 AS SELECT * FROM s2; " +
+		"CREATE TEMPORARY TABLE s2 (b BIGINT NOT NULL DEFAULT 7 COMMENT 'tb'); " +
+		"CREATE TABLE s3 (a INT NULL); CREATE TEMPORARY TABLE s3 (a BIGINT NOT NULL)"
+	cases := []struct {
+		name, stmt, table string
+		want              []string
+	}{
+		{"star in another database's table", "CREATE TABLE b.t AS SELECT * FROM s", "b.t", []string{"`x` int NOT NULL DEFAULT '3' COMMENT 'ax'"}},
+		{"declared and star", "CREATE TABLE b.t (k INT) SELECT * FROM s", "b.t", []string{"`k` int DEFAULT NULL", "`x` int NOT NULL DEFAULT '3' COMMENT 'ax'"}},
+		{"qualified star", "CREATE TABLE b.t AS SELECT s.* FROM s", "b.t", []string{"`x` int NOT NULL DEFAULT '3' COMMENT 'ax'"}},
+		{"temporary table", "CREATE TABLE t AS SELECT * FROM s2", "a.t", []string{"`b` bigint NOT NULL DEFAULT '7' COMMENT 'tb'"}},
+		{"temporary table by name", "CREATE TABLE t AS SELECT a FROM s3", "a.t", []string{"`a` bigint NOT NULL"}},
+		{"temporary table in a derived table", "CREATE TABLE t AS SELECT * FROM (SELECT * FROM s3) d", "a.t", []string{"`a` bigint NOT NULL"}},
+		{"temporary table in a CTE", "CREATE TABLE t AS WITH c AS (SELECT * FROM s3) SELECT * FROM c", "a.t", []string{"`a` bigint NOT NULL"}},
+		{"view over a shadowed table", "CREATE TABLE t AS SELECT * FROM v2", "a.t", []string{"`a` int DEFAULT NULL"}},
+		{"temporary table beside a view", "CREATE TABLE t AS SELECT x.* FROM s2 x JOIN v2 ON 1", "a.t", []string{"`b` bigint NOT NULL DEFAULT '7' COMMENT 'tb'"}},
+		{"promoted TIMESTAMP moved", "SET sql_mode = ''; SET explicit_defaults_for_timestamp = OFF; CREATE TABLE s4 (a TIMESTAMP NULL); " +
+			"CREATE TABLE t (a TIMESTAMP, b TIMESTAMP) SELECT a FROM s4", "a.t", []string{
+			"`b` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00'",
+			"`a` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+		}},
+		{"promoted TIMESTAMP in place", "SET sql_mode = ''; SET explicit_defaults_for_timestamp = OFF; CREATE TABLE s4 (a TIMESTAMP NULL); " +
+			"CREATE TABLE t (b TIMESTAMP, a TIMESTAMP) SELECT a FROM s4", "a.t", []string{
+			"`b` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+			"`a` timestamp NOT NULL DEFAULT '0000-00-00 00:00:00'",
+		}},
+		{"query's TIMESTAMP keeps its own", "SET sql_mode = ''; SET explicit_defaults_for_timestamp = OFF; CREATE TABLE s5 (z TIMESTAMP); " +
+			"CREATE TABLE t (b TIMESTAMP) SELECT z FROM s5", "a.t", []string{
+			"`b` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+			"`z` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := New()
+			results, err := c.Exec(setup+"; "+tc.stmt, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range results {
+				if r.Error != nil {
+					t.Fatalf("%s: %v", r.SQL, r.Error)
+				}
+			}
+			db, table, _ := strings.Cut(tc.table, ".")
+			got := c.ShowCreateTable(db, table)
+			lines := strings.Split(got, "\n")
+			if len(lines) < 2 {
+				t.Fatalf("no table:\n%s", got)
+			}
+			var cols []string
+			for _, l := range lines[1 : len(lines)-1] {
+				cols = append(cols, strings.TrimSuffix(strings.TrimSpace(l), ","))
+			}
+			if strings.Join(cols, "\n") != strings.Join(tc.want, "\n") {
+				t.Errorf("SHOW CREATE TABLE:\n%s\nwant the lines:\n%s", got, strings.Join(tc.want, "\n"))
+			}
+		})
 	}
 }

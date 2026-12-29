@@ -309,6 +309,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 	// its query's result columns. The rest of the statement, its keys and
 	// partitioning, names them as it names declared ones.
 	var selectColumns map[*nodes.ColumnDef]*selectColumn
+	declaredDefs := stmt.Columns
 	if selectQuery != nil {
 		defs, taken, ok, err := c.selectTableColumns(db, stmt, selectQuery, source, tbl.Charset, tbl.Collation)
 		if err != nil {
@@ -613,18 +614,28 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 	}
 
 	// explicit_defaults_for_timestamp = OFF promotes the first TIMESTAMP the
-	// statement declares, before a CREATE TABLE ... SELECT adds its query's
-	// columns (create_table_from_items, sql/sql_insert.cc).
-	timestampDefs := stmt.Columns
+	// statement declares, in the order it declares them, before a CREATE
+	// TABLE ... SELECT adds its query's columns and moves a declared column a
+	// result column names to the result column's place
+	// (create_table_from_items, sql/sql_insert.cc): mysql:8.0.46 promotes a in
+	// `CREATE TABLE t (a TIMESTAMP, b TIMESTAMP) SELECT a FROM s`, whose
+	// columns are b, a.
+	timestampCols, timestampDefs := tbl.Columns, stmt.Columns
 	if selectColumns != nil {
-		timestampDefs = make([]*nodes.ColumnDef, len(stmt.Columns))
+		at := make(map[*nodes.ColumnDef]int, len(stmt.Columns))
 		for i, def := range stmt.Columns {
-			if sc := selectColumns[def]; sc == nil || sc.declared {
-				timestampDefs[i] = def
+			at[def] = i
+		}
+		timestampCols = make([]*Column, 0, len(declaredDefs))
+		timestampDefs = make([]*nodes.ColumnDef, 0, len(declaredDefs))
+		for _, def := range declaredDefs {
+			if i, ok := at[def]; ok && i < len(tbl.Columns) {
+				timestampCols = append(timestampCols, tbl.Columns[i])
+				timestampDefs = append(timestampDefs, def)
 			}
 		}
 	}
-	c.applyTimestampSessionDefaults(tbl.Columns, timestampDefs)
+	c.applyTimestampSessionDefaults(timestampCols, timestampDefs)
 
 	// Second pass: add column-level PK and UNIQUE indexes/constraints.
 	for _, colDef := range stmt.Columns {

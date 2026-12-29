@@ -50,22 +50,32 @@ type selectColumn struct {
 
 // selectTableColumns returns the column definitions of a CREATE TABLE ...
 // SELECT, the declared columns merged with the query's result columns, and
-// what each result column takes besides (applySelectColumn). q is the
-// analyzed query, and charset and collation are the table's. ok is false
-// when a result column's type is unknown: the catalog then makes no column
-// of the query.
+// what each result column takes besides (applySelectColumn). db is the
+// table's database, q is the analyzed query, and charset and collation are
+// the table's. ok is false when a result column's type is unknown: the
+// catalog then makes no column of the query.
 //
 // It resolves stmt.Select in place, as CREATE VIEW does its body.
 func (c *Catalog) selectTableColumns(db *Database, stmt *nodes.CreateTableStmt, q *Query, source, charset, collation string) (defs []*nodes.ColumnDef, taken map[*nodes.ColumnDef]*selectColumn, ok bool, err error) {
 	if err := checkSelectColumnNames(stmt.Select, source); err != nil {
 		return nil, nil, false, err
 	}
-	_, _, names := c.deparseViewSelect(stmt.Select, "", source, db)
-	meta, err := inferViewColumnMetadata(c, stmt.Select, names, db, q)
+	// The query reads its unqualified names in the session's database, as
+	// analyzeViewBody read them, not in the table's, and reads the session's
+	// tables, a temporary table before one of the database's.
+	qdb := c.GetDatabase(c.CurrentDatabase())
+	if qdb == nil {
+		qdb = db
+	}
+	reading := c.readingSessionQuery
+	c.readingSessionQuery = true
+	defer func() { c.readingSessionQuery = reading }()
+	_, _, names := c.deparseViewSelect(stmt.Select, "", source, qdb)
+	meta, err := inferViewColumnMetadata(c, stmt.Select, names, qdb, q)
 	if err != nil {
 		return nil, nil, false, err
 	}
-	results := c.viewColumnsToProto(db, &View{Database: db, Columns: names, ColumnMetadata: meta, AnalyzedQuery: q})
+	results := c.viewColumnsToProto(qdb, &View{Database: qdb, Columns: names, ColumnMetadata: meta, AnalyzedQuery: q})
 	if len(results) != len(names) {
 		return nil, nil, false, nil
 	}
@@ -81,6 +91,11 @@ func (c *Catalog) selectTableColumns(db *Database, stmt *nodes.CreateTableStmt, 
 	resultDefs := make([]*nodes.ColumnDef, 0, len(results))
 	seen := make(map[string]bool, len(results))
 	for i, r := range results {
+		// A star takes the names of the columns it expands, which a table's
+		// columns cannot take either when they are invalid.
+		if err := checkColumnName(r.Name); err != nil {
+			return nil, nil, false, err
+		}
 		key := toLower(r.Name)
 		if seen[key] {
 			return nil, nil, false, errDupColumn(r.Name)
@@ -88,7 +103,7 @@ func (c *Catalog) selectTableColumns(db *Database, stmt *nodes.CreateTableStmt, 
 		seen[key] = true
 		sc := &selectColumn{}
 		if q.SetOp == SetOpNone {
-			sc.source, sc.direct = c.selectSourceColumn(db, q, nthNonJunkTarget(q, i), 0)
+			sc.source, sc.direct = c.selectSourceColumn(qdb, q, nthNonJunkTarget(q, i), 0)
 		}
 		if sc.source != nil {
 			sc.comment = sc.source.Comment
@@ -153,7 +168,9 @@ func containsColumnDef(defs []*nodes.ColumnDef, def *nodes.ColumnDef) bool {
 
 // selectSourceColumn returns the table column a result column reads as it
 // is, and whether the query reads it from its table itself: through a view,
-// a derived table or a CTE, MySQL reads it by reference.
+// a derived table or a CTE, MySQL reads it by reference. The query and its
+// derived tables and CTEs read a temporary table where one shadows the
+// database's; a view reads its base tables (relationTable).
 func (c *Catalog) selectSourceColumn(db *Database, q *Query, te *TargetEntryQ, depth int) (*Column, bool) {
 	if q == nil || te == nil || depth > 16 {
 		return nil, false
@@ -175,7 +192,7 @@ func (c *Catalog) selectSourceColumn(db *Database, q *Query, te *TargetEntryQ, d
 		if rdb == nil {
 			return nil, false
 		}
-		if t := rdb.openTable(rte.TableName); t != nil {
+		if t := relationTable(rdb, rte); t != nil {
 			col := t.GetColumn(rte.ColNames[ve.AttNum-1])
 			return col, col != nil && depth == 0
 		}
@@ -284,12 +301,24 @@ func temporalTypeFsp(columnType string) int {
 // cannot be, as MySQL refuses a CREATE TABLE ... SELECT that makes one (1166,
 // check_column_name in sql/table.cc): an empty name, one longer than 64
 // characters, or one that ends in a space. A view names such an unaliased
-// item Name_exp_N; a table keeps the item's text.
+// item Name_exp_N; a table keeps the item's text, and so does a derived table
+// or a CTE whose columns a star expands into the table's: mysql:8.0.46
+// refuses `CREATE TABLE t AS SELECT * FROM (SELECT 'b ') d` with 1166.
 func checkSelectColumnNames(sel *nodes.SelectStmt, source string) error {
+	return checkQueryColumnNames(sel, source, nil, 0)
+}
+
+// checkQueryColumnNames checks the names sel's result columns take
+// (checkSelectColumnNames), with ctes the CTEs its FROM can name.
+func checkQueryColumnNames(sel *nodes.SelectStmt, source string, ctes []*nodes.CommonTableExpr, depth int) error {
 	leaf := nodes.LeftmostQueryLeaf(sel)
-	if leaf == nil {
+	if leaf == nil || depth > 16 {
 		return nil
 	}
+	if sel != leaf {
+		ctes = append(ctes[:len(ctes):len(ctes)], sel.CTEs...)
+	}
+	ctes = append(ctes[:len(ctes):len(ctes)], leaf.CTEs...)
 	for _, target := range leaf.TargetList {
 		name, expr := "", target
 		if rt, ok := target.(*nodes.ResTarget); ok {
@@ -297,9 +326,22 @@ func checkSelectColumnNames(sel *nodes.SelectStmt, source string) error {
 		}
 		if name == "" {
 			if cr, ok := expr.(*nodes.ColumnRef); ok && cr.Star {
+				if cr.Schema != "" {
+					continue
+				}
+				for _, from := range leaf.From {
+					if err := checkStarColumnNames(from, cr.Table, source, ctes, depth); err != nil {
+						return err
+					}
+				}
 				continue
 			}
 			if _, ok := expr.(*nodes.StarExpr); ok {
+				for _, from := range leaf.From {
+					if err := checkStarColumnNames(from, "", source, ctes, depth); err != nil {
+						return err
+					}
+				}
 				continue
 			}
 			n, ok := deparse.ItemName(source, expr)
@@ -308,9 +350,56 @@ func checkSelectColumnNames(sel *nodes.SelectStmt, source string) error {
 			}
 			name = n
 		}
-		if name == "" || utf8.RuneCountInString(name) > 64 || strings.HasSuffix(name, " ") {
-			return &Error{Code: 1166, SQLState: "42000", Message: fmt.Sprintf("Incorrect column name '%s'", name)}
+		if err := checkColumnName(name); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+// checkStarColumnNames checks the names of the columns a star expands from
+// te, a derived table's or a CTE's that names them by its items; qualifier
+// is the star's table, or "" for every table. A name that matches a CTE or
+// an alias only when case folds is left alone.
+func checkStarColumnNames(te nodes.TableExpr, qualifier, source string, ctes []*nodes.CommonTableExpr, depth int) error {
+	switch n := te.(type) {
+	case *nodes.JoinClause:
+		if err := checkStarColumnNames(n.Left, qualifier, source, ctes, depth); err != nil {
+			return err
+		}
+		return checkStarColumnNames(n.Right, qualifier, source, ctes, depth)
+	case *nodes.SubqueryExpr:
+		if len(n.Columns) > 0 || qualifier != "" && n.Alias != qualifier {
+			return nil
+		}
+		return checkQueryColumnNames(n.Select, source, ctes, depth+1)
+	case *nodes.TableRef:
+		if n.Schema != "" {
+			return nil
+		}
+		ref := n.Name
+		if n.Alias != "" {
+			ref = n.Alias
+		}
+		if qualifier != "" && qualifier != ref {
+			return nil
+		}
+		for i := len(ctes) - 1; i >= 0; i-- {
+			if ctes[i].Name == n.Name {
+				if len(ctes[i].Columns) > 0 {
+					return nil
+				}
+				return checkQueryColumnNames(ctes[i].Select, source, ctes[:i], depth+1)
+			}
+		}
+	}
+	return nil
+}
+
+// checkColumnName refuses a name a table's column cannot take (1166).
+func checkColumnName(name string) error {
+	if name == "" || utf8.RuneCountInString(name) > 64 || strings.HasSuffix(name, " ") {
+		return &Error{Code: 1166, SQLState: "42000", Message: fmt.Sprintf("Incorrect column name '%s'", name)}
 	}
 	return nil
 }
