@@ -1,0 +1,249 @@
+// Package resultlimit rewrites MySQL queries without requiring the analysis engine.
+package resultlimit
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/bytebase/omni/mysql/ast"
+	"github.com/bytebase/omni/mysql/parser"
+)
+
+// Rewrite rewrites one SELECT so it returns at most limit rows,
+// splicing into the original text by node offsets. A statement that is not a
+// SELECT is returned unchanged.
+//
+//   - An integer LIMIT at most limit is kept; a larger one becomes limit.
+//   - With no LIMIT, "LIMIT <limit>" goes before a trailing INTO or FOR
+//     UPDATE clause, or at the end of the statement.
+//   - A statement that does not parse but splits into one SELECT ... PROCEDURE
+//     gets its LIMIT before PROCEDURE.
+//
+// On error, the caller decides whether to wrap the statement or send it
+// unchanged. Callers that already parsed the query can use RewriteSelect
+// to apply their own eligibility checks before rewriting, such as excluding
+// SELECT ... INTO.
+func Rewrite(statement string, limitCount int) (string, error) {
+	if strings.TrimSpace(statement) == "" {
+		return "", errors.New("empty statement")
+	}
+
+	list, err := parser.Parse(statement)
+	if err != nil {
+		if stmt, procedureErr := rewriteMySQLSelectProcedureLimit(statement, limitCount); procedureErr == nil {
+			return stmt, nil
+		}
+		return "", err
+	}
+	if len(list.Items) != 1 {
+		return "", fmt.Errorf("expected exactly one statement, got %d", len(list.Items))
+	}
+
+	stmt, ok := list.Items[0].(*ast.SelectStmt)
+	if !ok {
+		return statement, nil
+	}
+
+	return RewriteSelect(statement, stmt, limitCount)
+}
+
+func rewriteMySQLSelectProcedureLimit(sql string, limitCount int) (string, error) {
+	statementCount := 0
+	for _, segment := range parser.Split(sql) {
+		if !segment.Empty() {
+			statementCount++
+		}
+	}
+	if statementCount != 1 {
+		return "", fmt.Errorf("expected exactly one statement, got %d", statementCount)
+	}
+
+	tokens := parser.Tokenize(sql)
+	if len(tokens) == 0 || parser.TokenName(tokens[0].Type) != "SELECT" {
+		return "", errors.New("not a SELECT PROCEDURE statement")
+	}
+	for i, token := range tokens[1:] {
+		if parser.TokenName(token.Type) == "PROCEDURE" {
+			procedureTokenIndex := i + 1
+			if stmt, ok := rewriteMySQLLimitBeforeProcedure(sql, tokens[:procedureTokenIndex], limitCount); ok {
+				return stmt, nil
+			}
+			return sql[:token.Loc] + fmt.Sprintf("LIMIT %d ", limitCount) + sql[token.Loc:], nil
+		}
+	}
+	return "", errors.New("SELECT PROCEDURE clause not found")
+}
+
+func rewriteMySQLLimitBeforeProcedure(sql string, tokens []parser.Token, limitCount int) (string, bool) {
+	depth := 0
+	for i := len(tokens) - 1; i >= 0; i-- {
+		switch tokens[i].Str {
+		case ")":
+			depth++
+			continue
+		case "(":
+			if depth > 0 {
+				depth--
+			}
+			continue
+		default:
+		}
+		if depth > 0 {
+			continue
+		}
+		if parser.TokenName(tokens[i].Type) != "LIMIT" {
+			continue
+		}
+		countTokenIndex := i + 1
+		if i+3 < len(tokens) && tokens[i+2].Str == "," {
+			countTokenIndex = i + 3
+		}
+		if countTokenIndex >= len(tokens) {
+			return "", false
+		}
+		if tokens[countTokenIndex].Ival > 0 && int(tokens[countTokenIndex].Ival) <= limitCount {
+			return sql, true
+		}
+		return sql[:tokens[countTokenIndex].Loc] + fmt.Sprintf("%d", limitCount) + sql[tokens[countTokenIndex].End:], true
+	}
+	return "", false
+}
+
+// RewriteSelect limits a single SELECT using its original byte offsets.
+// stmt must be the SELECT parsed from sql. Like Rewrite, this also limits
+// rows written by INTO. Callers that only cap returned rows should skip
+// such statements.
+func RewriteSelect(sql string, stmt *ast.SelectStmt, limitCount int) (string, error) {
+	if stmt == nil {
+		return "", errors.New("missing SELECT")
+	}
+	if stmt.Limit != nil && stmt.Limit.Count != nil {
+		existingLimit := extractMySQLLimit(stmt.Limit.Count)
+		if existingLimit >= 0 && existingLimit <= limitCount {
+			return sql, nil
+		}
+		loc := stmt.Limit.Count.GetLoc()
+		loc = trimMySQLLocSpace(sql, loc)
+		if loc.Start >= 0 && loc.End > loc.Start && loc.End <= len(sql) {
+			if existingLimit < 0 && stmt.Into == nil {
+				return "", fmt.Errorf("cannot rewrite non-constant LIMIT expression")
+			}
+			return sql[:loc.Start] + fmt.Sprintf("%d", limitCount) + sql[loc.End:], nil
+		}
+		return "", fmt.Errorf("cannot rewrite non-constant LIMIT expression")
+	}
+
+	insertPos, beforeClause := findMySQLLimitInsertPosition(sql, stmt)
+	if insertPos < 0 || insertPos > len(sql) {
+		return "", fmt.Errorf("invalid LIMIT insert position %d", insertPos)
+	}
+	if beforeClause {
+		return sql[:insertPos] + fmt.Sprintf("LIMIT %d ", limitCount) + sql[insertPos:], nil
+	}
+	return sql[:insertPos] + fmt.Sprintf(" LIMIT %d", limitCount) + sql[insertPos:], nil
+}
+
+// findMySQLLimitInsertPosition returns where LIMIT goes: before the first of a
+// trailing INTO and the locking clause, which the engine takes only after
+// LIMIT, or else at the end. A set operation's trailing clauses can sit on
+// its last operand.
+func findMySQLLimitInsertPosition(sql string, stmt *ast.SelectStmt) (int, bool) {
+	last := stmt
+	for last.SetOp != ast.SetOpNone && last.Right != nil {
+		last = last.Right
+	}
+	// An INTO is trailing only when nothing of the statement follows it:
+	// the operand's own clauses, and the set operation's ORDER BY.
+	bodyEnd := maxMySQLLocEndBeforeTailClauses(stmt)
+	insertPos := -1
+	for _, owner := range []*ast.SelectStmt{stmt, last} {
+		if owner.Into != nil && owner.Into.Loc.Start > 0 {
+			intoStart := findMySQLKeywordBefore(sql, owner.Into.Loc.Start, "INTO")
+			if intoStart >= bodyEnd {
+				insertPos = earlierLoc(insertPos, intoStart)
+			}
+		}
+		if owner.ForUpdate != nil && owner.ForUpdate.Loc.Start > 0 {
+			insertPos = earlierLoc(insertPos, owner.ForUpdate.Loc.Start)
+		}
+	}
+	if insertPos >= 0 {
+		return insertPos, true
+	}
+	if stmt.Loc.End > 0 {
+		return stmt.Loc.End, false
+	}
+	return -1, false
+}
+
+func earlierLoc(current, candidate int) int {
+	if current < 0 || candidate < current {
+		return candidate
+	}
+	return current
+}
+
+func extractMySQLLimit(node ast.Node) int {
+	limit, ok := node.(*ast.IntLit)
+	if !ok {
+		return -1
+	}
+	return int(limit.Value)
+}
+
+func trimMySQLLocSpace(sql string, loc ast.Loc) ast.Loc {
+	for loc.Start < loc.End && loc.Start < len(sql) && (sql[loc.Start] == ' ' || sql[loc.Start] == '\t' || sql[loc.Start] == '\n' || sql[loc.Start] == '\r') {
+		loc.Start++
+	}
+	for loc.End > loc.Start && loc.End <= len(sql) && (sql[loc.End-1] == ' ' || sql[loc.End-1] == '\t' || sql[loc.End-1] == '\n' || sql[loc.End-1] == '\r') {
+		loc.End--
+	}
+	return loc
+}
+
+func maxMySQLLocEndBeforeTailClauses(node ast.Node) int {
+	maxEnd := -1
+	ast.Inspect(node, func(n ast.Node) bool {
+		if n == nil {
+			return false
+		}
+		if n == node {
+			return true
+		}
+		if _, ok := n.(*ast.IntoClause); ok {
+			return false
+		}
+		if _, ok := n.(*ast.ForUpdate); ok {
+			return false
+		}
+		// A query block's location runs past its own INTO and locking
+		// clause; what it holds is counted on its own.
+		if _, ok := n.(*ast.SelectStmt); ok {
+			return true
+		}
+		if loc := n.GetLoc(); loc.End > maxEnd {
+			maxEnd = loc.End
+		}
+		return true
+	})
+	return maxEnd
+}
+
+func findMySQLKeywordBefore(sql string, offset int, keyword string) int {
+	if offset > len(sql) {
+		offset = len(sql)
+	}
+	if len(keyword) == 0 {
+		return offset
+	}
+	keyword = strings.ToUpper(keyword)
+	tokens := parser.Tokenize(sql[:offset])
+	for i := len(tokens) - 1; i >= 0; i-- {
+		token := tokens[i]
+		if token.End <= offset && parser.TokenName(token.Type) == keyword {
+			return token.Loc
+		}
+	}
+	return offset
+}
