@@ -117,3 +117,14 @@ CREATE VIEW ac_subquery_view (k) AS SELECT (SELECT max(k) FROM z_parent_view) AS
 CREATE VIEW cyc_parent (k) AS WITH cyc_child AS (SELECT 1 AS k) SELECT k FROM cyc_child;
 
 CREATE VIEW cyc_child (k) AS SELECT k FROM cyc_parent;
+
+-- What only SHOW CREATE VIEW states: a view that reads as its reader, a comment
+-- on it and on its columns.
+CREATE VIEW invoker_view (a COMMENT 'it''s "a" \\ key', b) COMMENT 'reads as its "reader"' SECURITY INVOKER AS SELECT k, concat(v, 'q''x\\y') FROM duplicate_keys;
+
+CREATE MATERIALIZED VIEW scheduled_mv
+COMMENT 'refreshed daily'
+DISTRIBUTED BY HASH(k) BUCKETS 1
+REFRESH ASYNC START('2030-01-01 00:00:00') EVERY(INTERVAL 1 DAY)
+PROPERTIES("replication_num" = "1")
+AS SELECT k, max(v) AS m FROM materialized_view_base GROUP BY k;
